@@ -2,6 +2,20 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 21D
+
+I [percorsi a confronto](VERIFICA_PANNELLO_IT.md#fase-21d) mantengono le
+61 voci della fase 21C. Cambiano ricerca, orientamento e lettura degli esiti.
+
+| Azione | Classica | Guidata | Effetto |
+|---|---|---|---|
+| Cercare dopo la lettura | Panoramica | Casa o Dispositivi | Filtra localmente e apre la scheda scelta. |
+| Tornare prima di preparare una modifica | Torna alla scheda | Torna alla scheda | Riapre la stessa scheda se l'inventario è ancora valido. |
+| Annullare la conferma finale | Coda | Attività | Conserva la proposta e cancella la conferma. Nessuna esecuzione. |
+| Tornare dopo la revisione | Torna all’editor | Torna ai dispositivi | Riporta rispettivamente al modulo o alla ricerca. |
+| Confrontare due letture | Storico | Attività | Richiede due versioni distinte. Vedi le differenze apre i dettagli disponibili. |
+| Cambiare lampadina nel modulo | Strumenti avanzati | Dispositivi | Ripristina le opzioni della lampadina scelta nello stesso modulo. Nessuna installazione automatica. |
+
 ## Fase 21C
 
 **Prova la nuova vista** attiva cinque destinazioni. Le voci dell'indice

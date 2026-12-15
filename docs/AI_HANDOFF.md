@@ -1,5 +1,39 @@
 # Beta validation record
 
+## Phase 21D · First-use comparison
+
+**2026-12-15 · Development after beta.2.** Classic remains the default.
+The [walkthrough comparison](VERIFICA_PANNELLO_IT.md#fase-21d) records
+the paths tested at 1366 and 380 pixels. Guided navigation shortened the
+room simulation, pairing entry and activity lookup. Searching from Casa
+removed the extra step needed to reach a device or prepare a move.
+
+- Both editors now provide usable search fields. The card, editor, queue
+  and result have explicit return paths. Cancelling leaves the proposal
+  available and clears the typed confirmation.
+- Inventory comparison needs distinct versions. Skipped checks, missing
+  recovery sources and obsolete session results remain distinguishable.
+  The light dialog retains per-bulb settings and rejects stale previews.
+- Local suites ran 1,094 tests. 1,086 passed and eight were skipped
+  (seven private fixtures and one platform permission check). Chromium
+  runs included duplicate names, large inventories, all 61 command entries
+  and a simulated destination write with no read-back confirmation.
+- On isolated Core 2026.12.2, verified the 54 installed files, exact
+  served HTML, three anonymous request denials and the unchanged schema
+  for 60 services and 252 fields. Tested empty report storage with AMP
+  already configured. Replayed the same authenticated snapshots in both
+  layouts. The extended check returned 22 successful steps, 13 unavailable
+  optional steps, zero errors and zero blocked steps. Restored options and
+  verified the original reports and entity IDs.
+- The lab lacks local bulbs. A synthetic pair produced all three YAML
+  previews. No snippets were installed. Device writes and recovery were
+  simulated. No live Alexa changes or physical commands in this phase.
+
+**Next.** Observe first-time users completing the same tasks in alternating
+order. Record wrong turns, requests for help and expected effects before
+confirmation. Exercise writes on dedicated test objects before changing
+the default. Refresh PDFs before publishing another release.
+
 ## Phase 21C · Optional guided navigation
 
 **2026-12-15 · Development after beta.2.** The panel offers Casa,
@@ -28,11 +62,8 @@ The same 60 services, 252 fields and execution boundaries remain in place.
   [command map](MATRICE_COMANDI_IT.md#fase-21c). Screenshots use synthetic
   data. Keep real catalogs and test rig details out of source control.
 
-**Next · 21D.** Compare classic and guided layouts on a clean installation
-with first-time users. Record task completion, wrong turns, requests for
-help and whether users can predict effects. Validate writes only with
-dedicated test objects before changing the default. Refresh the release
-PDFs before publishing a new version.
+The [21D comparison](VERIFICA_PANNELLO_IT.md#fase-21d) covers the automated
+walkthrough. The human study remains open.
 
 ## Phase 21B · Guided first use and device comparison
 

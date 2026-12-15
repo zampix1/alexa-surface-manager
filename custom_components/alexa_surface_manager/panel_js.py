@@ -3433,6 +3433,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const index = filterDevices(inventory.devices, query, false).findIndex(e =>
         !e.ambiguous && e.endpoint_id_masked === device.endpoint_id_masked);
       if (index < 0) return;
+      state.editorOrigin = state.homeDevice ? {...state.homeDevice} : null;
       setView("actions");
       deviceField("search").value = query;
       deviceField("duplicates").checked = false;
@@ -3605,7 +3606,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       if (state.homeBusy || state.homeNotice) box.appendChild(guidedText("p", state.homeBusy || state.homeNotice, state.homeBusy ? "muted" : "home-warning"));
       box.appendChild(note);
       const section = document.getElementById("device-browser");
-      if (section) section.hidden = !available && !state.guidedSearch;
+      if (section) section.hidden = !available;
       const hero = document.getElementById("overview-hero");
       if (hero) hero.hidden = first && !overviewHasData(state.data);
     }
@@ -3749,6 +3750,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       if (workspace.enabled && (/^(light|switch)[.]/.test(device.entity_id || "") || (device.display_categories || []).includes("LIGHT"))) {
         actions.appendChild(homeButton("device-light", "Prepara una luce composta", openLightPlan));
       }
+      if (state.selectedActions.size) actions.appendChild(homeButton("device-review-queue", "Rivedi la coda", openQueueReview));
       if (cause) actions.appendChild(homeButton("device-findings", "Esamina i rilievi", () => {
         closeDeviceCard(false);
         workspace.devices = false;
@@ -3778,6 +3780,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const box = document.getElementById("guided-devices");
       if (!box) return;
       const query = String(state.guidedSearch || "").trim();
+      document.getElementById("device-browser")?.toggleAttribute?.("data-searching", !!query || !!state.deviceReviewOnly);
       box.replaceChildren();
       const report = overviewReport(state.data, "inventory");
       box.hidden = !query && !report.available;
@@ -3863,9 +3866,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
 
     // Store only the layout preference. Searches and device identifiers stay in memory.
     const workspacePreference = "alexaSurfaceManager.workspace.v1";
-    const workspace = {enabled:false, devices:false, source:"", type:"", duplicates:false};
+    const workspace = {enabled:false, devices:false, source:"", type:"", duplicates:false, editorOpen:false};
     function workspacePage() {
       if (state.view === "dashboard") return workspace.devices || state.homeDevice ? "devices" : "home";
+      if (state.view === "actions" && workspace.editorOpen) return "devices";
       return ({inventory:"devices", actions:"history", rooms:"rooms", history:"history"})[state.view] || "tools";
     }
 
@@ -3874,8 +3878,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       workspace.devices = view === "devices";
       setView(workspace.devices || view === "home" ? "dashboard" : view);
       window.scrollTo({top:0});
-      const focus = workspace.devices ? document.getElementById("guided-search")
-        : document.querySelector('#workspace-nav [aria-current="page"]');
+      const focus = workspace.devices && !document.getElementById("device-browser").hidden
+        ? document.getElementById("guided-search") : document.querySelector('#workspace-nav [aria-current="page"]');
       if (workspace.enabled) focus?.focus({preventScroll:true});
     }
 
@@ -4002,6 +4006,9 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       nav.hidden = !active;
       document.getElementById("workspace-toggle").textContent = active ? "Vista classica" : "Prova la nuova vista";
       document.body.dataset.space = active ? page : "";
+      document.getElementById("guided-search-label").textContent = active && workspace.devices
+        ? "Cerca un dispositivo" : "Cerca un dispositivo o un problema";
+      document.getElementById("device-return").textContent = active ? "Torna ai dispositivi" : "Torna all’editor";
       document.getElementById("mode-bar").hidden = active;
       if (!active) document.getElementById("tool-reset").hidden = true;
       for (const btn of nav.querySelectorAll("button")) {
@@ -4240,7 +4247,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       update(studioSelection.preview && studioSelection.room === rooms.value);
     }
 
-    function activityCounts(key, counts = {}) {
+    function activityCounts(key, counts = {}, outcome = "") {
+      // Skipped comparisons also contain a full set of zero counters.
+      if (key === "diff_inventory" && outcome !== "complete") return "";
+      if (key === "run_voice_ready_check") return workflowSummary({counts});
       const diff = {
         endpoints_added:"Dispositivi aggiunti", endpoints_removed:"Dispositivi rimossi",
         endpoints_renamed:"Dispositivi rinominati", endpoints_changed:"Dispositivi modificati",
@@ -4253,7 +4263,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         blocked_actions:"Proposte bloccate", applied:"Applicate", skipped:"Saltate", failed:"Fallite", errors:"Errori"
       };
       if (key === "diff_inventory" && Object.keys(diff).every(name => counts[name] === 0)) return "Nessuna differenza rilevata.";
-      return Object.entries(labels).filter(([name]) => Number.isInteger(counts[name]) && counts[name] > 0)
+      return Object.entries(labels).filter(([name]) => Number.isInteger(counts[name])
+          && (counts[name] > 0 || (key === "inventory" && counts[name] === 0 && ["endpoints","groups"].includes(name))))
         .map(([name,label]) => label + " " + counts[name]).join(" · ");
     }
 
@@ -4274,9 +4285,9 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
           ...rows.map(row => {
             const action = row.action || {};
             const name = readableActionName(action.service) || "Operazione";
-            const result = row.ok && !row.skipped && row.outcome !== "unknown"
+            const result = row.skipped ? "saltata" : row.ok && row.outcome !== "unknown"
               ? (queue.execute ? "con riscontro" : "anteprima verificata")
-              : row.skipped ? "saltata" : "da verificare";
+              : outcomeNotice(null, row.outcome)?.label || "da verificare";
             return [name, action.target, result].filter(Boolean).join(" · ");
           })
         ];
@@ -4284,9 +4295,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
           title: queue.execute ? "Ultima esecuzione della coda" : "Ultima anteprima della coda",
           when: queue.generated_at, category: needsReview ? "review" : queue.execute ? "changes" : "preview",
           label: needsReview ? "Da verificare" : queue.execute ? "Con riscontro" : "Simulazione",
-          detail: (items.length - unresolved) + " su " + items.length + " con riscontro. "
-            + (needsReview ? "Controlla i risultati prima di riprovare." : queue.execute
-              ? "Aggiorna l’elenco per controllare lo stato attuale." : "Nessuna modifica applicata."),
+          detail: (items.length - unresolved) + " su " + items.length + " con riscontro."
+            + (!queue.execute ? " Nessuna modifica applicata." : "")
+            + (needsReview ? " Controlla i risultati prima di riprovare." : queue.execute
+              ? " Aggiorna l’elenco per controllare lo stato attuale." : ""),
           lines: detail
         });
       }
@@ -4294,15 +4306,25 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       for (const [key, report] of Object.entries(state.data?.reports || {})) {
         const row = state.historyRows.find(entry => entry.reportKey === key);
         const title = (row && row.reportName !== key && row.reportName)
-          || readableActionName(key) || (key === "inventory" ? "Elenco dispositivi" : "Report");
+          || readableActionName(key) || toolCatalog.find(entry => entry.service === key)?.task
+          || (key === "inventory" ? "Elenco dispositivi" : "Report");
         const when = reportTimestamp(report);
         if (!report.available && !["ERROR", "FAILED", "BLOCKED", "SKIPPED", "OPTIONAL_UNAVAILABLE"].includes(report.reason)) continue;
         const outcome = reportOutcome(report, key);
         const evidence = functionalEvidence(state.data, key);
-        const event = {title, when, label: evidence.label, detail: evidence.detail, category: "reports",
-          summary: report.available ? activityCounts(key, report.counts || {}) : ""};
+        const event = {key, title, when, label: evidence.label, detail: evidence.detail, category: "reports",
+          summary: report.available ? activityCounts(key, report.counts || {}, outcome) : ""};
+        if (key === "diff_inventory" && outcome === "complete" && evidence.kind === "fresh") {
+          event.label = "Inventari confrontati";
+          event.detail = "Il confronto riguarda due letture salvate del catalogo Alexa.";
+        }
         if (!report.available || outcomeNotice(report, outcome) || evidence.kind !== "fresh") {
           event.category = "review";
+        } else if ((key === "inventory" && state.data.setup?.inventory_current === false)
+            || (key === "check_alexa_session" && state.data.setup?.session_current === false)) {
+          event.category = "review";
+          event.label = "Lettura precedente";
+          event.detail = "Ripeti la lettura per verificare l’account attuale.";
         } else if (outcome === "preview" || key.startsWith("build_native_")) {
           event.category = "preview";
         } else if (outcome === "executed" && key !== "start_discovery") {
@@ -4335,15 +4357,17 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         return btn;
       };
       const recover = source => {
-        if (source && rollbackCandidates().includes(source)) {
+        if (source) {
           const select = document.getElementById("rollback-report");
-          select.value = source.path;
-          document.getElementById("rollback-status").textContent = "";
+          select.value = rollbackCandidates().includes(source) ? source.path : "";
+          document.getElementById("rollback-status").textContent = select.value ? ""
+            : "Il report è cambiato o non è più disponibile. Scegli di nuovo il report di origine.";
           document.getElementById("rollback-preview").disabled = !select.value;
         }
         activityFocus("rollback-report");
       };
       const events = activityEvents();
+      const home = workspace.enabled ? "Casa" : "Panoramica";
       const pane = document.createElement("div");
       const heading = guidedText("div", "", "activity-actions");
       const filter = document.createElement("select");
@@ -4376,7 +4400,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         const visible = expanded ? matches : matches.slice(0, 5);
         more.hidden = matches.length <= 5;
         more.textContent = expanded ? "Mostra meno" : "Mostra tutte";
-        count.textContent = !events.length ? "Ancora nessuna attività. Aggiorna l’elenco dispositivi da Casa."
+        count.textContent = !events.length ? "Ancora nessuna attività. Apri " + home + " per leggere dispositivi e stanze."
           : !matches.length ? "Nessuna attività con questo filtro." : visible.length + " di " + matches.length + " attività";
         for (const event of visible) {
           const li = document.createElement("li");
@@ -4411,17 +4435,26 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       };
       const tool = (label, service, variant = "") => button(label, () => openWorkspaceTool(service, variant));
       const compare = button("Scegli le versioni", () => activityFocus("history-diff-before"));
-      compare.disabled = state.inventoryHistory.length < 2;
+      compare.disabled = new Set(state.inventoryHistory.map(item => item.path)).size < 2;
       const restore = button("Scegli il report", () => recover());
       restore.disabled = !rollbackCandidates().length;
-      group("Confronta ed esporta", (compare.disabled ? "Servono due elenchi dispositivi per il confronto. " : "Confronta due elenchi dispositivi. ")
-        + "L’esportazione crea un file locale con l’ultimo confronto tra Alexa e Home Assistant.",
-        compare, tool("Esporta CSV", "export_report", "csv"), tool("Esporta Markdown", "export_report", "markdown"));
+      const diff = events.find(event => event.key === "diff_inventory");
+      const comparisons = [compare];
+      if (diff?.summary && state.insightRows.some(row => row.category === "diff")) {
+        comparisons.push(button("Vedi le differenze", () => openResolveItem({
+          view:"inventory", reportId:"detail-insights", scope:"insight", insightFilter:"diff"
+        })));
+      }
+      group("Confronta gli inventari Alexa", compare.disabled
+        ? "Servono due letture diverse. Apri " + home + " per aggiornare l’elenco."
+        : "Scegli due letture salvate per verificare cosa è cambiato.", ...comparisons);
+      group("Esporta il confronto con Home Assistant", "Il file contiene l’ultimo confronto tra Alexa e Home Assistant. Apri la scheda del formato per crearlo.",
+        tool("Esporta CSV", "export_report", "csv"), tool("Esporta Markdown", "export_report", "markdown"));
       group("Piani di correzione", "Prepara un piano locale o simula le modifiche. Per applicarle serve una conferma separata.",
         tool("Prepara le correzioni", "build_repair_plan"), tool("Simula il piano", "apply_repair_plan"),
         tool("Raggruppa le correzioni", "build_autofix_plan"), tool("Simula la selezione", "apply_autofix_plan"));
       group("Recupero e pulizia", (restore.disabled ? "Nessun report recuperabile. " : "Puoi simulare il ripristino di correzioni o aree. ")
-        + "L’anteprima di pulizia elenca i report senza eliminarli.",
+        + "La simulazione non annulla la coda. L’anteprima di pulizia elenca i report senza eliminarli.",
         restore, tool("Anteprima pulizia", "prune_reports"));
       host.replaceChildren(pane, aside);
     }
@@ -5221,6 +5254,9 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     function setView(view) {
       if (state.view !== view && document.getElementById("status")) setStatus("");
       if (state.homeDevice && view !== "dashboard") closeDeviceCard(false);
+      if (view !== "actions" && workspace.editorOpen) {
+        showDeviceEditor(false);
+      }
       state.view = view;
       state.mode = modeOfView(view);
       if (view === "rooms") {
@@ -5966,20 +6002,27 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     function renderHistoryDiffControls() {
       const beforeSelect = document.getElementById("history-diff-before");
       const afterSelect = document.getElementById("history-diff-after");
+      const before = beforeSelect.value;
+      const after = afterSelect.value;
       beforeSelect.replaceChildren();
       afterSelect.replaceChildren();
-      const snapshots = state.inventoryHistory;
+      const versions = new Map(state.inventoryHistory.filter(item => item.path).map(item => [item.path, item]));
+      const snapshots = [...versions.values()];
       for (const snapshot of snapshots) {
         beforeSelect.appendChild(inventorySnapshotOption(snapshot));
         afterSelect.appendChild(inventorySnapshotOption(snapshot));
       }
       if (snapshots.length >= 2) {
-        afterSelect.value = snapshots[0].path;
-        beforeSelect.value = snapshots[1].path;
+        const keep = before !== after && versions.has(before) && versions.has(after);
+        afterSelect.value = keep ? after : snapshots[0].path;
+        beforeSelect.value = keep ? before : snapshots[1].path;
       }
-      document.getElementById("history-diff-status").textContent = snapshots.length >= 2
-        ? ""
-        : "Servono almeno due snapshot inventory";
+      const status = document.getElementById("history-diff-status");
+      status.className = "status";
+      status.textContent = snapshots.length >= 2 ? "" : "Servono due letture del catalogo. Aggiorna l’elenco da "
+        + (workspace.enabled ? "Casa." : "Panoramica.");
+      document.getElementById("history-diff-selected").disabled = snapshots.length < 2;
+      beforeSelect.disabled = afterSelect.disabled = snapshots.length < 2;
     }
 
     function rollbackCandidates() {
@@ -6128,7 +6171,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         const headers = Array.from(table.querySelectorAll("thead th")).map(th => th.textContent.trim());
         table.querySelectorAll("tbody tr").forEach(row => {
           Array.from(row.children).forEach((cellEl, index) => {
-            if (headers[index]) cellEl.dataset.label = headers[index];
+            if (headers[index] && cellEl.colSpan === 1) cellEl.dataset.label = headers[index];
           });
         });
       });
@@ -7091,6 +7134,11 @@ function groupNameKey(name) {
     function showDeviceEditor(open) {
       const editor = deviceField("editor");
       editor.hidden = !open;
+      workspace.editorOpen = open;
+      if (!open) state.editorOrigin = null;
+      const back = document.getElementById("editor-back");
+      if (back) back.hidden = !open || !state.editorOrigin || !!state.selectedActions.size;
+      if (workspace.enabled) renderWorkspace();
       document.getElementById("open-device-editor").setAttribute("aria-expanded", String(open));
       if (!open) return;
       requestEditorInventory();
@@ -7176,7 +7224,7 @@ function groupNameKey(name) {
         : failed ? (deviceErrors[failed.error] || (completed ? "Esito non verificato. Aggiorna l’elenco e controlla le stanze e il nome prima di riprovare."
           : "Anteprima non riuscita. Svuota la coda e aggiorna l’elenco."))
         : completed ? "Verificato su Alexa"
-        : actions.every(validQueuePreview) ? "Anteprima verificata. Apri i controlli, scrivi EXECUTE e conferma."
+        : actions.every(validQueuePreview) ? "Anteprima verificata. Per applicare, scrivi EXECUTE nei controlli di modifica e conferma."
         : "Premi Anteprima coda per verificare la modifica. Puoi ancora svuotare la coda.";
       if (completed && !failed) {
         const name = change.endpoint.name;
@@ -7391,7 +7439,7 @@ function groupNameKey(name) {
       } else if (approval.yamlActions.length || approval.policyActions.length) {
         info += ". Prepara il piano per Home Assistant. Nessuna modifica diretta su Alexa.";
       } else info += ". Solo anteprima.";
-      queueStatus.textContent = actions.length ? info : state.queueWarning || "Coda vuota";
+      queueStatus.textContent = actions.length ? info : state.queueWarning || "Nessuna modifica in attesa";
       if (state.heldSelections?.length) queueStatus.textContent += " Bozza precedente in pausa. Svuota la coda corrente per riprenderla.";
       queueStatus.className = "status " + (stale || expired ? "bad" : actions.length ? "warn" : "");
       const controls = document.getElementById("execute-controls");
@@ -7768,20 +7816,22 @@ function groupNameKey(name) {
       const status = document.getElementById("history-diff-status");
       status.className = "status";
       if (!beforePath || !afterPath) {
-        status.textContent = "Seleziona due snapshot inventory";
+        status.textContent = "Seleziona due versioni dell’elenco dispositivi.";
         status.className = "status bad";
         return;
       }
       if (beforePath === afterPath) {
-        status.textContent = "Gli snapshot devono essere diversi";
+        status.textContent = "Scegli due versioni diverse.";
         status.className = "status bad";
         return;
       }
-      status.textContent = "Diff inventory in corso...";
+      status.textContent = "Confronto delle due versioni in corso…";
       return runAction("diff_inventory", {before_path: beforePath, after_path: afterPath})
         .then(payload => {
           const compared = payload?.operation_ok === true && payload?.outcome === "complete";
-          status.textContent = compared ? "Confronto generato" : payload?.message || "Confronto non verificato.";
+          const counts = state.data?.reports?.diff_inventory?.counts;
+          const summary = compared && counts ? activityCounts("diff_inventory", counts, payload.outcome) : "";
+          status.textContent = compared ? summary || "Confronto generato" : payload?.message || "Confronto non verificato.";
           status.className = compared ? "status ok" : "status bad";
         })
         .catch(err => {
@@ -7909,6 +7959,16 @@ function groupNameKey(name) {
       return warnings;
     }
 
+    function lightPlanMatches(row, data) {
+      if (!row || !["power_entity", "feature_entity", "master_entity", "verified_matter"]
+          .every(key => row[key] === data[key])) return false;
+      if ((data.name && row.name !== data.name) || (row.area ?? "") !== (data.area ?? "")) return false;
+      const expected = data.supported_features.length ? data.supported_features : row.inferred_supported_features;
+      return Array.isArray(expected) && Array.isArray(row.supported_features)
+        && expected.length === row.supported_features.length
+        && expected.every((key, index) => key === row.supported_features[index]);
+    }
+
     function openLightPlan() {
       const selectedId = state.homeDevice?.id;
       const dialog = document.createElement("dialog");
@@ -7945,7 +8005,7 @@ function groupNameKey(name) {
             </select></label>
           <p class="muted" id="light-requirements"></p>
           <details>
-            <summary>Scegli manualmente le funzioni della lampadina</summary>
+            <summary id="light-feature-summary">Scegli manualmente le funzioni della lampadina</summary>
             <fieldset>
               <legend>Seleziona tutte le funzioni da includere oppure lascia vuoto per il rilevamento automatico</legend>
               <label><input type="checkbox" value="brightness">Luminosità</label>
@@ -8000,6 +8060,19 @@ function groupNameKey(name) {
         const id = control(key).value.trim();
         return id ? devices.get(id) || {entity_id:id, manual:true} : null;
       };
+      // Choices belong to this bulb in this dialog only. Returning to a bulb
+      // restores its overrides without copying them to a different device.
+      const choices = new Map();
+      const fields = [...form.querySelectorAll("input[type=checkbox]")];
+      const selectedFeatures = () => fields.filter(field => field.checked).map(field => field.value);
+      const readPlan = () => {
+        const data = {verified_matter: matter(), supported_features: selectedFeatures()};
+        for (const key of ["master_entity", "power_entity", "feature_entity", "name", "area"]) {
+          const value = control(key).value.trim();
+          if (value) data[key] = value;
+        }
+        return data;
+      };
       let previousBulb = "";
       const updateRequirements = () => {
         const relay = component("power_entity"), bulb = component("feature_entity");
@@ -8009,8 +8082,9 @@ function groupNameKey(name) {
         }
         if ((bulb?.entity_id || "") !== previousBulb) {
           previousBulb = bulb?.entity_id || "";
-          control("template").value = bulb?.platform === "matter" ? "matter" : "scripts";
-          for (const field of form.querySelectorAll("input[type=checkbox]")) field.checked = false;
+          const saved = choices.get(previousBulb);
+          control("template").value = saved?.template || (bulb?.platform === "matter" ? "matter" : "scripts");
+          for (const field of fields) field.checked = saved?.features.includes(field.value) ?? false;
         }
         find("#light-integration").textContent = bulb
           ? "Integrazione della lampadina · " + (bulb.platform || "da verificare")
@@ -8027,7 +8101,10 @@ function groupNameKey(name) {
         find("#light-requirements").textContent = matter()
           ? "Richiede una lampadina registrata da Matter, ASM attivo e una sola relazione tra questi tre ID nella policy semantica."
           : "Richiede gli script HA con prefisso matter_shelly_master_ per accensione, spegnimento e funzioni scelte. Il piano non crea gli script.";
-        const selected = [...form.querySelectorAll("input[type=checkbox]:checked")].map(field => field.value);
+        const selected = selectedFeatures();
+        find("#light-feature-summary").textContent = selected.length
+          ? "Funzioni scelte manualmente · " + features.filter(f => selected.includes(f.key)).map(f => f.label).join(", ")
+          : "Scegli manualmente le funzioni della lampadina";
         const master = devices.get(control("master_entity").value.trim());
         const warnings = lightPlanWarnings(state.data, relay, bulb, master, matter(), selected);
         const doubts = features.filter(f => selected.includes(f.key) && f.status !== "Rilevata");
@@ -8051,27 +8128,33 @@ function groupNameKey(name) {
       }
       find("#light-close").addEventListener("click", () => dialog.close());
       dialog.addEventListener("close", () => dialog.remove(), {once: true});
-      let generation = 0;
-      form.addEventListener("input", () => {
-        generation++;
-        output.replaceChildren();
+      let generation = 0, previewKey = "", validationError = "";
+      form.addEventListener("input", event => {
+        if (previousBulb && (event.target === control("template") || fields.includes(event.target))) {
+          choices.set(previousBulb, {template:control("template").value, features:selectedFeatures()});
+        }
         updateRequirements();
+        if (validationError) {
+          validationError = lightPlanError(readPlan());
+          output.textContent = validationError;
+        }
+        if (previewKey && previewKey !== JSON.stringify(readPlan())) {
+          generation++;
+          previewKey = "";
+          output.textContent = "Le scelte sono cambiate. Genera di nuovo l’anteprima YAML.";
+        }
       });
       form.addEventListener("submit", async event => {
         event.preventDefault();
         if (submit.disabled) return;
-        const data = {verified_matter: matter(), supported_features: []};
-        for (const key of ["master_entity", "power_entity", "feature_entity", "name", "area"]) {
-          const value = control(key).value.trim();
-          if (value) data[key] = value;
-        }
-        for (const field of form.querySelectorAll("input[type=checkbox]:checked")) data.supported_features.push(field.value);
-        const error = lightPlanError(data);
-        if (error) {
-          output.textContent = error;
+        const data = readPlan();
+        validationError = lightPlanError(data);
+        if (validationError) {
+          output.textContent = validationError;
           output.focus();
           return;
         }
+        previewKey = JSON.stringify(data);
         const current = ++generation;
         submit.disabled = true;
         output.textContent = "Verifica delle entità in corso…";
@@ -8082,7 +8165,7 @@ function groupNameKey(name) {
           const row = report?.data?.rows?.[0];
           const matches = result.observed && report?.file === result.report_file
             && (!result.report_revision || report?.revision === result.report_revision)
-            && ["power_entity", "feature_entity", "master_entity", "verified_matter"].every(key => row?.[key] === data[key]);
+            && lightPlanMatches(row, data);
           if (matches) renderLightPlan(output, row, result.operation_ok === true);
           else output.textContent = result.observed ? "L’anteprima non corrisponde alla richiesta. Rigenerala." : result.message || "Nessun nuovo piano verificato.";
         } catch (error) {
@@ -8523,15 +8606,29 @@ function groupNameKey(name) {
     async function runQueuedActions(execute = false) {
       if (queueBusy) return;
       queueBusy = true;
+      let cancelled = false;
       try {
         if (typeof refreshQueueSelectionControls === "function") refreshQueueSelectionControls();
-        await runReviewedQueue(execute);
+        cancelled = await runReviewedQueue(execute) === "cancelled";
       } finally {
         queueBusy = false;
         if (deviceField("editor")) renderDeviceEditor();
         if (execute) document.getElementById("queue-confirm").value = "";
         if (typeof refreshQueueSelectionControls === "function") refreshQueueSelectionControls();
-        if (document.getElementById("queue-status")?.classList) renderActionQueue();
+        const status = document.getElementById("queue-status");
+        if (status?.classList) {
+          renderActionQueue();
+          if (cancelled) {
+            status.textContent = "Applicazione annullata. Nessuna modifica inviata. " + status.textContent;
+          }
+          const result = deviceField("result");
+          const target = !cancelled && result && !result.hidden ? deviceField("review") : status;
+          if (target?.getClientRects?.().length && (!document.activeElement || document.activeElement === document.body
+              || document.activeElement.closest?.(".queue-panel, #queue-execute-dialog"))) {
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:"center"});
+          }
+        }
       }
     }
 
@@ -8555,8 +8652,8 @@ function groupNameKey(name) {
       if (deviceChange && !deviceActionsMatch(selected, deviceChange)) return abort();
       if (!queueMatches(selected, execute)) return abort();
       if (execute && !(await confirmQueueExecute(selected))) {
-        setStatus("Execute coda annullato", "warn");
-        return;
+        setStatus("Applicazione annullata. Nessuna modifica inviata.", "warn");
+        return "cancelled";
       }
       if (!queueMatches(selected, execute) || (execute && document.getElementById("queue-confirm").value.trim() !== "EXECUTE")) return abort();
       const dependencies = execute ? queueMembershipDependencies(selected) : new Map();
@@ -8749,7 +8846,23 @@ function groupNameKey(name) {
     });
     deviceField("refresh").addEventListener("click", () => deviceRequest(null));
     deviceField("queue").addEventListener("click", openQueueReview);
+    document.getElementById("editor-back").addEventListener("click", () => {
+      const origin = state.editorOrigin;
+      if (!origin || state.deviceBusy || queueBusy) return;
+      if (origin.revision !== deviceInventory()?.revision) {
+        openWorkspaceView("devices");
+        setStatus("L’elenco è cambiato. Scegli di nuovo il dispositivo.", "warn");
+        return;
+      }
+      state.homeDevice = origin;
+      setView("dashboard");
+      document.getElementById("device-edit")?.focus();
+    });
     deviceField("return").addEventListener("click", () => {
+      if (workspace.enabled) {
+        openWorkspaceView("devices");
+        return;
+      }
       setView("actions");
       showDeviceEditor(true);
     });

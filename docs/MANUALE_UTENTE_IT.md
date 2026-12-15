@@ -9,7 +9,7 @@
 > Il manuale copre il pannello per gli amministratori. Il riferimento
 > tecnico distingue 59 servizi per gli utenti e un controller interno.
 
-### Anteprima della fase 21C
+### Anteprima della fase 21D
 
 Nel ramo di sviluppo premi **Prova la nuova vista**. Inizia da **Casa**,
 poi apri **Stanze** per verificare gli Echo e simulare un comando. Passa a
@@ -21,6 +21,13 @@ include l'indice ricercabile, le regole e le funzioni tecniche. Il comando
 La [guida operativa con immagini](USO_QUOTIDIANO_IT.md#vista-guidata)
 mostra il percorso completo. Il pacchetto beta.2 e i PDF pubblicati
 descrivono la versione precedente.
+
+Se conosci già il nome, dopo la prima lettura cercalo direttamente in
+**Casa** o nella **Panoramica** classica. Dalla scheda scegli **Modifica
+nome o stanza su Alexa** per preparare una proposta. **Torna alla scheda**
+esce dall'editor. Se esiste già una proposta apri **Rivedi la coda**.
+Annullando la conferma la proposta resta disponibile e il campo di
+conferma si svuota. Controlla il risultato prima di riprovare.
 
 ---
 

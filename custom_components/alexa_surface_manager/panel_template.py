@@ -51,7 +51,7 @@ _MID = """  </style>
       </div>
       <div id="device-browser" hidden>
         <div class="device-tools">
-          <label for="guided-search">Cerca un dispositivo o un problema</label>
+          <label for="guided-search" id="guided-search-label">Cerca un dispositivo o un problema</label>
           <input id="guided-search" class="guided-search" type="search" placeholder="Nome, alias, stanza, tipo o entità" autocomplete="off">
           <div class="workspace-filters" id="workspace-filters" hidden>
             <label>Riferimento HA<select id="workspace-source"><option value="">Tutti</option><option value="ha">Con entità HA</option><option value="other">Senza entità HA</option></select></label>
@@ -129,6 +129,7 @@ _MID = """  </style>
       <div id="device-editor" class="action-panel" role="region" aria-labelledby="device-title" hidden>
         <div class="toolbar">
           <h2 id="device-title">Dispositivi Alexa</h2>
+          <button type="button" id="editor-back" hidden>Torna alla scheda</button>
           <button type="button" id="device-refresh">Aggiorna elenco</button>
         </div>
         <p class="muted">Modifica il nome o le stanze su Alexa. Gli ID, le aree e le automazioni di Home Assistant restano invariati.</p>
@@ -339,7 +340,7 @@ _MID = """  </style>
         <div class="queue-panel">
         <p id="group-rename-review" role="status" hidden></p>
         <div id="device-result" hidden>
-          <p id="device-review" role="status" aria-live="polite"></p>
+          <p id="device-review" role="status" aria-live="polite" tabindex="-1"></p>
           <button id="device-return" type="button">Torna ai dispositivi</button>
         </div>
         <div class="toolbar">
@@ -358,7 +359,7 @@ _MID = """  </style>
             <button class="danger" id="queue-execute">Applica le modifiche in coda</button>
           </div>
         </details>
-        <div id="queue-status" class="status" tabindex="-1"></div>
+        <div id="queue-status" class="status" tabindex="-1" role="status"></div>
         <p id="queue-move-result" role="status" hidden></p>
         <button id="queue-check-rooms" type="button" hidden>Rileggi le stanze</button>
         <div id="queue-approval-wizard" class="approval-wizard hidden"></div>
@@ -382,7 +383,7 @@ _MID = """  </style>
         <table>
           <thead>
             <tr>
-              <th>Coda</th>
+              <th>In coda</th>
               <th>Piano</th>
               <th>Operazione</th>
               <th>Oggetto</th>
@@ -452,7 +453,7 @@ _MID = """  </style>
           </label>
           <button id="history-diff-selected">Confronta le versioni</button>
         </div>
-        <div id="history-diff-status" class="status"></div>
+        <div id="history-diff-status" class="status" role="status"></div>
       </div>
       <div class="table-wrap">
         <table>

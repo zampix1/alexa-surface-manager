@@ -1,5 +1,20 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
 
+## Fase 21D
+
+Il [confronto delle interfacce](VERIFICA_PANNELLO_IT.md#fase-21d) riguarda
+il pannello. I 60 servizi, i 252 campi e i vincoli di esecuzione restano
+invariati. Le prove di questa fase integrano le righe storiche.
+
+| Ambito | Evidenza della fase |
+|---|---|
+| Sessione, inventario, confronto HA | Letture autenticate con report associati alla richiesta. |
+| Stanze e voce | Lettura stanze e report vocale su Core. Simulazioni locali nelle due viste senza invio di comandi vocali. |
+| Controllo esteso | 35 passaggi, 22 riusciti, 13 facoltativi non disponibili, zero errori o blocchi. |
+| Luci composte | Tre frammenti YAML da ID sintetici su Core. Nessuna installazione o attuazione. |
+| Coda e modifiche | Client simulati per anteprima, annullamento, esecuzione e mancata conferma della destinazione. |
+| Confronto inventari e recupero | Verifiche dell'interfaccia con report sintetici, inclusi confronto saltato e origine non più disponibile. |
+
 ## Fase 21C
 
 Confermati 60 servizi, 252 campi e gli stessi requisiti di esecuzione.

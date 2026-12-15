@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased · Phase 21D
+
+- Search directly from Casa, return to a device card before review and
+  bring the queue outcome back into focus after preview or cancellation.
+- Fix the narrow search field in both editors and wrap long history
+  values on mobile. Keep classic as the default during evaluation.
+- Require two distinct inventory versions for comparison, preserve the
+  selected pair across refreshes and distinguish skipped checks from
+  verified results. Surface saved differences and outdated reads.
+- Remember feature and template choices per bulb while the dialog is
+  open. Discard previews that no longer match the proposed light.
+- Document the [comparison and remaining field tests](docs/VERIFICA_PANNELLO_IT.md#fase-21d).
+
 ## Unreleased · Phase 21C
 
 - Add an optional five-destination layout. Keep the classic view as the

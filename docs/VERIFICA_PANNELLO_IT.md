@@ -1,5 +1,68 @@
 # Revisione del pannello prima della beta
 
+## Fase 21D
+
+**15 dicembre 2026 · Primo utilizzo a confronto.** Partenza con report
+vuoti, account Alexa Media Player già configurato, browser senza una
+preferenza per la vista. Le prove guidano Chromium attraverso i controlli
+visibili. Le richieste di aiuto, i tempi di comprensione e la capacità di
+prevedere l'effetto di un pulsante richiedono ancora partecipanti umani.
+
+### Percorsi ripetibili
+
+Ogni clic, compilazione o selezione vale un'azione. Sono esclusi scorrimento,
+scelta iniziale della vista, ritorno alla pagina di partenza tra i compiti
+e controlli extra sul tasto indietro. Le due larghezze, 1366 e 380 pixel,
+hanno prodotto gli stessi conteggi. La colonna centrale usa il codice 21C.
+
+| Obiettivo e punto di arrivo | Classica 21D | Guidata 21C | Guidata 21D |
+|---|---:|---:|---:|
+| Leggere il catalogo e confrontarlo con HA | 2 | 2 | 2 |
+| Cercare per ID dalla pagina iniziale e aprire la scheda | 2 | 3 | 2 |
+| Selezionare stanza e tapparelle e leggere la simulazione | 6 | 4 | 4 |
+| Aprire il modulo relè e lampadina cercandolo fra gli strumenti classici o partendo da Dispositivi | 3 | 2 | 2 |
+| Aprire gli esiti con il menu classico delle sezioni già espanso | 2 | 1 | 1 |
+| Cercare una luce e arrivare all'anteprima dello spostamento simulato | 8 | 9 | 8 |
+| Stesso percorso fino ad annullare la conferma, totale cumulativo | 12 | 13 | 12 |
+
+La navigazione guidata rende più brevi i percorsi per stanze e attività.
+Per cercare un dispositivo o prepararne lo spostamento ora le due viste
+richiedono lo stesso numero di azioni. La classica resta predefinita.
+La scelta di **Prova la nuova vista** rimane locale al browser.
+
+### Dove si rischiava di sbagliare
+
+| Prova da ripetere | Problema osservato e risultato richiesto |
+|---|---|
+| Tornare in Casa dopo una ricerca | Un filtro invisibile poteva limitare le segnalazioni. Il testo resta visibile e si può azzerare. |
+| Aprire la modifica di una luce dalla scheda | Il campo di ricerca dell'editor era largo 18 pixel in entrambe le viste. Ora misura 296 pixel sul telefono di prova. Rimane selezionato Dispositivi e si può tornare alla scheda. |
+| Preparare, simulare, annullare e tornare | La coda deve mostrare l'esito nel punto in cui si lavora, togliere la conferma digitata e conservare la proposta. Il ritorno guidato apre la ricerca. Il pulsante classico indica il ritorno all'editor. |
+| Usare una sola lettura o ripetere la stessa | Il confronto resta disattivato. Due versioni distinte lo abilitano. Una verifica saltata con contatori a zero rimane da verificare. Una coppia scelta resta selezionata al ricaricamento se entrambe le versioni esistono. |
+| Aprire un vecchio risultato | Sessioni precedenti, operazioni saltate e report non più disponibili sono riconoscibili. Le differenze salvate sono consultabili. I valori lunghi dello storico vanno a capo sul telefono. |
+| Cambiare lampadina e poi tornare alla prima | Le opzioni manuali sono separate per lampadina. Gli spazi superflui preservano l'anteprima. Una risposta riferita a un'altra proposta viene scartata. |
+
+### Evidenza e limiti
+
+- **Laboratorio**. Le letture dei servizi ASM e il confronto con HA usano
+  l'account già collegato al laboratorio. In memoria il browser riproduce le
+  stesse risposte in entrambe le viste per isolare le differenze di
+  navigazione. Per ciascuna stanza sono state controllate tutte e cinque
+  le famiglie di comandi e le sezioni sui destinatari e sulle esclusioni.
+  Il laboratorio non replica gli stati di tutti i dispositivi fisici.
+  I relativi avvisi non dimostrano un malfunzionamento del comando vocale.
+- **Prove sintetiche**. Catalogo esteso, omonimi, bozze, errori, ripristino
+  e spostamento usano dati di prova. In caso di aggiunta dichiarata ma
+  assente alla rilettura, ASM salta la rimozione dalla stanza originale.
+  Nessuna modifica inviata ad Alexa. Nessun dispositivo azionato.
+- **Prossima verifica**. Far provare le viste in ordine alternato senza
+  suggerire le voci da premere. Chiedere di distinguere due omonimi,
+  prevedere i destinatari, spiegare una proposta e ritrovare l'esito.
+  Registrare esito, prima deviazione, aiuto e previsione corretta o errata.
+  Per eventuali scritture usare solo oggetti di test dedicati.
+
+Vedi la [matrice dei comandi](MATRICE_COMANDI_IT.md#fase-21d) e il
+[percorso per iniziare](USO_QUOTIDIANO_IT.md#vista-guidata).
+
 ## Fase 21C
 
 **15 dicembre 2026 · Navigazione facoltativa.** La prima apertura mantiene

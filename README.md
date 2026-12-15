@@ -16,12 +16,15 @@ Open the panel and select **Prova la nuova vista**. The first visit still
 uses the classic layout. **Vista classica** switches back. This choice is
 local to the browser. The published beta.2 predates this option.
 
-Start in **Casa** to read the inventory. In **Stanze**, pick a room and
+Start in **Casa** to read the inventory, then search by name or entity ID
+and open a device directly. In **Stanze**, pick a room and
 select **Simula** to see which lights or blinds could respond. The estimate
 uses the saved catalog and sends no device command. **Dispositivi** compares
 duplicate names and helps pair a power relay with a smart bulb. **Attività**
 shows recent results and recovery options. **Strumenti** finds commands by
 name or service code. See the [Italian walkthrough](docs/USO_QUOTIDIANO_IT.md#vista-guidata).
+The [first-use comparison](docs/VERIFICA_PANNELLO_IT.md#fase-21d)
+lists the steps, the lab checks and what still needs human testing.
 
 <details>
 <summary>Guided view screenshots using synthetic data</summary>

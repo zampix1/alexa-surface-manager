@@ -14,10 +14,25 @@ composte. Controlla la versione del codice prima di seguire la guida.
 
 ## Vista guidata
 
-Nel codice di sviluppo della fase 21C scegli **Prova la nuova vista** in
+Nel codice di sviluppo della fase 21D scegli **Prova la nuova vista** in
 alto a destra. Il browser ricorda la preferenza se consente il salvataggio
 locale. **Vista classica** ripristina le tre modalità. La beta.2 distribuita
 su GitHub precede questa funzione.
+
+### Trovare un dispositivo e controllare la stanza
+
+1. Dopo **Leggi dispositivi e stanze**, scrivi un nome o un ID in **Casa**
+   e apri il risultato. **Azzera filtri** cancella la ricerca. Per
+   sfogliare tutti i dispositivi apri **Dispositivi**.
+2. Verifica la stanza e il riferimento HA. **Modifica nome o stanza su
+   Alexa** apre l'editor sul dispositivo scelto. **Torna alla scheda**
+   consente di ricontrollarlo prima di preparare la proposta.
+3. La coda mostra l'anteprima e richiede una conferma separata. Se la
+   annulli, la bozza resta in coda e il campo di conferma si svuota.
+   **Rivedi la coda** riapre la proposta. Dopo uno spostamento controlla
+   il riscontro sulla destinazione prima di riprovare.
+4. **Torna ai dispositivi** riapre la ricerca guidata. Nella vista classica
+   **Torna all’editor** riprende la gestione del dispositivo.
 
 ### Capire cosa potrebbe accendersi
 
@@ -62,6 +77,8 @@ propone nel modulo.
    indica dati mancanti o una luce indisponibile. Usa il template Matter
    con una lampadina registrata da Matter. Per il template standard verifica
    gli script elencati dal wizard.
+   Se cambi lampadina e poi torni alla precedente, ritrovi le scelte
+   fatte per ciascuna finché il modulo resta aperto.
 3. Assegna un terzo ID libero alla luce composta. Scegli **Genera anteprima
    YAML** e leggi gli avvisi. Quando il piano è pronto trovi i tre frammenti
    per la luce, la relazione tra componenti e l'esposizione ad Alexa.
@@ -78,6 +95,12 @@ o **Report**. Vedi l'ultimo esito per funzione e la coda della sessione.
 un report compatibile di correzione o assegnazione aree. L'anteprima non
 annulla la coda. Quando un esito resta incerto, controlla il destinatario
 prima di ripetere una scrittura.
+
+Per verificare le differenze servono due letture distinte. Se ne hai
+soltanto una, aggiorna il catalogo da **Casa** o **Panoramica**, poi
+usa **Scegli le versioni**. Un confronto saltato non dimostra che i
+dispositivi siano rimasti uguali. Se ASM trova cambiamenti, apri
+**Vedi le differenze** per esaminarli.
 
 In **Strumenti** cerca il nome precedente, la nuova dicitura o il codice
 del servizio. **Indice completo** rispetta i filtri. Se mancano voci premi
