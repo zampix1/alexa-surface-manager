@@ -14,14 +14,36 @@ composte. Controlla la versione del codice prima di seguire la guida.
 
 ## Al primo avvio
 
-Le indicazioni della fase 21A si riferiscono al codice successivo alla beta.2.
-Se installi ASM prima di Alexa Media Player (AMP), lascia vuoto **Account**.
-Con un solo account AMP attivo puoi lasciarlo vuoto anche dopo. Se la scelta
-è ambigua, apri le opzioni di ASM e indica l'indirizzo completo configurato in
-AMP. Il controllo del campo verifica la corrispondenza locale. Per verificare
-anche l'accesso ad Alexa, esegui il controllo della sessione.
+Queste istruzioni descrivono il codice della fase 21B, successivo alla beta.2.
 
-Esegui **Verifica la sessione Alexa**. Il sensore della sessione può già mostrare
+1. **Scegli l'account.** Installa Alexa Media Player (AMP) e accedi ad Amazon.
+   Quando aggiungi ASM, il modulo propone l'unico account idoneo. Se AMP è
+   installato senza account, puoi completare la configurazione locale di ASM.
+   Puoi lasciare **Avanzate** chiuso.
+2. **Leggi dispositivi e stanze** in Panoramica. ASM verifica l'accesso se
+   necessario e salva in locale i nomi e le assegnazioni. Una sessione scaduta
+   richiede un nuovo accesso in AMP. Se Amazon limita le richieste, attendi
+   prima di riprovare. Dopo un riavvio ripeti la lettura per avere dati attuali.
+3. **Confronta con Home Assistant** rilegge Alexa e controlla le assegnazioni.
+   Puoi già esplorare il catalogo prima di eseguire il confronto. Per pubblicare
+   nuove entità su Alexa serve un collegamento Smart Home separato.
+4. **Cerca il dispositivo.** L'elenco iniziale include anche i dispositivi
+   senza segnalazioni. Cerca per nome HA o Alexa, alias, produttore, tipo,
+   area, stanza o ID entità. Con **Solo da esaminare** restringi i risultati.
+   **Azzera filtri** torna all'elenco completo.
+5. **Apri dispositivo** per confrontare i due nomi, la tipologia, le stanze
+   Alexa e l'area HA. Le funzioni elencate sono quelle dichiarate da Alexa.
+   I dispositivi vocali nello stesso gruppo indicano un'appartenenza.
+   Per identificare chi ha ricevuto una frase serve una verifica del comando.
+   **Torna ai risultati** mantiene ricerca, filtro, pagina e posizione.
+
+Se una luce è in Studio su Alexa e in Biblioteca su HA, verifica prima se
+i nomi identificano la stessa stanza. In tal caso abbina l'area Biblioteca
+alla stanza Studio in **Configura → Avanzate**. Se invece è proprio la stanza
+Alexa da correggere, apri **Modifica nome o stanza su Alexa** e prepara lo
+spostamento. L'editor conserva il passaggio dalla coda e dalla conferma.
+
+Il sensore della sessione può già mostrare
 `ok` oppure `error` prima del primo piano di riparazione. Se manca un dato,
 il relativo sensore resta indisponibile. Un conteggio pari a zero è valido.
 Gli utenti che possono leggere le entità vedono stati e conteggi. Percorsi
@@ -66,8 +88,9 @@ Le aree HA e gli ID delle entità restano invariati.
 ## Un percorso per un problema
 
 Se manca `alexa.yaml` puoi comunque controllare inventario e stanze.
-L'analisi segnala le fonti facoltative assenti. Il primo confronto richiede
-due inventari. Un file presente e illeggibile richiede invece una correzione.
+L'analisi segnala le fonti facoltative assenti. Per vedere cosa è cambiato
+nel tempo servono due inventari. Per confrontare Alexa con HA basta una
+prima lettura. Un file presente e illeggibile richiede invece una correzione.
 
 1. **Aggiorna analisi · 35 passaggi** legge lo stato e scrive report locali.
    Lascia invariati i dispositivi, le stanze, le regole e l'esposizione.

@@ -2,49 +2,95 @@
   "config": {
     "step": {
       "user": {
-        "title": "Alexa Surface Manager",
-        "description": "ASM uses the Alexa Media Player session. Setup does not change devices or groups.",
+        "title": "Connect to Alexa Media Player",
+        "description": "Select a local Alexa Media Player (AMP) account. If none appears, you can finish setup before signing in to AMP. Then open Alexa Surface Manager in the sidebar to read devices and rooms. Setup leaves Alexa unchanged.",
         "data": {
-          "account": "Alexa Media Player account email",
-          "output_dir": "Report output directory",
-          "room_name_map": "Room name map JSON"
+          "account": "Alexa Media Player account"
         },
         "data_description": {
-          "account": "Leave blank for one account. Otherwise enter the full email of exactly one enabled Alexa Media Player entry. Refresh the inventory after changing accounts.",
-          "output_dir": "Directory below the Home Assistant config folder where JSON reports are written.",
-          "room_name_map": "Optional JSON object mapping Home Assistant area names to Alexa rooms, for example {\"Study\": \"Office\"}."
+          "account": "With one account, leaving this empty selects it automatically. For multiple entries choose a single enabled email address."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Reports are stored locally and can contain device names, rooms and identifiers. Keep them private.",
+            "data": {
+              "output_dir": "Report folder",
+              "room_rows": "Room assignments",
+              "room_name_map": "Room assignments in JSON"
+            },
+            "data_description": {
+              "output_dir": "Folder under the Home Assistant configuration directory.",
+              "room_rows": "Match each Home Assistant area to the corresponding Alexa room by name. Use either these rows or JSON for each edit.",
+              "room_name_map": "Optional alternative to the rows. Enter a JSON object or use an empty object to remove all assignments."
+            }
+          }
         }
       }
     },
     "error": {
-      "invalid_room_name_map": "Room name map must be valid JSON object text.",
+      "invalid_room_name_map": "Enter a valid JSON object for the room assignments.",
       "account_not_found": "No matching Alexa Media Player account. Check the email in Devices and services.",
       "account_disabled": "The selected account is disabled. Enable it in Alexa Media Player.",
-      "account_ambiguous": "Multiple entries match. Enter the full email or resolve duplicate accounts in Alexa Media Player."
+      "account_ambiguous": "Multiple entries match. Enter the full email or resolve duplicate accounts in Alexa Media Player.",
+      "mixed_settings": "Use only the settings in Advanced. Reopen this form and try again.",
+      "invalid_output_dir": "Enter the name of a report folder.",
+      "invalid_room_rows": "Enter both names and use each Home Assistant area only once.",
+      "conflicting_room_map": "The rows and JSON disagree. Edit one representation at a time or make both match."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Alexa Surface Manager",
-        "description": "Update the account, report directory or room names. Changing options invalidates pending previews.",
+        "title": "Account and reports",
+        "description": "Changing options invalidates pending previews. Refresh the inventory after changing accounts.",
         "data": {
-          "account": "Alexa Media Player account email",
-          "output_dir": "Report output directory",
-          "room_name_map": "Room name map JSON"
+          "account": "Alexa Media Player account",
+          "clear_account": "Remove the saved selection and use automatic selection"
         },
         "data_description": {
-          "account": "Leave blank for one account. Otherwise enter the full email of exactly one enabled Alexa Media Player entry. Refresh the inventory after changing accounts.",
-          "output_dir": "Directory below the Home Assistant config folder where JSON reports are written.",
-          "room_name_map": "Optional JSON object mapping Home Assistant area names to Alexa rooms, for example {\"Study\": \"Office\"}."
+          "account": "Choose an enabled email address. To restore automatic selection, use the removal option when shown.",
+          "clear_account": "This overrides the account field. Use it with one enabled account or before configuring AMP."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "description": "Reports are stored locally and can contain device names, rooms and identifiers. Keep them private.",
+            "data": {
+              "output_dir": "Report folder",
+              "room_rows": "Room assignments",
+              "room_name_map": "Room assignments in JSON"
+            },
+            "data_description": {
+              "output_dir": "Folder under the Home Assistant configuration directory.",
+              "room_rows": "Match each Home Assistant area to the corresponding Alexa room by name. Use either these rows or JSON for each edit.",
+              "room_name_map": "Optional alternative to the rows. Enter a JSON object or use an empty object to remove all assignments."
+            }
+          }
         }
       }
     },
     "error": {
-      "invalid_room_name_map": "Room name map must be valid JSON object text.",
+      "invalid_room_name_map": "Enter a valid JSON object for the room assignments.",
       "account_not_found": "No matching Alexa Media Player account. Check the email in Devices and services.",
       "account_disabled": "The selected account is disabled. Enable it in Alexa Media Player.",
-      "account_ambiguous": "Multiple entries match. Enter the full email or resolve duplicate accounts in Alexa Media Player."
+      "account_ambiguous": "Multiple entries match. Enter the full email or resolve duplicate accounts in Alexa Media Player.",
+      "mixed_settings": "Use only the settings in Advanced. Reopen this form and try again.",
+      "invalid_output_dir": "Enter the name of a report folder.",
+      "invalid_room_rows": "Enter both names and use each Home Assistant area only once.",
+      "conflicting_room_map": "The rows and JSON disagree. Edit one representation at a time or make both match."
+    }
+  },
+  "selector": {
+    "room_rows": {
+      "fields": {
+        "area": {
+          "name": "Home Assistant area"
+        },
+        "room": {
+          "name": "Alexa room"
+        }
+      }
     }
   }
 }

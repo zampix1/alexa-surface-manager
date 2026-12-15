@@ -1,5 +1,35 @@
 # Beta validation record
 
+## Phase 21B · Guided first use and device comparison
+
+**2026-12-15 · Development branch after beta.2.** The installed lab package
+matched the 54-file build. The panel served by Core 2026.12.2 matched the
+assembled HTML. The service count, 252 service fields and execution gates
+are unchanged. Local suites passed 1,051 tests and skipped eight (seven
+excluded lab fixtures and one platform permission check).
+
+- Checked the native options form on an existing installation. Confirmed
+  the account selector, collapsed advanced section, rejection of an unknown
+  address and conflicting maps, and restoration using the earlier flat
+  payload. The new-entry flow is covered by local tests. A fresh Amazon
+  account login was outside this run.
+- Fixed a lab-only discrepancy in the initial candidate by reading the
+  value of Core's config entry enum. With an empty report directory and
+  authenticated AMP, verified an explicit session check, inventory, audit
+  and extended workflow. There were 22 successful steps and 13 optional
+  steps without Alexa YAML. Original reports, settings and IDs were restored
+  and verified. No changes were made to the Alexa account.
+- Tested desktop and phone layouts with synthetic data. Replayed real
+  responses in memory against the matching panel, with requests intercepted,
+  to verify selection by entity ID, card display and return navigation.
+  Keep all private data outside source control. The editor and queue
+  mutation tests use simulated clients.
+- See [first-use checks](VERIFICA_PANNELLO_IT.md#fase-21b) and
+  [panel actions](MATRICE_COMANDI_IT.md#fase-21b). Next is 21C for rooms,
+  simulations, composite lighting, activity and the tools index. Reserve
+  comparison with new users for 21D. Refresh release PDFs and screenshots
+  before the next release.
+
 ## Phase 21A · Unreleased changes after beta.2
 
 On 2026-12-15 the candidate passed 1,038 local tests. Eight were skipped
@@ -21,9 +51,8 @@ and [service checks](MATRICE_SERVIZI_14A_IT.md#fase-21a).
   changes do not replace the published package. Refresh screenshots and
   PDFs when preparing the next release.
 
-Next, test first-run guidance and expired sessions in 21B. Keep the existing
-navigation until the room, simulation and activity flows in 21C and the
-first-use comparison in 21D have been validated.
+Phase 21B adds first-run guidance and expired-session tests. The three
+main modes and nine views are retained for further testing in 21C and 21D.
 
 ## Published baseline
 

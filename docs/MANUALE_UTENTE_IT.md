@@ -84,12 +84,19 @@ installazione puoi scegliere il pacchetto manuale.
 ### Installazione manuale e opzioni
 
 1. Estrai lo ZIP della beta. Copia la cartella `custom_components/alexa_surface_manager` in `<config>/custom_components/`. Verifica che il file `manifest.json` sia direttamente in `<config>/custom_components/alexa_surface_manager/` e riavvia Home Assistant.
-2. Apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e scegli **Alexa Surface Manager**. Con un solo account AMP lascia vuoto `account`. La configurazione iniziale non contatta Alexa e non crea report.
+2. Apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e scegli **Alexa Surface Manager**. Con un solo account AMP puoi lasciare vuoto `account`. Dalla fase 21B il modulo suggerisce l'unico indirizzo idoneo. La configurazione iniziale non contatta Alexa e non crea report.
 3. Quando salvi le opzioni, Home Assistant ricarica automaticamente ASM. Prima di applicare modifiche genera una nuova anteprima.
 
-Dalla fase 21A puoi correggere o svuotare il campo account dalle opzioni.
-Se specifichi un indirizzo, deve corrispondere a una sola configurazione
-AMP attiva. In caso di sessione scaduta, accedi nuovamente tramite AMP.
+Dalle opzioni puoi correggere la scelta dell'account. Per tornare alla
+selezione automatica spunta **Rimuovi la scelta salvata e usa la selezione
+automatica**. Se specifichi un indirizzo, deve corrispondere a una sola
+configurazione AMP attiva. Se la sessione è scaduta, accedi di nuovo in AMP.
+
+In **Avanzate** puoi modificare la cartella dei report e le corrispondenze
+tra aree e stanze. Inserisci una riga per area con il nome dell'area HA e
+quello della stanza Alexa. Puoi usare anche il campo JSON. I due metodi
+aggiornano la stessa mappa. Se li cambi entrambi in modo incoerente, ASM
+chiede di correggere i dati prima del salvataggio.
 
 **Rimozione.** Se rimuovi o disabiliti l'ultima configurazione attiva, la voce nella barra laterale e i servizi scompaiono. Anche per un amministratore, la pagina HTML e le API di ASM restituiscono HTTP 404 finché non aggiungi o riattivi l'integrazione. I file locali restano sul disco.
 
@@ -144,13 +151,21 @@ e una domanda concreta, per esempio perché due luci rispondono allo stesso nome
 
 | Dove andare | Che cosa puoi fare |
 | --- | --- |
-| **Panoramica** | Premi **Aggiorna analisi**. Nella fase 21A il pulsante indica i 35 passaggi. Cerca anche i dispositivi privi di avvisi e apri il risultato per controllare le stanze. |
+| **Panoramica** | Premi **Leggi dispositivi e stanze**, poi **Confronta con Home Assistant**. Cerca anche i dispositivi privi di avvisi e apri il risultato per controllare le stanze. |
 | **Risolvi** | Esamina le differenze, apri i dettagli della proposta e controlla i destinatari in **Piani operativi**. Usa **Vai a sezione** per Stanze, Voce/YAML o Compatibilità Alexa. |
 | **Strumenti avanzati** | Cerca uno strumento per nome, effetto o codice servizio. Puoi filtrare per categoria e tipo di operazione. Da **Vai a sezione** raggiungi Inventario, Storico e Tutto. |
 
 ### Gestire un dispositivo senza partire da una segnalazione
 
-Apri **Risolvi → Gestisci un dispositivo Alexa → Aggiorna elenco**.
+In **Panoramica** cerca il dispositivo e scegli **Apri dispositivo**. La scheda
+affianca i dati del catalogo Alexa e dell'entità HA. Se l'entità non è
+collegata, ASM evita abbinamenti basati soltanto sul nome. **Solo da esaminare**
+filtra le voci con rilievi. **Torna ai risultati** ripristina la posizione.
+Per cambiare nome o stanza scegli **Modifica nome o stanza su Alexa**. Le
+identità ambigue e i report precedenti al ricaricamento restano consultabili
+senza aprire la modifica dalla scheda.
+
+Puoi anche aprire **Risolvi → Gestisci un dispositivo Alexa → Aggiorna elenco**.
 Cerca il nome del dispositivo o della stanza. Controlla l'identità e
 le assegnazioni mostrate. Puoi cambiare il nome su Alexa, aggiungere una
 stanza, spostare il dispositivo o rimuovere una singola appartenenza.
@@ -307,10 +322,11 @@ ASM è costruito attorno al principio **"anteprima prima, applica solo con confe
 
 ## 7. Primo avvio
 
-1. Usa un amministratore attivo e verifica che la selezione di Alexa Media
-   Player identifichi un solo account. Controlla la sessione da **Strumenti avanzati**.
-2. Torna in **Panoramica** e premi **Aggiorna analisi** (nella fase 21A
-   **Aggiorna analisi · 35 passaggi**). Puoi farlo anche
+1. Usa un amministratore attivo e verifica che Alexa Media Player identifichi
+   un solo account. In **Panoramica** scegli **Leggi dispositivi e stanze**.
+   ASM controlla l'accesso quando serve e legge l'inventario.
+2. Premi **Confronta con Home Assistant** per verificare le assegnazioni.
+   Per un controllo più ampio scegli **Aggiorna analisi · 35 passaggi** anche
    senza `alexa.yaml`. Le verifiche che lo richiedono restano facoltative.
    Un file esistente ma malformato richiede invece una correzione.
 3. Leggi il riepilogo. La prima analisi può saltare il confronto perché
@@ -666,7 +682,7 @@ Due verità utili:
 | `ignore.yaml` | Regole di esclusione (cosa ignorare) | Opzionale | Voce/YAML o Strumenti | Sì (`apply_policy`) | Se esiste | Opzionale | Ripristino manuale dal `.bak` | Valida policy |
 | `semantic_devices.yaml` | Dispositivi composti | Opzionale | Compatibilità Alexa | Sì (`apply_semantic_policy`) | Se esiste | **No** | Ripristino manuale dal `.bak` | Valida policy semantica |
 | `output_dir` | Cartella dei report (relativa a `<config>`) | Opzionale | Config-flow / Configura | No (vi scrive i report) | — | — | — | Verifica presenza report |
-| `room_name_map` | Mappa **nome area HA → nome stanza Alexa** | Opzionale | Config-flow (JSON) | No | — | — | — | Audit stanze |
+| `room_name_map` | Mappa **nome area HA → nome stanza Alexa** | Opzionale | Avanzate, righe o JSON | No | — | — | — | Audit stanze |
 
 > Usa il valore predefinito di `output_dir` (`alexa_surface_manager`). Se la tua installazione ne usa un altro per motivi storici, tienine conto ma non cambiarlo senza necessità.
 

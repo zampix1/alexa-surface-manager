@@ -581,6 +581,9 @@ class ConfigFlowValidationTest(unittest.TestCase):
         self.assertEqual(updated, {**entry.options, "account": "example"})
         entry.options = updated
         self.assertEqual(asyncio.run(flow.async_step_init({"account": ""}))["data"]["account"], "")
+        schema = asyncio.run(flow.async_step_init())["data_schema"]
+        cleared = schema({"account": "example", "clear_account": True})
+        self.assertEqual(asyncio.run(flow.async_step_init(cleared))["data"], {**entry.options, "account": ""})
         self.assertEqual(asyncio.run(flow.async_step_init({"output_dir": "reports"}))["data"], updated)
         self.assertEqual(entry.data["account"], "old")
 
@@ -590,6 +593,63 @@ class ConfigFlowValidationTest(unittest.TestCase):
         )
         self.assertEqual(result["type"], "form")
         self.assertEqual(result["errors"], {cf.CONF_ROOM_NAME_MAP: "invalid_room_name_map"})
+
+    def test_native_account_choices_and_default_without_amp(self):
+        flow = self._flow()
+        entries = []
+        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(
+            async_entries=lambda domain: entries if domain == "alexa_media" else []))
+        def schema():
+            return asyncio.run(flow.async_step_user())["data_schema"]
+        self.assertEqual(set(schema().schema), {"advanced"})
+        self.assertTrue(schema().schema["advanced"].options["collapsed"])
+        self.assertEqual(asyncio.run(flow.async_step_user(schema()({})))["data"], {"account": ""})
+        entries.append(FakeEntry(data={"email": " Beta "}))
+        field = next(field for field in schema().schema if field == "account")
+        self.assertEqual(field.description["suggested_value"], "Beta")
+        entries.extend(FakeEntry(data={"email": x}) for x in ("Alpha", "Dup", "dup", "Off"))
+        entries[-1].disabled_by = "user"
+        self.assertEqual(schema().schema["account"].config["options"], ["Alpha", "Beta"])
+        field = next(field for field in schema().schema if field == "account")
+        self.assertFalse(field.description["suggested_value"])
+        self.assertEqual(asyncio.run(flow.async_step_user(schema()({})))["errors"]["account"], "account_ambiguous")
+
+    def test_legacy_flat_and_nested_forms_keep_same_storage(self):
+        flow = self._flow()
+        schema = asyncio.run(flow.async_step_user())["data_schema"]
+        flat = {"output_dir": "checks", "room_name_map": '{"A":"B"}'}
+        nested = {"advanced": {"output_dir": "checks", "room_rows": [{"area": " A ", "room": "B"}]}}
+        for request in (flat, nested):
+            result = asyncio.run(flow.async_step_user(schema(request)))
+            self.assertEqual(result["options"], {"output_dir": "checks", "room_name_map": {"A": "B"}})
+        for request in ({**flat, **nested}, {"unexpected": True}, {"output_dir": []}, {"room_name_map": []}):
+            self.assertEqual(asyncio.run(flow.async_step_user(schema(request)))["type"], "form")
+
+    def test_options_edit_rows_or_json_and_report_conflicts(self):
+        original = {"output_dir": "checks", "room_name_map": {"A": "B"}}
+        flow = cf.AlexaSurfaceManagerOptionsFlow(FakeEntry(options=original))
+        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(async_entries=lambda _: []))
+        flow.async_show_form = lambda **kw: kw
+        flow.async_create_entry = lambda **kw: kw
+        schema = asyncio.run(flow.async_step_init())["data_schema"]
+        def submit(rows, text):
+            data = schema({"advanced": {"room_rows": rows, "room_name_map": text}})
+            return asyncio.run(flow.async_step_init(data))
+        prev, updated = [{"area": "A", "room": "B"}], [{"area": "A", "room": "C"}]
+        for rows, text in ((prev, '{"A":"C"}'), (updated, '{"A":"B"}'), (updated, '{"A":"C"}')):
+            self.assertEqual(submit(rows, text)["data"], {"output_dir": "checks", "room_name_map": {"A": "C"}})
+        self.assertEqual(submit([], '{"A":"B"}')["data"]["room_name_map"], {})
+        self.assertEqual(submit(prev, '{}')["data"]["room_name_map"], {})
+        for rows, text, error in (
+            (prev + updated, '{}', "invalid_room_rows"),
+            ([{"area": " ", "room": "A"}], '{}', "invalid_room_rows"),
+            (updated, '{"A":"D"}', "conflicting_room_map"),
+            (prev, '[]', "invalid_room_name_map"),
+        ):
+            result = submit(rows, text)
+            self.assertEqual(result["errors"], {"base": error})
+            self.assertFalse(result["data_schema"].schema["advanced"].options["collapsed"])
+        self.assertEqual(original, {"output_dir": "checks", "room_name_map": {"A": "B"}})
 
     def test_valid_input_creates_single_instance_entry(self) -> None:
         result = asyncio.run(

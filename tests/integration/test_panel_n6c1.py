@@ -79,7 +79,9 @@ class OverviewStructure(unittest.TestCase):
         self.assertIn('class="overview-count-details"', self.tpl)
 
     def test_overview_has_operational_steps_and_evidence(self):
-        for text in ("1. Aggiorna l'analisi", "2. Scegli un oggetto", "3. Leggi l'effetto", "4. Rivedi e conferma"):
+        for element in ("guided-start", "device-browser", "device-review-only", "device-card"):
+            self.assertIn(f'id="{element}"', self.tpl)
+        for text in ("1. Leggi i dispositivi", "2. Scegli un oggetto", "3. Leggi l'effetto", "4. Rivedi e conferma"):
             self.assertIn(text, self.tpl)
         self.assertIn('id="functional-evidence"', self.tpl)
         self.assertIn("Ultimo tentativo fallito", self.js)

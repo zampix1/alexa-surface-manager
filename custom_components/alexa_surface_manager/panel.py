@@ -15,9 +15,11 @@ from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import Unauthorized
+from homeassistant.helpers import area_registry, device_registry, entity_registry
 
 from .client import (
-    require_masked_device_inventory, stable_mask, validate_device_change, validate_entity_id_selector,
+    _graphql_errors_indicate_auth, require_masked_device_inventory, stable_mask,
+    validate_device_change, validate_entity_id_selector,
     validate_group_rename, validate_selector_text,
 )
 from .panel_evidence import PanelRejected, capture_panel_report, revision
@@ -417,7 +419,56 @@ def _report_dir(hass: HomeAssistant) -> Path:
     return Path(hass.config.path()) / output_dir
 
 
-def _load_panel_data(report_dir: Path, summary: dict[str, Any]) -> dict[str, Any]:
+def _session_reading(payload: dict[str, Any]) -> str:
+    """Classify a session report without sending exceptions or Amazon messages."""
+    status = payload.get("http_status")
+    failure = str(payload.get("error") or "")
+    errors = payload.get("errors")
+    rows = [item for item in errors if isinstance(item, dict)] if isinstance(errors, list) else []
+    if (status == 429 or failure.startswith("Alexa throttled the ")
+            or any(isinstance(row.get("extensions"), dict)
+                   and row["extensions"].get("errorCode") == "UNOFFICIAL_CLIENT_TOO_MANY_REQUESTS"
+                   for row in rows)):
+        return "rate_limited"
+    if (status in (401, 403)
+            or failure.startswith(("Alexa session expired or unauthorized", "Alexa session unavailable:"))
+            or _graphql_errors_indicate_auth([
+                row for row in rows if isinstance(row.get("extensions", {}), dict)
+            ])):
+        return "expired"
+    if (payload.get("ok") is True and payload.get("status") == "ok" and status in (None, 200)
+            and not failure and not errors):
+        return "ok"
+    return "error" if payload else "unknown"
+
+
+def _amp_state(hass: HomeAssistant, selector: str | None) -> str:
+    """Resolve the configured AMP entry locally. Its state cannot prove cloud access."""
+    manager = getattr(hass, "config_entries", None)
+    if manager is None:
+        return "unknown"
+    entries = manager.async_entries("alexa_media")
+    if not entries:
+        return "missing"
+    if selector:
+        address = selector.strip().casefold()
+        entries = [entry for entry in entries if address
+                   and str(entry.data.get("email") or "").strip().casefold() == address]
+    if not entries:
+        return "unmatched"
+    if len(entries) > 1:
+        return "ambiguous"
+    entry = entries[0]
+    if entry.disabled_by is not None:
+        return "disabled"
+    # Core exposes a ConfigEntryState enum here, while its REST API uses the value.
+    state = getattr(entry.state, "value", entry.state)
+    return "loaded" if state == "loaded" else "unloaded"
+
+
+def _load_panel_data(
+    report_dir: Path, summary: dict[str, Any], observations: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     reports: dict[str, Any] = {}
     for prefix, sections in PANEL_REPORTS.items():
         report_path = _latest_report(report_dir, prefix)
@@ -450,6 +501,10 @@ def _load_panel_data(report_dir: Path, summary: dict[str, Any]) -> dict[str, Any
             "max_panel_rows": MAX_PANEL_ROWS,
             "data": {section: _limit_section(payload.get(section)) for section in sections},
         }
+        # A previous account may have used the same report directory. Only
+        # observations from this runtime can confirm the current reading.
+        if observations and prefix in observations:
+            reports[prefix]["from_runtime"] = bool(payload and observations[prefix] == payload)
         if prefix == SERVICE_LIST_ROOMS:
             # The full report includes members. The result list only needs public labels and counts.
             groups = payload.get("groups")
@@ -462,7 +517,15 @@ def _load_panel_data(report_dir: Path, summary: dict[str, Any]) -> dict[str, Any
                     reports[prefix]["truncated_sections"].append("groups")
         elif prefix == SERVICE_EXPORT_REPORT:
             reports[prefix]["data"]["artifact_name"] = Path(str(payload.get("export_path") or "")).name
+        elif prefix == "check_alexa_session":
+            reading = _session_reading(payload)
+            reports[prefix]["session_state"] = reading
+            reports[prefix]["data"]["errors"] = (
+                [{"extensions": {"errorCode": "UNOFFICIAL_CLIENT_TOO_MANY_REQUESTS"}}]
+                if reading == "rate_limited" else []
+            )
         elif prefix == INVENTORY_REPORT_PREFIX:
+            reports[prefix]["data"] = _inventory_slice(payload, 0)
             status = payload.get("query_status")
             counts = reports[prefix]["counts"]
             good = (
@@ -525,6 +588,75 @@ _INVENTORY_FIELDS = {
 }
 
 
+def _inventory_slice(report: dict[str, Any], start: int) -> dict[str, list[dict[str, Any]]]:
+    """Use one field allowlist for the initial view and every compact page."""
+    result = {}
+    for section, fields in _INVENTORY_FIELDS.items():
+        rows = report.get(section)
+        items = result[section] = []
+        if not isinstance(rows, list):
+            continue
+        for row in rows[start:start + MAX_PANEL_ROWS]:
+            if not isinstance(row, dict):
+                items.append({})
+                continue
+            item = {key: row.get(key) for key in fields}
+            if section == "groups":
+                if type(row.get("child_group_count")) is int:
+                    item["child_group_count"] = row["child_group_count"]
+            else:
+                keys = ("display_categories", "appliance_types", "capabilities") if section == "endpoints" else ("display_categories",)
+                for key in keys:
+                    if isinstance(row.get(key), list):
+                        item[key] = [v for v in row[key][:MAX_PANEL_ROWS] if isinstance(v, str)]
+                if section == "members" and ("member_name" in row or "display_categories" in row):
+                    item["member_name"] = row.get("member_name") if isinstance(row.get("member_name"), str) else None
+                    item["voice_enabled"] = "ALEXA_VOICE_ENABLED" in item.get("display_categories", ())
+            items.append(item)
+    return result
+
+
+def _add_ha_context(hass: HomeAssistant, data: dict[str, Any]) -> None:
+    """Read HA's live registries on its event loop. Never match by a friendly name."""
+    # The integration imports the panel during startup. Use its audit rules
+    # here after setup, including entity overrides and configured room names.
+    from . import _alexa_room_name_for_area, _ha_area_for_entity, _registry_item, _registry_value
+
+    entities = entity_registry.async_get(hass)
+    devices = device_registry.async_get(hass)
+    areas = area_registry.async_get(hass)
+    states = getattr(hass, "states", None)
+    for endpoint in data.get("endpoints", ()):
+        entity_id = endpoint.get("entity_id")
+        if not entity_id:
+            continue
+        if endpoint.get("manufacturer") != "Home Assistant":
+            endpoint["ha"] = {"status": "unlinked"}
+            continue
+        try:
+            validate_entity_id_selector(entity_id)
+        except ValueError:
+            endpoint["ha"] = {"status": "unknown"}
+            continue
+        entry = _registry_item(entities, "async_get", "entities", entity_id)
+        state = states.get(entity_id) if states is not None else None
+        area, source = _ha_area_for_entity(entity_id, entities, devices, areas)
+        if state is not None:
+            status = "unavailable" if state.state == "unavailable" else "found"
+        elif states is None or entities is None:
+            status = "unknown"
+        else:
+            status = "unavailable" if entry is not None else "missing"
+        attrs = state.attributes if state is not None else {}
+        endpoint["ha"] = {
+            "status": status, "domain": entity_id.split(".", 1)[0],
+            "name": attrs.get("friendly_name") or _registry_value(entry, "name") or _registry_value(entry, "original_name"),
+            "device_class": attrs.get("device_class") or _registry_value(entry, "device_class")
+            or _registry_value(entry, "original_device_class"),
+            "area": area, "area_source": source, "desired_room": _alexa_room_name_for_area(hass, area),
+        }
+
+
 def _inventory_page_query(query: Any) -> tuple[int, str, str]:
     """Reject duplicate or open-ended parameters before touching the report directory."""
     if len(query) != 3 or set(query) != {"inventory_page", "file", "revision"}:
@@ -579,10 +711,7 @@ def _load_inventory_page(report_dir: Path, page: int, file: str, digest: str) ->
     start = page * MAX_PANEL_ROWS
     if page and start >= max(counts.values()):
         raise PanelRejected("inventory_changed")
-    data = {
-        section: [{key: row.get(key) for key in fields} for row in report[section][start:start + MAX_PANEL_ROWS]]
-        for section, fields in _INVENTORY_FIELDS.items()
-    }
+    data = _inventory_slice(report, start)
     if _inventory_snapshot(report_dir, file) != (path, stamp):
         raise PanelRejected("inventory_changed")
     return {"file": file, "revision": digest, "page": page, "page_size": MAX_PANEL_ROWS, "counts": counts, "data": data}
@@ -769,8 +898,14 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
             _require_same_client(hass, client)
             if runtime.get(LAST_INVENTORY_FAILED):
                 return self.json({"ok": False, "error": "inventory_changed"}, status_code=409)
+            _add_ha_context(hass, data["data"])
             return self.json(data)
-        data = await hass.async_add_executor_job(_load_panel_data, _report_dir(hass), _summary(hass))
+        observations = {
+            SERVICE_CHECK_ALEXA_SESSION: runtime.get("last_check_alexa_session"),
+            INVENTORY_REPORT_PREFIX: runtime.get("last_inventory"),
+        }
+        data = await hass.async_add_executor_job(_load_panel_data, _report_dir(hass), _summary(hass), observations)
+        _require_admin(request)
         _require_same_client(hass, client)
         if runtime.get(LAST_INVENTORY_FAILED):
             old = data["reports"][INVENTORY_REPORT_PREFIX]
@@ -778,6 +913,17 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
                 data["reports"][INVENTORY_REPORT_PREFIX] = {
                     "available": False, "reason": "ERROR", "history": old.get("history", []),
                 }
+        inventory = data["reports"][INVENTORY_REPORT_PREFIX]
+        if inventory["available"]:
+            _add_ha_context(hass, inventory["data"])
+        session = data["reports"][SERVICE_CHECK_ALEXA_SESSION]
+        selector = getattr(client, "account", None)
+        data["setup"] = {
+            "amp": _amp_state(hass, selector), "account_selected": bool(selector),
+            "session": session.get("session_state", "unknown"), "session_at": session.get("generated_at"),
+            "session_current": session.get("from_runtime", False),
+            "inventory_current": inventory.get("from_runtime", False),
+        }
         return self.json(data)
 
 

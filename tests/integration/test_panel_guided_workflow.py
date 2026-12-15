@@ -224,6 +224,97 @@ class GuidedPanelBehaviour(unittest.TestCase):
         """)
         self.assertIn("Nessun rilievo corrisponde alla ricerca", result)
 
+    def test_first_read_is_explicit_and_stops_without_verified_session(self):
+        result = self.run_js("""
+          const attempts=[];
+          const test = async (amp,session,observed=true) => {
+            const calls=[];
+            state.data={setup:{amp,session},reports:{}};
+            runAction=async service=>{
+              calls.push(service);
+              return {observed,outcome:"complete"};
+            };
+            renderHomeStart();
+            const start=flatten(elements.get("guided-start"));
+            const button=start.find(b=>b.id==="start-read");
+            if(button) await button.events.click();
+            attempts.push({calls,text:start.map(el=>el.textContent).join(" ")});
+          };
+          await test("missing","unknown");
+          await test("ambiguous","unknown");
+          await test("loaded","expired",false);
+          await test("loaded","rate_limited",false);
+          await test("loaded","unknown",false);
+          await test("loaded","unknown");
+          process.stdout.write(JSON.stringify(attempts));
+        """)
+        self.assertIn("Alexa Media Player", result[0]["text"])
+        self.assertIn("più account", result[1]["text"])
+        self.assertEqual([x["calls"] for x in result[:2]], [[], []])
+        self.assertIn("Ricollega", result[2]["text"])
+        self.assertIn("limitato", result[3]["text"])
+        for attempt in result[2:5]:
+            self.assertEqual(attempt["calls"], ["check_alexa_session"])
+        self.assertEqual(result[-1]["calls"], ["check_alexa_session", "refresh_inventory"])
+
+    def test_device_card_is_read_only_until_editor_and_preserves_return_state(self):
+        result = self.run_js("""
+          const group = {name:"Studio",group_id_masked:"room"};
+          const device = {name:"Lampada", entity_id:"light.reading", endpoint_id_masked:"one",
+            display_categories:["LIGHT"],capabilities:["Alexa.BrightnessController"],
+            ha:{name:"Lampada da tavolo",status:"found",domain:"light",area:"Biblioteca"}};
+          const inventory = {available:true, revision:"rev", generated_at:new Date(now).toISOString(),
+            counts:{endpoints:1,groups:1,members:4},groups_complete:true,endpoints_complete:true,
+            data:{endpoints:[device],groups:[group],members:[
+              {member_id_masked:"one",group_id_masked:"room"},
+              {member_id_masked:"two",group_id_masked:"room",member_name:"Echo Studio",voice_enabled:true},
+              {member_id_masked:"three",group_id_masked:"room",member_name:"Echo finto",voice_enabled:false},
+              {member_id_masked:"four",group_id_masked:"room",member_name:"Echo altrove",voice_enabled:true}]}};
+          inventory.data.groups.push({name:"Altro",group_id_masked:"other"});
+          inventory.counts.groups++;
+          inventory.data.members[3].group_id_masked="other";
+          state.data={setup:{amp:"loaded",session:"ok",inventory_current:true},reports:{inventory}};
+          state.deviceReviewOnly=true; state.guidedSearch="biblioteca";
+          let calls=0;runAction=()=>{calls++};
+          renderGuidedWorklist();
+          flatten(elements.get("guided-devices")).find(x=>x.className==="guided-object").events.click();
+          const card=()=>flatten(elements.get("device-card"));
+          const text=card().map(el=>el.textContent).join(" ");
+          const canEdit=()=>card().some(el=>el.id==="device-edit");
+          const editable=canEdit();state.data.setup.inventory_current=false;renderGuidedWorklist();
+          const historical=canEdit();state.data.setup.inventory_current=true;
+          inventory.revision="next";renderGuidedWorklist();const changed=canEdit();
+          card().find(x=>x.id==="device-back").events.click();
+          process.stdout.write(JSON.stringify({text,editable,historical,changed,calls,
+            back:[state.guidedSearch,state.deviceReviewOnly,state.homeDevice,state.selectedActions.size]}));
+        """)
+        for label in ("Luce", "Luminosità", "Studio", "Biblioteca", "Lampada da tavolo", "Echo Studio", "light.reading"):
+            self.assertIn(label, result["text"])
+        for label in ("Echo finto", "Echo altrove"):
+            self.assertNotIn(label, result["text"])
+        self.assertTrue(result["editable"])
+        self.assertFalse(result["historical"])
+        self.assertFalse(result["changed"])
+        self.assertEqual(result["calls"], 0)
+        self.assertEqual(result["back"], ["biblioteca", True, None, 0])
+
+    def test_mapped_rooms_stale_discrepancies_and_ambiguous_names(self):
+        result = self.run_js("""
+          const device={name:"Luce",endpoint_id_masked:"one",entity_id:"light.study",
+            ha:{area:"Biblioteca",desired_room:"Studio",status:"found"}};
+          const inv={assignments:new Map([["one",new Set([{name:"Studio"}])]])};
+          const stale={available:true,generated_at:new Date(now-200000000).toISOString(),counts:{rows:1}};
+          state.data={reports:{inventory:{available:true,generated_at:new Date(now).toISOString()},audit_alexa_to_ha:stale}};
+          const findings=new Map([["entity:light.study",{diagnosticSources:["audit_alexa_to_ha"],causes:["Old warning"]}]]);
+          const mapped=homeDetails(device,inv,findings);
+          device.ambiguous=true;
+          const twin=homeDetails(device,inv,findings);
+          process.stdout.write(JSON.stringify([mapped.warnings,twin.warnings,homeEditAllowed(device,inv)]));
+        """)
+        self.assertEqual(result[0], [])
+        self.assertIn("ambigua", result[1][0])
+        self.assertFalse(result[2])
+
     def test_inventory_search_is_separate_from_findings_and_never_acts(self):
         result = self.run_js("""
           const device = {name:"Desk light", legacy_name:"Vintage", entity_id:"light.desk", endpoint_id_masked:"one"};

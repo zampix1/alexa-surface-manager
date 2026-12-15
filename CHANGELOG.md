@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased · Phase 21B
+
+- Suggest an eligible Alexa Media Player account during setup. Group report
+  paths and area-to-room mapping under **Advanced**. Accept rows or JSON,
+  reject conflicting edits and preserve existing flat client submissions.
+- Guide the first inventory read and Home Assistant comparison separately.
+  Distinguish missing accounts, expired sessions, request limits and reports
+  from an earlier runtime. Read Core's config entry state using its enum value.
+- List all Alexa devices by default. Search across names, aliases, rooms,
+  manufacturer, type and HA entity ID. Filter for review and restore the
+  page, keyboard focus and scroll position when returning from a device.
+- Compare Alexa categories, declared capabilities and group membership with
+  current Home Assistant registry data. Open the existing editor only for
+  eligible identities and keep confirmation in the queue.
+
 ## Unreleased · Phase 21A
 
 - Separate visible proposals from all filtered proposals, show every target

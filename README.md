@@ -154,12 +154,25 @@ The standalone HACS integration on earlier Core versions remains untested.
 
 ## First check
 
-On the development branch after beta.2, open **Panoramica** and choose
-**Aggiorna analisi · 35 passaggi**. It reads Alexa and saves local reports.
-Check the inventory status before interpreting the counts. Search by device
-name, alias, Home Assistant entity ID, manufacturer or room, even when a
-device has no reported issue. Open a result to inspect its assignments.
-If the account is wrong, correct it in the integration options and refresh.
+On the development branch after beta.2, open **Panoramica**. Opening the
+panel uses local reports. The following actions read Alexa and save new
+reports locally.
+
+1. Choose **Leggi dispositivi e stanze**. ASM checks the session when
+   needed and reads the Alexa catalogue. If prompted, sign in through
+   Alexa Media Player (AMP) and try again.
+2. Select **Confronta con Home Assistant** to compare group membership
+   with Home Assistant areas. Publishing new entities requires a separate
+   Smart Home connection. The comparison leaves both systems unchanged.
+3. Search all devices by name, alias, entity ID, type, manufacturer or room.
+   **Solo da esaminare** narrows the list to devices that need review.
+   Open a result to compare the names, types, areas and Alexa groups.
+   **Torna ai risultati** restores the filters and position in the list.
+4. Choose **Modifica nome o stanza su Alexa** to open the existing editor.
+   Verify the exact target in the queue before confirming any changes.
+
+For a broader review, **Aggiorna analisi · 35 passaggi** remains available.
+See the [daily guide in Italian](docs/USO_QUOTIDIANO_IT.md#al-primo-avvio).
 
 For a narrower check, use the two actions below.
 
@@ -213,8 +226,9 @@ Only an observed command can establish how Alexa interpreted a spoken request.
 - **Room plans.** Ambiguous area names, retired devices and missing room
   assignments can affect suggestions. Check each target before applying
   changes. Avoid unattended bulk changes.
-- **Account selection.** Use one enabled AMP account and leave `account`
-  empty. An explicit selector must match one full email address, ignoring
+- **Account selection.** Use one enabled AMP account. The development
+  setup form suggests the single available address. An explicit selection
+  must match one full email address, ignoring
   case. Missing, disabled or ambiguous selections stop the operation.
   Multi-account use remains untested end to end.
 - **Composite lights.** In **Strumenti avanzati**, search for **luce
@@ -227,9 +241,10 @@ Only an observed command can establish how Alexa interpreted a spoken request.
 
 ## Settings and removal
 
-Use **Configure** to change the optional `output_dir` for reports (default
-`alexa_surface_manager` under `<config>`) or `room_name_map` (a JSON
-object mapping Home Assistant area names to Alexa room names).
+Use **Configure** to change the account. In **Advanced** choose the report
+directory (default `alexa_surface_manager` under `<config>`) and map HA areas to
+Alexa rooms. The rows and the optional JSON field edit the same
+`room_name_map`. Use one representation at a time.
 
 Saving changes automatically reloads the entry. Review proposals again
 after a reload. Each diagnostic sensor becomes available when its own

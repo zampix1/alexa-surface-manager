@@ -1079,4 +1079,62 @@ PANEL_CSS = """    :root {
       .guided-worklist, .tool-cards { grid-template-columns: minmax(0, 1fr); }
       .advanced-tools, .action-panel, .safe-apply-guide { overflow-wrap: anywhere; }
     }
+    /* Home Assistant light and dark palette, one reading path and a shared comparison grid. */
+    #home-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    #guided-start, #device-card { overflow-wrap: anywhere; min-width: 0; scroll-margin-top: 68px; }
+    #guided-start { display: grid; gap: 13px 22px; background: var(--panel); padding: 22px;
+      border: 1px solid var(--line); border-radius: 12px; }
+    #guided-start.home-ready { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+    #guided-start > p, #guided-start > details { grid-column: 1 / -1; margin: 0; }
+    #guided-start h2, #device-card h2 { font-size: 22px; margin: 0; line-height: 1.25; }
+    #device-card h2 { margin-top: 16px; }
+    #guided-start p, #device-card p { margin: 5px 0; max-width: 75ch; }
+    .start-track { display: flex; padding: 0; list-style: none; gap: 16px; margin: 0 0 6px; counter-reset: step; }
+    .start-track li { flex: 1; border-top: 3px solid var(--line); padding-top: 9px; color: var(--muted); font-size: 13px; }
+    .start-track li::before { counter-increment: step; content: counter(step) ". "; }
+    .start-track [aria-current], .start-track .done { color: var(--accent); border-color: var(--accent); font-weight: 650; }
+    .start-track .done::before { content: "✓ "; }
+    .home-info { color: var(--muted); font-size: 13px; }
+    .home-info summary { width: fit-content; color: var(--accent); cursor: pointer; font-weight: 600; padding: 4px 0; }
+    .home-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .home-actions button, .home-actions a, #device-back { min-height: 40px; }
+    .home-actions a { display: inline-flex; align-items: center; color: var(--accent); font-weight: 600; margin-right: 6px; }
+    .device-tools { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 8px 18px; margin-top: 8px; }
+    .device-tools label:first-child { grid-column: 1 / -1; font-weight: 650; font-size: 16px; }
+    .device-tools .guided-search { width: 100%; }
+    .device-filter { display: flex; gap: 6px; align-items: center; cursor: pointer; min-height: 40px; }
+    .device-filter input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+    #guided-devices { scroll-margin-top: 64px; }
+    #guided-devices h2 { font-size: 14px; color: var(--muted); margin: 18px 0 8px; }
+    #guided-devices .guided-object { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0;
+      padding: 13px 16px; border-radius: 0; border: 1px solid var(--line); align-items: center; column-gap: 12px; }
+    #guided-devices .guided-object + .guided-object { border-top: 0; }
+    #guided-devices .guided-object:first-of-type { border-radius: 9px 9px 0 0; }
+    #guided-devices .guided-object:last-of-type { border-radius: 0 0 9px 9px; }
+    #guided-devices .guided-object:only-of-type { border-radius: 9px; }
+    #guided-devices .guided-object:hover { background: var(--panel-2); }
+    #guided-devices .guided-object:focus-visible { position: relative; z-index: 1; }
+    #guided-devices .guided-object span { margin-top: 2px; grid-column: 1; }
+    #guided-devices .guided-object .device-open { grid-column: 2; grid-row: 1 / span 3; color: var(--accent); font-weight: 600; }
+    #guided-devices .guided-object .device-warning, .home-warning { color: var(--warn); }
+    #guided-devices .home-actions, #device-card .home-actions { margin-top: 14px; }
+    .device-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 16px 0 10px;
+      border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+    .device-comparison > section { margin: 0; padding: 18px 22px; }
+    .device-comparison section + section { border-left: 1px solid var(--line); }
+    .device-comparison h3 { margin: 0 0 14px; font-size: 17px; color: var(--accent); }
+    .device-comparison dl { margin: 0; }
+    .device-comparison dt { color: var(--muted); font-size: 13px; margin-top: 10px; }
+    .device-comparison dd { font-weight: 600; margin: 1px 0 0; }
+    @media (max-width: 840px) {
+      #guided-start, #guided-start.home-ready, .device-comparison { grid-template-columns: minmax(0,1fr); }
+      #guided-start, .device-comparison > section { padding: 15px; }
+      .start-track { gap: 9px; }
+      .device-comparison section + section { border: 0; border-top: 1px solid var(--line); }
+      .device-tools { grid-template-columns: minmax(0, 1fr) auto; gap: 5px; font-size: 13px; }
+      .device-tools .guided-search { grid-column: 1 / -1; }
+      #guided-devices .guided-object { padding: 12px; }
+      #guided-devices .guided-object .device-open { grid-column: 1; grid-row: auto; margin-top: 5px; }
+      .home-actions button { min-height: 44px; }
+    }
 """

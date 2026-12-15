@@ -8,7 +8,7 @@ import sys
 import types
 import unittest
 
-from test_s4b1a_config_entry_unload import fa  # installs stubs + package
+from test_s4b1a_config_entry_unload import _install, fa  # installs stubs + package
 
 # Augment the config_entries stub with the flow bases config_flow.py needs.
 _ce = sys.modules["homeassistant.config_entries"]
@@ -43,6 +43,26 @@ class _ConfigFlow:
 _ce.ConfigFlow = _ConfigFlow
 _ce.OptionsFlow = type("OptionsFlow", (), {})
 _ce.FlowResult = dict
+
+
+class _Selector:
+    def __init__(self, config=None):
+        self.config = config or {}
+
+    def __call__(self, value):
+        return value
+
+
+class _Section:
+    def __init__(self, schema, options):
+        self.schema, self.options = schema, options
+
+    def __call__(self, value):
+        return self.schema(value)
+
+
+_install("homeassistant.data_entry_flow", section=_Section)
+_install("homeassistant.helpers.selector", ObjectSelector=_Selector, SelectSelector=_Selector, TextSelector=_Selector)
 
 _vol = sys.modules["voluptuous"]
 for _name in ("In", "Range", "Any", "Length"):

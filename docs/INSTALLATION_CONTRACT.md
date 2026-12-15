@@ -24,10 +24,10 @@ verified control. Neither is required to read inventory through AMP.
 3. Restart Home Assistant.
 4. Settings → Devices & Services → Add integration → **Alexa Surface Manager**.
    All fields are optional:
-   - `account`: leave empty for the supported single-account setup (see §5).
-   - `output_dir`: report directory, default `alexa_surface_manager` (under `<config>`).
-   - `room_name_map`: JSON object; invalid JSON is rejected in the form with
-     no entry created (`config_flow.py`).
+   - `account` can stay empty with a single enabled AMP account (see §5).
+   - `output_dir` defaults to `alexa_surface_manager` under `<config>`.
+   - `room_name_map` accepts a JSON object. The phase 21B development
+     form also offers editable rows under **Advanced**.
 5. Done. Setup registers the sidebar panel, HTTP views, 60 services and two
    diagnostic entity platforms. It performs **no Alexa call, no login, no
    mutation and creates no files or directories** (`test_r1b_install_lifecycle`).
@@ -112,20 +112,34 @@ entry stop the request. Check the configured account and resolve duplicates
 before retrying. Multi-account use remains outside the tested scope.
 
 From phase 21A on the development branch, setup and options check the
-selector against local AMP entries before saving. An empty field allows
-setup before AMP is installed. With AMP configured, the empty field needs
+selector against local AMP entries before saving. With AMP installed but
+no account configured, an empty field allows local setup. Once an account
+has been configured, the empty field needs
 one enabled entry and no other entries. A supplied address must match one
 enabled entry exactly, ignoring case and surrounding spaces. A valid local
 match does not establish that the remote session works. Check it separately.
 
-Change or clear the account in **Options**. An explicit override takes
+Phase 21B suggests an address when there is a single eligible AMP account.
+Change the account in **Options** or use the checkbox to clear an explicit
+selection and return to automatic selection. An explicit override takes
 precedence over the original setup value. Older clients that omit this
 field keep their selection. The integration reloads after changes. Review
 new previews before confirming any pending operation.
 
-**D. Invalid configuration/options.** The config and options flows validate
-`room_name_map` JSON and show a field error without creating an entry or any
-partial state (`test_r1b_install_lifecycle`).
+**D. Invalid configuration/options.** In phase 21B the collapsed
+**Advanced** section contains the report directory, room mapping rows
+and JSON. Each row pairs an HA area name with an Alexa room name. Duplicate
+area rows, empty names, invalid JSON and conflicting changes to both
+representations are rejected before saving. Stored keys remain
+`output_dir` and `room_name_map`. Flat submissions from earlier clients
+remain supported. Mixing flat settings with the section is invalid.
+
+**First read.** Loading the panel requests local state and previous reports.
+The first explicit read checks the session and requests the inventory.
+After a reload, earlier reports are historical until new observations are
+available. The separate comparison runs `audit_alexa_to_ha`. It can use
+a single inventory. The optional change history check `diff_inventory`
+needs two successful reads.
 
 **E. Report paths.** The report directory is created only on the first report
 write, always under `<config>`; parent-traversal and absolute paths outside

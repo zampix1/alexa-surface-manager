@@ -82,6 +82,8 @@ async def check_alexa_session(
     call: ServiceCall,
 ) -> None:
     client = get_client(hass)
+    runtime = hass.data[DOMAIN]
+    output_dir = get_output_dir(hass, call)
     try:
         report = await client.async_check_session()
     except Exception as err:  # noqa: BLE001
@@ -93,8 +95,12 @@ async def check_alexa_session(
             "counts": {"endpoints": 0, "errors": 1},
             "error": str(err),
         }
-    path = await client.async_write_report(SERVICE_CHECK_ALEXA_SESSION, report, get_output_dir(hass, call))
-    hass.data[DOMAIN]["last_check_alexa_session"] = report
+    if runtime.get(DATA_CLIENT) is not client or hass.data.get(DOMAIN) is not runtime:
+        return
+    path = await client.async_write_report(SERVICE_CHECK_ALEXA_SESSION, report, output_dir)
+    if runtime.get(DATA_CLIENT) is not client or hass.data.get(DOMAIN) is not runtime:
+        return
+    runtime["last_check_alexa_session"] = report
     hass.bus.async_fire(
         EVENT_REPORT,
         {"service": SERVICE_CHECK_ALEXA_SESSION, "path": path, "counts": report["counts"]},

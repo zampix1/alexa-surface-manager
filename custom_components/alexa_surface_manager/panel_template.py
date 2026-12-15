@@ -30,19 +30,28 @@ _MID = """  </style>
   </header>
   <main>
     <section id="overview" class="overview" data-views="dashboard">
+      <article id="device-card" aria-labelledby="device-card-title" hidden></article>
+      <div id="home-content">
+      <section id="guided-start" aria-labelledby="start-title" aria-live="polite"></section>
+      <div id="device-browser" hidden>
+        <div class="device-tools">
+          <label for="guided-search">Cerca un dispositivo o un problema</label>
+          <input id="guided-search" class="guided-search" type="search" placeholder="Nome, alias, stanza, tipo o entità" autocomplete="off">
+          <label class="device-filter"><input type="checkbox" id="device-review-only"> Solo da esaminare <span id="device-review-count"></span></label>
+          <button type="button" class="link-button" id="device-clear-filters">Azzera filtri</button>
+        </div>
+        <div id="guided-devices" class="guided-overview" hidden></div>
+      </div>
       <div id="overview-hero"></div>
       <details class="path-help">
         <summary>Come procedere in quattro passaggi</summary>
       <ol class="overview-path" aria-label="Percorso operativo">
-        <li><b>1. Aggiorna l'analisi</b><span>Legge i dati e salva report. Non invia comandi ai dispositivi.</span></li>
+          <li><b>1. Leggi i dispositivi</b><span>Controlla le stanze e confrontale con le aree di Home Assistant.</span></li>
         <li><b>2. Scegli un oggetto</b><span>Leggi il rilievo e la data. Le righe non sono dispositivi guasti.</span></li>
         <li><b>3. Leggi l'effetto</b><span>Una proposta mostra cosa cambierebbe e quali prerequisiti mancano.</span></li>
         <li><b>4. Rivedi e conferma</b><span>Solo per azioni disponibili, dopo un'anteprima. La conferma resta esplicita.</span></li>
       </ol>
       </details>
-      <label class="guided-search-label" for="guided-search">Cerca un dispositivo o un problema</label>
-      <input id="guided-search" class="guided-search" type="search" placeholder="Nome, alias, stanza o entità" autocomplete="off">
-      <div id="guided-devices" class="guided-overview" hidden></div>
       <div id="overview-recs" class="guided-overview"></div>
       <details class="evidence-help">
         <summary>Controlli eseguiti ed esiti da verificare</summary>
@@ -62,6 +71,7 @@ _MID = """  </style>
           <li><b>Strumenti tecnici</b>: i comandi avanzati e i report completi sono in «Strumenti avanzati».</li>
         </ul>
       </details>
+      </div>
     </section>
     <section id="task-landing" class="task-landing" data-views="all">
       <button data-open-expert>Apri il catalogo degli strumenti</button>

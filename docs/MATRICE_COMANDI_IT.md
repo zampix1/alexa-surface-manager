@@ -2,6 +2,22 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 21B
+
+| Percorso | Lettura o modifica | Controllo |
+|---|---|---|
+| Configura → Avanzate | Salva le opzioni locali e ricarica ASM | Un indirizzo sconosciuto o due mappe in conflitto bloccano il salvataggio. |
+| Panoramica | Carica i report locali | Un inventario precedente al riavvio è segnalato come storico. |
+| Leggi dispositivi e stanze | Se serve verifica la sessione, poi richiede l'inventario | Un controllo dell'accesso fallito o privo di riscontro ferma la lettura guidata. |
+| Confronta con Home Assistant | Rilegge Alexa e produce il report delle assegnazioni | Il risultato deve corrispondere al file e alla revisione della richiesta. |
+| Tutti i dispositivi → Solo da esaminare | Filtra nel browser | Mostra il numero di risultati e permette di azzerare i filtri. |
+| Apri dispositivo | Mostra i dati Alexa e HA dello stesso dispositivo | Un nome ambiguo lascia la scheda consultabile. La modifica resta bloccata. |
+| Modifica nome o stanza su Alexa | Apre l'editor con il dispositivo già selezionato | La selezione richiede un inventario corrente. Per applicare serve la conferma in coda. |
+| Torna ai risultati | Ripristina la lista | Conserva testo, filtro, pagina, posizione e focus della tastiera. |
+
+L'analisi completa resta disponibile separatamente. La procedura guidata
+non avvia la pubblicazione delle entità o la ricerca di nuovi dispositivi su Alexa.
+
 ## Fase 21A
 
 Queste voci aggiornano le tabelle storiche per il codice successivo alla beta.2.

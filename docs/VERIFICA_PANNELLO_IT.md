@@ -1,5 +1,37 @@
 # Revisione del pannello prima della beta
 
+## Fase 21B
+
+**15 dicembre 2026 · Primo avvio, ricerca e scheda dispositivo.** Con una
+cartella vuota il pannello propone una lettura esplicita, poi il confronto.
+L'analisi estesa resta accessibile. L'apertura della scheda non genera
+richieste di modifica. Vedi la [matrice dei comandi](MATRICE_COMANDI_IT.md#fase-21b).
+
+| Prova | Risultato verificato |
+|---|---|
+| Selezione AMP | Suggerimento dell'account disponibile. Indirizzo sconosciuto respinto. Scelta modificabile dalle opzioni. |
+| Configurazione avanzata | Sezione richiudibile. Le righe di corrispondenza e il JSON aggiornano la stessa mappa. Il salvataggio respinge modifiche in conflitto. |
+| Nessun account, più account, account disabilitato, accesso scaduto, limite di richieste | Il pannello indica come intervenire. Il primo controllo fallito blocca la lettura successiva. Nessun ciclo di richieste nel browser. |
+| Ultima lettura precedente al riavvio | Il report resta consultabile. La scheda chiede una nuova lettura prima di consentire la modifica. |
+| Ricerca con 319 dispositivi e 322 appartenenze sintetiche | Anche l'ultimo dispositivo è raggiungibile. Funzionano nome HA, alias, ID entità, tipo, area e stanza. Ritorno alla stessa pagina e allo stesso controllo. |
+| Allineamento delle stanze | Una mappa esplicita è rispettata. Un vecchio confronto discordante non genera un avviso sulla scheda corrente. |
+| Omonimi, nomi lunghi e testo simile a HTML | Le identità ambigue sono consultabili in sola lettura. I nomi sono testo e non allargano la pagina. |
+| Dispositivi vocali | Il pannello associa soltanto membri con categoria vocale esplicita nello stesso gruppo. Il nome da solo non identifica un Echo. |
+| Cambio inventario o account a scheda aperta | La vecchia scheda non autorizza la modifica. La coda e le conferme esistenti restano necessarie. |
+
+Le prove sintetiche nel browser coprono 1366 e 380 pixel, le nove viste,
+gli strumenti, la preparazione delle luci composte e le regressioni della
+coda. Le prove con errori HTTP, sessioni scadute e dispositivi simulati non
+richiedono di interrompere una sessione Amazon reale.
+
+**Riscontro sul laboratorio.** Core 2026.12.2 espone lo stato delle
+integrazioni tramite un valore enumerato. Il primo candidato segnalava AMP
+inattivo anche con integrazione caricata. Dopo la correzione, il pannello
+ha riconosciuto AMP e verificato la sessione. Riprodotto il caso anche con
+un valore enumerato in `test_panel_device_context_21b.py`. I controlli
+della [matrice dei servizi](MATRICE_SERVIZI_14A_IT.md#fase-21b) distinguono
+letture reali e scritture simulate.
+
 ## Fase 21A
 
 **15 dicembre 2026 · Candidato successivo alla beta.2.** Questa verifica

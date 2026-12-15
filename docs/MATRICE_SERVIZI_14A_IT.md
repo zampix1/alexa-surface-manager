@@ -1,5 +1,24 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
 
+## Fase 21B
+
+Verificati sul laboratorio i 54 file installati, il contenuto del pannello
+servito e gli schemi di tutti i 60 servizi con 252 campi. Le tre API per
+dati, riepilogo e azioni hanno negato le richieste anonime.
+
+| Azione del pannello | Servizio | Evidenza reale |
+|---|---|---|
+| Verifica della sessione | `check_alexa_session` | L'account configurato in AMP ha risposto. La lettura corrente è distinta dallo storico. |
+| Leggi dispositivi e stanze | `refresh_inventory` | Inventario completo, con categorie e appartenenze. |
+| Confronta con Home Assistant | `audit_alexa_to_ha` | Report distinto, con file e revisione verificati. |
+| Aggiorna analisi · 35 passaggi | `run_voice_ready_check` | 22 riusciti, 13 facoltativi senza YAML, zero errori, blocchi o passaggi saltati. |
+
+Ricerca, filtri, apertura scheda e ritorno alla lista non aggiungono
+servizi. Il modulo di opzioni HA è stato provato con una cartella temporanea.
+Le risposte reali sono state riprodotte in memoria per provare la scheda su
+desktop e telefono. A fine prova sono stati verificati il ripristino delle
+opzioni e le impronte dei report precedenti. Nessuna scrittura su Alexa.
+
 ## Fase 21A
 
 Il candidato successivo alla beta.2 mantiene i 60 servizi e i 252 campi
