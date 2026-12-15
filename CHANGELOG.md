@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased · Phase 21E
+
+- Both layouts now show the selected device, the requested change and
+  the next step together. Resume a pending review or return to all plans.
+- A valid preview opens an empty confirmation field. Entering `EXECUTE`
+  enables a separate review, with cancel focused by default. The dialog
+  lists operations in execution order and separates excluded items.
+- Moves show both steps. ASM still checks the destination before removing
+  the previous membership. No service schema or execution permissions changed.
+
 ## Unreleased · Phase 21D
 
 - Search directly from Casa, return to a device card before review and

@@ -1,5 +1,36 @@
 # Beta validation record
 
+## Phase 21E · Review and confirmation
+
+**2026-12-15 · Development after beta.2.** Classic is still the default.
+Both layouts use the same focused queue, the same dispatch code and the
+same execution permissions. The [Italian walkthrough](USO_QUOTIDIANO_IT.md#rinominare-o-spostare-un-dispositivo)
+and [comparison](VERIFICA_PANNELLO_IT.md#fase-21e) describe the shorter flows.
+
+- A valid preview opens an empty field. Exact `EXECUTE` opens access to
+  the last review. Cancel is focused. The dialog lists excluded actions
+  separately and orders additions before dependent removals. Keep the
+  fresh destination check, one-use preview, plan binding, identity checks
+  and expiry checks before and after the dialog and during dispatch.
+- 1,096 passed and eight skipped across the two unittest suites. Seven
+  rely on private fixtures omitted from the export and one needs POSIX
+  permission behavior. Thirteen browser suites covered both layouts,
+  small and large screens, mixed outcomes and interrupted reviews.
+- Isolated Core 2026.12.2 served the expected panel. All 54 files matched.
+  The 60 services and 252 fields were unchanged. Three unauthenticated
+  requests were rejected. A real group rename preview returned `DRY_RUN`.
+  A new inventory confirmed unchanged group IDs and names. The browser
+  replay used a dummy ticket and verified cancellation without dispatch.
+- The extended check returned 22 successful steps and 13 unavailable
+  optional steps, with zero errors or blocks. Options, reports and entity
+  IDs were restored or checked unchanged. No live Alexa writes, physical
+  commands or deployments of generated YAML took place.
+
+**Next review.** Observe new users explaining the expected effect, finding
+a draft and distinguishing a completed move from an unverified destination.
+Use dedicated test objects for a live write and recovery pass. Revisit
+the default layout and refresh the PDFs before release.
+
 ## Phase 21D · First-use comparison
 
 **2026-12-15 · Development after beta.2.** Classic remains the default.

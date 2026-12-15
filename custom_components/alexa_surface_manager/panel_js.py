@@ -13,6 +13,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       historyRows: [],
       inventoryHistory: [],
       selectedActions: new Map(),
+      queueFocused: false,
       heldSelections: [],
       lastQueueResult: null,
       view: "dashboard",
@@ -2542,7 +2543,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         reportPath,
         target: service === "rename_group" ? (data.expected_current_name || membershipRoom) + " → " + data.new_name
           : service === "rename_endpoint" && data.expected_current_name ? data.expected_current_name + " → " + data.new_name
-          : membershipAction ? membershipDevice + (action.device_change && service === "remove_endpoint_from_group" ? " · da " : " → ") + membershipRoom
+          : membershipAction ? membershipDevice + (service === "remove_endpoint_from_group" ? " · da " : " → ") + membershipRoom
           : data.group_name || data.new_name || data.name || endpoint.name || group.name || data.endpoint_id || data.group_id || "",
         entity: data.entity_id || endpoint.entity_id || "",
         risk: action.risk_level || "",
@@ -3442,6 +3443,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       renderDeviceEditor();
       deviceField("endpoint").value = device.endpoint_id_masked;
       renderDeviceEditor();
+      deviceField("pickers").hidden = true;
+      deviceField("find").hidden = false;
       deviceField("endpoint").focus({preventScroll:true});
     }
 
@@ -5252,6 +5255,9 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     }
 
     function setView(view) {
+      state.queueFocused = false;
+      const confirmation = document.getElementById("queue-confirm");
+      if (confirmation && !queueBusy) confirmation.value = "";
       if (state.view !== view && document.getElementById("status")) setStatus("");
       if (state.homeDevice && view !== "dashboard") closeDeviceCard(false);
       if (view !== "actions" && workspace.editorOpen) {
@@ -7058,6 +7064,10 @@ function groupNameKey(name) {
         }
       }
       const endpoint = visible.find(e => !e.ambiguous && e.endpoint_id_masked === select.value);
+      if (!endpoint) {
+        deviceField("pickers").hidden = false;
+        deviceField("find").hidden = true;
+      }
       const info = deviceField("duplicate-info");
       info.hidden = !inv || !(duplicates.checked || endpoint?.duplicate || (query && visible.some(e => e.duplicate)));
       info.textContent = (endpoint?.sharedAlias ? "Alias condiviso · " + endpoint.sharedAlias + ". " : "")
@@ -7114,19 +7124,22 @@ function groupNameKey(name) {
         }
       }
       op.disabled = !!blocked || !endpoint;
+      deviceField("submit").textContent = ({
+        rename:"Prepara rinomina", move:"Prepara spostamento", add:"Prepara aggiunta", remove:"Prepara rimozione"
+      })[op.value] || "Prepara la modifica";
       for (const [field, show] of [["name",["rename"]],["source",["remove","move"]],["destination",["move","add"]]]) {
         const el = deviceField(field);
         el.parentElement.hidden = !show.includes(op.value);
         el.disabled = !!blocked || !endpoint || el.parentElement.hidden;
       }
       if (state.deviceBusy || queueBusy) return deviceHint("Verifica in corso…");
-      if (state.selectedActions.size) return deviceHint("Rivedi o svuota la coda prima di preparare un’altra modifica.");
+      if (state.selectedActions.size) return deviceHint("Rivedi la coda prima di preparare un’altra modifica.");
       if (!inv) return deviceHint(inventoryMessage() || deviceErrors.device_inventory_incomplete);
       if (!endpoint) return deviceHint(select.options.length > 1 ? "Scegli un dispositivo per vedere le stanze e le operazioni disponibili."
         : duplicates.checked ? "Nessun nome duplicato tra i risultati." : query ? "Nessun dispositivo trovato. Prova con un altro nome." : "Nessun dispositivo disponibile.");
       const change = deviceProposal(inv);
       if (change) {
-        deviceHint(describeDeviceChange(change) + "\nLa preparazione non modifica Alexa.");
+        deviceHint(describeDeviceChange(change) + "\nPuoi controllare la proposta prima di confermare.");
         deviceField("submit").disabled = false;
       }
     }
@@ -7141,6 +7154,8 @@ function groupNameKey(name) {
       if (workspace.enabled) renderWorkspace();
       document.getElementById("open-device-editor").setAttribute("aria-expanded", String(open));
       if (!open) return;
+      deviceField("pickers").hidden = false;
+      deviceField("find").hidden = true;
       requestEditorInventory();
       renderDeviceEditor();
       editor.scrollIntoView({block:"start"});
@@ -7204,7 +7219,7 @@ function groupNameKey(name) {
       openQueueReview();
       document.getElementById("execute-controls").open = false;
       document.getElementById("queue-dry-run").focus({preventScroll:true});
-      deviceField("result").scrollIntoView({block:"center"});
+      deviceField("result").scrollIntoView({block:"nearest"});
     }
 
     function renderDeviceReview(actions) {
@@ -7216,26 +7231,40 @@ function groupNameKey(name) {
       const change = action?.deviceChange;
       deviceField("result").hidden = !change;
       if (!change) return;
-      let text = describeDeviceChange(change);
+      const name = change.endpoint.name;
       const failed = last?.results?.find(r => !r.ok && r.action.deviceChange && (completed || actions.some(a => a.id === r.action.id)));
       const invalid = !completed && !deviceActionsMatch(actions, change);
-      el.className = failed || invalid ? "bad" : completed ? "verified" : "";
-      const prompt = invalid ? "Selezione incompleta o mista. Svuota la coda e prepara di nuovo la modifica."
-        : failed ? (deviceErrors[failed.error] || (completed ? "Esito non verificato. Aggiorna l’elenco e controlla le stanze e il nome prima di riprovare."
-          : "Anteprima non riuscita. Svuota la coda e aggiorna l’elenco."))
-        : completed ? "Verificato su Alexa"
-        : actions.every(validQueuePreview) ? "Anteprima verificata. Per applicare, scrivi EXECUTE nei controlli di modifica e conferma."
-        : "Premi Anteprima coda per verificare la modifica. Puoi ancora svuotare la coda.";
-      if (completed && !failed) {
-        const name = change.endpoint.name;
-        if (change.operation === "rename") text = "Nome aggiornato · " + name + " → " + change.new_name;
-        if (change.operation === "add") text = name + " ora fa parte di " + change.destination.name + ".";
-        if (change.operation === "move") text = name + " ora è in " + change.destination.name + " e non è più in " + change.source.name + ".";
-        if (change.operation === "remove") text = name + " non è più in " + change.source.name + " e resta su Alexa.";
-      }
+      const verified = completed && !failed;
+      el.className = failed || invalid ? "bad" : verified ? "verified" : "";
+      const prompt = invalid ? "Selezione incompleta. Scarta la proposta e preparala di nuovo."
+        : failed ? (deviceErrors[failed.error] || (completed ? "Esito non verificato. Rileggi l’elenco prima di riprovare."
+          : "Anteprima non riuscita. Scarta la proposta e aggiorna l’elenco."))
+        : verified ? "Verificato su Alexa"
+        : actions.every(validQueuePreview) ? "Anteprima verificata"
+        : "Bozza · Nessuna modifica inviata";
+      el.replaceChildren(guidedText("strong", name, "change-name"));
       const identity = [action.data?.entity_id, action.data?.manufacturer].filter(Boolean).join(" · ");
-      if (identity) text += "\n" + identity;
-      el.textContent = (completed ? prompt + "\n" : "") + text + (completed ? "" : "\n" + prompt);
+      if (identity) el.appendChild(guidedText("span", identity, "muted change-source"));
+      const line = (label, value) => {
+        const row = guidedText("div", "", "change-line");
+        row.append(guidedText("span", label, "muted"), guidedText("strong", value));
+        el.appendChild(row);
+      };
+      if (change.operation === "rename") line("Nuovo nome", change.new_name);
+      if (change.source) line(change.operation === "move" ? "Da" : "Stanza", change.source.name);
+      if (change.destination) line(change.operation === "move" ? "A" : "Stanza", change.destination.name);
+      const effect = ({
+        rename:"Cambia solo il nome su Alexa.",
+        add:"Le altre stanze restano invariate.",
+        move:"ASM verifica la nuova stanza prima di rimuovere il dispositivo da quella di partenza.",
+        remove:"Il dispositivo resta su Alexa."
+      })[change.operation];
+      if (verified) {
+        const done = {rename:"Nome aggiornato.", add:"Dispositivo aggiunto alla stanza.",
+          move:"Dispositivo spostato nella nuova stanza.", remove:"Rimosso dalla stanza. Il dispositivo resta su Alexa."};
+        el.appendChild(guidedText("p", done[change.operation]));
+      } else if (!completed) el.appendChild(guidedText("p", effect));
+      el.appendChild(guidedText("strong", prompt, "change-outcome"));
     }
 
     async function verifyDeviceChange(change) {
@@ -7377,14 +7406,14 @@ function groupNameKey(name) {
       const selected = actions.filter(a => a.service === "rename_group");
       const last = state.lastQueueResult;
       const completed = last?.execute ? last.results.filter(r => r.action.service === "rename_group") : [];
-      const lines = selected.map(a => {
+      const lines = (actions.length === 1 ? selected : []).map(a => {
         const failed = !last?.execute && last?.results?.some(r => r.action.id === a.id && !r.ok);
-        const hint = validQueuePreview(a) ? "Anteprima verificata. Apri i controlli, scrivi EXECUTE e conferma."
-          : failed ? "Anteprima non riuscita. Svuota la coda, aggiorna i gruppi e controlla i nomi."
-          : "Premi Anteprima coda per verificare la proposta.";
-        return "Rinomina su Alexa · " + a.target + "\n" + hint;
+        const hint = validQueuePreview(a) ? "Anteprima verificata. I dispositivi del gruppo restano invariati."
+          : failed ? "Anteprima non riuscita. Scarta la proposta, aggiorna i gruppi e controlla i nomi."
+          : "Bozza · I dispositivi del gruppo restano invariati.";
+        return "Rinomina gruppo · " + a.target + "\n" + hint;
       });
-      if (!selected.length) for (const row of completed) {
+      if (!actions.length && last?.results?.length === 1) for (const row of completed) {
         lines.push((row.ok ? "Rinomina verificata su Alexa · " : "Rinomina non verificata · ") + row.action.target
           + (row.ok ? "" : "\nAggiorna i gruppi e verifica il nome prima di riprovare."));
       }
@@ -7408,14 +7437,85 @@ function groupNameKey(name) {
         && !groups.some(g => groupNameKey(g.name) === groupNameKey(row.group.name));
     }
 
+    function queueIntent(actions) {
+      const change = actions.find(a => a.deviceChange)?.deviceChange;
+      if (change && deviceActionsMatch(actions, change)) return change.operation;
+      if (actions.length !== 1) return "";
+      return ({rename_group:"group", rename_endpoint:"rename",
+        add_endpoint_to_group:"add", remove_endpoint_from_group:"remove"})[actions[0].service] || "";
+    }
+
+    const queueTitles = {
+      rename:"Rinomina dispositivo", group:"Rinomina gruppo", move:"Sposta dispositivo",
+      add:"Aggiungi alla stanza", remove:"Rimuovi dalla stanza"
+    };
+
+    function updateQueueConfirmation() {
+      const field = document.getElementById("queue-confirm");
+      const correct = field.value === "EXECUTE";
+      document.getElementById("queue-execute").disabled = !!(queueBusy || field.disabled || !correct);
+      const note = document.getElementById("queue-confirm-note");
+      if (note) note.textContent = field.value && !correct
+        ? "Scrivi esattamente EXECUTE, senza spazi." : "Potrai ancora annullare prima dell’invio ad Alexa.";
+      field.setAttribute?.("aria-invalid", String(!!field.value && !correct));
+    }
+
+    function setQueueFocus(focused) {
+      state.queueFocused = focused;
+      document.querySelector?.("main")?.toggleAttribute("data-queue-focus", focused);
+      const button = document.getElementById("queue-show-plans");
+      if (button) button.hidden = !focused;
+      const resume = document.getElementById("queue-resume");
+      if (resume) {
+        resume.hidden = focused || !state.selectedActions.size;
+        resume.disabled = queueBusy;
+      }
+    }
+
+    function renderQueueItems(actions, direct) {
+      const box = document.getElementById("queue-items");
+      if (!box?.replaceChildren) return;
+      box.replaceChildren();
+      const last = state.lastQueueResult;
+      const completed = !actions.length && last?.execute;
+      const rows = completed ? last.results.map(r => r.action) : actions;
+      const soloGroup = rows.length === 1 && rows[0].service === "rename_group";
+      box.hidden = !!direct || !rows.length || soloGroup;
+      if (box.hidden) return;
+      const list = guidedText("ol", "", "queue-list");
+      const dependencies = queueMembershipDependencies(rows);
+      for (const action of orderQueueDependencies(rows, dependencies)) {
+        const row = guidedText("li", queueReviewLabel(action));
+        const result = last?.results?.find(r => r.action.selection === action.selection);
+        const previewFailed = !last?.execute && result && !result.ok && !validQueuePreview(action);
+        const note = completed ? (result.skipped ? "Saltata" : result.ok ? "Con riscontro" : "Da verificare")
+          : action.stale ? "Proposta scaduta" : !action.executeAllowed ? "Solo anteprima"
+          : previewFailed ? "Anteprima da verificare" : validQueuePreview(action) ? "Anteprima verificata" : "";
+        if (note) row.appendChild(guidedText("span", note, "queue-line-note"));
+        list.appendChild(row);
+      }
+      box.appendChild(list);
+    }
+
     function renderActionQueue() {
       const actions = Array.from(state.selectedActions.values());
       renderRenameReview(actions);
       renderDeviceReview(actions);
       const direct = actions.some(a => a.deviceChange) || (!actions.length && state.lastQueueResult?.execute && state.lastQueueResult.results.some(r => r.action.deviceChange));
+      const completed = !actions.length && state.lastQueueResult?.execute && state.lastQueueResult.results.length > 0;
+      const intent = queueIntent(completed ? state.lastQueueResult.results.map(r => r.action) : actions);
+      setQueueFocus(!!state.queueFocused && state.view === "actions");
+      const title = document.getElementById("queue-title");
+      if (title) title.textContent = completed ? (intent ? "Esito della modifica" : "Esito delle modifiche")
+        : queueTitles[intent] || "Coda delle modifiche";
+      const back = deviceField("return");
+      if (back) back.hidden = !direct || (actions.length > 0 && !workspace.enabled);
+      const groupBack = document.getElementById("queue-group-return");
+      if (groupBack) groupBack.hidden = intent !== "group" || !completed;
+      renderQueueItems(actions, direct);
       const selectVisible = document.getElementById("queue-select-visible");
       if (selectVisible) {
-        selectVisible.hidden = !!direct;
+        selectVisible.hidden = (direct && actions.length > 0) || state.queueFocused;
         refreshQueueSelectionControls();
       }
       const queueStatus = document.getElementById("queue-status");
@@ -7427,11 +7527,15 @@ function groupNameKey(name) {
       const valid = eligible.map(validQueuePreview).filter(Boolean);
       const expired = eligible.some(a => queuePreviews.has(a.selection) && !validQueuePreview(a));
       const stale = actions.some(a => a.stale);
-      const ready = eligible.length && valid.length === eligible.length && !stale;
+      const change = actions.find(a => a.deviceChange)?.deviceChange;
+      const invalid = !!change && (eligible.length !== actions.length || !deviceActionsMatch(actions, change));
+      const ready = !!eligible.length && valid.length === eligible.length && !stale && !invalid;
       let info = actions.length === 1 ? "1 azione in coda" : actions.length + " azioni in coda";
+      if (intent === "move") info = "1 spostamento in 2 passaggi";
       if (eligible.length) {
-        if (expired) info += ". Anteprima scaduta. Ripeti Anteprima coda.";
-        else if (!ready) info += ". Esegui Anteprima coda prima di confermare.";
+        if (invalid || stale) info += ". Selezione non valida. Prepara di nuovo la modifica.";
+        else if (expired) info += ". Anteprima scaduta. Ripeti l’anteprima.";
+        else if (!ready) info = intent ? "" : info + ". L’anteprima non modifica Alexa.";
         else {
           const until = new Date(Math.min(...valid.map(previewDeadline))).toLocaleTimeString("it-IT");
           info += ". Anteprima valida fino alle " + until + ".";
@@ -7439,27 +7543,38 @@ function groupNameKey(name) {
       } else if (approval.yamlActions.length || approval.policyActions.length) {
         info += ". Prepara il piano per Home Assistant. Nessuna modifica diretta su Alexa.";
       } else info += ". Solo anteprima.";
-      queueStatus.textContent = actions.length ? info : state.queueWarning || "Nessuna modifica in attesa";
+      queueStatus.textContent = actions.length ? info : state.queueWarning || (completed ? "" : "Nessuna modifica in attesa");
       if (state.heldSelections?.length) queueStatus.textContent += " Bozza precedente in pausa. Svuota la coda corrente per riprenderla.";
-      queueStatus.className = "status " + (stale || expired ? "bad" : actions.length ? "warn" : "");
+      queueStatus.className = "status " + (stale || invalid || expired || state.queueWarning ? "bad" : ready ? "ok" : "");
       const controls = document.getElementById("execute-controls");
       const field = document.getElementById("queue-confirm");
-      controls.hidden = !eligible.length;
+      controls.hidden = !ready;
       field.disabled = !ready || queueBusy;
       if (!ready) {
         field.value = "";
         controls.open = false;
+      } else if (!queueBusy && !controls.dataset?.ready) {
+        controls.open = true;
       }
-      document.getElementById("queue-execute").disabled = field.disabled;
+      if (controls.dataset) controls.dataset.ready = ready && !queueBusy ? "yes" : "";
+      updateQueueConfirmation();
+      const clear = document.getElementById("queue-clear");
+      if (clear) {
+        clear.hidden = !actions.length;
+        clear.disabled = queueBusy;
+        clear.textContent = direct || intent === "group" ? "Scarta proposta" : "Svuota coda";
+      }
       const repeat = document.getElementById("queue-dry-run");
-      repeat.disabled = !actions.length || queueBusy;
-      repeat.textContent = expired ? "Ripeti anteprima coda" : "Anteprima coda";
+      repeat.hidden = !actions.length;
+      repeat.disabled = !actions.length || queueBusy || invalid || stale;
+      repeat.textContent = expired || ready ? "Ripeti anteprima" : intent ? "Verifica anteprima" : "Anteprima coda";
+      if (repeat.classList) repeat.classList.toggle("primary", !ready);
       scheduleQueueExpiry();
       renderQueueMoves();
       approveButton.hidden = !approval.yamlActions.length;
       approvePolicyButton.hidden = !approval.policyActions.length;
-      approveButton.disabled = !approval.ready;
-      approvePolicyButton.disabled = !approval.policyReady;
+      approveButton.disabled = !approval.ready || queueBusy;
+      approvePolicyButton.disabled = !approval.policyReady || queueBusy;
       renderApprovalWizard(approval);
       renderApprovalDetails(approval);
       const payload = {
@@ -7488,14 +7603,30 @@ function groupNameKey(name) {
       return {
         executable,
         skipped,
-        text: (executable.length === 1 ? "1 azione eseguibile" : executable.length + " azioni eseguibili") + (skipped ? ", " + skipped + " escluse" : "")
+        text: (executable.length === 1 ? "1 azione" : executable.length + " azioni")
+          + (skipped ? " da inviare, " + skipped + (skipped === 1 ? " esclusa" : " escluse") : "")
       };
     }
 
     function queueReviewLabel(action) {
-      return [readableActionName(action.service) || action.service, action.target,
-        action.entity || action.data?.name || action.data?.expected_current_name]
-        .filter(Boolean).join(" - ");
+      const data = action.data || {};
+      const name = data.expected_current_name || data.name || action.deviceChange?.endpoint?.name || data.entity_id || action.entity;
+      const room = data.group_name || data.group_id;
+      let label;
+      if (action.service === "rename_group" && data.new_name && (room || name)) {
+        const group = data.expected_current_name || data.group_name || data.name || data.group_id || name;
+        return "Rinomina gruppo da «" + group + "» a «" + data.new_name + "»";
+      }
+      if (action.service === "rename_endpoint" && name && data.new_name)
+        label = "Rinomina dispositivo da «" + name + "» a «" + data.new_name + "»";
+      if (action.service === "add_endpoint_to_group" && name && room)
+        label = "Aggiungi «" + name + "» a «" + room + "»";
+      if (action.service === "remove_endpoint_from_group" && name && room)
+        label = "Rimuovi «" + name + "» da «" + room + "»";
+      if (!label) label = [readableActionName(action.action_service || action.service) || action.service,
+        action.target || name].filter(Boolean).join(" · ");
+      const identity = [data.manufacturer, data.entity_id || action.entity].filter(v => v && v !== name && v !== action.target);
+      return [label, ...identity].join(" · ");
     }
 
     function confirmQueueExecute(actions) {
@@ -7512,9 +7643,41 @@ function groupNameKey(name) {
       if (!dialog || typeof dialog.showModal !== "function" || !summaryText || !list || !confirmButton || !cancelButton) {
         return Promise.reject(new Error("Impossibile mostrare tutte le modifiche. Apri il pannello in un browser aggiornato."));
       }
-      summaryText.textContent = summary.text + ". Controlla tutte le modifiche prima di confermare.";
+      const intent = queueIntent(actions);
+      const title = document.getElementById("queue-execute-title");
+      const captions = {
+        move:["Spostare il dispositivo?", "Conferma spostamento"],
+        add:["Aggiungere alla stanza?", "Conferma aggiunta"],
+        remove:["Rimuovere dalla stanza?", "Conferma rimozione"],
+        rename:["Cambiare nome al dispositivo?", "Conferma rinomina"],
+        group:["Cambiare nome al gruppo?", "Conferma rinomina"]
+      };
+      const [question, confirm] = captions[intent] || ["Confermi le modifiche su Alexa?", "Applica le modifiche"];
+      if (title) title.textContent = question;
+      confirmButton.textContent = confirm;
+      const dependencies = queueMembershipDependencies(actions);
+      const hint = dependencies.size ? "ASM verifica la destinazione prima di rimuovere il dispositivo dalla stanza di partenza."
+        : intent === "remove" ? "Il dispositivo resta nel catalogo Alexa."
+        : intent === "add" ? "Le altre stanze restano invariate."
+        : intent === "group" ? "I dispositivi del gruppo restano invariati."
+        : "Controlla tutti i destinatari prima di confermare.";
+      summaryText.textContent = (intent === "move" ? "1 spostamento in 2 passaggi" : summary.text) + " su Alexa. " + hint;
       list.replaceChildren();
-      for (const action of summary.executable) list.appendChild(guidedText("li", queueReviewLabel(action)));
+      for (const action of orderQueueDependencies(actions, dependencies)) {
+        if (summary.executable.includes(action)) list.appendChild(guidedText("li", queueReviewLabel(action)));
+      }
+      const excluded = document.getElementById("queue-excluded");
+      if (excluded) {
+        excluded.hidden = !summary.skipped;
+        excluded.replaceChildren();
+        if (summary.skipped) {
+          excluded.appendChild(guidedText("strong", "Escluse dall’invio"));
+          const skipped = guidedText("ul", "");
+          for (const action of actions.filter(a => !summary.executable.includes(a)))
+            skipped.appendChild(guidedText("li", queueReviewLabel(action)));
+          excluded.appendChild(skipped);
+        }
+      }
       list.scrollTop = 0;
       return new Promise(resolve => {
         let settled = false;
@@ -7730,6 +7893,9 @@ function groupNameKey(name) {
 
     function openQueueReview() {
       setView("actions");
+      if (workspace.editorOpen) showDeviceEditor(false);
+      if (document.getElementById("status")) setStatus("");
+      state.queueFocused = true;
       document.getElementById("detail-plans").open = true;
       renderActionQueue();
       const field = document.getElementById("queue-confirm");
@@ -8574,7 +8740,7 @@ function groupNameKey(name) {
       const check = document.getElementById("queue-check-rooms");
       if (!result || !check) return;
       const moves = state.lastQueueResult?.moves || [];
-      result.hidden = !moves.length;
+      result.hidden = !moves.length || (moves.every(m => m.ok) && state.lastQueueResult.results?.some(r => r.action.deviceChange));
       result.textContent = moves.map(describeQueueMove).join(" • ");
       const pending = moves.filter(m => !m.ok && m.membership !== "destination");
       result.className = "status " + (pending.length ? "warn" : "");
@@ -8608,6 +8774,13 @@ function groupNameKey(name) {
       queueBusy = true;
       let cancelled = false;
       try {
+        const field = document.getElementById("queue-confirm");
+        if (field) {
+          field.disabled = true;
+          if (!execute) field.value = "";
+        }
+        const submit = document.getElementById("queue-execute");
+        if (submit) submit.disabled = true;
         if (typeof refreshQueueSelectionControls === "function") refreshQueueSelectionControls();
         cancelled = await runReviewedQueue(execute) === "cancelled";
       } finally {
@@ -8619,7 +8792,8 @@ function groupNameKey(name) {
         if (status?.classList) {
           renderActionQueue();
           if (cancelled) {
-            status.textContent = "Applicazione annullata. Nessuna modifica inviata. " + status.textContent;
+            status.textContent = "Conferma annullata. Nessuna modifica inviata. " + status.textContent;
+            if (state.queueFocused) setStatus("");
           }
           const result = deviceField("result");
           const target = !cancelled && result && !result.hidden ? deviceField("review") : status;
@@ -8643,19 +8817,19 @@ function groupNameKey(name) {
         setStatus("Coda vuota", "bad");
         return;
       }
-      const confirm = document.getElementById("queue-confirm").value.trim();
+      const confirm = document.getElementById("queue-confirm").value;
       if (execute && confirm !== "EXECUTE") {
         setStatus("Per eseguire scrivi EXECUTE nel campo conferma", "bad");
         return;
       }
       const deviceChange = selected.find(a => a.deviceChange)?.deviceChange;
-      if (deviceChange && !deviceActionsMatch(selected, deviceChange)) return abort();
+      if (deviceChange && (selected.some(a => !a.executeAllowed) || !deviceActionsMatch(selected, deviceChange))) return abort();
       if (!queueMatches(selected, execute)) return abort();
       if (execute && !(await confirmQueueExecute(selected))) {
         setStatus("Applicazione annullata. Nessuna modifica inviata.", "warn");
         return "cancelled";
       }
-      if (!queueMatches(selected, execute) || (execute && document.getElementById("queue-confirm").value.trim() !== "EXECUTE")) return abort();
+      if (!queueMatches(selected, execute) || (execute && document.getElementById("queue-confirm").value !== "EXECUTE")) return abort();
       const dependencies = execute ? queueMembershipDependencies(selected) : new Map();
       const actions = execute ? orderQueueDependencies(selected, dependencies) : selected;
       const guardedAdditions = new Set([...dependencies.values()].flatMap(dependency => dependency.additions.map(action => action.id)));
@@ -8769,6 +8943,12 @@ function groupNameKey(name) {
       const skipped = count(row => row.outcome !== "unknown" && (row.skipped || ["skipped","blocked","unavailable"].includes(row.outcome)));
       const confirmed = count(row => row.ok);
       const failed = decisions.length - confirmed - skipped - uncertain;
+      // The focused card already explains the outcome of this single decision.
+      if (state.queueFocused && queueIntent(selected) && !failed && !uncertain && !skipped
+          && (deviceChange || selected[0].service === "rename_group")) {
+        setStatus("");
+        return;
+      }
       setStatus((execute ? "Modifiche con riscontro " : "Anteprime verificate ") + confirmed
         + " · Incerte " + uncertain + " · Bloccate o saltate " + skipped + " · Fallite o parziali " + failed
         + (uncertain ? ". Controlla i report prima di riprovare." : ""), failed || uncertain || skipped ? "bad" : "");
@@ -8831,6 +9011,11 @@ function groupNameKey(name) {
     document.getElementById("queue-select-visible").addEventListener("click", () => selectPlanRows(false));
     document.getElementById("queue-select-filtered").addEventListener("click", () => selectPlanRows(true));
     document.getElementById("open-device-editor").addEventListener("click", () => showDeviceEditor(deviceField("editor").hidden));
+    deviceField("find").addEventListener("click", () => {
+      deviceField("pickers").hidden = false;
+      deviceField("find").hidden = true;
+      deviceField("search").focus();
+    });
     deviceField("form").addEventListener("input", renderDeviceEditor);
     for (const [button, step] of [["prev",-1],["next",1]]) {
       deviceField(button).addEventListener("click", () => {
@@ -8874,10 +9059,24 @@ function groupNameKey(name) {
     });
     document.getElementById("group-rename-form").addEventListener("submit", prepareGroupRename);
     document.getElementById("group-rename-form").addEventListener("input", renderGroupRename);
+    document.getElementById("queue-confirm").addEventListener("input", updateQueueConfirmation);
+    document.getElementById("queue-resume").addEventListener("click", openQueueReview);
+    document.getElementById("queue-group-return").addEventListener("click", () => document.getElementById("open-group-rename").click());
+    document.getElementById("queue-show-plans").addEventListener("click", () => {
+      document.getElementById("queue-confirm").value = "";
+      setQueueFocus(false);
+      state.planFilter = "all";
+      render();
+      const summary = document.querySelector("#detail-plans > summary");
+      summary.focus({preventScroll:true});
+      summary.scrollIntoView({block:"start"});
+    });
     document.getElementById("group-rename-refresh").addEventListener("click", () => refreshRenameGroups().catch(() => setStatus("Lettura dei gruppi non riuscita.", "bad")));
     document.getElementById("queue-clear").addEventListener("click", () => {
       if (queueBusy) return;
       const editing = Array.from(state.selectedActions.values()).some(a => a.deviceChange);
+      const group = state.queueFocused && queueIntent([...state.selectedActions.values()]) === "group";
+      setQueueFocus(false);
       document.getElementById("queue-confirm").value = "";
       document.getElementById("execute-controls").open = false;
       state.selectedActions.clear();
@@ -8888,6 +9087,8 @@ function groupNameKey(name) {
       persistQueueState();
       render();
       if (editing) showDeviceEditor(true);
+      else if (group && !state.selectedActions.size) document.getElementById("open-group-rename").click();
+      setStatus("Bozza scartata. Nessuna modifica inviata." + (state.selectedActions.size ? " Bozza precedente ripristinata." : ""));
     });
     document.getElementById("queue-build-approved-yaml-plan").addEventListener("click", () => buildApprovedYamlPlanFromQueue().catch(err => setStatus(String(err), "bad")));
     document.getElementById("queue-build-approved-policy-plan").addEventListener("click", () => buildApprovedPolicyPlanFromQueue().catch(err => setStatus(String(err), "bad")));

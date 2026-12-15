@@ -41,7 +41,7 @@ lists the steps, the lab checks and what still needs human testing.
 
 In this example, a lamp has moved from the study (*Studio*) to the library
 (*Biblioteca*). The screenshots show the Italian panel with a simulated
-inventory. Choosing **Prepara la modifica** prepares the move for review.
+inventory in beta.2. Choosing **Prepara la modifica** prepares the move for review.
 
 ![Device editor with Lampada Studio selected and Biblioteca as the destination](docs/screenshots/room-move.png)
 
@@ -50,6 +50,13 @@ ASM adds the lamp to the library and checks that Alexa lists it there
 before removing it from the study. Its Home Assistant area stays the same.
 
 ![Queue preview for the same lamp with both actions ready for confirmation](docs/screenshots/room-review.png)
+
+**On the development branch**, both layouts now use **Prepara spostamento**
+and **Verifica anteprima** for this example. Check the two rooms and the
+expiry time. Type `EXECUTE` exactly and choose **Apri riepilogo finale**.
+You can still cancel. Only **Conferma spostamento** starts the move.
+**Rivedi la coda** returns to a pending proposal after navigating away.
+See the [review and cancellation checks](docs/VERIFICA_PANNELLO_IT.md#fase-21e).
 
 ## Getting started
 
@@ -79,7 +86,7 @@ area rollback on the separate Home Assistant instance.
 
 **Manage a device.** Choose **Risolvi → Gestisci un dispositivo Alexa**.
 Refresh the list, search by device or room, then choose rename, add, move
-or remove. **Prepara la modifica** opens a review of just that change.
+or remove. The prepare button opens a review of just that change.
 Check the names and both rooms before confirming. A move adds the destination
 and verifies membership before dropping the source. Removing from a room
 keeps the device on Alexa. Home Assistant areas and entity IDs stay unchanged.
@@ -91,7 +98,7 @@ one device at a time. Ambiguous choices are disabled. See the
 
 **Rename an Alexa group.** Choose **Risolvi → Rinomina un gruppo Alexa**.
 Select the group, enter the new name and choose **Prepara la rinomina**.
-Review both names and run **Anteprima coda** before confirming. The panel
+Review both names and run the preview before confirming. The panel
 checks the group identity again after execution. If verification fails,
 refresh the inventory before retrying. The [panel walkthrough](docs/VERIFICA_PANNELLO_IT.md#fase-14e)
 covers this flow and its test scope.
@@ -234,8 +241,8 @@ Only an observed command can establish how Alexa interpreted a spoken request.
 2. For approved changes, follow the selected action's schema. Direct renames
    and membership changes take `execute: true`. Deletions also require
    `confirm: true`. For a panel rename or a room membership edit, run
-   **Anteprima coda** and review each action. Type `EXECUTE` and confirm
-   the full list before the deadline. The preview lasts up to five minutes
+   the preview and review each action. Type `EXECUTE` and confirm
+   the final list before the deadline. The preview lasts up to five minutes
    and can expire sooner if the plan reaches 24 hours. A reload requires
    new previews.
 3. Read back the affected state. If the result is uncertain, check a fresh

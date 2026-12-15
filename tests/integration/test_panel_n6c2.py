@@ -106,7 +106,9 @@ class ResolveStructure(unittest.TestCase):
         self.assertIn('id="queue-confirm"', exec_block)
         self.assertIn('id="queue-execute"', exec_block)
         self.assertNotIn("<details open", exec_block)
-        self.assertIn("Applica le modifiche in coda", exec_block)
+        self.assertIn("Apri riepilogo finale", exec_block)
+        self.assertIn('aria-controls="queue-execute-dialog" disabled', exec_block)
+        self.assertIn('id="queue-execute-confirm"', self.tpl)
         # plans panel stays a collapsed <details>, flow explained in plain Italian
         self.assertIn('<details id="detail-plans" class="report-detail"', self.tpl)
         self.assertNotIn('<details id="detail-plans" class="report-detail" open', self.tpl)

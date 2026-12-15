@@ -1,5 +1,51 @@
 # Revisione del pannello prima della beta
 
+## Fase 21E
+
+**15 dicembre 2026 · Dalla scheda alla conferma.** Abbiamo ripetuto i
+percorsi della fase 21D con inventari sintetici, in vista classica e guidata,
+a 380 e 1366 pixel di larghezza. Si contano le interazioni dalla ricerca
+alla conferma finale. Un campo compilato conta come un'azione. Il cambio di
+vista, i tentativi errati e le prove di annullamento sono misurati a parte.
+
+| Compito | Prima | Adesso | Cosa controllare prima di inviare |
+|---|---:|---:|---|
+| Rinominare | 10 | 9 | Nome vecchio, nuovo nome e identità del dispositivo |
+| Aggiungere | 12 | 11 | La nuova stanza si aggiunge alle precedenti |
+| Rimuovere | 10 | 9 | Si perde solo l'appartenenza alla stanza indicata |
+| Spostare | 12 | 11 | Prima aggiunta, poi verifica della destinazione e solo dopo rimozione |
+
+Il passaggio risparmiato è l'apertura dei controlli dopo l'anteprima.
+Il campo vuoto si apre da solo. Per misurare la comprensione serve ancora
+osservare persone al primo utilizzo.
+
+### Controlli ripetibili
+
+1. Dalla scheda prepara uno spostamento. Controlla nome, identità, partenza
+   e destinazione. Prima dell'anteprima non si può confermare.
+2. Premi **Verifica anteprima**. Prova `execute` o aggiungi uno spazio.
+   Solo `EXECUTE` abilita **Apri riepilogo finale**. Torna ai piani e poi
+   alla coda. Verifica che la selezione rimanga e il campo sia vuoto.
+3. Apri il riepilogo. Il primo controllo attivo è **Annulla**. Verifica
+   l'ordine dei passaggi e, nelle code miste, le righe escluse. Premi Esc
+   oppure **Annulla**. Nessuna richiesta di esecuzione deve partire.
+4. Nelle prove simulate fai scadere l'anteprima a finestra aperta, sostituisci
+   la selezione e prova un doppio clic. Un'anteprima scaduta o una selezione
+   diversa bloccano l'invio. Un doppio clic non ripete l'operazione.
+5. Simula l'aggiunta senza riscontro nella stanza di destinazione. La
+   rimozione deve essere saltata. Verifica l'esito prima di riprovare.
+
+La regressione sui gruppi controlla che il riepilogo riporti il nome
+precedente anche se la proposta contiene un riferimento a un'entità.
+I test sulle scritture usano risposte simulate.
+
+Sul sistema di prova è stata eseguita una vera anteprima di rinomina
+di gruppo. Il report indicava `DRY_RUN` e la rilettura ha confermato nomi
+e identificativi invariati. Le prove con Esc e **Annulla** hanno usato
+il pannello e le risposte del laboratorio riprodotti offline con un codice
+di anteprima fittizio. Nessuna richiesta di esecuzione. Vedi la
+[matrice dei servizi](MATRICE_SERVIZI_14A_IT.md#fase-21e).
+
 ## Fase 21D
 
 **15 dicembre 2026 · Primo utilizzo a confronto.** Partenza con report
@@ -236,11 +282,11 @@ dipendono dalle sue assegnazioni. Una stanza già associata non può essere
 scelta come nuova destinazione. In caso di nomi duplicati controlla anche
 il produttore o l'entità. Una selezione ambigua blocca la preparazione.
 
-Con **Prepara la modifica** il pannello genera la proposta e apre la coda.
+Il pulsante di preparazione indica l'operazione e apre la proposta in coda.
 Si può ancora annullare. Per uno spostamento servono entrambe le righe.
 Una selezione incompleta o mista richiede di svuotare la coda e ricominciare.
-Dopo **Anteprima coda** apri i controlli, scrivi `EXECUTE` e conferma la
-lista. Il pannello aggiorna l'inventario e confronta l'identificativo e il
+Dopo **Verifica anteprima** scrivi `EXECUTE`, premi **Apri riepilogo finale**
+e conferma. Il pannello aggiorna l'inventario e confronta l'identificativo e il
 risultato atteso. In caso di dubbio usa **Torna ai dispositivi** e aggiorna
 l'elenco prima di proporre altre modifiche.
 
@@ -288,11 +334,11 @@ simula anche la mancata conferma della destinazione.
 2. Scegli il gruppo, scrivi il nuovo nome e premi **Prepara la rinomina**.
    L'operazione controlla l'identità sul catalogo e prepara una proposta.
    Se ci sono azioni in coda, rivedile prima di proseguire.
-3. Controlla il passaggio dal vecchio al nuovo nome e premi **Anteprima coda**.
+3. Controlla il passaggio dal vecchio al nuovo nome e premi **Verifica anteprima**.
    La modifica riguarda il nome del gruppo su Alexa. I membri e le aree HA
    restano invariati. Puoi ancora annullare o svuotare la coda.
-4. Con l'anteprima valida, apri i controlli, scrivi `EXECUTE` e premi
-   **Applica le modifiche in coda**. Rivedi la lista e conferma.
+4. Con l'anteprima valida, scrivi `EXECUTE` e premi **Apri riepilogo finale**.
+   Controlla ancora i due nomi e premi **Conferma rinomina**.
 5. Attendi **Rinomina verificata su Alexa**. Il pannello confronta il nome
    e l'identificativo con un nuovo inventario. Se il risultato è incerto,
    aggiorna i gruppi e verifica prima di riprovare.

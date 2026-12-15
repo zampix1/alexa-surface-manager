@@ -14,7 +14,7 @@ composte. Controlla la versione del codice prima di seguire la guida.
 
 ## Vista guidata
 
-Nel codice di sviluppo della fase 21D scegli **Prova la nuova vista** in
+Nel codice di sviluppo della fase 21E scegli **Prova la nuova vista** in
 alto a destra. Il browser ricorda la preferenza se consente il salvataggio
 locale. **Vista classica** ripristina le tre modalità. La beta.2 distribuita
 su GitHub precede questa funzione.
@@ -173,10 +173,22 @@ e aggiorna l’elenco. Vedi la [guida ai duplicati](VERIFICA_PANNELLO_IT.md#fase
 | Trasferire il dispositivo | **Sposta in un’altra stanza**. Scegli la partenza e la destinazione. |
 | Togliere una sola assegnazione | **Rimuovi da una stanza**. Il dispositivo resta nel catalogo Alexa. |
 
-Con **Prepara la modifica** passi alla coda. Verifica i nomi, premi
-**Anteprima coda** e controlla le due righe in caso di spostamento.
-Per procedere apri i controlli, scrivi `EXECUTE` e conferma la lista.
-Puoi annullare prima della conferma finale. **Svuota coda** scarta la proposta.
+Per esempio, per spostare una lampada dallo Studio alla Biblioteca segui
+questi passaggi in entrambe le viste.
+
+1. Premi **Prepara spostamento**. Controlla la lampada, lo Studio come
+   partenza e la Biblioteca come destinazione. Per cambiare dispositivo
+   nell'editor usa **Cerca un altro dispositivo**.
+2. Premi **Verifica anteprima**. Alexa resta invariata. Quando l'anteprima
+   è valida, il campo si apre e mostra l'orario di scadenza.
+3. Digita `EXECUTE` in maiuscolo e senza spazi. **Apri riepilogo finale**
+   mostra l'ordine dei due passaggi. Puoi ancora premere **Annulla**.
+4. Premi **Conferma spostamento** per procedere. ASM controlla che la
+   lampada risulti in Biblioteca prima di toglierla dallo Studio.
+
+**Rivedi la coda** riapre la proposta se hai cambiato sezione.
+**Scarta proposta** la elimina. Per una rinomina, un'aggiunta o una
+rimozione, i pulsanti indicano l'operazione scelta.
 
 Attendi **Verificato su Alexa**. In caso di dubbio premi **Torna ai dispositivi**
 e **Aggiorna elenco**. Se il dispositivo compare in entrambe le stanze,
@@ -327,8 +339,9 @@ Lo stato preciso dei difetti e delle verifiche è in
    dieci. Se hai già una bozza, scegli se conservarla a parte o rivedere
    insieme le proposte compatibili. Con **Vai alla coda** controlla ogni
    destinatario e premi **Anteprima coda**.
-3. Per applicare le azioni consentite digita `EXECUTE` e conferma prima della
-   scadenza mostrata. Hai al massimo cinque minuti. Se il piano raggiunge le
+3. Per applicare le azioni consentite digita `EXECUTE` e premi **Apri
+   riepilogo finale**. Controlla a parte le proposte **Escluse dall’invio**.
+   Conferma prima della scadenza. Hai al massimo cinque minuti. Se il piano raggiunge le
    24 ore prima del termine, aggiorna l'analisi.
    L'anteprima vale una volta sola. Dopo un ricaricamento o una modifica
    dell'account, del piano o del destinatario, ripeti l'anteprima.

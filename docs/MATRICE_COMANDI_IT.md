@@ -2,6 +2,23 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 21E
+
+La revisione è comune alle due viste. Le [prove della coda](VERIFICA_PANNELLO_IT.md#fase-21e)
+coprono la preparazione, l'annullamento e le condizioni che bloccano l'invio.
+
+| Obiettivo | Comando | Risultato |
+|---|---|---|
+| Preparare una modifica diretta | Prepara spostamento, rinomina, aggiunta o rimozione | Mostra il destinatario e l'effetto. Nessun invio ad Alexa. |
+| Cambiare dispositivo nell'editor | Cerca un altro dispositivo | Mostra ricerca e filtri. |
+| Riprendere una proposta | Rivedi la coda | Mostra la selezione corrente con il campo di conferma vuoto. |
+| Confrontare le proposte | Vedi tutti i piani | Ripristina la lista completa senza cambiare la selezione. |
+| Verificare | Verifica anteprima oppure Anteprima coda | Controlla la proposta. Per ripetere usa Ripeti anteprima. |
+| Rivedere i destinatari | Apri riepilogo finale | Richiede anteprima valida e `EXECUTE`. Separa le azioni escluse. |
+| Tornare indietro | Annulla oppure Esc | Chiude il riepilogo e cancella il testo digitato. |
+| Procedere | Conferma spostamento, rinomina, aggiunta o rimozione. Per più operazioni, Applica le modifiche | Ricontrolla la selezione e la validità prima di inviare le azioni consentite. |
+| Abbandonare | Scarta proposta oppure Svuota coda | Rimuove la selezione locale. Le modifiche già eseguite restano valide. |
+
 ## Fase 21D
 
 I [percorsi a confronto](VERIFICA_PANNELLO_IT.md#fase-21d) mantengono le

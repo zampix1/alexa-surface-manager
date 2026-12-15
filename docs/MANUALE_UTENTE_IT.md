@@ -9,7 +9,7 @@
 > Il manuale copre il pannello per gli amministratori. Il riferimento
 > tecnico distingue 59 servizi per gli utenti e un controller interno.
 
-### Anteprima della fase 21D
+### Anteprima della fase 21E
 
 Nel ramo di sviluppo premi **Prova la nuova vista**. Inizia da **Casa**,
 poi apri **Stanze** per verificare gli Echo e simulare un comando. Passa a
@@ -215,10 +215,22 @@ La sola stanza non basta a identificare il destinatario. Distingui i nomi
 nell’app Alexa, poi premi **Aggiorna elenco**. Aggiorna anche se il
 caricamento si interrompe o l’inventario cambia durante la lettura.
 
-**Prepara la modifica** verifica la selezione sul catalogo e apre la coda.
-Se la coda è già occupata, rivedi prima le azioni presenti. Per uno
-spostamento tieni insieme le due righe. Esegui **Anteprima coda**, apri i
-controlli, digita `EXECUTE` e conferma la lista prima della scadenza.
+Premi **Prepara rinomina**, **Prepara spostamento**, **Prepara aggiunta**
+o **Prepara rimozione**. ASM verifica la scelta sul catalogo. Con
+**Rivedi la coda** puoi tornare a una proposta già preparata.
+**Vedi tutti i piani** riapre la lista completa.
+
+Controlla dispositivo e stanze, poi premi **Verifica anteprima**.
+Uno spostamento include due passaggi. ASM aggiunge il dispositivo alla
+destinazione e ne verifica la presenza prima di rimuoverlo dalla partenza.
+La sola rimozione da una stanza lascia il dispositivo nel catalogo Alexa.
+
+Solo con anteprima valida compare il campo di conferma. Digita `EXECUTE`
+senza spazi, premi **Apri riepilogo finale** e verifica i destinatari.
+Per inviare lo spostamento premi **Conferma spostamento**. **Annulla**
+chiude la finestra e cancella la parola digitata. La proposta resta
+disponibile. **Scarta proposta** la elimina dalla coda.
+
 Attendi **Verificato su Alexa**. Se l’esito è incerto premi **Torna ai dispositivi**
 e **Aggiorna elenco**. Se il dispositivo compare in entrambe le stanze,
 verifica la destinazione prima di rimuovere l’assegnazione precedente.
@@ -239,10 +251,13 @@ verifica nome e membri nell’elenco delle stanze.
    identificativi diversi. Se il collegamento al piano è incerto, aggiorna i dati.
 2. Leggi la proposta e apri l'anteprima. **Vai alla coda** apre i controlli
    di revisione. Aggiungere una proposta conserva la selezione precedente.
-3. Controlla tutte le righe. Esegui **Anteprima coda**. Il pannello permette
+3. Controlla tutte le righe. Premi **Anteprima coda** per più proposte
+   o **Verifica anteprima** per una modifica diretta. Il pannello permette
    di applicare solo rinomine di dispositivo o di gruppo e aggiunte o
    rimozioni di un dispositivo da un gruppo.
-4. Per queste quattro operazioni digita `EXECUTE` e conferma l'elenco.
+4. Per queste quattro operazioni digita `EXECUTE` e premi **Apri riepilogo finale**.
+   Verifica l'ordine delle azioni prima di confermare. Le voci sotto
+   **Escluse dall’invio** restano fuori dalla richiesta ad Alexa.
    L'anteprima dura al massimo cinque minuti e scade prima se il piano
    raggiunge le 24 ore.
    Un cambio di account, destinatario o piano invalida l'anteprima.

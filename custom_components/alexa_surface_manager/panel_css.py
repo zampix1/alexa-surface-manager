@@ -582,21 +582,11 @@ PANEL_CSS = """    :root {
     }
     .execute-dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
     .execute-dialog h2 { margin-top: 0; }
-    .execute-dialog ul {
-      max-height: 240px;
-      overflow: auto;
-      overflow-wrap: anywhere;
-      padding-left: 18px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: var(--panel);
-    }
     #guided-devices[hidden], #queue-select-filtered[hidden], #queue-check-rooms[hidden] {display: none;}
     #queue-move-result, #guided-devices {overflow-wrap: anywhere;}
     #guided-devices .guided-object {width: 100%; margin: 4px 0;}
     #room-read-list {max-height: 55vh; overflow-y: auto; overflow-wrap: anywhere;}
     #room-read-list li {margin: 6px 0;}
-    .execute-dialog li { margin: 7px 0; }
     .execute-dialog .toolbar { justify-content: flex-end; margin-top: 12px; }
     .approval-wizard {
       display: grid;
@@ -1250,4 +1240,64 @@ PANEL_CSS = """    :root {
     #light-warnings:empty, #light-plan .light-result:empty {display:none}
     #light-plan .light-result {margin-top:14px;padding-inline-start:12px;border-inline-start:3px solid var(--accent)}
     #light-plan .light-result:focus {outline:2px solid var(--accent);outline-offset:3px}
+
+    /* A direct review uses the same controls and dialog as the full plan. */
+    main[data-queue-focus] > :not(#detail-plans),
+    main[data-queue-focus] #detail-plans > summary,
+    main[data-queue-focus] #detail-plans > .report-detail-body > :not(.queue-panel, dialog) {display:none}
+    main[data-queue-focus] #detail-plans {
+      max-width: 680px; margin:clamp(12px,4vw,36px) auto; background:none; border:0;
+    }
+    main[data-queue-focus] #detail-plans > .report-detail-body {border:0;padding:0}
+    main[data-queue-focus] .queue-panel {margin:0;padding:clamp(14px,3vw,26px)}
+    .queue-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .queue-heading h2 {margin:0;font-size:19px;line-height:1.25}
+    .queue-panel, .execute-dialog, #device-hint {overflow-wrap:anywhere;min-width:0}
+    .queue-panel .toolbar:not(:has(> button:not([hidden]))) {display:none}
+    .queue-panel .toolbar, .queue-panel > button {margin:10px 0}
+    .queue-panel button, .execute-dialog button {min-height:42px}
+    .queue-panel button.link-button {padding:0;min-height:32px}
+    #device-review {font-weight:400;line-height:1.45;padding:14px 16px}
+    .change-name {font-size:17px}
+    .change-source {display:block;font-size:12px;margin:2px 0 12px}
+    .change-line {display:grid;grid-template-columns:minmax(65px,32%) 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+    #device-review p {margin:8px 0}
+    .change-outcome {display:block;color:var(--accent);margin-top:8px}
+    #device-review.bad .change-outcome {color:var(--bad)}
+    #device-review.verified .change-outcome {color:var(--ok)}
+    #queue-status:empty {display:none}
+    #queue-status {margin-top:10px}
+    #queue-confirm {font:600 16px/1.35 ui-monospace,monospace;letter-spacing:1px;max-width:100%;min-height:42px}
+    #queue-confirm[aria-invalid="true"] {border-color:var(--warn)}
+    #queue-confirm-note {font-size:13px;margin:0}
+    .execute-controls {padding:12px 14px}
+    .execute-controls > summary {font-weight:650;font-size:15px;color:var(--text)}
+    .execute-controls label {display:block;margin:10px 0 0}
+    .queue-list, .execute-dialog ol, .execute-dialog ul {
+      margin:12px 0; padding:0 12px 0 34px; max-height:min(34vh,300px); overflow:auto;
+      border:1px solid var(--line);border-radius:8px;background:var(--panel-2);
+    }
+    .queue-list li, .execute-dialog li {padding:10px 0;margin:0}
+    .queue-list li + li, .execute-dialog li + li {border-top:1px solid var(--line)}
+    .queue-list li::marker, .execute-dialog ol li::marker {color:var(--accent);font-weight:700}
+    .queue-line-note {display:block;color:var(--muted);font-size:12px}
+    #queue-excluded {color:var(--muted);font-size:13px}
+    .execute-dialog {width:min(550px,calc(100vw - 28px));padding:clamp(16px,3vw,24px);max-height:90dvh}
+    .execute-dialog h2 {font-size:20px;line-height:1.3}
+    #queue-execute-confirm {background:#0f766e;color:white;border:1px solid #0f766e}
+    #queue-execute-confirm:hover {background:#115e59}
+    #device-find {margin:0 0 8px;padding-inline:0}
+    #queue-resume {margin-inline-start:auto;border-color:var(--accent)}
+    #group-rename-review {margin:12px 0;padding:14px;background:var(--panel-2);border-inline-start:3px solid var(--accent)}
+    #group-rename-review:focus-visible {outline:2px solid var(--accent)}
+    #queue-execute:disabled {background:var(--panel-2);border-color:var(--line);color:var(--muted);opacity:1}
+    #device-hint {white-space:pre-line}
+    @media (max-width:540px) {
+      .queue-heading h2 {font-size:18px}
+      .queue-heading {gap:4px}
+      .execute-controls .toolbar {display:grid;grid-template-columns:minmax(0,1fr)}
+      .queue-panel #queue-confirm {width:100%}
+      .queue-panel .queue-actions > button, .execute-dialog button {flex:1 1 auto}
+      .queue-panel button, .execute-dialog button {min-height:44px}
+    }
 """

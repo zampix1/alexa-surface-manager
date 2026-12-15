@@ -22,6 +22,7 @@ _MID = """  </style>
     <div class="workspace-title">
       <h1>Alexa Surface Manager</h1>
       <button type="button" class="link-button" id="workspace-toggle">Prova la nuova vista</button>
+      <button type="button" id="queue-resume" hidden>Rivedi la coda</button>
     </div>
     <nav id="workspace-nav" aria-label="Navigazione principale" hidden>
       <button type="button" data-space="home">Casa</button>
@@ -128,12 +129,14 @@ _MID = """  </style>
       </div>
       <div id="device-editor" class="action-panel" role="region" aria-labelledby="device-title" hidden>
         <div class="toolbar">
-          <h2 id="device-title">Dispositivi Alexa</h2>
+          <h2 id="device-title">Modifica su Alexa</h2>
           <button type="button" id="editor-back" hidden>Torna alla scheda</button>
           <button type="button" id="device-refresh">Aggiorna elenco</button>
         </div>
         <p class="muted">Modifica il nome o le stanze su Alexa. Gli ID, le aree e le automazioni di Home Assistant restano invariati.</p>
         <form id="device-form">
+          <button type="button" class="link-button" id="device-find" aria-controls="device-pickers" hidden>Cerca un altro dispositivo</button>
+          <div id="device-pickers">
           <div class="device-fields device-filter">
             <label>Cerca dispositivo<input id="device-search" type="search" autocomplete="off" placeholder="Nome, stanza, produttore o entità HA"></label>
             <label class="device-toggle"><input type="checkbox" id="device-duplicates">Solo nomi duplicati <span id="device-duplicate-count"></span></label>
@@ -144,6 +147,7 @@ _MID = """  </style>
               <button id="device-prev" type="button">Precedenti</button>
               <button id="device-next" type="button">Successivi</button>
             </div>
+          </div>
           </div>
           <div class="device-fields">
             <label>Dispositivo Alexa<select id="device-endpoint" aria-describedby="device-duplicate-info" required></select></label>
@@ -169,7 +173,7 @@ _MID = """  </style>
       </div>
       <details class="review-guide">
       <summary>Applica modifiche in sicurezza</summary>
-      <p class="guide-intro">Non serve fidarsi al buio: prima vedi cosa cambierebbe, poi confermi in modo esplicito.</p>
+      <p class="guide-intro">La preparazione salva una proposta. Solo la conferma finale invia le modifiche ad Alexa.</p>
       <div class="guide-steps">
         <div class="guide-step"><span class="risk-badge risk-dry">anteprima</span><div class="gnum">1 · Anteprima</div><p>Scegli una riga e controlla su quale dispositivo o stanza interviene. Premi Anteprima sulla riga scelta.</p><button data-open-proposals>Scegli proposta</button></div>
         <div class="guide-step"><div class="gnum">2 · Rivedi</div><p>Verifica il risultato. Una prova bloccata o parziale richiede un controllo dei dettagli.</p><button data-open-results>Apri esiti</button></div>
@@ -337,31 +341,40 @@ _MID = """  </style>
         <p class="guide-intro">Prima verrà mostrata un'anteprima. Nessuna modifica sarà applicata finché non confermi esplicitamente.</p>
         <section id="plan-summary" class="metrics"></section>
         <div class="filters" id="plan-filters"></div>
-        <div class="queue-panel">
-        <p id="group-rename-review" role="status" hidden></p>
-        <div id="device-result" hidden>
-          <p id="device-review" role="status" aria-live="polite" tabindex="-1"></p>
-          <button id="device-return" type="button">Torna ai dispositivi</button>
+        <div class="queue-panel" role="region" aria-labelledby="queue-title">
+        <div class="queue-heading">
+          <h2 id="queue-title">Coda delle modifiche</h2>
+          <button id="queue-show-plans" type="button" class="link-button" hidden>Vedi tutti i piani</button>
         </div>
-        <div class="toolbar">
+        <p id="group-rename-review" tabindex="-1" role="status" hidden></p>
+        <div id="device-result" hidden>
+          <div id="device-review" role="status" aria-live="polite" tabindex="-1"></div>
+        </div>
+        <div id="queue-items" hidden></div>
+        <div class="toolbar queue-tools">
           <button id="queue-select-visible">Seleziona visibili</button>
           <button id="queue-select-filtered" hidden>Seleziona tutte le filtrate</button>
-          <button id="queue-clear">Svuota coda</button>
           <button id="queue-build-approved-yaml-plan">Prepara il piano di esposizione</button>
           <button id="queue-build-approved-policy-plan">Prepara il piano delle regole</button>
-          <button id="queue-dry-run" class="primary">Anteprima coda</button>
         </div>
-        <details class="execute-controls" id="execute-controls">
-          <summary>Apri i controlli di modifica</summary>
+        <div class="toolbar queue-actions">
+          <button id="queue-dry-run" class="primary">Anteprima coda</button>
+          <button id="queue-clear">Svuota coda</button>
+        </div>
+        <details class="execute-controls" id="execute-controls" hidden>
+          <summary>Conferma in due passaggi</summary>
+          <label for="queue-confirm">Scrivi <strong>EXECUTE</strong> in maiuscolo per aprire il riepilogo finale.</label>
           <div class="toolbar">
-            <input id="queue-confirm" type="text" placeholder="EXECUTE" aria-label="Scrivi EXECUTE per confermare la coda">
-            <span class="badge-mode badge-execute">applica</span>
-            <button class="danger" id="queue-execute">Applica le modifiche in coda</button>
+            <input id="queue-confirm" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-describedby="queue-confirm-note" disabled>
+            <button class="primary" id="queue-execute" aria-haspopup="dialog" aria-controls="queue-execute-dialog" disabled>Apri riepilogo finale</button>
           </div>
+          <p id="queue-confirm-note" role="status" class="muted"></p>
         </details>
         <div id="queue-status" class="status" tabindex="-1" role="status"></div>
         <p id="queue-move-result" role="status" hidden></p>
         <button id="queue-check-rooms" type="button" hidden>Rileggi le stanze</button>
+        <button id="device-return" type="button" hidden>Torna ai dispositivi</button>
+        <button id="queue-group-return" type="button" hidden>Torna ai gruppi</button>
         <div id="queue-approval-wizard" class="approval-wizard hidden"></div>
         <div id="queue-approval-details" class="approval-detail-wrap hidden"></div>
         <details class="tech-details">
@@ -370,12 +383,13 @@ _MID = """  </style>
           <textarea id="queue-preview" readonly></textarea>
         </details>
       </div>
-        <dialog id="queue-execute-dialog" class="execute-dialog">
-        <h2>Conferma l'applicazione delle modifiche</h2>
+        <dialog id="queue-execute-dialog" class="execute-dialog" aria-labelledby="queue-execute-title" aria-describedby="queue-execute-summary">
+        <h2 id="queue-execute-title">Confermi le modifiche su Alexa?</h2>
         <p id="queue-execute-summary" class="muted"></p>
-        <ul id="queue-execute-list"></ul>
+        <ol id="queue-execute-list" tabindex="0" aria-label="Operazioni su Alexa"></ol>
+        <div id="queue-excluded" hidden></div>
         <div class="toolbar">
-          <button id="queue-execute-cancel" value="cancel">Annulla</button>
+          <button id="queue-execute-cancel" value="cancel" autofocus>Annulla</button>
           <button class="danger" id="queue-execute-confirm" value="confirm">Applica le modifiche</button>
         </div>
         </dialog>

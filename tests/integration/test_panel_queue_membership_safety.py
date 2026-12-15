@@ -189,7 +189,7 @@ class QueueMembershipSafety(unittest.TestCase):
              data:{entity_id:'light.synthetic_lamp',group_name:'Old room'}},0);
           process.stdout.write(JSON.stringify({label:readableAffectedObject(row),data:row.data}));
         """)
-        self.assertEqual(row["label"], "light.synthetic_lamp → Old room")
+        self.assertEqual(row["label"], "light.synthetic_lamp · da Old room")
         self.assertEqual(row["data"], {"entity_id": "light.synthetic_lamp", "group_name": "Old room"})
 
     def test_hierarchy_warnings_are_readable_and_preserve_incomplete_scope(self):

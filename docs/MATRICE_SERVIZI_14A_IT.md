@@ -1,5 +1,21 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
 
+## Fase 21E
+
+Su Core 2026.12.2 abbiamo confrontato la registrazione dei 60 servizi e
+dei 252 campi, inclusi i vincoli sui campi obbligatori. La fase riguarda il
+[percorso di conferma](VERIFICA_PANNELLO_IT.md#fase-21e). Le prove di
+esecuzione precedenti restano identificate dalle rispettive fasi.
+
+| Operazione | Prova | Risultato |
+|---|---|---|
+| Sessione, inventario, confronto HA | Laboratorio autenticato, cartella report inizialmente vuota | Report associati alle richieste. Configurazioni incoerenti respinte. |
+| `build_rename_advisor` e `rename_group` | Proposta e anteprima sul catalogo reale | Revisione del piano verificata, esito `DRY_RUN`. Una nuova lettura ha confermato nomi e identificativi invariati. |
+| Conferma della rinomina | Pannello e risposte del laboratorio riprodotti offline con credenziali fittizie | Esc su desktop e Annulla su mobile, zero richieste di esecuzione. |
+| Rinomina e appartenenze dei dispositivi | Esecuzione simulata in entrambe le viste | Verifiche su ordine, doppio clic, scadenza, selezione cambiata e mancato riscontro nella destinazione. |
+| Stanze, voce e luce composta | Report su Core e coppia di prova con identificativi sintetici | Tre anteprime YAML. Nessuna installazione di frammenti o comando fisico. |
+| Controllo esteso | 35 passaggi | 22 riusciti, 13 facoltativi non disponibili, zero errori e zero blocchi. |
+
 ## Fase 21D
 
 Il [confronto delle interfacce](VERIFICA_PANNELLO_IT.md#fase-21d) riguarda
