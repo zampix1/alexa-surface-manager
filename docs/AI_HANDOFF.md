@@ -1,5 +1,37 @@
 # Beta validation record
 
+## Phase 21G · Guided by default
+
+**2026-12-16 · Development after beta.2.** See the
+[comparison](VERIFICA_PANNELLO_IT.md#fase-21g) and
+[service evidence](MATRICE_SERVIZI_14A_IT.md#fase-21g). Five tasks took
+11 actions in the guided view and 15 in classic at both phone and desktop
+widths. Keep both layouts and the existing per-browser preference. Only
+an explicit classic choice overrides the guided default.
+
+- Isolated Core 2026.12.2 served the exact panel built from the candidate.
+  Verified all 54 files and the existing 60 service schemas with 252 fields.
+  The first-use walkthrough used a separate empty report directory.
+- A fresh mobile browser used a restricted local bridge to run the three
+  live session, inventory and comparison requests through the panel.
+  Checked report revisions, a device round trip, light simulation and
+  activity. For the controlled layout comparison both views replayed the
+  same responses at 1366 and 380 pixels. No changes were sent to Alexa.
+- The extended check returned 22 successful steps and 13 unavailable
+  optional steps, with zero errors and zero blocked steps. Unknown target
+  states in an isolated installation limit voice predictions. Original
+  options, reports and diagnostic entity IDs were verified afterwards.
+- Local suites recorded 1,104 passes and eight skips. Fourteen separate
+  browser suites used synthetic data, including keyboard navigation at
+  320, 380 and 1366 pixels and uncertain requests followed by readback.
+  The evidence for real writes and reversals remains in phase 21F.
+
+**Next review.** Observe first-time users without coaching, especially
+when discarding a draft, reversing a change or rechecking a room. This
+decision is based on a walkthrough and automated tests. Human completion
+rates and voice recognition have not been measured. Published packages
+and PDFs remain at beta.2.
+
 ## Phase 21F · Live changes and reversals
 
 **2026-12-15 · Development after beta.2.** The installed guided panel ran
@@ -28,10 +60,7 @@ and [service evidence](MATRICE_SERVIZI_14A_IT.md#fase-21f).
   Across the two unittest suites, 1,100 passed and eight were skipped.
   Thirteen additional browser suites ran against synthetic data.
 
-**Next review.** Observe new users without coaching, especially when
-they must choose between cancellation, an inverse action and a recovery
-report. Keep the classic default until that comparison is reviewed.
-Release artifacts and PDFs remain at beta.2.
+**Follow-up.** Phase 21G records the subsequent layout decision.
 
 ## Phase 21E · Review and confirmation
 

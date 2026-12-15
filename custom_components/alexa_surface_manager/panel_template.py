@@ -21,7 +21,7 @@ _MID = """  </style>
   <header>
     <div class="workspace-title">
       <h1>Alexa Surface Manager</h1>
-      <button type="button" class="link-button" id="workspace-toggle">Prova la nuova vista</button>
+      <button type="button" class="link-button" id="workspace-toggle">Vista classica</button>
       <button type="button" id="queue-resume" hidden>Rivedi la coda</button>
     </div>
     <nav id="workspace-nav" aria-label="Navigazione principale" hidden>
@@ -87,10 +87,10 @@ _MID = """  </style>
       <details class="overview-help">
         <summary>Come funziona e cosa può modificare</summary>
         <ul class="overview-help-list">
-          <li><b>Analisi</b>: legge i dati e crea report, senza modificare nulla.</li>
-          <li><b>Anteprima</b>: prepara le modifiche e mostra cosa cambierebbe, senza applicarle.</li>
-          <li><b>Modifica</b>: applica i cambiamenti ad Alexa o alla configurazione di Home Assistant, sempre dopo una conferma esplicita.</li>
-          <li><b>Strumenti tecnici</b>: i comandi avanzati e i report completi sono in «Strumenti avanzati».</li>
+          <li>Con <b>Leggi</b> e <b>Confronta</b> salvi i risultati in Home Assistant. I dispositivi rimangono invariati.</li>
+          <li>Una <b>bozza</b> raccoglie le modifiche proposte. Puoi controllarle in anteprima e scartarle prima di confermare.</li>
+          <li>Se confermi un nuovo nome o una nuova stanza, la modifica riguarda Alexa. Per tornare indietro dovrai preparare e confermare la modifica inversa.</li>
+          <li>Per applicare modifiche ai file di configurazione servono i servizi di Home Assistant.</li>
         </ul>
       </details>
       </div>

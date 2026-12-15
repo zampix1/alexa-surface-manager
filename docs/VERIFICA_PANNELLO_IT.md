@@ -1,5 +1,74 @@
 # Revisione del pannello prima della beta
 
+## Fase 21G
+
+**16 dicembre 2026 · Scelta della vista iniziale.** La vista guidata
+parte da **Casa** e propone una prima azione chiara, **Leggi dispositivi
+e stanze**. Le destinazioni indicano dove trovare una luce, una stanza o
+l'esito di una modifica. Chi ha scelto esplicitamente **Vista classica**
+la ritrova nello stesso browser. Se il salvataggio locale è bloccato si
+può cambiare vista per la pagina aperta.
+
+### Cinque compiti al primo accesso
+
+Confronto sul pannello servito dal laboratorio. Abbiamo riprodotto le
+risposte reali delle stesse tre letture in profili separati, a 1366 e 380
+pixel, invertendo l'ordine delle viste. I conteggi coincidono a entrambe
+le larghezze. Contiamo un clic, una selezione o la compilazione di un
+campo come un'azione. Restano fuori la predisposizione della vista, le
+attese e i ritorni alla pagina iniziale fra compiti.
+
+| Obiettivo | Classica | Guidata |
+|---|---:|---:|
+| Leggere il catalogo e confrontare le stanze | 2 | 2 |
+| Cercare per identificativo e aprire la scheda | 2 | 2 |
+| Scegliere una stanza e simulare il comando sulle tapparelle | 6 | 4 |
+| Aprire il modulo di una luce composta | 3 | 2 |
+| Consultare gli esiti con il menu delle sezioni classiche già espanso | 2 | 1 |
+| **Totale** | **15** | **11** |
+
+Il percorso classico per la luce composta usa la ricerca negli strumenti.
+La differenza misura questi percorsi precisi. Non misura il tempo che una
+persona impiega a trovare un comando. La vista guidata mantiene accessibili
+i comandi tecnici in **Strumenti**. La classica resta disponibile con un
+solo pulsante.
+
+### Ambiguità corrette
+
+- Al primo accesso, i contatori vuoti e le istruzioni sui report non
+  competono più con il primo passo. Se manca Alexa Media Player, il
+  pannello indica dove configurarlo.
+- Dopo la lettura, un'analisi mai avviata non fa sembrare vecchio il
+  catalogo appena ottenuto. Il confronto delle stanze ha un esito dedicato.
+  Rimangono visibili le segnalazioni di letture parziali o precedenti.
+- Una bozza si può scartare. **Annulla** nella conferma finale conserva
+  la proposta. Dopo una modifica verificata la scheda indica come
+  preparare l'operazione inversa. Una simulazione di recupero non la esegue.
+- **Attività** distingue le bozze dall'ultimo risultato. **Rileggi le
+  stanze** aggiorna ciò che si sa delle due stanze senza ripetere lo
+  spostamento o trasformare il primo esito incerto in un successo.
+
+### Copertura e limiti
+
+In una prova separata a 380 pixel il browser ha eseguito dal pannello
+installato le tre richieste reali di accesso, lettura e confronto tramite
+un ponte locale limitato a questi comandi. Abbiamo aperto una scheda,
+ritrovato la ricerca, simulato lo spegnimento delle luci e consultato
+**Attività**. Nessuna modifica inviata ad Alexa.
+
+Per entrambe le viste e larghezze abbiamo verificato i cinque tipi di
+comando su ogni stanza disponibile, il ritorno alla ricerca e il blocco
+del confronto storico con una sola versione. Inoltre, su dati sintetici,
+abbiamo provato primo accesso da tastiera, ricarica, preferenze mancanti,
+invalide o bloccate a 320, 380 e 1366 pixel. La prova di spostamento
+simulato con conferma annullata richiede 11 azioni in entrambe le viste
+partendo dalla ricerca in pagina iniziale.
+
+Questa è una revisione dei percorsi con browser automatizzato. Rimane da
+osservare come persone alla prima installazione, senza suggerimenti,
+interpretano una differenza di stanza, un comando simulato e un esito
+incerto. La prova non misura il riconoscimento vocale di Amazon.
+
 ## Fase 21F
 
 **15 dicembre 2026 · Modifiche e ripristini su Alexa.** Due cicli distinti
@@ -117,8 +186,8 @@ hanno prodotto gli stessi conteggi. La colonna centrale usa il codice 21C.
 
 La navigazione guidata rende più brevi i percorsi per stanze e attività.
 Per cercare un dispositivo o prepararne lo spostamento ora le due viste
-richiedono lo stesso numero di azioni. La classica resta predefinita.
-La scelta di **Prova la nuova vista** rimane locale al browser.
+richiedono lo stesso numero di azioni. Nella 21D la classica era ancora
+predefinita. La [fase 21G](#fase-21g) documenta la scelta successiva.
 
 ### Dove si rischiava di sbagliare
 

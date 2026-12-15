@@ -10,10 +10,13 @@
 > Il manuale copre il pannello per gli amministratori. Il riferimento
 > tecnico distingue 59 servizi per gli utenti e un controller interno.
 
-### Anteprima della fase 21F
+### Primo accesso nella fase 21G
 
-Nel ramo di sviluppo premi **Prova la nuova vista**. Inizia da **Casa**,
-poi apri **Stanze** per verificare gli Echo e simulare un comando. Passa a
+Nel ramo di sviluppo si apre **Casa**. Se vedi le tre schede classiche,
+premi **Vista guidata** in alto. Scegli **Leggi dispositivi e stanze**,
+poi **Confronta con Home Assistant**. Entrambe le operazioni salvano
+un report senza cambiare nomi o stanze e senza azionare dispositivi.
+Apri **Stanze** per verificare gli Echo e simulare un comando. Passa a
 **Dispositivi** per confrontare omonimi o preparare una luce composta.
 **Attività** riunisce gli esiti e le opzioni di recupero. **Strumenti**
 include l'indice ricercabile, le regole e le funzioni tecniche. Il comando

@@ -1082,7 +1082,7 @@ PANEL_CSS = """    :root {
     #guided-start h2, #device-card h2 { font-size: 22px; margin: 0; line-height: 1.25; }
     #device-card h2 { margin-top: 16px; }
     #guided-start p, #device-card p { margin: 5px 0; max-width: 75ch; }
-    .start-track { display: flex; padding: 0; list-style: none; gap: 16px; margin: 0 0 6px; counter-reset: step; }
+    .start-track { display: flex; grid-column: 1 / -1; padding: 0; list-style: none; gap: 16px; margin: 0 0 6px; counter-reset: step; }
     .start-track li { flex: 1; border-top: 3px solid var(--line); padding-top: 9px; color: var(--muted); font-size: 13px; }
     .start-track li::before { counter-increment: step; content: counter(step) ". "; }
     .start-track [aria-current], .start-track .done { color: var(--accent); border-color: var(--accent); font-weight: 650; }
@@ -1147,6 +1147,7 @@ PANEL_CSS = """    :root {
     #workspace-nav button { padding:9px 3px; border:0; border-bottom:3px solid transparent; background:transparent; min-width:0; font-weight:600; }
     #workspace-nav button[aria-current] { border-color:var(--accent); color:var(--accent); background:var(--panel-2); }
     body[data-space]:not([data-space=""]) .section-nav,
+    body[data-space="home"] #guided-start[data-first="true"] ~ :is(.path-help,.evidence-help,.overview-count-details),
     body[data-space="home"] #device-browser:not([data-searching]) #guided-devices,
     body[data-space="devices"] #home-content > :not(#device-browser, #workspace-device-tools, #guided-start),
     body[data-space="devices"] #guided-start.home-ready:has(~ #device-browser:not([hidden])),
@@ -1169,9 +1170,9 @@ PANEL_CSS = """    :root {
     @media (max-width:640px) {
       .workspace-title { gap:3px; margin:10px 12px 4px; }
       .workspace-title h1 { font-size:16px; margin:0; }
-      #workspace-toggle { padding:5px 0; font-size:12px; }
-      #workspace-nav { gap:0; position:sticky; top:0; background:var(--bg); z-index:12; }
-      #workspace-nav button { font-size:clamp(10px,3vw,14px); padding:10px 0; min-height:44px; }
+      #workspace-toggle { padding:8px 0; font-size:13px; }
+      #workspace-nav { grid-template-columns:repeat(5,auto); gap:0; position:sticky; top:0; background:var(--bg); z-index:12; }
+      #workspace-nav button { font-size:clamp(12px,3.5vw,14px); padding:10px 0; min-height:44px; }
       .workspace-filters label { flex:1 0 100%; }
       .workspace-links h2 { width:100%; }
     }

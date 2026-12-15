@@ -10,20 +10,22 @@ what Home Assistant exposes and what Alexa has actually added.
 ASM began on **4 July 2026** as a way to check why an Echo might control
 the wrong light. The first public beta followed on **15 December 2026**.
 
-## Try the guided view on the development branch
+## First visit on the development branch
 
-Open the panel and select **Prova la nuova vista**. The first visit still
-uses the classic layout. **Vista classica** switches back. This choice is
-local to the browser. The published beta.2 predates this option.
+The panel opens in **Casa** with five destinations. Choose **Vista classica**
+to use the original layout or **Vista guidata** to come back. ASM remembers
+explicit choices in this browser when local storage is available. The
+published beta.2 predates the guided layout.
 
-Start in **Casa** to read the inventory, then search by name or entity ID
-and open a device directly. In **Stanze**, pick a room and
+Select **Leggi dispositivi e stanze**, then **Confronta con Home Assistant**
+to compare room assignments. Both save reports without changing Alexa.
+Search by name or entity ID to open a device. In **Stanze**, pick a room and
 select **Simula** to see which lights or blinds could respond. The estimate
 uses the saved catalog and sends no device command. **Dispositivi** compares
 duplicate names and helps pair a power relay with a smart bulb. **Attività**
 shows recent results and recovery options. **Strumenti** finds commands by
 name or service code. See the [Italian walkthrough](docs/USO_QUOTIDIANO_IT.md#vista-guidata).
-The [first-use comparison](docs/VERIFICA_PANNELLO_IT.md#fase-21d)
+The [first-use comparison](docs/VERIFICA_PANNELLO_IT.md#fase-21g)
 lists the steps, the lab checks and what still needs human testing.
 
 <details>

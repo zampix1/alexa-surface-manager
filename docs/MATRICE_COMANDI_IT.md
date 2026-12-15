@@ -2,6 +2,17 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 21G
+
+| Obiettivo | Dove | Effetto |
+|---|---|---|
+| Cambiare navigazione | **Vista classica** o **Vista guidata** | Preferenza di questo browser. Al primo accesso si apre Casa. |
+| Capire cosa vede Alexa | **Casa → Leggi dispositivi e stanze** | Verifica l'accesso se necessario e salva il catalogo. |
+| Controllare le assegnazioni | **Casa → Confronta con Home Assistant** | Salva il confronto. L'analisi completa rimane facoltativa. |
+| Cercare un doppione o una stanza errata | **Casa → Solo da esaminare** | Filtra localmente gli avvisi per dispositivo. |
+| Verificare un invio senza bozze in sospeso | **Attività → Vedi ultimo esito** | Riapre il risultato della sessione senza ripetere l'operazione. |
+| Chiarire uno spostamento incerto | **Rileggi le stanze** nell'esito, quando disponibile | Controlla entrambe le stanze e conserva l'esito iniziale. Nessun nuovo invio di modifiche. |
+
 ## Fase 21F
 
 Le quattro operazioni eseguibili dalla coda sono state provate nella
@@ -51,7 +62,7 @@ I [percorsi a confronto](VERIFICA_PANNELLO_IT.md#fase-21d) mantengono le
 
 ## Fase 21C
 
-**Prova la nuova vista** attiva cinque destinazioni. Le voci dell'indice
+La vista guidata offre cinque destinazioni. Le voci dell'indice
 sono raggruppate per attività. I conteggi della tabella si riferiscono a
 quelle voci. I collegamenti e i filtri locali non aggiungono servizi.
 

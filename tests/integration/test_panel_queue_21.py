@@ -134,6 +134,15 @@ class QueueReviewTests(unittest.TestCase):
         assert.deepEqual(calls,["refresh_inventory","refresh_inventory"]);
         assert.match(field("queue-move-result").textContent,/Esito iniziale incerto. Stato attuale verificato/);
         assert.equal(field("queue-check-rooms").hidden,true);
+        await recheckQueueMoves();
+        assert.equal(calls.length,2);
+        assert.equal(move.membership,"destination");
+        const second = {...move, label:"Test B",membership:"both",endpointMask:"sha1:000000000004"};
+        state.lastQueueResult.moves.push(second);
+        await recheckQueueMoves();
+        assert.equal(calls.length,3);
+        assert.equal(move.membership,"destination");
+        assert.equal(second.membership,undefined);
         assert.equal(move.ok,false);
         assert.equal(state.selectedActions.size,0);
         assert.equal(queuePreviews.size,0);

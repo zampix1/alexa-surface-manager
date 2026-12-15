@@ -3046,7 +3046,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       if (inv.endpoints_complete === false || inv.groups_complete === false || reportHasFailure(inv))
         return {level: "stale", title: "Inventario incompleto", sentence: "Ripeti la lettura prima di modificare i dispositivi.", timestamp: ts};
       if ([audit, inv].some(report => reportFreshness(report, now).kind !== "fresh")) return {level: "stale", title: "Aggiorna i dati prima di scegliere una modifica", sentence: "Inventario o analisi assenti, vecchi o senza data. Le proposte restano consultabili; occorre rigenerarle prima di procedere.", timestamp: ts};
-      if (overviewIssueCount(data) > 0) return {level: "attenzione", title: "Esamina un oggetto alla volta", sentence: "I report contengono rilievi da capire. Più righe possono riguardare lo stesso dispositivo o la stessa causa.", timestamp: ts};
+      if (overviewIssueCount(data) > 0) return {level: "attenzione", title: "Cosa conviene controllare?", sentence: "Apri un risultato per capire la causa e vedere cosa puoi fare. Più segnalazioni possono riguardare lo stesso dispositivo.", timestamp: ts};
       return {level: "ok", title: "Analisi disponibile", sentence: "Nessun rilievo nei report consultati. Il funzionamento dei comandi reali resta da verificare separatamente.", timestamp: ts};
     }
     function buildOverviewRecommendations(data) {
@@ -3544,7 +3544,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const steps = guidedText("ol", "", "start-track");
       steps.setAttribute("aria-label", "Primo avvio");
       const stages = [!!connection.tested && !connection.problem, complete, compared];
-      for (const [index, label] of ["Account Alexa", "Dispositivi e stanze", "Confronto con HA"].entries()) {
+      for (const [index, label] of ["Accesso", "Dispositivi", "Confronto"].entries()) {
         const item = guidedText("li", label, stages[index] ? "done" : "");
         if (stages.indexOf(false) === index) item.setAttribute("aria-current", "step");
         steps.appendChild(item);
@@ -3561,11 +3561,11 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       heading.id = "start-title";
       const body = guidedText("div", "", "start-body");
       const description = connection.problem || (first
-        ? "ASM verifica l’accesso con Alexa Media Player e legge il catalogo. I dispositivi restano invariati."
+        ? "Scopri quali dispositivi riconosce Alexa e in quali stanze si trovano. Il controllo salva un report in Home Assistant senza accendere o spostare nulla."
         : old ? "Questi dati provengono da una lettura precedente. Ripeti la lettura con l’account attuale."
         : !complete ? inventoryMessage() || "Ripeti la lettura prima di verificare le assegnazioni o preparare modifiche."
-        : !compared ? "Esplora i dispositivi oppure confronta le stanze Alexa con le aree di Home Assistant."
-        : "Confronto con Home Assistant del " + formatShortDate(reportTimestamp(audit)) + ". Apri un dispositivo per vedere le differenze.");
+        : !compared ? "Ora puoi controllare se le stanze di Alexa corrispondono alle aree di Home Assistant. Il confronto non cambia le assegnazioni."
+        : "Confronto con Home Assistant del " + formatShortDate(reportTimestamp(audit)) + ". Cerca un dispositivo per vedere le differenze.");
       body.append(heading, guidedText("p", description));
       if (last) body.appendChild(guidedText("p", "Ultima lettura del catalogo · " + formatShortDate(last), "muted"));
       const controls = guidedText("div", "", "home-actions");
@@ -3595,16 +3595,17 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         controls.appendChild(check);
       }
       if (workspace.enabled && !workspace.devices && complete) {
-        controls.appendChild(homeButton("start-devices", "Esplora dispositivi", () => openWorkspaceView("devices")));
+        controls.appendChild(homeButton("start-devices", "Esplora dispositivi", () => openWorkspaceView("devices"), compared));
       }
       const note = guidedText("details", "", "home-info");
       note.append(guidedText("summary", "Come vengono usati i dati"),
         guidedText("p", "Alexa Media Player dà accesso al catalogo Amazon. ASM salva nomi e assegnazioni nella cartella dei report di Home Assistant. Puoi cambiarla nelle opzioni di ASM."),
         guidedText("p", "Per pubblicare nuove entità serve un collegamento Smart Home fra Home Assistant e Alexa. Il confronto rilegge Alexa e salva un report. Non pubblica dispositivi e non modifica le stanze."));
-      if (connection.instruction || first) note.open = true;
+      if (!workspace.enabled && (connection.instruction || first)) note.open = true;
       box.replaceChildren();
       box.className = complete && !connection.problem ? "home-ready" : "home-setup";
-      if (!complete || connection.problem) box.appendChild(steps);
+      box.dataset.first = String(first && !overviewHasData(state.data));
+      if (!complete || connection.problem || (!compared && connection.tested)) box.appendChild(steps);
       box.append(body, controls);
       if (state.homeBusy || state.homeNotice) box.appendChild(guidedText("p", state.homeBusy || state.homeNotice, state.homeBusy ? "muted" : "home-warning"));
       box.appendChild(note);
@@ -3869,6 +3870,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
 
     // Store only the layout preference. Searches and device identifiers stay in memory.
     const workspacePreference = "alexaSurfaceManager.workspace.v1";
+    function preferredWorkspace() {
+      try { return localStorage.getItem(workspacePreference) !== "classic"; }
+      catch { return true; }
+    }
     const workspace = {enabled:false, devices:false, source:"", type:"", duplicates:false, editorOpen:false};
     function workspacePage() {
       if (state.view === "dashboard") return workspace.devices || state.homeDevice ? "devices" : "home";
@@ -4007,7 +4012,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const nav = document.getElementById("workspace-nav");
       if (!nav) return;
       nav.hidden = !active;
-      document.getElementById("workspace-toggle").textContent = active ? "Vista classica" : "Prova la nuova vista";
+      document.getElementById("workspace-toggle").textContent = active ? "Vista classica" : "Vista guidata";
       document.body.dataset.space = active ? page : "";
       document.getElementById("guided-search-label").textContent = active && workspace.devices
         ? "Cerca un dispositivo" : "Cerca un dispositivo o un problema";
@@ -4027,7 +4032,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     }
 
     function initWorkspace() {
-      try { workspace.enabled = localStorage.getItem(workspacePreference) === "guided"; } catch {}
+      workspace.enabled = preferredWorkspace();
       document.getElementById("workspace-toggle").addEventListener("click", () => {
         workspace.enabled = !workspace.enabled;
         try { localStorage.setItem(workspacePreference, workspace.enabled ? "guided" : "classic"); } catch {}
@@ -4385,8 +4390,11 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       pane.append(heading, guidedText("p", "Ultimo esito per funzione e ultima coda di questa sessione. Le versioni precedenti sono nello storico.", "muted"));
       const draft = state.selectedActions.size, held = state.heldSelections.length;
       const actions = guidedText("div", "", "activity-actions");
-      if (draft || held || state.lastQueueResult) {
-        actions.append(button("Rivedi la coda", openQueueReview), guidedText("span", "In bozza · " + draft + (held ? " · In sospeso " + held : "")));
+      if (draft || held) {
+        const amounts = [draft && "In bozza · " + draft, held && "In sospeso " + held].filter(Boolean);
+        actions.append(button("Rivedi la coda", openQueueReview), guidedText("span", amounts.join(" · ")));
+      } else if (state.lastQueueResult?.execute && state.lastQueueResult.results?.length) {
+        actions.append(button("Vedi ultimo esito", openQueueReview));
       }
       actions.append(button("Vai allo storico", () => activityFocus("history-summary")));
       const feed = document.createElement("ol");
@@ -4457,7 +4465,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         tool("Prepara le correzioni", "build_repair_plan"), tool("Simula il piano", "apply_repair_plan"),
         tool("Raggruppa le correzioni", "build_autofix_plan"), tool("Simula la selezione", "apply_autofix_plan"));
       group("Recupero e pulizia", (restore.disabled ? "Nessun report recuperabile. " : "Puoi simulare il ripristino di correzioni o aree. ")
-        + "La simulazione non annulla la coda. L’anteprima di pulizia elenca i report senza eliminarli.",
+        + "Per tornare indietro dopo una modifica su Alexa, prepara e conferma la modifica inversa. L’anteprima di pulizia elenca i report senza eliminarli.",
         restore, tool("Anteprima pulizia", "prune_reports"));
       host.replaceChildren(pane, aside);
     }
@@ -4647,6 +4655,20 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       wrap.appendChild(list);
     }
 
+    function homeReadingStage(data, status) {
+      if (!["stale", "ok", "attenzione"].includes(status.level)) return "";
+      const inv = overviewReport(data, "inventory");
+      if (reportFreshness(inv).kind !== "fresh" || reportHasFailure(inv)
+          || !inv.endpoints_complete || !inv.groups_complete || data?.setup?.inventory_current === false) return "";
+      const seen = report => report.available || report.reason || report.history?.length;
+      if (["build_attention_report", "build_voice_ready_report", "run_voice_ready_check"]
+          .some(key => seen(overviewReport(data, key)))) return "";
+      const audit = overviewReport(data, "audit_alexa_to_ha");
+      if (overviewIssueCount(data) > overviewMismatch(data) + overviewHomeless(data)) return "";
+      if (homeReportCurrent(audit, inv) && status.level !== "stale") return "compared";
+      return !seen(audit) && status.level === "stale" && !status.timestamp ? "read" : "";
+    }
+
     function renderOverview() {
       const heroEl = document.getElementById("overview-hero");
       const recsEl = document.getElementById("overview-recs");
@@ -4659,7 +4681,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       hero.className = "overview-hero " + st.level;
       const badge = document.createElement("span");
       badge.className = "overview-badge " + st.level;
-      badge.textContent = "Analisi completa";
+      badge.textContent = "Ultimi controlli";
       const h = document.createElement("h2"); h.className = "overview-title"; h.textContent = st.title;
       const p = document.createElement("p"); p.className = "overview-sentence"; p.textContent = st.sentence;
       const meta = document.createElement("div"); meta.className = "overview-meta";
@@ -4669,8 +4691,32 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       refresh.addEventListener("click", () => runAction("run_voice_ready_check").catch(err => setStatus(String(err), "bad")));
       const seeAll = document.createElement("button"); seeAll.className = "link-button"; seeAll.textContent = "Apri i report e le proposte";
       seeAll.addEventListener("click", () => setMode("risolvi"));
-      actions.append(refresh, seeAll);
-      hero.append(badge, h, p, meta, actions);
+      const stage = homeReadingStage(state.data, st);
+      if (stage === "read") {
+        hero.className = "overview-help";
+        refresh.className = "";
+        refresh.textContent = "Avvia analisi completa";
+        p.textContent = "Vuoi controllare anche nomi, gruppi e comandi vocali? L’analisi salva report senza azionare i dispositivi.";
+        hero.append(p, refresh);
+      } else {
+        if (stage === "compared") {
+          const count = overviewMismatch(state.data);
+          const missing = overviewHomeless(state.data) || overviewCounts(state.data, "audit_alexa_to_ha").ha_area_missing;
+          badge.textContent = "Confronto stanze";
+          h.textContent = count ? (count === 1 ? "Una differenza tra stanza e area" : count + " differenze tra stanze e aree")
+            : missing ? "Mancano alcune stanze o aree" : "Confronto terminato";
+          p.textContent = count || missing
+            ? "Apri un dispositivo per confrontare la stanza Alexa e l’area di Home Assistant. «Solo da esaminare» include anche altri avvisi, come i nomi duplicati."
+            : "Per capire quali dispositivi potrebbero rispondere insieme, apri Stanze e simula un comando.";
+          meta.textContent = "Il confronto non verifica la risposta ai comandi vocali.";
+          hero.className = "overview-hero" + (count || missing ? " attenzione" : "");
+          badge.className = "overview-badge" + (count || missing ? " attenzione" : "");
+          refresh.textContent = "Avvia analisi completa";
+          refresh.className = "";
+        }
+        actions.append(refresh, seeAll);
+        hero.append(badge, h, p, meta, actions);
+      }
       heroEl.appendChild(hero);
       renderGuidedWorklist();
       renderFunctionalEvidence();
@@ -5605,7 +5651,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
           empty.className = "muted";
           empty.textContent = canonical ? canonical.complete
             ? "Nessun problema attuale nei dati analizzati. Il funzionamento dei comandi reali resta da verificare."
-            : "L'analisi è incompleta o parziale: consulta i limiti e le fonti in Risolvi."
+            : "L’analisi è incompleta. Controlla nei report quali dati mancano."
             : report.available === false ? "Esegui la verifica comandi vocali" : "Nessuna anomalia nel report corrente";
           focus.appendChild(empty);
         }
@@ -7233,8 +7279,13 @@ function groupNameKey(name) {
       const failed = last?.results?.find(r => !r.ok && r.action.deviceChange && (completed || actions.some(a => a.id === r.action.id)));
       const invalid = !completed && !deviceActionsMatch(actions, change);
       const verified = completed && !failed;
-      el.className = failed || invalid ? "bad" : verified ? "verified" : "";
+      const move = completed && failed && change.operation === "move"
+        && last.moves?.find(m => m.addId === action.id || m.removeId === action.id);
+      const observed = move?.membership === "destination";
+      el.className = (failed && !observed) || invalid ? "bad" : verified ? "verified" : "";
       const prompt = invalid ? "Selezione incompleta. Scarta la proposta e preparala di nuovo."
+        : observed ? "Lo spostamento risulta completato alla rilettura. Non ripeterlo."
+        : move?.membership ? "Controlla le stanze indicate sotto prima di intervenire."
         : failed ? (deviceErrors[failed.error] || (completed ? "Esito non verificato. Rileggi l’elenco prima di riprovare."
           : "Anteprima non riuscita. Scarta la proposta e aggiorna l’elenco."))
         : verified ? "Verificato su Alexa"
@@ -7263,6 +7314,15 @@ function groupNameKey(name) {
         el.appendChild(guidedText("p", done[change.operation]));
       } else if (!completed) el.appendChild(guidedText("p", effect));
       el.appendChild(guidedText("strong", prompt, "change-outcome"));
+      if (verified) {
+        const undo = {
+          rename:"rimetti il nome «" + name + "»",
+          move:"sposta il dispositivo da «" + change.destination?.name + "» a «" + change.source?.name + "»",
+          add:"rimuovi il dispositivo da «" + change.destination?.name + "»",
+          remove:"riaggiungi il dispositivo a «" + change.source?.name + "»"
+        };
+        el.appendChild(guidedText("p", "Per tornare indietro, " + undo[change.operation] + " e conferma la nuova proposta.", "muted"));
+      }
     }
 
     async function verifyDeviceChange(change) {
@@ -7413,7 +7473,8 @@ function groupNameKey(name) {
       });
       if (!actions.length && last?.results?.length === 1) for (const row of completed) {
         lines.push((row.ok ? "Rinomina verificata su Alexa · " : "Rinomina non verificata · ") + row.action.target
-          + (row.ok ? "" : "\nAggiorna i gruppi e verifica il nome prima di riprovare."));
+          + (row.ok ? "\nPer tornare indietro, rinomina di nuovo il gruppo e conferma il nome precedente."
+            : "\nAggiorna i gruppi e verifica il nome prima di riprovare."));
       }
       el.hidden = !lines.length;
       el.textContent = lines.join("\n");
@@ -8494,6 +8555,10 @@ function groupNameKey(name) {
         : outcome === "executed" ? "Applicazione registrata. Rileggi l'inventario per verificarne l'effetto."
         : "Report generato. Consulta i risultati dell'analisi.";
       if (observed && service === "run_voice_ready_check") message += " " + workflowSummary(report);
+      if (state.homeBusy && observed && outcome === "complete") {
+        if (service === "refresh_inventory") message = "Lettura completata. Nessun dispositivo modificato.";
+        if (service === "audit_alexa_to_ha") message = "Confronto completato. Nessuna stanza modificata.";
+      }
       if (service === "export_report" && outcome === "complete") message = "Esportazione generata · " + report.data.artifact_name;
       if (last) last.textContent = (readableActionName(service) || service) + " · " + message;
       if (service === "list_rooms" && observed && outcome === "complete") {
@@ -8725,7 +8790,7 @@ function groupNameKey(name) {
 
     function describeQueueMove(move) {
       const detail = move.membership === "destination" ? "Stato attuale verificato. Il dispositivo è nella destinazione e non nella stanza di partenza."
-        : move.membership === "both" ? "Il dispositivo risulta ancora in entrambe le stanze."
+        : move.membership === "both" ? "Il dispositivo risulta ancora in entrambe le stanze. Per completare lo spostamento, rimuovilo solo da «" + move.from + "»."
         : move.membership === "source" ? "Il dispositivo risulta soltanto nella stanza di partenza."
         : move.membership === "neither" ? "Il dispositivo non risulta in nessuna delle due stanze."
         : move.skipped ? "Destinazione non verificata. ASM non ha inviato la rimozione dalla stanza di partenza."
@@ -8750,10 +8815,11 @@ function groupNameKey(name) {
     async function recheckQueueMoves() {
       const last = state.lastQueueResult;
       if (queueBusy || state.checkingMoves || !last?.moves?.length) return;
+      const pending = last.moves.filter(move => !move.ok && move.membership !== "destination");
+      if (!pending.length) return;
       state.checkingMoves = true;
       renderQueueMoves();
       try {
-        const pending = last.moves.filter(move => !move.ok);
         for (const move of pending) delete move.membership;
         state.catalogRequested = true;
         await observeQueueMoves(pending);
@@ -8765,6 +8831,7 @@ function groupNameKey(name) {
       } finally {
         state.checkingMoves = false;
         renderQueueMoves();
+        if (state.lastQueueResult === last) renderDeviceReview([...state.selectedActions.values()]);
       }
     }
 
@@ -8945,7 +9012,7 @@ function groupNameKey(name) {
       const confirmed = count(row => row.ok);
       const failed = decisions.length - confirmed - skipped - uncertain;
       // The focused card already explains the outcome of this single decision.
-      if (state.queueFocused && queueIntent(selected) && !failed && !uncertain && !skipped
+      if (state.queueFocused && queueIntent(selected) && ((!failed && !uncertain && !skipped) || (execute && !state.selectedActions.size))
           && (deviceChange || selected[0].service === "rename_group")) {
         setStatus("");
         return;

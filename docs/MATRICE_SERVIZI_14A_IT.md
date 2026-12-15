@@ -1,5 +1,23 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
 
+## Fase 21G
+
+Il cambio della [vista iniziale](VERIFICA_PANNELLO_IT.md#fase-21g) interessa
+solo il pannello. Verificati 54 file, 60 definizioni di servizi, 252 campi
+con le rispettive obbligatorietà e tre accessi anonimi respinti.
+
+| Percorso | Esecuzione di laboratorio | Limite della prova |
+|---|---|---|
+| Primo accesso | `check_alexa_session`, `refresh_inventory`, `audit_alexa_to_ha` | Controllati file e revisione del report restituito da ogni chiamata |
+| Stanze e simulazioni | `list_rooms`, `build_voice_command_report` | Cinque tipi di comando per stanza. Gli stati sconosciuti nel laboratorio restano da verificare |
+| Luce composta | `build_master_feature_create_plan` | Tre sezioni YAML con identificativi di esempio. Nessun dispositivo installato |
+| Controllo esteso | `run_voice_ready_check` | Su 35 passi, 22 riusciti e 13 facoltativi non disponibili. Nessun errore o blocco |
+
+Opzioni, report iniziali e identificativi delle entità di diagnostica
+verificati a fine prova. Per le scritture reali su oggetti temporanei fa
+fede la [fase 21F](#fase-21f). La 21G ha ripetuto i casi di modifica e di
+esito incerto con dati sintetici.
+
 ## Fase 21F
 
 Il [collaudo della vista guidata](VERIFICA_PANNELLO_IT.md#fase-21f)

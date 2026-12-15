@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased · Phase 21G
+
+- Start in the guided view unless this browser explicitly chose classic.
+  Keep both layouts available, including when storage is disabled.
+- Explain the first read and room comparison separately from the optional
+  full analysis. Defer empty report controls until there is data to inspect.
+- Show how to reverse a verified change. Separate the last result from
+  drafts and show a fresh room observation alongside the original uncertain
+  receipt. A recheck cannot replay a write.
+- Improve the navigation fit on small phones and test first use by keyboard.
+  No service, permission or confirmation changes.
+
 ## Unreleased · Phase 21F
 
 - Check membership counts and duplicate entries in small inventories

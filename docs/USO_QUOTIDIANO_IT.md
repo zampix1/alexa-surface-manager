@@ -14,10 +14,32 @@ composte. Controlla la versione del codice prima di seguire la guida.
 
 ## Vista guidata
 
-Nel codice di sviluppo della fase 21F scegli **Prova la nuova vista** in
-alto a destra. Il browser ricorda la preferenza se consente il salvataggio
-locale. **Vista classica** ripristina le tre modalità. La beta.2 distribuita
-su GitHub precede questa funzione.
+Nel codice di sviluppo della fase 21G si parte da **Casa**. Puoi passare
+alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
+Il browser ricorda la tua scelta se consente il salvataggio locale.
+La beta.2 distribuita su GitHub precede questa funzione.
+
+### Perché Alexa accende anche un’altra luce?
+
+1. In **Casa** premi **Leggi dispositivi e stanze**. Se manca il collegamento
+   ad Alexa, segui il collegamento alle integrazioni indicato nel pannello.
+2. Scegli **Confronta con Home Assistant**. Cerca il nome della luce e
+   controlla la stanza Alexa accanto all'area di Home Assistant. Due nomi
+   diversi possono indicare lo stesso ambiente. **Solo da esaminare** mostra
+   anche altri avvisi, per esempio due lampade con lo stesso nome.
+3. Apri **Stanze**, scegli l'ambiente in cui parli all'Echo, controlla
+   che l'Echo compaia lì e simula il comando sulle luci. Guarda quali
+   dispositivi potrebbero rispondere insieme. La simulazione usa i dati
+   salvati e lascia le luci come sono. Solo una prova con l'Echo permette
+   di sapere come Alexa interpreterà la frase.
+
+Per questi controlli puoi fermarti qui. L'analisi completa è facoltativa.
+Se decidi di intervenire, prima della conferma puoi scartare la bozza.
+Dopo l'invio apri **Attività** e controlla l'esito. Se lo spostamento è
+incerto usa **Rileggi le stanze**. Se il dispositivo si trova già nella
+destinazione ed è uscito dalla stanza di partenza, evita di spostarlo di
+nuovo. Per ripristinare la situazione iniziale prepara una nuova proposta
+con le stanze invertite e confermala dopo l'anteprima.
 
 ### Trovare un dispositivo e controllare la stanza
 
