@@ -24,7 +24,17 @@ select **Simula** to see which lights or blinds could respond. The estimate
 uses the saved catalog and sends no device command. **Dispositivi** compares
 duplicate names and helps pair a power relay with a smart bulb. **Attività**
 shows recent results and recovery options. **Strumenti** finds commands by
-name or service code. See the [Italian walkthrough](docs/USO_QUOTIDIANO_IT.md#vista-guidata).
+name, task or service code. Opening a tool shows its effect and prerequisites.
+If a check has never run, the panel offers a starting point. A zero means
+the corresponding count was actually reported.
+
+If a move times out, use **Rileggi le stanze** when offered. **Stanze
+ricontrollate** means the device was later found in the destination and
+absent from the source. Leave that move alone and check any remaining
+uncertain results separately.
+
+See the [Italian walkthrough](docs/USO_QUOTIDIANO_IT.md#vista-guidata)
+and the [latest panel checks](docs/VERIFICA_PANNELLO_IT.md#fase-21h).
 The [first-use comparison](docs/VERIFICA_PANNELLO_IT.md#fase-21g)
 lists the steps, the lab checks and what still needs human testing.
 

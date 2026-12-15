@@ -4,17 +4,13 @@ Prima installazione? Segui il [manuale](MANUALE_UTENTE_IT.md#installazione-con-m
 per scegliere tra Marketplace e ZIP e verificare la versione installata.
 
 ASM aiuta a confrontare ciò che esiste in Home Assistant con ciò che Alexa
-conosce, individuare una differenza e preparare una correzione. Il punto di
-partenza è **Panoramica**. Il catalogo dei servizi serve per gli interventi
-avanzati e non è una lista di operazioni da eseguire tutte.
-
-Questa guida si riferisce al candidato beta. Il catalogo presenta 59 servizi.
-Il sessantesimo, `control_master_light`, è riservato ai template delle luci
-composte. Controlla la versione del codice prima di seguire la guida.
+conosce, individuare una differenza e preparare una correzione. Parti
+da **Casa** nel ramo di sviluppo o da **Panoramica** nella beta.2.
+Per controllare una luce bastano i primi tre passi qui sotto.
 
 ## Vista guidata
 
-Nel codice di sviluppo della fase 21G si parte da **Casa**. Puoi passare
+Nel codice di sviluppo della fase 21H si parte da **Casa**. Puoi passare
 alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
 Il browser ricorda la tua scelta se consente il salvataggio locale.
 La beta.2 distribuita su GitHub precede questa funzione.
@@ -98,10 +94,14 @@ propone nel modulo.
 2. Controlla luminosità, temperatura del bianco e colore. **Da verificare**
    indica dati mancanti o una luce indisponibile. Usa il template Matter
    con una lampadina registrata da Matter. Per il template standard verifica
-   gli script elencati dal wizard.
+   gli script elencati nel modulo.
    Se cambi lampadina e poi torni alla precedente, ritrovi le scelte
    fatte per ciascuna finché il modulo resta aperto.
-3. Assegna un terzo ID libero alla luce composta. Scegli **Genera anteprima
+3. Assegna alla luce composta un nuovo ID che inizi con `light.` e sia
+   diverso dai due precedenti. Se uno dei componenti è già in Alexa, verifica
+   come viene esposto per evitare due voci per la stessa lampada. Se
+   l'elenco è incompleto, aggiorna i dispositivi prima di decidere.
+4. Scegli **Genera anteprima
    YAML** e leggi gli avvisi. Quando il piano è pronto trovi i tre frammenti
    per la luce, la relazione tra componenti e l'esposizione ad Alexa.
    L'installazione dei frammenti e la verifica della configurazione restano
@@ -113,11 +113,15 @@ propone nel modulo.
 
 In **Attività** filtra per **Da verificare**, **Modifiche**, **Simulazioni**
 o **Report**. Vedi l'ultimo esito per funzione e la coda della sessione.
-**Vai allo storico** porta alle versioni precedenti. Il ripristino da
-report richiede un documento compatibile di correzione o assegnazione
-aree. Per una modifica diretta prepara [l'operazione inversa](#riportare-la-lampada-nello-studio).
-Quando un esito resta incerto, controlla il destinatario prima di ripetere
-una scrittura.
+**Vedi ultimo esito** riapre il risultato della coda. Se compare **Stanze
+ricontrollate**, una lettura successiva ha confermato la destinazione.
+Evita di ripetere lo spostamento. L'esito iniziale rimane visibile.
+
+**Vai allo storico** porta alle versioni precedenti. Scegli un report di
+correzione o assegnazione aree con operazioni recuperabili e premi
+**Simula il ripristino**. Leggi il nome del file accanto al risultato.
+Se cambi report, ripeti la simulazione. Questa prova lascia tutto invariato.
+Per una modifica diretta prepara [l'operazione inversa](#riportare-la-lampada-nello-studio).
 
 Per verificare le differenze servono due letture distinte. Se ne hai
 soltanto una, aggiorna il catalogo da **Casa** o **Panoramica**, poi
@@ -131,6 +135,13 @@ del servizio. **Indice completo** rispetta i filtri. Se mancano voci premi
 l'effetto e i requisiti prima di procedere. Le voci informative indicano
 dove preparare l'azione o quando occorre il servizio HA.
 
+Per capire cosa Home Assistant propone ad Alexa apri **Strumenti →
+Esposizione e YAML**. Per controllare come verrebbero presentati i
+dispositivi apri **Compatibilità Alexa**. Se manca il risultato, il
+pulsante apre lo strumento adatto. Lo zero negli avvisi del file indica
+che il controllo ha restituito zero avvisi. Per sapere cosa Alexa ha
+effettivamente aggiunto, torna in **Casa** e rileggi i dispositivi.
+
 [Vedi l'indice degli strumenti](screenshots/tool-index.png).
 
 ## Al primo avvio
@@ -141,7 +152,7 @@ Queste istruzioni descrivono il primo avvio introdotto nella fase 21B.
    Quando aggiungi ASM, il modulo propone l'unico account idoneo. Se AMP è
    installato senza account, puoi completare la configurazione locale di ASM.
    Puoi lasciare **Avanzate** chiuso.
-2. **Leggi dispositivi e stanze** in Panoramica. ASM verifica l'accesso se
+2. **Leggi dispositivi e stanze** in **Casa** o nella **Panoramica** classica. ASM verifica l'accesso se
    necessario e salva in locale i nomi e le assegnazioni. Una sessione scaduta
    richiede un nuovo accesso in AMP. Se Amazon limita le richieste, attendi
    prima di riprovare. Dopo un riavvio ripeti la lettura per avere dati attuali.

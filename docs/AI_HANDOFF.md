@@ -1,5 +1,26 @@
 # Beta validation record
 
+## Phase 21H · First-use wording and feedback
+
+**2026-12-16 · Development after beta.2.** See the
+[walkthrough](VERIFICA_PANNELLO_IT.md#fase-21h) and
+[service evidence](MATRICE_SERVIZI_14A_IT.md#fase-21h). Keep the guided
+default and respect saved classic preferences. The changes are confined
+to the panel, tests and documentation.
+
+- Preserve the distinction between an absent count and zero, an uncertain
+  request and a later location check, and a preview and a confirmed change.
+  Bind restore previews to the selection and report. Never reuse inventory
+  pages from another snapshot in the light wizard.
+- Local checks passed 1,112 tests with eight skips and 15 browser suites.
+  The new walkthrough covers 18 screens at each of three widths. The lab
+  served the exact panel and accepted the three first-use reads through
+  the browser. The extended check completed 22 steps with 13 optional
+  steps unavailable, zero errors and zero blocks. No Alexa writes.
+- A first-time human usability study and spoken Echo tests remain outside
+  this walkthrough. Keep the published beta.2 package and PDFs separate
+  from the development guide until release preparation.
+
 ## Phase 21G · Guided by default
 
 **2026-12-16 · Development after beta.2.** See the

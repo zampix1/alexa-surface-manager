@@ -1,5 +1,43 @@
 # Revisione del pannello prima della beta
 
+## Fase 21H
+
+**16 dicembre 2026 · Primo utilizzo senza conoscere i servizi.**
+Abbiamo ripercorso le cinque destinazioni guidate e le nove sezioni
+classiche chiedendoci quale informazione cercare, cosa farà il pulsante
+e come tornare indietro. Le prove sono automatizzate. Resta da osservare
+una persona che usa il pannello per la prima volta senza suggerimenti.
+
+| Punto di confusione | Correzione | Prova |
+|---|---|---|
+| Una modifica sembrava immediata | Otto simulazioni spiegano cosa accadrebbe. Le voci informative indicano dove procedere. | Verificate tutte le 61 voci in entrambe le viste, compresa la ricerca senza accenti. |
+| Il controllo mancava ma compariva uno zero verde | Configurazione e compatibilità aprono il dettaglio pertinente con un primo passo. I contatori usano solo valori presenti. | Confrontati un controllo assente e un risultato con zero avvisi. Verificata la destinazione dei pulsanti. |
+| La stanza era cambiata dopo la simulazione | Il vecchio risultato scompare. La scheda riporta alla stanza e la simulazione spiega le esclusioni. | Cambiata la revisione del catalogo durante la prova. |
+| Relè o lampadina risultavano esposti solo in una pagina successiva | Il modulo usa anche le pagine caricate per lo stesso inventario e segnala eventuali lacune. | Duplicato nella seconda pagina di un elenco sintetico di 319 dispositivi. Escluso il riuso dei vecchi dati dopo l'aggiornamento. |
+| Una rilettura confermava la stanza, ma Attività suggeriva di riprovare | Il pannello conserva l'incertezza iniziale e riporta la posizione verificata. **Vedi ultimo esito** porta al risultato. | Provati un singolo spostamento, una coda mista e la presenza in entrambe le stanze. |
+| Cambiando report si poteva leggere l'anteprima sbagliata | Il risultato deve corrispondere alla selezione e al report restituito. | Invertito l'ordine di due risposte e simulato un cambio di revisione. |
+
+### Verifiche della fase 21H
+
+- **Dati sintetici.** 18 schermate a 320, 380 e 1366 pixel, comprese
+  scheda, modifica, abbinamento e simulazione. Nessuna chiamata a servizi
+  durante l'esplorazione. 15 suite nel browser e 1.112 test Python
+  superati. Sette test richiedono file privati esclusi dal progetto
+  pubblico e uno dipende dai permessi del sistema operativo.
+- **Laboratorio.** Verificati 54 file installati e il contenuto del
+  pannello servito. Da un profilo nuovo a 380 pixel abbiamo eseguito
+  [le tre letture](MATRICE_SERVIZI_14A_IT.md#fase-21h), aperto una scheda,
+  ritrovato la ricerca, simulato le luci e aperto Attività e i due
+  collegamenti di Strumenti. Nessuna modifica inviata ad Alexa.
+- **Confronto.** A parità di risposte del laboratorio, i cinque compiti
+  [misurati nella fase 21G](#cinque-compiti-al-primo-accesso) richiedono
+  ancora 11 azioni nella vista guidata e 15 nella classica. Nessun errore
+  del componente nei log al termine delle prove.
+
+Il laboratorio ha accesso al catalogo Alexa ma non conosce tutti gli
+stati della casa. Una simulazione con stato sconosciuto resta da verificare
+con l'Echo. Il conteggio degli avvisi non misura i comandi vocali falliti.
+
 ## Fase 21G
 
 **16 dicembre 2026 · Scelta della vista iniziale.** La vista guidata

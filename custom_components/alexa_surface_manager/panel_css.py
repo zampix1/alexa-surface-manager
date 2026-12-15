@@ -1243,6 +1243,13 @@ PANEL_CSS = """    :root {
     #light-plan .light-result:focus {outline:2px solid var(--accent);outline-offset:3px}
 
     /* A direct review uses the same controls and dialog as the full plan. */
+    #insight-help { margin: 0 14px 12px; max-width: 72ch; }
+    #insight-filter-menu { margin-block: 8px; }
+    #insight-filter-menu summary { padding: 10px 0; cursor: pointer; }
+    #insight-summary .muted { grid-column: 1 / -1; margin: 0; max-width: 70ch; }
+    main[data-insights] #resolve-groups,
+    main[data-editing] > :is(#resolve-groups, #detail-plans, #detail-apply),
+    main[data-editing] #safe-apply-guide > :is(.device-tools, details),
     main[data-queue-focus] > :not(#detail-plans),
     main[data-queue-focus] #detail-plans > summary,
     main[data-queue-focus] #detail-plans > .report-detail-body > :not(.queue-panel, dialog) {display:none}

@@ -583,7 +583,7 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertIn("SERVICE_BUILD_YAML_CLEANUP_PLAN", action_services)
         self.assertIn("SERVICE_APPLY_ALEXA_YAML_PLAN", action_services)
         self.assertIn("SERVICE_RENDER_ALEXA_YAML", action_services)
-        self.assertIn("Inventario e policy", panel_text)
+        self.assertIn("Inventario e regole", panel_text)
         self.assertIn("color_capable_policy", panel_text)
         self.assertIn("function buildInsightRows()", panel_text)
         self.assertIn('["audit_complex_devices", "Dispositivi complessi"]', panel_text)
@@ -1839,7 +1839,8 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertIn("buildAttentionRows", panel_text)
         self.assertIn('"Next actions"', panel_text)
         self.assertIn("buildVoiceReadyRows", panel_text)
-        self.assertIn('"Critici"', panel_text)
+        self.assertIn('"Problemi critici"', panel_text)
+        self.assertIn('"Avvisi sui dispositivi"', panel_text)
         self.assertIn('"Voice ready"', panel_text)
         self.assertIn("ready_actions", panel_text)
 

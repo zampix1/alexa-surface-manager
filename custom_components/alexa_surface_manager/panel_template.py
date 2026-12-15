@@ -48,14 +48,14 @@ _MID = """  </style>
         <h2>Dispositivi</h2>
         <button type="button" id="workspace-light">Abbina relè e lampadina</button>
         <button type="button" data-jump="inventory">Inventario e regole</button>
-        <button type="button" data-jump="actions">Editor e coda</button>
+        <button type="button" data-jump="actions">Modifiche e coda</button>
       </div>
       <div id="device-browser" hidden>
         <div class="device-tools">
           <label for="guided-search" id="guided-search-label">Cerca un dispositivo o un problema</label>
           <input id="guided-search" class="guided-search" type="search" placeholder="Nome, alias, stanza, tipo o entità" autocomplete="off">
           <div class="workspace-filters" id="workspace-filters" hidden>
-            <label>Riferimento HA<select id="workspace-source"><option value="">Tutti</option><option value="ha">Con entità HA</option><option value="other">Senza entità HA</option></select></label>
+            <label>Collegamento a Home Assistant<select id="workspace-source"><option value="">Tutti</option><option value="ha">Con entità collegata</option><option value="other">Senza entità collegata</option></select></label>
             <label>Tipo Alexa<select id="workspace-type"><option value="">Tutti i tipi</option></select></label>
             <label class="device-filter"><input type="checkbox" id="workspace-duplicates"> Nomi o alias in comune</label>
           </div>
@@ -69,9 +69,9 @@ _MID = """  </style>
         <summary>Come procedere in quattro passaggi</summary>
       <ol class="overview-path" aria-label="Percorso operativo">
           <li><b>1. Leggi i dispositivi</b><span>Controlla le stanze e confrontale con le aree di Home Assistant.</span></li>
-        <li><b>2. Scegli un oggetto</b><span>Leggi il rilievo e la data. Le righe non sono dispositivi guasti.</span></li>
-        <li><b>3. Leggi l'effetto</b><span>Una proposta mostra cosa cambierebbe e quali prerequisiti mancano.</span></li>
-        <li><b>4. Rivedi e conferma</b><span>Solo per azioni disponibili, dopo un'anteprima. La conferma resta esplicita.</span></li>
+        <li><b>2. Scegli un oggetto</b><span>Apri una luce o una stanza e controlla la data dell’ultima lettura.</span></li>
+        <li><b>3. Leggi l'effetto</b><span>Guarda cosa cambierebbe su Alexa. Puoi fermarti all’anteprima.</span></li>
+        <li><b>4. Rivedi e conferma</b><span>Solo la conferma finale invia la modifica ad Alexa. Poi controlla il risultato.</span></li>
       </ol>
       </details>
       <div id="overview-recs" class="guided-overview"></div>
@@ -81,7 +81,7 @@ _MID = """  </style>
       </details>
       <details class="overview-count-details">
         <summary>Come leggere i conteggi dei report</summary>
-        <p>Criticità e avvisi contano rilievi, anche ripetuti per lo stesso oggetto. Le proposte automatiche sono suggerimenti da rivedere, non azioni autorizzate. I numeri nelle sezioni contano righe di report. Non sommare questi valori per stimare dispositivi guasti.</p>
+        <p>Una sola lampada può avere due avvisi, per esempio un nome duplicato e una stanza mancante. I conteggi indicano le segnalazioni nei report. Le proposte sono suggerimenti da controllare, non azioni autorizzate.</p>
         <div id="overview-metrics" class="overview-metrics"></div>
       </details>
       <details class="overview-help">
@@ -100,9 +100,9 @@ _MID = """  </style>
       <div id="landing-status" class="landing-strip"></div>
       <details class="tutorial" id="guided-mode">
         <summary>Come funziona · Modalità guidata</summary>
-        <p class="tutorial-intro">Segui il percorso sicuro: prima guardi, poi provi, poi confermi. Niente si modifica finché non esegui l'ultimo passo con conferma.</p>
+        <p class="tutorial-intro">Parti dall’elenco dei dispositivi. Se trovi una differenza puoi esaminarla senza cambiare nulla su Alexa.</p>
         <ol class="guided-steps">
-          <li><span class="risk-badge risk-ro">sola lettura</span> <b>1. Controlla stato</b> — vedi cosa non va. <a data-view="dashboard" class="step-link">Apri stato</a></li>
+          <li><span class="risk-badge risk-ro">sola lettura</span> <b>1. Controlla stato</b> — cerca un dispositivo e verifica la stanza. <button data-view="dashboard" class="step-link">Apri stato</button></li>
           <li><span class="risk-badge risk-dry">anteprima</span> <b>2. Scegli una proposta</b> — controlla destinatario ed effetto. Usa Anteprima sulla riga. <button data-open-proposals class="step-link">Scegli proposta</button></li>
           <li><span class="risk-badge risk-ro">sola lettura</span> <b>3. Rivedi il risultato</b> — controlla l’esito di ogni proposta prima di procedere. <button data-open-results class="step-link">Apri esiti</button></li>
           <li><span class="risk-badge risk-dry">anteprima</span> <b>4. Esposizione e regole</b> — qui puoi preparare i piani. Per modificare i file usa i servizi dedicati in Home Assistant.</li>
@@ -116,9 +116,9 @@ _MID = """  </style>
         </div>
       </details>
       <div class="task-cards">
-        <div class="task-card"><span class="risk-badge risk-ro">sola lettura</span><h3>Vedi stato / cosa non va</h3><p>Panoramica salute: dispositivi senza stanza, doppioni, comandi non pronti.</p><button data-view="dashboard">Apri panoramica</button></div>
+        <div class="task-card"><span class="risk-badge risk-ro">sola lettura</span><h3>Vedi stato / cosa non va</h3><p>Cerca nomi duplicati, dispositivi senza stanza e comandi da verificare.</p><button data-view="dashboard">Apri panoramica</button></div>
         <div class="task-card"><span class="risk-badge risk-dry">anteprima</span><h3>Sistema stanze e gruppi</h3><p>Assegna i dispositivi alle stanze giuste e allinea i gruppi Alexa alle aree HA.</p><button data-view="rooms">Apri stanze</button></div>
-        <div class="task-card"><span class="risk-badge risk-dry">anteprima</span><h3>Pulisci configurazione voce</h3><p>Trova voci YAML orfane o entità mancanti e prepara una pulizia sicura.</p><button data-view="yaml">Apri voce/YAML</button></div>
+        <div class="task-card"><span class="risk-badge risk-dry">anteprima</span><h3>Pulisci configurazione voce</h3><p>Controlla se il file alexa.yaml contiene ancora dispositivi rimossi da Home Assistant.</p><button data-view="yaml">Apri voce/YAML</button></div>
         <div class="task-card"><span class="risk-badge risk-ro">sola lettura</span><h3>Verifica comandi vocali</h3><p>Analizza nomi, esposizione e compatibilità. Non verifica accensioni, colori o movimenti reali.</p><button data-service="run_voice_ready_check">Esegui verifica</button></div>
       </div>
     </section>
@@ -188,8 +188,8 @@ _MID = """  </style>
     <section id="metrics" class="metrics" data-views="all"></section>
     <section id="room-studio" class="workspace-panel" data-views="rooms"></section>
     <div class="workspace-links" id="studio-links" data-views="rooms">
-      <button type="button" data-lookup="build_room_sync_plan">Dalle aree HA alle stanze Alexa</button>
-      <button type="button" data-lookup="suggest_ha_areas_from_alexa">Dalle stanze Alexa alle aree HA</button>
+      <button type="button" data-lookup="build_room_sync_plan">Proponi stanze Alexa dalle aree di Home Assistant</button>
+      <button type="button" data-lookup="suggest_ha_areas_from_alexa">Proponi aree di Home Assistant dalle stanze Alexa</button>
       <button type="button" data-lookup="build_voice_command_report">Analisi vocale di tutte le stanze</button>
     </div>
     <section id="group-rename" class="action-panel" data-views="rooms" aria-labelledby="group-rename-title">
@@ -216,14 +216,14 @@ _MID = """  </style>
         <button id="reload">Ricarica</button>
       </div>
     </details>
-      <p class="advanced-tools-intro">Funzioni tecniche, diagnostica e operazioni manuali. Le modifiche richiedono sempre una conferma esplicita.</p>
+      <p class="advanced-tools-intro">Cerca quello che vuoi fare, per esempio «rinomina» o «luci». Aprire una scheda non esegue il comando. Le modifiche richiedono sempre una conferma esplicita.</p>
       <div class="tool-controls" id="command-menu">
         <div id="workspace-shortcuts" class="workspace-links" hidden>
           <button type="button" data-jump="yaml">Esposizione e YAML</button>
           <button type="button" data-jump="native">Compatibilità Alexa</button>
           <button type="button" data-jump="all">Tutte le sezioni</button>
         </div>
-        <input type="search" id="tool-search" placeholder="Cerca servizio o funzione" aria-label="Cerca servizio o funzione">
+        <input type="search" id="tool-search" placeholder="Cerca un comando o un servizio" aria-label="Cerca un comando o un servizio">
         <button id="tool-reset" type="button" class="link-button" hidden>Azzera filtri</button>
         <details id="workspace-directory" hidden>
           <summary>Indice completo</summary>
@@ -289,10 +289,14 @@ _MID = """  </style>
       </div>
     </details>
     <details id="detail-insights" class="report-detail" data-views="inventory native yaml all">
-      <summary><span class="report-detail-title">Inventario e policy</span><span id="detail-insights-count" class="detail-count"></span></summary>
+      <summary><span id="insight-title" class="report-detail-title">Inventario e regole</span><span id="detail-insights-count" class="detail-count"></span></summary>
+      <p id="insight-help" class="muted"></p>
       <div class="report-detail-body">
         <section id="insight-summary" class="metrics"></section>
-        <div class="filters" id="insight-filters"></div>
+        <details id="insight-filter-menu" class="catalog-filters">
+          <summary id="insight-filter-heading">Filtra i risultati</summary>
+          <div class="filters" id="insight-filters"></div>
+        </details>
         <details class="tech-details"><summary>Dettagli tecnici</summary><p class="file" id="insight-file"></p></details>
         <div class="table-wrap">
         <table>
@@ -350,7 +354,7 @@ _MID = """  </style>
         <div id="device-result" hidden>
           <div id="device-review" role="status" aria-live="polite" tabindex="-1"></div>
         </div>
-        <div id="queue-items" hidden></div>
+        <div id="queue-items" tabindex="-1" hidden></div>
         <div class="toolbar queue-tools">
           <button id="queue-select-visible">Seleziona visibili</button>
           <button id="queue-select-filtered" hidden>Seleziona tutte le filtrate</button>
@@ -363,7 +367,7 @@ _MID = """  </style>
         </div>
         <details class="execute-controls" id="execute-controls" hidden>
           <summary>Conferma in due passaggi</summary>
-          <label for="queue-confirm">Scrivi <strong>EXECUTE</strong> in maiuscolo per aprire il riepilogo finale.</label>
+          <label for="queue-confirm">Scrivi <strong>EXECUTE</strong> in maiuscolo per aprire il riepilogo finale. Potrai ancora annullare e tenere la bozza.</label>
           <div class="toolbar">
             <input id="queue-confirm" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-describedby="queue-confirm-note" disabled>
             <button class="primary" id="queue-execute" aria-haspopup="dialog" aria-controls="queue-execute-dialog" disabled>Apri riepilogo finale</button>
@@ -447,7 +451,7 @@ _MID = """  </style>
       <p id="export-artifact" class="file"></p>
       <div class="history-diff-panel">
         <h3>Simula un ripristino</h3>
-        <p>Puoi simulare le operazioni recuperabili dei report di correzione o assegnazione aree. Questa prova non annulla la coda.</p>
+        <p>Scegli una correzione o un’assegnazione di area salvata. Vedrai cosa si potrebbe ripristinare senza inviare modifiche. Per annullare una rinomina su Alexa, rimetti il vecchio nome e conferma la nuova proposta.</p>
         <label class="field">Report di origine
           <select id="rollback-report"></select>
         </label>

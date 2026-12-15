@@ -92,13 +92,13 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       ["post_discovery", "Differenze rilevate"],
       ["rooms", "Stanze"],
       ["voice_ready", "Stato comandi vocali"],
-      ["complex", "Dispositivi complessi"],
-      ["semantic_policy", "Regole dispositivi complessi"],
-      ["semantic", "Modello dispositivi"],
-      ["master_wizard", "Funzione principale"],
-      ["master_create", "Crea funzione principale"],
+      ["complex", "Dispositivi composti"],
+      ["semantic_policy", "Regole dei dispositivi composti"],
+      ["semantic", "Collegamenti tra dispositivi"],
+      ["master_wizard", "Abbinamenti da controllare"],
+      ["master_create", "Piani per luci composte"],
       ["native", "Compatibilità Alexa"],
-      ["color", "Color/CCT"],
+      ["color", "Colore e temperatura del bianco"],
       ["yaml", "YAML"],
       ["voice", "Comandi vocali"],
       ["voice_command_checks", "Frasi da verificare"],
@@ -109,8 +109,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     ];
     const syncFilters = [
       ["needs_action", "Da guardare"],
-      ["ha_to_alexa", "HA->Alexa"],
-      ["alexa_to_ha", "Alexa->HA"],
+      ["ha_to_alexa", "Da Home Assistant ad Alexa"],
+      ["alexa_to_ha", "Da Alexa a Home Assistant"],
       ["planned", "Operazioni"],
       ["ok", "OK"],
       ["skipped", "Saltate"],
@@ -836,9 +836,9 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       ["stanze", "Stanze", "Stanze e gruppi Alexa e allineamento con le aree di Home Assistant."],
       ["esposizione", "Dispositivi esposti", "Che cosa è esposto ad Alexa tramite la configurazione."],
       ["regole", "Regole", "Regole di esclusione e criteri di trattamento dei dispositivi."],
-      ["compat", "Compatibilità Alexa", "Diagnostica dell'integrazione nativa e dei dispositivi con più funzioni."],
+      ["compat", "Compatibilità Alexa", "Controlla le luci composte o simula le risposte che Home Assistant potrebbe dare ad Alexa."],
       ["report", "Report", "Esportazione e manutenzione dei report generati."],
-      ["modifiche", "Modifiche", "Interventi che possono cambiare Alexa o la configurazione. Richiedono sempre conferma."]
+      ["modifiche", "Modifiche", "Qui puoi preparare o simulare una modifica. Per inviarla segui le indicazioni della scheda."]
     ];
     const toolRiskFilters = [
       ["all", "Tutti"],
@@ -851,130 +851,130 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       dry: {label: "ANTEPRIMA", cls: "risk-dry"},
       mut: {label: "MODIFICA", cls: "risk-del"}
     };
-    const PLAN_ONLY_NOTE = "Applicabile dopo revisione. In Risolvi scegli il destinatario nel piano, genera l'anteprima e conferma in coda.";
+    const DEVICE_CHANGE_NOTE = "Cerca il dispositivo nella pagina iniziale, apri la scheda e scegli «Modifica nome o stanza su Alexa». Controlla l’anteprima prima di confermare.";
     const toolCatalog = [
       {service: "check_alexa_session", task: "Verifica il collegamento con Alexa", route: "Casa / Collegamento", previousTitle: "Verifica la sessione Alexa", effect: "Legge e salva un report",
-        title: serviceActionNames.check_alexa_session, description: "Controlla che la sessione Alexa sia ancora valida.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["Session check", "connessione", "login"]},
+        title: serviceActionNames.check_alexa_session, description: "Verifica se Alexa Media Player riesce ancora a leggere il tuo account Amazon.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["accesso", "credenziali", "Session check", "connessione", "login"]},
       {service: "audit_alexa_to_ha", preset: "ha", task: "Confronta i dispositivi HA con Alexa", route: "Casa / Confronto con HA", previousTitle: "Verifica i dispositivi Home Assistant", effect: "Legge e salva un report",
-        title: "Verifica i dispositivi Home Assistant", description: "Confronta i dispositivi Home Assistant con quelli presenti in Alexa e segnala le differenze.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["Audit HA", "audit", "verifica completa"]},
+        title: "Verifica i dispositivi Home Assistant", description: "Confronta le stanze dei dispositivi pubblicati da Home Assistant con le loro aree. Esclude i dispositivi di altre marche collegati direttamente ad Alexa.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["Audit HA", "audit", "verifica completa"]},
       {service: "build_attention_report", task: "Ordina le differenze da esaminare", route: "Casa / Confronto con HA", previousTitle: "Prossime azioni consigliate", effect: "Legge e salva un report",
-        title: "Prossime azioni consigliate", description: "Raccoglie in un unico report i problemi da sistemare, in ordine di priorità.", category: "diagnostica", risk: "ro", action: "Genera report", keywords: ["Next actions", "priorità", "attenzione"]},
+        title: "Prossime azioni consigliate", description: "Riunisce gli avvisi già raccolti e mostra quali controllare per primi.", category: "diagnostica", risk: "ro", action: "Genera report", keywords: ["Next actions", "priorità", "attenzione"]},
       {service: "refresh_inventory", task: "Leggi dispositivi e stanze", route: "Casa / Collegamento", previousTitle: "Aggiorna l'elenco dispositivi", effect: "Legge e salva un report",
-        title: serviceActionNames.refresh_inventory, description: "Rilegge dispositivi, stanze e associazioni disponibili nell'account Alexa.", category: "inventario", risk: "ro", action: "Aggiorna elenco", keywords: ["Inventory", "refresh", "elenco"]},
+        title: serviceActionNames.refresh_inventory, description: "Legge quali dispositivi conosce Alexa e in quali stanze o gruppi si trovano. Salva una copia per i confronti successivi.", category: "inventario", risk: "ro", action: "Aggiorna elenco", keywords: ["Inventory", "refresh", "elenco"]},
       {service: "diff_inventory", task: "Confronta due inventari", route: "Attività / Confronti e report", previousTitle: "Confronta due elenchi dispositivi", effect: "Legge e salva un report",
-        title: "Confronta due elenchi dispositivi", description: "Mostra le differenze tra due versioni dell'elenco dispositivi Alexa.", category: "inventario", risk: "ro", action: "Esegui confronto", keywords: ["Diff", "differenze", "inventory"]},
+        title: "Confronta due elenchi dispositivi", description: "Mostra quali dispositivi, nomi o assegnazioni sono cambiati tra le ultime due letture.", category: "inventario", risk: "ro", action: "Esegui confronto", keywords: ["Diff", "differenze", "inventory"]},
       {service: "build_post_discovery_drift", task: "Cosa è cambiato dopo la ricerca", route: "Casa / Variazioni dopo la ricerca", previousTitle: "Differenze dopo l'aggiornamento dispositivi", effect: "Legge e salva un report",
-        title: "Differenze dopo l'aggiornamento dispositivi", description: "Verifica cosa è cambiato dopo l'ultima ricerca dispositivi di Alexa.", category: "inventario", risk: "ro", action: "Esegui controllo", keywords: ["Post-discovery", "drift"]},
+        title: "Differenze dopo l'aggiornamento dispositivi", description: "Controlla se dopo l’ultima ricerca di Alexa sono cambiati i dispositivi. Usa i risultati salvati senza avviare una nuova ricerca.", category: "inventario", risk: "ro", action: "Esegui controllo", keywords: ["Post-discovery", "drift"]},
       {service: "start_discovery", task: "Simula la ricerca con la skill AASKA", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Prepara una ricerca Alexa", effect: "Simula la richiesta di ricerca.",
-        title: serviceActionNames.start_discovery, description: "Inserisci lo Skill ID per simulare una ricerca. L'anteprima non invia la richiesta ad Amazon.", category: "inventario", risk: "dry", action: "Apri modulo", keywords: ["Discovery dry-run", "discovery", "ricerca"]},
+        title: serviceActionNames.start_discovery, description: "Prepara una richiesta per cercare nuovi dispositivi tramite la skill AASKA. La prova non invia nulla ad Amazon.", category: "inventario", risk: "dry", action: "Apri modulo", keywords: ["Discovery dry-run", "discovery", "ricerca"]},
       {service: "build_rename_advisor", task: "Trova nomi simili e suggerisci alternative", route: "Dispositivi / Nome e duplicati", previousTitle: "Suggerisci nomi più chiari", effect: "Legge e salva un report",
-        title: "Suggerisci nomi più chiari", description: "Propone nomi più riconoscibili dalla voce per i dispositivi Alexa.", category: "inventario", risk: "ro", action: "Genera report", keywords: ["Rename advisor", "nomi", "rinomina"]},
+        title: "Suggerisci nomi più chiari", description: "Cerca nomi che Alexa potrebbe confondere tra i dispositivi di Home Assistant e propone alternative.", category: "inventario", risk: "ro", action: "Genera report", keywords: ["doppioni", "duplicati", "omonimi", "stesso nome", "Rename advisor", "nomi", "rinomina"]},
       {service: "run_voice_ready_check", task: "Analisi completa", route: "Casa / Confronto con HA", previousTitle: "Analizza nomi e stanze", effect: "Legge e salva un report",
-        title: serviceActionNames.run_voice_ready_check, description: "Confronta inventario, nomi e stanze. Le prove dei comandi sono simulazioni. Nessun dispositivo viene azionato.", category: "voce", risk: "ro", action: "Esegui analisi", keywords: ["Analizza nomi e stanze", "Run voice check", "voice", "comandi vocali"]},
+        title: serviceActionNames.run_voice_ready_check, description: "Controlla dispositivi, nomi, stanze e comandi possibili senza accendere o spegnere nulla.", category: "voce", risk: "ro", action: "Esegui analisi", keywords: ["Analizza nomi e stanze", "Run voice check", "voice", "comandi vocali"]},
       {service: "build_voice_ready_report", task: "Riepiloga i controlli sulla voce", route: "Casa / Confronto con HA", previousTitle: "Prepara lo stato dei comandi vocali", effect: "Legge e salva un report",
-        title: serviceActionNames.build_voice_ready_report, description: "Crea il report con lo stato aggiornato dei comandi vocali.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Voice ready", "voice"]},
+        title: serviceActionNames.build_voice_ready_report, description: "Riunisce i risultati dei controlli già eseguiti. Per provare davvero la risposta vocale usa l’Echo.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Voice ready", "voice"]},
       {service: "build_voice_command_report", task: "Simula una frase per stanza", route: "Stanze e gruppi / Simulazioni vocali", previousTitle: "Analizza nomi e stanze", effect: "Genera una stima per famiglia di comandi e stanza.",
-        title: serviceActionNames.build_voice_command_report, description: "Simula quali dispositivi potrebbero rispondere alle frasi in ciascuna stanza.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Analizza nomi e stanze", "voice commands", "voice"]},
+        title: serviceActionNames.build_voice_command_report, description: "Stima quali dispositivi potrebbero rispondere insieme in ogni stanza, anche se collegati direttamente ad Alexa.", category: "voce", risk: "ro", action: "Genera report", keywords: ["spegni le luci", "tapparelle", "Analizza nomi e stanze", "voice commands", "voice"]},
       {service: "build_voice_surface_report", task: "Controlla le funzioni esposte alla voce", route: "Stanze e gruppi / Simulazioni vocali", previousTitle: "Analizza cosa è esposto alla voce", effect: "Legge e salva un report",
-        title: "Analizza cosa è esposto alla voce", description: "Mostra quali dispositivi e funzioni sono raggiungibili dai comandi vocali.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Voice surface", "voice"]},
+        title: "Analizza cosa è esposto alla voce", description: "Elenca i comandi che ogni dispositivo dichiara di supportare. La risposta effettiva va provata sull’Echo.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Voice surface", "voice"]},
       {service: "list_rooms", task: "Leggi stanze e gruppi Alexa", route: "Stanze e gruppi / Membri", previousTitle: "Elenca le stanze Alexa", effect: "Legge e salva un report",
-        title: "Elenca le stanze Alexa", description: "Mostra le stanze e i gruppi presenti nell'account Alexa.", category: "stanze", risk: "ro", action: "Aggiorna stanze e gruppi", keywords: ["Stanze", "rooms", "gruppi"]},
+        title: "Elenca le stanze Alexa", description: "Elenca stanze e gruppi di Alexa e mostra quali dispositivi ne fanno parte.", category: "stanze", risk: "ro", action: "Aggiorna stanze e gruppi", keywords: ["Stanze", "rooms", "gruppi"]},
       {service: "build_room_membership_editor", task: "Controlla i membri di questa stanza", route: "Stanze e gruppi / Membri", previousTitle: "Rivedi i dispositivi nella stanza", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.build_room_membership_editor, description: "Prepara l'elenco modificabile dei dispositivi assegnati a ogni stanza.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["Membership", "stanza"]},
+        title: serviceActionNames.build_room_membership_editor, description: "Mostra i dispositivi in ogni stanza e prepara proposte per cambiare le assegnazioni.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["Membership", "stanza"]},
       {service: "build_room_assignment_editor", task: "Proponi una stanza ai dispositivi", route: "Stanze e gruppi / Membri", previousTitle: "Assegna i dispositivi alle stanze", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.build_room_assignment_editor, description: "Propone a quali stanze assegnare i dispositivi non ancora sistemati.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["room assignment", "assegna"]},
+        title: serviceActionNames.build_room_assignment_editor, description: "Suggerisce dove mettere i dispositivi senza stanza in base alle aree di Home Assistant.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["room assignment", "assegna"]},
       {service: "build_homeless_triage", task: "Distingui i dispositivi senza stanza", route: "Stanze e gruppi / Membri", previousTitle: "Analizza i dispositivi senza stanza", effect: "Legge e salva un report",
-        title: serviceActionNames.build_homeless_triage, description: "Esamina i dispositivi senza stanza e suggerisce dove collocarli.", category: "stanze", risk: "ro", action: "Esegui controllo", keywords: ["Homeless triage", "senza stanza"]},
+        title: serviceActionNames.build_homeless_triage, description: "Distingue i dispositivi da sistemare da quelli che puoi lasciare senza stanza.", category: "stanze", risk: "ro", action: "Esegui controllo", keywords: ["Homeless triage", "senza stanza"]},
       {service: "build_room_sync_plan", task: "Proponi stanze Alexa dalle aree HA", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Prepara l'allineamento delle stanze", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.build_room_sync_plan, description: "Propone le modifiche per allineare le stanze Alexa alle aree di Home Assistant, senza applicarle.", category: "stanze", risk: "dry", action: "Prepara piano", keywords: ["Room sync plan", "allinea"]},
+        title: serviceActionNames.build_room_sync_plan, description: "Propone come correggere le stanze su Alexa usando le aree di Home Assistant.", category: "stanze", risk: "dry", action: "Prepara piano", keywords: ["Room sync plan", "allinea"]},
       {service: "build_room_sync_plan", preset: "external", task: "Rivedi i dispositivi esterni nelle stanze", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Prepara la pulizia dei dispositivi esterni", effect: "Prepara un piano o un’anteprima",
-        title: "Prepara la pulizia dei dispositivi esterni", description: "Propone la rimozione dalle stanze dei dispositivi che non appartengono a Home Assistant.", category: "stanze", risk: "dry", action: "Prepara piano", keywords: ["External cleanup", "esterni"]},
+        title: "Prepara la pulizia dei dispositivi esterni", description: "Include anche i dispositivi collegati direttamente ad Alexa. Controlla se vuoi davvero toglierli dalla stanza.", category: "stanze", risk: "dry", action: "Prepara piano", keywords: ["External cleanup", "esterni"]},
       {service: "sync_rooms_from_ha_areas", task: "Simula l’allineamento delle stanze Alexa", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Allinea le stanze con Home Assistant", effect: "Simula senza applicare modifiche",
-        title: "Simula l’allineamento delle stanze Alexa", description: "Allinea le stanze Alexa alle aree di Home Assistant. Questa simulazione non applica modifiche.", category: "stanze", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.sync_rooms_from_ha_areas, "Sync HA->Alexa", "allinea"]},
+        title: "Simula l’allineamento delle stanze Alexa", description: "Mostra come cambierebbero le stanze su Alexa usando le aree di Home Assistant. Le assegnazioni esistenti restano invariate.", category: "stanze", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.sync_rooms_from_ha_areas, "Sync HA->Alexa", "allinea"]},
       {service: "suggest_ha_areas_from_alexa", task: "Proponi aree HA dalle stanze Alexa", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Suggerisci le aree per Home Assistant", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.suggest_ha_areas_from_alexa, description: "Suggerisce aree di Home Assistant basate sulle stanze Alexa, senza modificare nulla.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["Alexa->HA hints", "aree"]},
+        title: serviceActionNames.suggest_ha_areas_from_alexa, description: "Usa le stanze di Alexa per suggerire in quale area di Home Assistant inserire ogni dispositivo.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["Alexa->HA hints", "aree"]},
       {service: "apply_ha_area_suggestions", task: "Simula le nuove aree in HA", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Aggiorna le stanze in Home Assistant", effect: "Simula senza applicare modifiche",
-        title: "Simula le nuove aree in HA", description: "Applica i suggerimenti di area a Home Assistant. Questa simulazione non applica modifiche.", category: "stanze", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_ha_area_suggestions, "Apply Alexa->HA dry-run", "aree"]},
+        title: "Simula le nuove aree in HA", description: "Mostra quali assegnazioni cambierebbero in Home Assistant seguendo le proposte di area.", category: "stanze", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_ha_area_suggestions, "Apply Alexa->HA dry-run", "aree"]},
       {service: "audit_alexa_yaml", task: "Verifica cosa HA espone ad Alexa", route: "Strumenti / Esposizione Alexa", previousTitle: "Verifica la configurazione di esposizione", effect: "Legge e salva un report",
-        title: "Verifica la configurazione di esposizione", description: "Controlla la configurazione che decide quali dispositivi vede Alexa.", category: "esposizione", risk: "ro", action: "Esegui controllo", keywords: ["Audit YAML", "yaml"]},
+        title: "Verifica la configurazione di esposizione", description: "Controlla quali dispositivi Home Assistant offre ad Alexa. Per sapere quali ha già aggiunto Alexa, leggi il catalogo.", category: "esposizione", risk: "ro", action: "Esegui controllo", keywords: ["Audit YAML", "yaml"]},
       {service: "build_yaml_editor", task: "Scegli cosa esporre o nascondere", route: "Strumenti / Esposizione Alexa", previousTitle: "Prepara le modifiche all'esposizione", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.build_yaml_editor, description: "Prepara l'elenco modificabile dei dispositivi esposti o nascosti ad Alexa.", category: "esposizione", risk: "dry", action: "Genera anteprima", keywords: ["YAML editor", "esposizione"]},
+        title: serviceActionNames.build_yaml_editor, description: "Elenca le voci di configurazione che puoi proporre di aggiungere o togliere.", category: "esposizione", risk: "dry", action: "Genera anteprima", keywords: ["YAML editor", "esposizione"]},
       {service: "build_alexa_yaml_plan", task: "Prepara le modifiche ad alexa.yaml", route: "Strumenti / Esposizione Alexa", previousTitle: "Prepara il piano di esposizione", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.build_alexa_yaml_plan, description: "Propone le modifiche alla configurazione di esposizione, senza applicarle.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["YAML plan", "esposizione"]},
+        title: serviceActionNames.build_alexa_yaml_plan, description: "Propone cosa cambiare nel file alexa.yaml per scegliere quali dispositivi presentare ad Alexa.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["YAML plan", "esposizione"]},
       {service: "build_yaml_cleanup_plan", task: "Trova configurazioni obsolete", route: "Strumenti / Esposizione Alexa", previousTitle: "Prepara la pulizia dell'esposizione", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.build_yaml_cleanup_plan, description: "Propone la rimozione delle voci di configurazione non più valide.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["YAML cleanup plan", "pulizia"]},
+        title: serviceActionNames.build_yaml_cleanup_plan, description: "Segnala voci che potrebbero essere obsolete e ne propone la rimozione dal file.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["YAML cleanup plan", "pulizia"]},
       {service: "build_semantic_yaml_plan", task: "Prepara l’esposizione delle luci composte", route: "Strumenti / Esposizione Alexa", previousTitle: "Prepara l'esposizione dei dispositivi composti", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.build_semantic_yaml_plan, description: "Propone la configurazione per i dispositivi con più funzioni.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["Semantic YAML plan", "composti"]},
+        title: serviceActionNames.build_semantic_yaml_plan, description: "Propone come presentare ad Alexa un unico dispositivo al posto dei suoi componenti separati.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["Semantic YAML plan", "composti"]},
       {service: "render_alexa_yaml", task: "Mostra il file di esposizione risultante", route: "Strumenti / Esposizione Alexa", previousTitle: "Mostra l'anteprima della configurazione", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.render_alexa_yaml, description: "Genera l'anteprima del file di configurazione risultante, senza scriverlo.", category: "esposizione", risk: "dry", action: "Genera anteprima", keywords: ["YAML preview", "anteprima"]},
+        title: serviceActionNames.render_alexa_yaml, description: "Mostra come diventerebbe il file alexa.yaml. Il file in uso resta invariato.", category: "esposizione", risk: "dry", action: "Genera anteprima", keywords: ["YAML preview", "anteprima"]},
       {service: "apply_alexa_yaml_plan", task: "Simula la scrittura di alexa.yaml", route: "Strumenti / Esposizione Alexa", previousTitle: "Applica le modifiche all'esposizione", effect: "Simula senza applicare modifiche",
-        title: "Simula la scrittura di alexa.yaml", description: "Applica il piano di esposizione approvato. Questa simulazione non applica modifiche.", category: "esposizione", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_alexa_yaml_plan, "YAML apply dry-run", "applica"]},
+        title: "Simula la scrittura di alexa.yaml", description: "Controlla cosa cambierebbe nel file alexa.yaml. Il file in uso resta invariato.", category: "esposizione", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_alexa_yaml_plan, "YAML apply dry-run", "applica"]},
       {service: "build_approved_yaml_plan", task: "Crea il piano con le sole voci scelte", route: "Strumenti / Esposizione Alexa", previousTitle: "Approva il piano di esposizione", effect: "Crea il piano dalla selezione",
-        title: serviceActionNames.build_approved_yaml_plan, description: "Trasforma le modifiche selezionate in un piano approvato pronto da applicare.", category: "esposizione", risk: "dry", availability: "Si prepara dalla coda di modifiche nella modalità Risolvi.", keywords: ["Approved yaml", "approvato"]},
+        title: serviceActionNames.build_approved_yaml_plan, description: "Riunisce solo le voci che hai scelto per alexa.yaml. La scrittura del file resta separata.", category: "esposizione", risk: "dry", availability: "Seleziona le proposte e scegli «Prepara il piano di esposizione» nella coda.", keywords: ["Approved yaml", "approvato"]},
       {service: "validate_policy", task: "Verifica le regole", route: "Strumenti / Regole e mappa", previousTitle: "Verifica le regole", effect: "Legge e salva un report",
-        title: "Verifica le regole", description: "Controlla che le regole di esclusione siano valide e coerenti.", category: "regole", risk: "ro", action: "Esegui controllo", keywords: ["Policy check", "policy"]},
+        title: "Verifica le regole", description: "Controlla che le regole per ignorare alcuni avvisi siano scritte correttamente.", category: "regole", risk: "ro", action: "Esegui controllo", keywords: ["Policy check", "policy"]},
       {service: "build_policy_editor", task: "Rivedi le esclusioni", route: "Strumenti / Regole e mappa", previousTitle: "Rivedi le regole di esclusione", effect: "Prepara un piano o un’anteprima",
-        title: "Rivedi le regole di esclusione", description: "Prepara l'elenco modificabile delle regole di esclusione.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Policy editor", "policy"]},
+        title: "Rivedi le regole di esclusione", description: "Elenca i dispositivi che puoi proporre di escludere dai controlli. Restano visibili ad Alexa.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Policy editor", "policy"]},
       {service: "render_policy", task: "Mostra il file delle regole risultante", route: "Strumenti / Regole e mappa", previousTitle: "Mostra l'anteprima delle regole", effect: "Prepara un piano o un’anteprima",
-        title: "Mostra l'anteprima delle regole", description: "Genera l'anteprima del file delle regole, senza scriverlo.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Policy YAML", "policy"]},
+        title: "Mostra l'anteprima delle regole", description: "Mostra come diventerebbe il file delle esclusioni.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Policy YAML", "policy"]},
       {service: "build_approved_policy_plan", task: "Scegli le regole per il piano", route: "Strumenti / Regole e mappa", previousTitle: "Prepara le regole approvate", effect: "Prepara un piano o un’anteprima",
         title: serviceActionNames.build_approved_policy_plan, description: "Apri le proposte e scegli quali regole inserire nel piano.", category: "regole", risk: "dry", action: "Scegli le regole", keywords: ["Approved policy", "policy"]},
       {service: "apply_policy", task: "Simula la scrittura delle regole", route: "Strumenti / Regole e mappa", previousTitle: "Applica le regole", effect: "Simula senza applicare modifiche",
-        title: "Simula le regole di esclusione", description: "Applica le regole di esclusione approvate. Questa simulazione non applica modifiche.", category: "regole", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_policy, "Policy apply dry-run", "policy"]},
+        title: "Simula le regole di esclusione", description: "Verifica quali esclusioni cambierebbero nel file delle regole. Il file in uso resta invariato.", category: "regole", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_policy, "Policy apply dry-run", "policy"]},
       {service: "validate_semantic_policy", task: "Verifica le regole dei dispositivi composti", route: "Strumenti / Regole e mappa", previousTitle: "Verifica le regole dei dispositivi composti", effect: "Legge e salva un report",
-        title: "Verifica le regole dei dispositivi composti", description: "Controlla le regole dedicate ai dispositivi con più funzioni.", category: "regole", risk: "ro", action: "Esegui controllo", keywords: ["Semantic policy", "composti"]},
+        title: "Verifica le regole dei dispositivi composti", description: "Controlla le regole che collegano più componenti, per esempio un relè e una lampadina.", category: "regole", risk: "ro", action: "Esegui controllo", keywords: ["Semantic policy", "composti"]},
       {service: "render_semantic_policy", task: "Mostra le regole dei dispositivi composti", route: "Strumenti / Regole e mappa", previousTitle: "Mostra l'anteprima delle regole composte", effect: "Prepara un piano o un’anteprima",
-        title: "Mostra l'anteprima delle regole composte", description: "Genera l'anteprima del file delle regole per i dispositivi composti.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Semantic policy YAML", "composti"]},
+        title: "Mostra l'anteprima delle regole composte", description: "Mostra come diventerebbe il file che descrive i componenti da usare insieme.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Semantic policy YAML", "composti"]},
       {service: "apply_semantic_policy", task: "Simula le regole dei dispositivi composti", route: "Strumenti / Regole e mappa", previousTitle: "Applica le regole dei dispositivi composti", effect: "Simula senza applicare modifiche",
-        title: "Simula le regole dei dispositivi composti", description: "Applica le regole dei dispositivi composti. Questa simulazione non applica modifiche.", category: "regole", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_semantic_policy, "Semantic policy dry-run", "composti"]},
+        title: "Simula le regole dei dispositivi composti", description: "Mostra quali regole cambierebbero per i dispositivi composti. Il file in uso resta invariato.", category: "regole", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_semantic_policy, "Semantic policy dry-run", "composti"]},
       {service: "audit_complex_devices", task: "Trova dispositivi con più funzioni", route: "Dispositivi / Luci composte", previousTitle: "Analizza i dispositivi con più funzioni", effect: "Legge e salva un report",
-        title: "Analizza i dispositivi con più funzioni", description: "Individua i dispositivi complessi che richiedono regole dedicate.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["policy device", "complessi"]},
+        title: "Analizza i dispositivi con più funzioni", description: "Cerca dispositivi che offrono più funzioni e potrebbero aver bisogno di regole specifiche.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["policy device", "complessi"]},
       {service: "build_semantic_device_model", task: "Mostra i componenti collegati", route: "Dispositivi / Luci composte", previousTitle: "Analizza la struttura dei dispositivi composti", effect: "Legge e salva un report",
-        title: "Analizza la struttura dei dispositivi composti", description: "Ricostruisce come sono composti i dispositivi con più funzioni.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Semantic model", "composti"]},
+        title: "Analizza la struttura dei dispositivi composti", description: "Mostra quali componenti formano un unico dispositivo e quale funzione svolge ciascuno.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Semantic model", "composti"]},
       {service: "build_master_feature_wizard", task: "Controlla gli abbinamenti esistenti", route: "Dispositivi / Luci composte", previousTitle: "Rivedi le luci composte", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.build_master_feature_wizard, description: "Verifica le relazioni già configurate tra relè e lampadine nel modello dei dispositivi composti.", category: "compat", risk: "dry", action: "Genera anteprima", keywords: ["master wizard", "funzione principale"]},
+        title: serviceActionNames.build_master_feature_wizard, description: "Controlla gli abbinamenti già configurati tra i relè di alimentazione e le lampadine.", category: "compat", risk: "dry", action: "Genera anteprima", keywords: ["master wizard", "funzione principale"]},
       {service: "build_master_feature_create_plan", task: "Prepara il codice per relè e lampadina", route: "Dispositivi / Luci composte", previousTitle: "Crea una luce composta", effect: "Genera YAML da installare a parte",
-        title: serviceActionNames.build_master_feature_create_plan, description: "Abbina relè e lampadina e prepara il codice YAML per controllarli come una sola luce.", category: "compat", risk: "dry", action: "Scegli le entità", keywords: ["Crea una luce composta", "Create master", "funzione principale", "Matter", "lampadina", "luce composta", "relè"]},
+        title: serviceActionNames.build_master_feature_create_plan, description: "Prepara il codice per controllare un relè e una lampadina come una sola luce. Non installa la luce.", category: "compat", risk: "dry", action: "Scegli le entità", keywords: ["Crea una luce composta", "Create master", "funzione principale", "Matter", "lampadina", "luce composta", "relè"]},
       {service: "build_native_discovery_preview", task: "Simula i dispositivi presentati ad Alexa", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Anteprima dei dispositivi per Alexa", effect: "Prova senza azionare dispositivi",
-        title: "Anteprima dei dispositivi per Alexa", description: "Mostra come i dispositivi verrebbero presentati ad Alexa dall'integrazione nativa.", category: "compat", risk: "ro", action: "Genera anteprima", keywords: ["Native preview", "nativa"]},
+        title: "Anteprima dei dispositivi per Alexa", description: "Mostra quali dispositivi verrebbero presentati ad Alexa, senza avviare la ricerca.", category: "compat", risk: "ro", action: "Genera anteprima", keywords: ["Native preview", "nativa"]},
       {service: "build_native_state_report_preview", task: "Simula gli stati riportati ad Alexa", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Stato dei dispositivi visti da Alexa", effect: "Prova senza azionare dispositivi",
-        title: "Stato dei dispositivi visti da Alexa", description: "Mostra lo stato che l'integrazione nativa riporterebbe ad Alexa.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native state", "nativa"]},
+        title: "Stato dei dispositivi visti da Alexa", description: "Simula gli stati che Alexa potrebbe ricevere, per esempio se una luce è accesa.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native state", "nativa"]},
       {service: "build_native_readiness_report", task: "Controlla quali funzioni sono implementate", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Verifica la prontezza dell'integrazione", effect: "Legge e salva un report",
-        title: "Verifica la prontezza dell'integrazione", description: "Controlla se l'integrazione nativa è pronta per rispondere ad Alexa.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["Native readiness", "nativa"]},
+        title: "Verifica la prontezza dell'integrazione", description: "Verifica quali funzioni sono previste per rispondere alle richieste di Alexa. La prova è locale.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["Native readiness", "nativa"]},
       {service: "build_native_directive_plan", task: "Simula i comandi ricevuti da Alexa", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Prova i comandi dell'integrazione", effect: "Prova senza azionare dispositivi",
-        title: "Prova i comandi dell'integrazione", description: "Simula i comandi che Alexa invierebbe ai dispositivi, senza eseguirli.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native directives", "nativa"]},
+        title: "Prova i comandi dell'integrazione", description: "Mostra come verrebbe gestita una richiesta di Alexa senza inviarla al dispositivo.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native directives", "nativa"]},
       {service: "build_native_handler_fixtures", task: "Genera dati sintetici per i test", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Dati di test compatibilità", effect: "Legge e salva un report",
-        title: "Dati di test compatibilità", description: "Genera i dati di prova usati per verificare la compatibilità con Alexa.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native fixtures", "nativa"]},
+        title: "Dati di test compatibilità", description: "Prepara esempi di richieste per chi sviluppa e verifica la compatibilità con Alexa.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native fixtures", "nativa"]},
       {service: "build_native_dispatch_dry_run", task: "Simula il percorso di un comando", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Prova l'instradamento dei comandi", effect: "Prova senza azionare dispositivi",
-        title: "Prova l'instradamento dei comandi", description: "Verifica in prova come i comandi vengono instradati ai dispositivi.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["Native dispatch", "nativa"]},
+        title: "Prova l'instradamento dei comandi", description: "Mostra come una richiesta di Alexa verrebbe tradotta in un comando di Home Assistant.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["Native dispatch", "nativa"]},
       {service: "export_report", format: "csv", task: "Esporta l’ultimo confronto Alexa e HA in CSV", route: "Attività / Confronti e report", previousTitle: "Esporta l'ultimo report in CSV", effect: "Crea un file locale",
-        title: "Esporta il confronto Alexa e HA in CSV", description: "Salva l’ultimo confronto tra Alexa e Home Assistant in formato CSV.", category: "report", risk: "ro", action: "Esporta in CSV", keywords: ["Export CSV", "esporta"]},
+        title: "Esporta il confronto Alexa e HA in CSV", description: "Salva in Home Assistant l’ultimo confronto in un file CSV da aprire con un foglio di calcolo.", category: "report", risk: "ro", action: "Esporta in CSV", keywords: ["Export CSV", "esporta"]},
       {service: "export_report", format: "markdown", task: "Esporta l’ultimo confronto Alexa e HA in Markdown", route: "Attività / Confronti e report", previousTitle: "Esporta l'ultimo report in Markdown", effect: "Crea un file locale",
-        title: "Esporta il confronto Alexa e HA in Markdown", description: "Salva l’ultimo confronto tra Alexa e Home Assistant in formato Markdown.", category: "report", risk: "ro", action: "Esporta in Markdown", keywords: ["Export MD", "esporta"]},
+        title: "Esporta il confronto Alexa e HA in Markdown", description: "Salva in Home Assistant l’ultimo confronto in un file di testo Markdown.", category: "report", risk: "ro", action: "Esporta in Markdown", keywords: ["Export MD", "esporta"]},
       {service: "prune_reports", task: "Mostra quali report verrebbero rimossi", route: "Attività / Confronti e report", previousTitle: "Ripulisci i report più vecchi", effect: "Simula senza applicare modifiche",
-        title: "Mostra quali report verrebbero rimossi", description: "Elimina i report datati mantenendo i più recenti. Questa simulazione non applica modifiche.", category: "report", risk: "dry", simulation: true, action: "Simula", keywords: ["Ripulisci i report più vecchi", "Prune report dry-run", "pulizia"]},
+        title: "Mostra quali report verrebbero rimossi", description: "Elenca i report più vecchi che la pulizia rimuoverebbe. Tutti i file restano al loro posto.", category: "report", risk: "dry", simulation: true, action: "Simula", keywords: ["Ripulisci i report più vecchi", "Prune report dry-run", "pulizia"]},
       {service: "build_repair_plan", task: "Prepara le correzioni", route: "Attività / Piani e modifiche", previousTitle: "Prepara un piano di correzione", effect: "Prepara un piano o un’anteprima",
         title: serviceActionNames.build_repair_plan, description: "Analizza i problemi rilevati e propone interventi senza applicarli.", category: "modifiche", risk: "dry", action: "Prepara piano", keywords: ["Repair plan", "correzione"]},
       {service: "apply_repair_plan", task: "Simula il piano di correzione", route: "Attività / Piani e modifiche", previousTitle: "Applica il piano di correzione", effect: "Simula senza applicare modifiche",
-        title: "Simula il piano di correzione", description: "Esegue le modifiche già esaminate e confermate. Questa simulazione non applica modifiche.", category: "modifiche", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_repair_plan, "Repair dry-run", "correzione"]},
+        title: "Simula il piano di correzione", description: "Mostra quali correzioni del piano si potrebbero eseguire e quali resterebbero bloccate.", category: "modifiche", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_repair_plan, "Repair dry-run", "correzione"]},
       {service: "build_autofix_plan", task: "Trova correzioni raggruppabili", route: "Attività / Piani e modifiche", previousTitle: "Prepara le correzioni automatiche", effect: "Prepara un piano o un’anteprima",
-        title: serviceActionNames.build_autofix_plan, description: "Raccoglie le correzioni sicure che possono essere applicate in blocco.", category: "modifiche", risk: "dry", action: "Prepara piano", keywords: ["Autofix plan", "correzioni"]},
+        title: serviceActionNames.build_autofix_plan, description: "Riunisce le correzioni che puoi esaminare insieme. Controlla ogni proposta prima di decidere.", category: "modifiche", risk: "dry", action: "Prepara piano", keywords: ["Autofix plan", "correzioni"]},
       {service: "apply_autofix_plan", task: "Simula le correzioni selezionate", route: "Attività / Piani e modifiche", previousTitle: "Applica le correzioni selezionate", effect: "Simula senza applicare modifiche",
-        title: "Simula le correzioni selezionate", description: "Applica le correzioni automatiche approvate. Questa simulazione non applica modifiche.", category: "modifiche", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_autofix_plan, "Autofix dry-run", "correzioni"]},
+        title: "Simula le correzioni selezionate", description: "Mostra come cambierebbero i dispositivi con le correzioni proposte.", category: "modifiche", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_autofix_plan, "Autofix dry-run", "correzioni"]},
       {service: "rollback_apply_report", task: "Simula il ripristino da un report", route: "Attività / Confronti e report", previousTitle: "Simula il ripristino da un report", effect: "Prova senza azionare dispositivi",
-        title: serviceActionNames.rollback_apply_report, description: "Scegli un report di correzione o assegnazione aree per vedere quali operazioni sono recuperabili.", category: "modifiche", risk: "dry", action: "Scegli report", keywords: ["Rollback dry-run", "ripristina"]},
+        title: serviceActionNames.rollback_apply_report, description: "Controlla quali modifiche già eseguite potresti annullare a partire da un report. Il ripristino resta una simulazione.", category: "modifiche", risk: "dry", action: "Scegli report", keywords: ["Rollback dry-run", "ripristina"]},
       {service: "rename_endpoint", task: "Rinomina su Alexa", route: "Dispositivi / Nome e duplicati", previousTitle: "Rinomina il dispositivo Alexa", effect: "Modifica Alexa dopo conferma",
-        title: serviceActionNames.rename_endpoint, description: "Cambia il nome di un dispositivo nell'account Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["rinomina"]},
+        title: serviceActionNames.rename_endpoint, description: "Cambia il nome usato da Alexa. Il nome in Home Assistant resta invariato.", category: "modifiche", risk: "mut", availability: DEVICE_CHANGE_NOTE, keywords: ["rinomina", "cambia nome"]},
       {service: "rename_group", task: "Rinomina il gruppo su Alexa", route: "Stanze e gruppi / Membri", previousTitle: "Rinomina il gruppo Alexa", effect: "Modifica Alexa dopo conferma",
-        title: serviceActionNames.rename_group, description: "Cambia il nome di una stanza o gruppo Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["rinomina", "stanza"]},
+        title: serviceActionNames.rename_group, description: "Cambia il nome di una stanza o di un gruppo su Alexa mantenendo i dispositivi assegnati.", category: "modifiche", risk: "mut", availability: "Apri Stanze e scegli «Rinomina un gruppo Alexa». Controlla l’anteprima prima di confermare.", keywords: ["rinomina", "stanza", "cambia nome"]},
       {service: "delete_endpoint", task: "Eliminazione dal catalogo Alexa", route: "Strumenti / Operazioni riservate a HA", previousTitle: "Rimuovi il dispositivo da Alexa", effect: "Solo servizio HA",
-        title: serviceActionNames.delete_endpoint, description: "Elimina il dispositivo scelto dall'account Alexa. ASM non può ripristinarlo.", category: "modifiche", risk: "mut", availability: "Solo servizio HA. Il pannello non può inviare la richiesta.", keywords: ["elimina"]},
+        title: serviceActionNames.delete_endpoint, description: "Elimina il dispositivo scelto dall'account Alexa. ASM non può ripristinarlo.", category: "modifiche", risk: "mut", availability: "Solo servizio HA. Per eliminare il dispositivo serve il servizio di Home Assistant indicato nei dettagli.", keywords: ["elimina"]},
       {service: "delete_group", task: "Eliminazione di una stanza Alexa", route: "Strumenti / Operazioni riservate a HA", previousTitle: "Rimuovi la stanza Alexa", effect: "Anteprima dal piano, esecuzione solo in HA",
-        title: serviceActionNames.delete_group, description: "Elimina la stanza o il gruppo scelto in Alexa. ASM non può ripristinarlo.", category: "modifiche", risk: "dry", availability: "Solo anteprima in Risolvi, quando il piano contiene la proposta. L'eliminazione richiede il servizio HA.", keywords: ["elimina", "stanza"]},
+        title: serviceActionNames.delete_group, description: "Elimina la stanza o il gruppo scelto in Alexa. ASM non può ripristinarlo.", category: "modifiche", risk: "dry", availability: "Solo anteprima se il piano contiene la proposta. Per eliminare il gruppo serve il servizio di Home Assistant indicato nei dettagli.", keywords: ["elimina", "stanza"]},
       {service: "add_endpoint_to_group", task: "Aggiungi alla stanza mantenendo le altre", route: "Dispositivi / Stanza Alexa", previousTitle: "Aggiungi il dispositivo alla stanza", effect: "Modifica Alexa dopo conferma",
-        title: serviceActionNames.add_endpoint_to_group, description: "Aggiunge un dispositivo a una stanza Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["stanza"]},
+        title: serviceActionNames.add_endpoint_to_group, description: "Aggiunge il dispositivo alla stanza scelta senza toglierlo dalle altre.", category: "modifiche", risk: "mut", availability: DEVICE_CHANGE_NOTE, keywords: ["stanza", "assegna"]},
       {service: "remove_endpoint_from_group", task: "Togli solo da questa stanza", route: "Dispositivi / Stanza Alexa", previousTitle: "Togli il dispositivo dalla stanza", effect: "Modifica Alexa dopo conferma",
-        title: serviceActionNames.remove_endpoint_from_group, description: "Toglie un dispositivo da una stanza Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["stanza"]}
+        title: serviceActionNames.remove_endpoint_from_group, description: "Toglie il dispositivo dalla stanza scelta. Resta nel catalogo Alexa e negli altri gruppi.", category: "modifiche", risk: "mut", availability: DEVICE_CHANGE_NOTE, keywords: ["stanza", "rimuovi dalla stanza"]}
     ];
 
     function servicePayloadFor(service, preset, format) {
@@ -1017,16 +1017,20 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       return data;
     }
 
+    function toolSearchText(value) {
+      return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[’‘]/g, "'").toLowerCase();
+    }
+
     function toolEntryMatches(entry) {
       if (state.toolCategory !== "all" && entry.category !== state.toolCategory) return false;
       if (state.toolRisk !== "all" && entry.risk !== state.toolRisk) return false;
-      const query = state.toolSearch.trim().toLowerCase();
+      const query = toolSearchText(state.toolSearch.trim());
       if (!query) return true;
       const categoryLabel = (toolCategories.find(c => c[0] === entry.category) || ["", ""])[1];
-      const haystack = [entry.title, entry.description, entry.service, categoryLabel, entry.action, entry.simulation ? "simulazione" : ""]
+      const haystack = toolSearchText([entry.title, entry.description, entry.service, categoryLabel, entry.action, entry.simulation ? "simulazione" : ""]
         .concat(entry.keywords || [], entry.previousTitle, entry.task, entry.route)
-        .join(" ")
-        .toLowerCase();
+        .join(" "));
       return query.split(/\s+/).every(part => haystack.includes(part));
     }
 
@@ -1038,6 +1042,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
+      button.setAttribute("aria-pressed", String(active));
       if (active) button.className = "primary";
       button.addEventListener("click", onClick);
       return button;
@@ -1088,7 +1093,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       desc.textContent = entry.description || "";
       const meta = document.createElement("details");
       meta.className = "tool-card-meta";
-      meta.appendChild(guidedText("summary", "Servizio HA"));
+      meta.appendChild(guidedText("summary", "Dettagli del servizio Home Assistant"));
       const categoryLabel = (toolCategories.find(c => c[0] === entry.category) || ["", ""])[1];
       const chip = document.createElement("span");
       chip.className = "lchip";
@@ -1101,10 +1106,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       if (entry.availability) {
         const note = document.createElement("p");
         note.className = "tool-availability muted";
-        note.textContent = workspace.enabled
-          ? entry.availability.replace("nella modalità Risolvi", "in Dispositivi → Editor e coda")
-              .replace("In Risolvi", "In Dispositivi → Editor e coda").replace("in Risolvi,", "in Dispositivi → Editor e coda,")
-          : entry.availability;
+        note.textContent = toolRequirement(entry);
         foot.appendChild(note);
       } else {
         const button = document.createElement("button");
@@ -1119,7 +1121,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       card.dataset.tool = toolKey(entry);
       card.tabIndex = -1;
       card.append(head, desc);
-      if (workspace.enabled && !entry.availability) card.appendChild(guidedText("p", toolRequirement(entry), "tool-requirement muted"));
+      if (!entry.availability) card.appendChild(guidedText("p", toolRequirement(entry), "tool-requirement muted"));
       card.append(meta, foot);
       return card;
     }
@@ -2371,7 +2373,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         export_report: "Esportazione",
         inventory: "Elenco dispositivi",
         check_alexa_session: "Verifica sessione Alexa",
-        audit_alexa_to_ha: "Audit completo",
+        audit_alexa_to_ha: "Confronto tra Alexa e Home Assistant",
         refresh_inventory: "Elenco dispositivi",
         diff_inventory: "Differenze nei dispositivi Alexa",
         build_post_discovery_drift: "Differenze dopo l'aggiornamento dispositivi",
@@ -2678,15 +2680,17 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const summary = state.data && state.data.summary ? state.data.summary : {};
       const reports = state.data && state.data.reports ? state.data.reports : {};
       const chips = [];
-      const sess = String(summary.alexa_session_status || "").toLowerCase();
-      chips.push(sess === "ok" ? ["Sessione Alexa attiva", "ok"] : sess === "error" ? ["Sessione Alexa non valida", "bad"] : ["Sessione Alexa sconosciuta", ""]);
+      const connection = homeConnection();
+      chips.push(connection.problem ? ["Controlla l’accesso ad Alexa", "bad"] : connection.tested
+        ? ["Accesso ad Alexa verificato", "ok"] : ["Accesso ad Alexa da verificare", ""]);
       const metric = inventoryMetric(state.data);
       chips.push([metric.tone === "ok" ? "Inventario aggiornato · " + metric.value : metric.label, metric.tone]);
       const attn = summary.attention_counts || {};
       const n = Number(attn.rows || attn.actions || attn.quick_actions || attn.total || 0);
       if (reports.build_attention_report?.available && !reportHasFailure(reports.build_attention_report))
         chips.push([n > 0 ? "Rilievi nei report: " + n : "Nessun rilievo nel report", n > 0 ? "warn" : "ok"]);
-      chips.push(["Ultimo report " + (summary.last_report_service || "—"), ""]);
+      const latest = readableActionName(summary.last_report_service);
+      if (latest) chips.push(["Ultimo controllo · " + latest, ""]);
       el.innerHTML = "";
       for (const [txt, cls] of chips) {
         const c = document.createElement("span");
@@ -3231,11 +3235,12 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       if (notice) return {...base, ...notice};
       if (key.startsWith("build_native_")) return {...base, label: "Solo simulazione", detail: "La prova di compatibilità non verifica comandi reali sul dispositivo."};
       if (key === "check_alexa_session") {
-        return {...base, label: "Sessione valida al controllo", detail: "Il controllo della sessione non verifica accensioni, colori o movimenti."};
+        return {...base, label: "Accesso verificato", detail: "ASM ha potuto collegarsi ad Alexa. Il controllo non aziona i dispositivi."};
       }
       if (outcome === "preview") return {...base, label: "Anteprima disponibile", detail: "Proposta generata. Nessuna modifica applicata."};
       if (outcome === "executed") return {...base, label: "Applicazione registrata", detail: "Il report descrive l'operazione. Rileggi inventario e stato per verificarne l'effetto attuale."};
-      return {...base, label: key === "inventory" ? "Fotografia disponibile" : "Analisi disponibile", detail: "Report generato. Non è una prova che un comando reale al dispositivo funzioni."};
+      if (key === "inventory") return {...base, label: "Elenco letto", detail: "Puoi cercare un dispositivo e vedere in quali stanze si trova."};
+      return {...base, label: "Analisi disponibile", detail: "Report generato. La risposta ai comandi reali va verificata a parte."};
     }
 
     function guidedActionEffect(row) {
@@ -3643,11 +3648,11 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const isMissing = inventory && ha.status === "found" && desired &&
         !rooms.some(r => groupNameKey(r.name) === groupNameKey(desired));
       const warnings = [];
-      if (device.ambiguous) warnings.push("Identità ambigua. Controlla l’entità e il produttore.");
-      else if (device.duplicate) warnings.push(device.sharedAlias ? "Alias condiviso con un altro dispositivo." : "Nome condiviso con un altro dispositivo.");
+      if (device.ambiguous) warnings.push("Scelta ambigua. Alexa ha più voci che ASM non riesce a distinguere. Le modifiche sono bloccate.");
+      else if (device.duplicate) warnings.push(device.sharedAlias ? "Un altro dispositivo usa uno degli stessi nomi. Controlla la stanza prima di scegliere." : "Due o più dispositivi hanno questo nome. Controlla la stanza prima di scegliere.");
       if (ha.status === "missing") warnings.push("Entità non trovata in Home Assistant");
       if (ha.status === "unavailable") warnings.push("Entità non disponibile in Home Assistant.");
-      if (isMissing) warnings.push("La stanza Alexa prevista per quest’area è " + desired + ". Controlla se la differenza è voluta.");
+      if (isMissing) warnings.push("Per quest’area la stanza Alexa prevista è «" + desired + "». Se la differenza è voluta, puoi lasciarla così.");
       if (ha.status === "found" && !ha.area) warnings.push("Nessuna area assegnata in Home Assistant.");
       if (inventory && !rooms.length && device.entity_id && !isMissing && ha.status === "found") warnings.push("Dispositivo senza stanza Alexa");
       for (const label of cause?.causes || []) {
@@ -3678,6 +3683,21 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       if (typeof window !== "undefined") window.scrollTo({top:opened.scroll, behavior:"instant"});
     }
 
+    function homeAssistantType(ha) {
+      const domains = {light:"Luce", switch:"Interruttore", cover:"Apertura", climate:"Climatizzazione",
+        binary_sensor:"Sensore a due stati", sensor:"Sensore", fan:"Ventilatore", media_player:"Lettore multimediale", lock:"Serratura"};
+      const covers = {shutter:"Tapparella", blind:"Veneziana", awning:"Tenda da sole", curtain:"Tenda",
+        door:"Porta", garage:"Porta del garage", gate:"Cancello", window:"Finestra", shade:"Tenda oscurante"};
+      if (ha.domain === "cover" && Object.hasOwn(covers, ha.device_class)) return covers[ha.device_class];
+      if (ha.domain === "switch" && ha.device_class === "outlet") return "Presa";
+      return Object.hasOwn(domains, ha.domain) ? domains[ha.domain] : ha.domain;
+    }
+
+    function speakerName(member, device) {
+      if (member.voice_enabled !== true && !device?.display_categories?.includes("ALEXA_VOICE_ENABLED")) return "";
+      return member.member_name || device?.name || "Assistente vocale senza nome";
+    }
+
     function renderDeviceCard(detail, inventory) {
       const panel = document.getElementById("device-card");
       const opened = state.homeDevice;
@@ -3687,7 +3707,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       panel.replaceChildren(homeButton("device-back", opened.roomOrigin ? "Torna alla stanza" : "Torna ai risultati", () => closeDeviceCard()));
       const device = detail?.device;
       if (!inventory || inventory.revision !== opened.revision || device?.endpoint_id_masked !== opened.id) {
-        panel.appendChild(guidedText("h2", "L’elenco è cambiato. Torna ai risultati e scegli di nuovo il dispositivo."));
+        panel.appendChild(guidedText("h2", "L’elenco è cambiato. " + (opened.roomOrigin ? "Torna alla stanza" : "Torna ai risultati") + " e scegli di nuovo il dispositivo."));
         return;
       }
       const {rooms, type, warnings, cause} = detail;
@@ -3696,7 +3716,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const title = guidedText("h2", device.name);
       title.id = "device-card-title";
       title.tabIndex = -1;
-      panel.append(title, guidedText("p", "Inventario Alexa del " + resolveReportDate(report), "muted"));
+      panel.append(title, guidedText("p", "Elenco Alexa letto il " + resolveReportDate(report), "muted"));
       const comparison = guidedText("div", "", "device-comparison");
       const column = (heading, values) => {
         const col = guidedText("section", "");
@@ -3708,35 +3728,35 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         comparison.appendChild(col);
       };
       const aliases = [...new Set([device.endpoint_name, device.legacy_name].filter(n => n && n !== device.name))];
-      const voice = report.data.members.filter(m => m.voice_enabled === true && m.member_name);
+      const devices = new Map(inventory.devices.map(d => [d.endpoint_id_masked, d]));
       const voices = rooms.map(g => {
-        const names = voice.filter(m => m.group_id_masked === g.group_id_masked && m.member_id_masked !== device.endpoint_id_masked)
-          .map(m => m.member_name);
+        const names = report.data.members.filter(m => m.group_id_masked === g.group_id_masked && m.member_id_masked !== device.endpoint_id_masked)
+          .map(m => speakerName(m, devices.get(m.member_id_masked))).filter(Boolean);
         return names.length ? names.join(", ") + " (" + g.name + ")" : "";
       }).filter(Boolean);
       column("Alexa", [["Nome", device.name], ["Tipo", type], ["Stanze e gruppi", rooms.map(g => g.name).join(", ") || "Nessuna assegnazione"],
-        ["Dispositivi vocali nello stesso gruppo", voices.join(" · ") || "Nessuno identificato"],
+        ["Echo e altri assistenti nello stesso gruppo", voices.join(" · ") || "Nessuno identificato"],
         ["Altri nomi nel catalogo", aliases.join(", ")], ["Produttore", device.manufacturer]]);
-      const haType = {light:"Luce", switch:"Interruttore", cover:"Apertura", climate:"Climatizzazione", binary_sensor:"Sensore binario",
-        sensor:"Sensore", fan:"Ventilatore", media_player:"Lettore multimediale", lock:"Serratura"};
       const status = {missing:"Entità non trovata",unavailable:"Non disponibile",unlinked:"Nessun collegamento identificato",unknown:"Dati non disponibili"};
       const haState = ha.status || (device.entity_id ? "unknown" : "unlinked");
-      column("Home Assistant", [["Nome", ha.name], ["Tipo", [Object.hasOwn(haType, ha.domain) ? haType[ha.domain] : ha.domain, ha.device_class].filter(Boolean).join(" · ")],
+      column("Home Assistant", [["Nome", ha.name], ["Tipo", homeAssistantType(ha)],
         ["Area", ha.area || (haState === "found" ? "Non assegnata" : "")],
         ["Piano", device.ha_floor], ["Stanza Alexa prevista", ha.desired_room !== ha.area ? ha.desired_room : ""],
         ["Entità", device.entity_id], ["Collegamento", Object.hasOwn(status, haState) ? status[haState] : "Entità trovata"]]);
       panel.appendChild(comparison);
       if (workspace.enabled) workspacePeers(panel, device, inventory);
-      if (voices.length) panel.appendChild(guidedText("p", "L’appartenenza allo stesso gruppo non identifica quale Echo ha ricevuto un comando.", "muted"));
+      if (voices.length) panel.appendChild(guidedText("p", "Controlla se tra gli assistenti compare l’Echo a cui parli. L’elenco non indica quale ha sentito la frase.", "muted"));
       const controls = {PowerController:"Accensione e spegnimento", BrightnessController:"Luminosità", ColorController:"Colore",
         ColorTemperatureController:"Temperatura del bianco", RangeController:"Regolazione intervallo", PercentageController:"Percentuale",
         ThermostatController:"Temperatura", ModeController:"Modalità"};
       const caps = (Array.isArray(device.capabilities) ? device.capabilities : []).filter(v => typeof v === "string");
       const readable = caps.map(v => v.replace(/^Alexa\./,"")).filter(v => Object.hasOwn(controls,v)).map(v => controls[v]);
-      if (readable.length) panel.appendChild(guidedText("p", "Funzioni dichiarate da Alexa · " + [...new Set(readable)].join(", ")));
-      if (caps.length) {
+      if (readable.length) panel.appendChild(guidedText("p", "Funzioni indicate da Alexa, da provare con l’Echo · " + [...new Set(readable)].join(", ")));
+      if (caps.length || ha.device_class) {
         const technical = guidedText("details", "", "home-info");
-        technical.append(guidedText("summary","Interfacce dichiarate"), guidedText("p", caps.join(", ")));
+        technical.append(guidedText("summary","Dettagli tecnici"));
+        if (caps.length) technical.append(guidedText("p", "Interfacce Alexa · " + caps.join(", ")));
+        if (ha.device_class) technical.append(guidedText("p", "Classe in Home Assistant · " + ha.device_class));
         panel.appendChild(technical);
       }
       for (const warning of warnings) panel.appendChild(guidedText("p", warning, "home-warning"));
@@ -3749,13 +3769,13 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
           if (!homeEditAllowed(device, deviceInventory())) return setStatus("Aggiorna l’elenco e controlla la coda prima di continuare.", "bad");
           openGuidedDevice(device, "", opened.revision);
         }, true));
-        panel.appendChild(guidedText("p", "Nell’editor puoi preparare una modifica per la coda. L’area in Home Assistant resta invariata.", "muted"));
+        panel.appendChild(guidedText("p", "Puoi preparare una bozza e controllarla prima di confermare. Il nome e l’area in Home Assistant restano invariati.", "muted"));
       }
       if (workspace.enabled && (/^(light|switch)[.]/.test(device.entity_id || "") || (device.display_categories || []).includes("LIGHT"))) {
         actions.appendChild(homeButton("device-light", "Prepara una luce composta", openLightPlan));
       }
       if (state.selectedActions.size) actions.appendChild(homeButton("device-review-queue", "Rivedi la coda", openQueueReview));
-      if (cause) actions.appendChild(homeButton("device-findings", "Esamina i rilievi", () => {
+      if (cause) actions.appendChild(homeButton("device-findings", "Vedi cosa controllare", () => {
         closeDeviceCard(false);
         workspace.devices = false;
         if (workspace.enabled) renderWorkspace();
@@ -3820,7 +3840,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         ? "Elenco incompleto o scaduto. Aggiorna l’elenco per verificare tutti i dispositivi e le stanze."
         : "Inventario non letto. Aggiorna l’elenco per cercare i dispositivi."), "muted"));
       if (!filtered.length && inventory) box.appendChild(guidedText("p", !inventory.devices.length ? "Nessun dispositivo in catalogo."
-        : state.deviceReviewOnly ? "Nessun dispositivo da esaminare con questi filtri." : "Nessun dispositivo corrisponde alla ricerca."));
+        : state.deviceReviewOnly ? "Nessun dispositivo da esaminare con questi filtri. Usa «Azzera filtri» per vedere anche gli altri."
+        : "Nessun dispositivo corrisponde alla ricerca. Prova con una parte del nome o azzera i filtri."));
       for (const [index, detail] of filtered.slice(offset,offset+size).entries()) {
         const {device, rooms, warnings, type} = detail;
         const row = guidedText(inventory ? "button" : "div", "", "guided-object");
@@ -3956,8 +3977,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const entry = toolCatalog.find(item => toolKey(item) === service + "/" + variant);
       if (!entry) return setStatus("Strumento non disponibile.", "bad");
       state.toolCategory = state.toolRisk = "all";
-      state.toolSearch = service;
-      document.getElementById("tool-search").value = service;
+      state.toolSearch = entry.task;
+      document.getElementById("tool-search").value = entry.task;
       document.getElementById("workspace-directory").open = false;
       openWorkspaceView("tools");
       const card = [...document.querySelectorAll("#tool-cards .tool-card")].find(el => el.dataset.tool === toolKey(entry));
@@ -3968,25 +3989,39 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
 
     function toolRequirement(entry) {
       if (entry.availability) return entry.availability;
-      if (entry.format) return "Richiede l’ultimo confronto tra Alexa e Home Assistant.";
+      if (entry.format) return "Prima esegui «Confronta con Home Assistant» nella pagina iniziale.";
       const needs = {
-        start_discovery:"Inserisci l’ID della skill e lo stage. La prova non avvia la ricerca.",
-        build_master_feature_create_plan:"Scegli alimentazione e lampadina. Il codice YAML va installato separatamente.",
-        build_approved_policy_plan:"Scegli le regole da includere nel piano.",
-        rollback_apply_report:"Scegli un report compatibile. Qui puoi simulare il ripristino.",
-        diff_inventory:"Servono due letture del catalogo.",
-        apply_ha_area_suggestions:"Prepara prima le proposte di area.",
+        start_discovery:"Nel modulo indica l’identificativo della skill e la versione da provare.",
+        build_master_feature_create_plan:"Scegli il relè e la lampadina. Il codice YAML va installato separatamente.",
+        build_approved_policy_plan:"Se la lista è vuota, prova «Rivedi le regole di esclusione».",
+        rollback_apply_report:"Scegli un report di correzione o di assegnazione delle aree.",
+        diff_inventory:"Se hai una sola lettura, aggiorna l’elenco e riprova.",
+        build_post_discovery_drift:"Servono una ricerca eseguita e il confronto tra due elenchi.",
+        run_voice_ready_check:"Se manca il file alexa.yaml, i controlli che lo usano restano esclusi.",
+        build_voice_ready_report:"Per aggiornare anche i dati di partenza, avvia l’analisi completa.",
+        apply_ha_area_suggestions:"Prepara prima i suggerimenti per le aree di Home Assistant.",
+        render_alexa_yaml:"Prima verifica la configurazione dei dispositivi esposti ad Alexa.",
         apply_alexa_yaml_plan:"Prepara prima un piano di esposizione.",
+        apply_policy:"Prepara l’anteprima delle regole o il piano delle regole scelte.",
+        apply_semantic_policy:"Prepara l’anteprima delle regole dei dispositivi composti.",
         apply_repair_plan:"Prepara prima il piano di correzione.",
-        apply_autofix_plan:"Prepara prima le correzioni selezionate."
+        build_autofix_plan:"Parti dal piano di correzione.",
+        apply_autofix_plan:"Prepara prima il piano delle correzioni automatiche.",
+        build_native_discovery_preview:"Serve il file alexa.yaml. La prova resta in Home Assistant.",
+        build_native_handler_fixtures:"Prima prepara la simulazione dei comandi.",
+        build_native_dispatch_dry_run:"Prima genera i dati di prova per la compatibilità."
       };
-      return needs[entry.service] || entry.effect;
+      if (needs[entry.service]) return needs[entry.service];
+      if (entry.service.startsWith("build_native_")) return "Prima genera l’anteprima dei dispositivi per Alexa.";
+      if (entry.category === "esposizione") return "Questa verifica usa il file alexa.yaml di Home Assistant.";
+      if (entry.risk === "dry") return "Puoi esaminare la proposta senza applicarla.";
+      return "Trovi il risultato in " + (workspace.enabled ? "Attività." : "Storico.");
     }
 
     function renderWorkspaceIndex(entries) {
       const host = document.getElementById("workspace-index");
-      if (!host || !workspace.enabled) return;
       document.getElementById("tool-reset").hidden = !state.toolSearch && state.toolCategory === "all" && state.toolRisk === "all";
+      if (!host || !workspace.enabled) return;
       host.replaceChildren();
       const routes = new Set(["Casa","Dispositivi","Stanze e gruppi","Attività","Strumenti", ...entries.map(e => e.route.split(" / ")[0])]);
       for (const route of routes) {
@@ -3998,7 +4033,13 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
           const row = guidedText("button", entry.task);
           row.type = "button";
           row.dataset.tool = toolKey(entry);
-          row.append(guidedText("small",entry.availability ? "Percorso guidato o servizio HA" : entry.simulation ? "Simulazione" : entry.action));
+          const hint = entry.service === "delete_endpoint" ? "Solo da Home Assistant"
+            : entry.service === "delete_group" ? "Solo anteprima dal piano"
+            : entry.service === "build_approved_yaml_plan" ? "Dalla coda"
+            : entry.service === "rename_group" ? "Da Stanze"
+            : entry.availability ? "Dalla scheda del dispositivo"
+            : entry.simulation ? "Simulazione" : entry.action;
+          row.append(guidedText("small",hint));
           row.addEventListener("click", () => openWorkspaceTool(entry.service, entry.format || entry.preset));
           group.append(row);
         }
@@ -4018,7 +4059,6 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         ? "Cerca un dispositivo" : "Cerca un dispositivo o un problema";
       document.getElementById("device-return").textContent = active ? "Torna ai dispositivi" : "Torna all’editor";
       document.getElementById("mode-bar").hidden = active;
-      if (!active) document.getElementById("tool-reset").hidden = true;
       for (const btn of nav.querySelectorAll("button")) {
         if (btn.dataset.space === page) btn.setAttribute("aria-current","page");
         else btn.removeAttribute("aria-current");
@@ -4076,7 +4116,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       ["color", "Alexa, metti le luci sul rosso", "Luce con regolazione del colore"],
       ["color_temperature", "Alexa, metti le luci sul bianco caldo", "Luce con regolazione del bianco"]
     ];
-    const studioSelection = {room:"", command:"lights_power", preview:false};
+    const studioSelection = {room:"", command:"lights_power", preview:false, revision:""};
 
     function studioScope(inventory, members, root) {
       const groups = new Map(inventory.rooms.map(g => [g.group_id_masked, g]));
@@ -4106,14 +4146,15 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         for (const m of list) {
           const id = m.member_id_masked, device = devices.get(id);
           const route = path.length === 1 ? "Diretto" : path.slice(1).map(g => g.name).join(" → ");
-          if (m.voice_enabled === true || device?.display_categories?.includes("ALEXA_VOICE_ENABLED")) {
-            if (!speakers.has(id)) speakers.set(id, {name:m.member_name || device?.name || "Assistente vocale", routes:[]});
+          const speaker = speakerName(m, device);
+          if (speaker) {
+            if (!speakers.has(id)) speakers.set(id, {name:speaker, routes:[]});
             speakers.get(id).routes.push(route);
           }
           if (!device && speakers.has(id)) continue;
           if (!rows.has(id)) rows.set(id, {id, device, name:device?.name || m.member_name || "Membro senza nome", routes:[]});
           rows.get(id).routes.push(route);
-          if (device?.ha_children_incomplete) issues.add("Composizione HA incompleta per " + device.name + ".");
+          if (device?.ha_children_incomplete) issues.add("Home Assistant mostra solo parte dei dispositivi del gruppo «" + device.name + "».");
         }
       }
       const expected = new Set(queue.map(item => groupNameKey(item.group.name)));
@@ -4150,6 +4191,22 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       return {possible, excluded, unknown, through};
     }
 
+    function studioExclusion(device, command) {
+      const domain = device.entity_id?.split(".")[0];
+      const categories = Array.isArray(device.display_categories) ? device.display_categories : [];
+      const light = domain === "light" || categories.includes("LIGHT");
+      if (command === "covers") {
+        return domain === "cover" || categories.some(c => ["INTERIOR_BLIND","EXTERIOR_BLIND"].includes(c))
+          ? "Alexa non indica come regolare questa apertura." : "Questo dispositivo non risulta una tapparella.";
+      }
+      if (command !== "room_power" && !light) return "Questo dispositivo non risulta una luce.";
+      if (command === "color") return "Alexa non indica il cambio di colore per questa luce.";
+      if (command === "color_temperature") return "Alexa non indica la regolazione del bianco per questa luce.";
+      if (command === "room_power" && domain && !["light","switch","fan"].includes(domain))
+        return "Il comando di stanza non include questo tipo di dispositivo nella simulazione.";
+      return "Il catalogo non indica un comando di spegnimento adatto.";
+    }
+
     function renderRoomStudio() {
       const host = document.getElementById("room-studio");
       if (!host) return;
@@ -4162,7 +4219,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         return;
       }
       if (!inventory.rooms.length) {
-        host.append(guidedText("p", "Il catalogo Alexa non contiene stanze o gruppi."));
+        host.append(guidedText("p", "Il catalogo Alexa non contiene stanze o gruppi. Crea un gruppo nell’app Alexa e aggiungi i dispositivi, poi aggiorna l’elenco."));
+        host.append(homeButton("studio-home", "Vai alla lettura del catalogo", () => openWorkspaceView("home")));
         return;
       }
       const controls = guidedText("div", "", "studio-controls");
@@ -4191,7 +4249,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         const root = inventory.rooms.find(g => g.group_id_masked === rooms.value);
         if (!root) return;
         const command = studioCommands.find(c => c[0] === commands.value);
-        Object.assign(studioSelection, {room:rooms.value, command:command[0], preview});
+        Object.assign(studioSelection, {room:rooms.value, command:command[0], preview, revision:inventory.revision});
         const scope = studioScope(inventory, editorInventoryReport().data.members, root);
         const prediction = studioPredict(scope, command[0]);
         const warn = text => guidedText("p", text, "studio-warning");
@@ -4203,11 +4261,13 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         if (scope.groups.length) results.append(small("Stanze e gruppi inclusi · " + names(scope.groups)));
         results.append(guidedText("p", "Echo e assistenti vocali · " + (scope.speakers.map(s =>
           s.name + " (" + s.routes.join(", ") + ")").join(" · ") || "Nessuno identificato nel catalogo")));
-        if (inventory.roomCounts.get(groupNameKey(root.name)) > 1) results.append(warn("Ci sono gruppi omonimi. Il confronto con le aree HA può essere ambiguo."));
+        if (!scope.speakers.length) results.append(small("Se usi un Echo in questa stanza, controlla il suo gruppo nell’app Alexa."));
+        if (inventory.roomCounts.get(groupNameKey(root.name)) > 1) results.append(warn("Più gruppi hanno questo nome. Controlla i dispositivi del gruppo che hai scelto."));
         for (const issue of scope.issues) results.append(warn(issue));
         if (preview) {
-          results.append(guidedText("h3", command[1]), small("Criterio · " + command[2]));
-          if (scope.issues.length || prediction.unknown.length) results.append(warn("Stima parziale. Alcuni collegamenti o dati dei dispositivi non sono verificabili."));
+          results.append(guidedText("h3", command[1]), small("Cosa cerca ASM · " + command[2]));
+          if (scope.issues.length || prediction.unknown.length) results.append(warn("Stima parziale. Mancano dati su alcuni dispositivi o gruppi. Aggiorna l’elenco per riprovare."));
+          if (!prediction.possible.length) results.append(small("Nessun dispositivo risulta adatto al comando. Controlla il gruppo scelto e le funzioni indicate nella scheda."));
         }
         let buttonIndex = 0;
         function section(title, rows) {
@@ -4218,16 +4278,19 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
             detail.append(guidedText("strong", row.name), small(d ? homeTypes(d) : "Fuori dall’elenco dei dispositivi"));
             if (row.routes.length) detail.append(small("Percorso · " + row.routes.join(" / ")));
             if (row.rooms.length > 1 || !row.routes.length) detail.append(small("Stanze Alexa · " + (row.rooms.join(", ") || "Nessuna")));
-            if (ha.domain) detail.append(small(["HA", ha.name || d.entity_id || row.name, ha.area || "Senza area", d.ha_floor, ha.domain].filter(Boolean).join(" · ")));
-            if (row.mismatch) detail.append(warn("Stanza prevista dall’area HA · " + row.expected));
-            if (["missing", "unknown", "unavailable"].includes(ha.status)) detail.append(warn("Disponibilità in HA da verificare."));
-            if (d?.duplicate) detail.append(warn("Nome o alias condiviso con un altro dispositivo."));
+            if (ha.domain) detail.append(small(["Home Assistant", ha.name || d.entity_id || row.name, ha.area || "Senza area", d.ha_floor, homeAssistantType(ha)].filter(Boolean).join(" · ")));
+            if (row.mismatch) detail.append(warn("In base all’area di Home Assistant la stanza prevista è «" + row.expected + "»."));
+            if (ha.status === "missing") detail.append(warn("Entità non trovata in Home Assistant."));
+            if (ha.status === "unavailable") detail.append(warn("Dispositivo non disponibile in Home Assistant. Verifica che risponda da lì."));
+            if (ha.status === "unknown") detail.append(warn("Non sappiamo se il dispositivo è disponibile in Home Assistant."));
+            if (d?.duplicate) detail.append(warn("Un altro dispositivo usa lo stesso nome. Controlla la scheda."));
+            if (preview && rows === prediction.excluded) detail.append(small(studioExclusion(d, command[0])));
             const via = preview && prediction.through.get(d?.ha_id_masked);
-            if (via) detail.append(warn("Raggiungibile anche tramite il gruppo HA " + via.join(", ") + "."));
-            if (row.routes.length > 1 || (via && prediction.possible.includes(row))) detail.append(warn("Più percorsi possibili. Questo non prova un comando doppio."));
+            if (via) detail.append(warn("Potrebbe rispondere tramite il gruppo HA " + via.join(", ") + "."));
+            if (row.routes.length > 1 || (via && rows === prediction.possible)) detail.append(warn("Il dispositivo compare più volte. Questo non significa che riceverà due comandi."));
             if (d?.capabilities?.length) {
               const info = guidedText("details", "");
-              info.append(guidedText("summary", "Capacità Alexa"), small(d.capabilities.join(", ")));
+              info.append(guidedText("summary", "Dettagli tecnici Alexa"), small(d.capabilities.join(", ")));
               detail.append(info);
             }
             line.append(detail);
@@ -4241,18 +4304,18 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         }
         if (preview) {
           section("Possibili destinatari", prediction.possible);
-          section("Esclusi come destinatari diretti per tipo o capacità", prediction.excluded);
+          section("Esclusi dal comando diretto", prediction.excluded);
           if (prediction.unknown.length) section("Dati insufficienti", prediction.unknown);
         } else section("Dispositivi nella stanza e nei gruppi inclusi", scope.rows);
-        if (scope.extra.length) section("Attesi dall’area HA ma assenti tra i membri Alexa", scope.extra.map(d => ({
+        if (scope.extra.length) section("Previsti dall’area di Home Assistant ma assenti dal gruppo Alexa", scope.extra.map(d => ({
           device:d, name:d.name, routes:[], rooms:[...inventory.assignments.get(d.endpoint_id_masked)].map(g => g.name)
         })));
       }
       rooms.addEventListener("change", () => update(false));
       commands.addEventListener("change", () => update(false));
       controls.append(homeButton("studio-simulate", "Simula", () => update(true), true));
-      host.append(controls, guidedText("p", "La simulazione usa il catalogo salvato. Nessun comando viene inviato. Solo una prova con l’Echo può confermare come Alexa interpreta la frase.", "studio-note"), results);
-      update(studioSelection.preview && studioSelection.room === rooms.value);
+      host.append(controls, guidedText("p", "Scegli una stanza e una frase, poi premi «Simula». ASM usa l’elenco salvato e non invia comandi. Solo una prova con l’Echo può confermare quali dispositivi rispondono.", "studio-note"), results);
+      update(studioSelection.preview && studioSelection.room === rooms.value && studioSelection.revision === inventory.revision);
     }
 
     function activityCounts(key, counts = {}, outcome = "") {
@@ -4285,9 +4348,16 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         const moves = queue.moves || [];
         const linked = new Set(moves.flatMap(move => [move.addId, move.removeId]));
         const rows = (queue.results || []).filter(row => !linked.has(row.action?.id));
+        // A later observation confirms the location, never the original request.
+        const observed = moves.filter(move => queue.execute && !move.ok && move.membership === "destination");
         const items = [...rows, ...moves];
-        const unresolved = items.filter(item => !item.ok || item.skipped || item.outcome === "unknown").length;
+        const unresolved = items.filter(item => !observed.includes(item) &&
+          (!item.ok || item.skipped || item.outcome === "unknown")).length;
         const needsReview = !items.length || unresolved > 0;
+        const summary = observed.length
+          ? (observed.length === 1 ? "Una destinazione verificata alla rilettura." : observed.length + " destinazioni verificate alla rilettura.")
+            + " Mantieni questi spostamenti senza ripeterli."
+          : (items.length - unresolved) + " su " + items.length + " con riscontro.";
         const detail = [
           ...moves.map(describeQueueMove),
           ...rows.map(row => {
@@ -4302,11 +4372,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         events.push({
           title: queue.execute ? "Ultima esecuzione della coda" : "Ultima anteprima della coda",
           when: queue.generated_at, category: needsReview ? "review" : queue.execute ? "changes" : "preview",
-          label: needsReview ? "Da verificare" : queue.execute ? "Con riscontro" : "Simulazione",
-          detail: (items.length - unresolved) + " su " + items.length + " con riscontro."
+          label: needsReview ? "Da verificare" : observed.length ? "Stanze ricontrollate" : queue.execute ? "Con riscontro" : "Simulazione",
+          detail: summary
             + (!queue.execute ? " Nessuna modifica applicata." : "")
-            + (needsReview ? " Controlla i risultati prima di riprovare." : queue.execute
-              ? " Aggiorna l’elenco per controllare lo stato attuale." : ""),
+            + (needsReview ? " Controlla gli esiti incerti prima di intervenire." : ""),
           lines: detail
         });
       }
@@ -4367,6 +4436,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const recover = source => {
         if (source) {
           const select = document.getElementById("rollback-report");
+          rollbackRequest++;
           select.value = rollbackCandidates().includes(source) ? source.path : "";
           document.getElementById("rollback-status").textContent = select.value ? ""
             : "Il report è cambiato o non è più disponibile. Scegli di nuovo il report di origine.";
@@ -4387,7 +4457,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       }
       filter.value = state.activityFilter || "all";
       heading.append(guidedText("h2", "Ultime attività"), filter);
-      pane.append(heading, guidedText("p", "Ultimo esito per funzione e ultima coda di questa sessione. Le versioni precedenti sono nello storico.", "muted"));
+      pane.append(heading, guidedText("p", "Qui trovi l’ultimo risultato di ogni controllo e l’ultima operazione di questa sessione. Apri lo storico per vedere i report precedenti.", "muted"));
       const draft = state.selectedActions.size, held = state.heldSelections.length;
       const actions = guidedText("div", "", "activity-actions");
       if (draft || held) {
@@ -4456,12 +4526,12 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
           view:"inventory", reportId:"detail-insights", scope:"insight", insightFilter:"diff"
         })));
       }
-      group("Confronta gli inventari Alexa", compare.disabled
+      group("Cosa è cambiato su Alexa?", compare.disabled
         ? "Servono due letture diverse. Apri " + home + " per aggiornare l’elenco."
         : "Scegli due letture salvate per verificare cosa è cambiato.", ...comparisons);
-      group("Esporta il confronto con Home Assistant", "Il file contiene l’ultimo confronto tra Alexa e Home Assistant. Apri la scheda del formato per crearlo.",
+      group("Esporta il confronto con Home Assistant", "Scegli CSV per un foglio di calcolo o Markdown per un testo leggibile. Il pulsante apre la scheda per creare il file.",
         tool("Esporta CSV", "export_report", "csv"), tool("Esporta Markdown", "export_report", "markdown"));
-      group("Piani di correzione", "Prepara un piano locale o simula le modifiche. Per applicarle serve una conferma separata.",
+      group("Piani di correzione", "Apri lo strumento per vedere quali modifiche propone. Una simulazione lascia tutto invariato.",
         tool("Prepara le correzioni", "build_repair_plan"), tool("Simula il piano", "apply_repair_plan"),
         tool("Raggruppa le correzioni", "build_autofix_plan"), tool("Simula la selezione", "apply_autofix_plan"));
       group("Recupero e pulizia", (restore.disabled ? "Nessun report recuperabile. " : "Puoi simulare il ripristino di correzioni o aree. ")
@@ -4510,7 +4580,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const search = String(state.guidedSearch || "").trim().toLocaleLowerCase("it");
       const items = allItems.filter(item => item.id === state.guidedSelection || !search || [item.object, item.entity, ...item.causes].join(" ").toLocaleLowerCase("it").includes(search));
       wrap.hidden = !items.length && !search;
-      wrap.appendChild(guidedText("h2", "Rilievi e proposte"));
+      wrap.appendChild(guidedText("h2", "Cosa controllare"));
       if (items.length) wrap.appendChild(guidedText("p", items.length === 1
         ? "Un risultato. Selezionalo per leggere cause e proposte."
         : items.length + " risultati. Seleziona un oggetto per leggere cause e proposte.", "muted"));
@@ -4541,18 +4611,18 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       }
       const detail = document.createElement("article"); detail.className = "guided-object-detail";
       const selected = items.find(item => item.id === state.guidedSelection);
-      if (!selected) detail.append(guidedText("h3", "3 · Leggi cosa cambierebbe"), guidedText("p", "Scegli un oggetto nell'elenco. Qui vedrai il rilievo, la proposta, l'effetto e i prerequisiti."));
+      if (!selected) detail.append(guidedText("h3", "Cosa posso fare?"), guidedText("p", "Scegli una segnalazione per leggere il motivo e vedere se puoi correggerla."));
       else {
-        detail.append(guidedText("h3", "3 · " + selected.object), guidedText("p", selected.causes.join(" · ")));
+        detail.append(guidedText("h3", selected.object), guidedText("p", selected.causes.join(" · ")));
         if (selected.compatibility) detail.appendChild(guidedText("p", selected.compatibility, "muted"));
-        const sourceNames = {audit_alexa_to_ha: "Audit corrente dispositivi e stanze", audit_alexa_yaml: "Audit corrente esposizione"};
+        const sourceNames = {audit_alexa_to_ha: "Controllo di dispositivi e stanze", audit_alexa_yaml: "Controllo dei dispositivi esposti ad Alexa"};
         const stamps = selected.diagnosticSources.map(key => {
           const report = overviewReport(state.data, key);
           const timestamp = reportTimestamp(report);
-          return (sourceNames[key] || "Analisi corrente") + ": " + (timestamp ? formatShortDate(timestamp) : "data non disponibile") + " · " + reportFreshness(report).label;
+          return (sourceNames[key] || "Ultimo controllo") + " · " + (timestamp ? formatShortDate(timestamp) : "data non disponibile") + " · " + reportFreshness(report).label;
         });
-        detail.appendChild(guidedText("p", stamps.length ? stamps.join("; ") : "Nessun audit corrente disponibile per questo oggetto. Una proposta non descrive da sola lo stato attuale.", "muted"));
-        if (!selected.plans.length) detail.appendChild(guidedText("p", "Nessuna modifica disponibile per questo rilievo. Il report descrive un problema; non contiene un'azione applicabile."));
+        detail.appendChild(guidedText("p", stamps.length ? stamps.join(" • ") : "Manca un controllo recente. Aggiorna i dati prima di decidere.", "muted"));
+        if (!selected.plans.length) detail.appendChild(guidedText("p", "Nessuna modifica disponibile per questo rilievo. Apri i dettagli per controllare la causa."));
         for (const row of selected.plans) {
           const action = document.createElement("div"); action.className = "guided-proposal";
           const availability = selected.primaryRank === 0 && guidedActionRequiresHa(row)
@@ -4581,8 +4651,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
           action.appendChild(preview);
           const verified = state.guidedPreview?.id === row.id && state.guidedPreview.verified && (!row.executeAllowed || validQueuePreview(queuePayload(row))) && Date.now() - state.guidedPreview.at < 300000;
           if (state.guidedPreview?.id === row.id) action.appendChild(guidedText("p", verified
-            ? "Anteprima osservata nel report. Nessuna modifica applicata."
-            : "La richiesta è terminata, ma l'esito dell'anteprima non è verificato. Rivedi i report prima di procedere."));
+            ? "Anteprima verificata. Nessuna modifica applicata."
+            : "Non ho potuto verificare l’anteprima. Controlla l’ultimo risultato prima di procedere."));
           const entry = queuePayload(row);
           const draft = Array.from(state.selectedActions.values());
           const other = draft.filter(a => a.id !== entry.id);
@@ -4606,16 +4676,17 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
             });
             action.appendChild(button);
           };
-          if (!other.length || !ready) scope("4 · Rivedi la conferma per «" + selected.object + "»", false);
-          else if (!state.heldSelections.length) {
+          if (ready && !other.length) scope("Rivedi la modifica per «" + selected.object + "»", false);
+          else if (ready && !state.heldSelections.length) {
             if (separate && !linked && !entry.deviceChange)
               scope("Rivedi solo «" + selected.object + "» e conserva la bozza", true);
             if (separate && !entry.deviceChange && other.every(a => a.executeAllowed && !a.deviceChange))
               scope("Rivedi insieme tutte le " + (other.length + 1) + " proposte", false);
           }
-          action.appendChild(guidedText("p", row.executeAllowed
-            ? "La conferma è disponibile solo dopo un'anteprima con esito osservato. Aprire la conferma non applica la modifica."
-            : "Applicazione non disponibile in questo percorso: la proposta richiede la revisione nei dettagli.", "muted"));
+          if (availability.available) action.appendChild(guidedText("p", row.executeAllowed
+            ? ready ? "Aprire il riepilogo non invia modifiche. Puoi ancora annullare."
+              : "Verifica l’anteprima per poter rivedere la modifica prima dell’invio."
+            : "Qui puoi solo simulare la modifica. Apri i dettagli per controllare il piano e il servizio richiesto in Home Assistant.", "muted"));
           detail.appendChild(action);
         }
         const open = guidedText("button", "Apri i dettagli di " + selected.object, "link-button");
@@ -5270,6 +5341,15 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     }
 
     function renderDetailCounts() {
+      const title = document.getElementById("insight-title");
+      const help = document.getElementById("insight-help");
+      const context = {
+        yaml:["Dispositivi esposti ad Alexa", "Controlla quali voci di alexa.yaml mancano in Home Assistant o nel catalogo Alexa."],
+        native:["Compatibilità Alexa", "Queste prove simulano i comandi senza azionare i dispositivi."],
+        inventory:["Inventario e regole", "Scegli un filtro per vedere cosa ha trovato ciascun controllo."]
+      }[state.view];
+      if (title) title.textContent = context?.[0] || "Inventario e regole";
+      if (help) help.textContent = context?.[1] || "";
       const insightCount = state.view === "native"
         ? state.insightRows.filter(row => row.category === "native").length
         : state.view === "yaml"
@@ -5327,6 +5407,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       } else if (view === "actions") {
         state.planFilter = "manual_review_actions";
       }
+      if (["inventory","native","yaml"].includes(view)) {
+        const insights = document.getElementById("detail-insights");
+        if (insights) insights.open = true;
+      }
       render();
     }
 
@@ -5376,6 +5460,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     }
 
     function applyViewVisibility() {
+      document.querySelector?.("main")?.toggleAttribute("data-insights", ["native","yaml"].includes(state.view));
       document.querySelectorAll("[data-views]").forEach(section => {
         const views = String(section.dataset.views || "").split(/\s+/).filter(Boolean);
         const visible = views.includes(state.view) || (state.view === "all" && views.includes("all"));
@@ -5757,27 +5842,34 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const nativeDispatchCounts = state.data?.reports?.build_native_dispatch_dry_run?.counts || {};
       const semanticYamlPlanCounts = state.data?.reports?.build_semantic_yaml_plan?.counts || {};
       const approvedYamlPlanCounts = state.data?.reports?.build_approved_yaml_plan?.counts || {};
-      const diffTotal = Object.values(diffCounts).reduce((acc, value) => acc + (Number(value) || 0), 0);
+      // Missing measurements must not appear as successful zeroes.
+      const total = (...values) => {
+        const measured = values.filter(value => Number.isSafeInteger(value) && value >= 0);
+        return measured.length ? measured.reduce((a, b) => a + b, 0) : undefined;
+      };
+      const diffTotal = total(...Object.values(diffCounts));
       const metrics = [
-        ["Critici", voiceReadyCounts.critical ?? 0, voiceReadyCounts.critical ? "bad" : "ok"],
-        ["Avvisi", voiceReadyCounts.warnings ?? 0, voiceReadyCounts.warnings ? "warn" : "ok"],
+        ["Problemi critici", voiceReadyCounts.critical, voiceReadyCounts.critical ? "bad" : "ok"],
+        ["Avvisi sui dispositivi", voiceReadyCounts.warnings, voiceReadyCounts.warnings ? "warn" : "ok"],
         ["Azioni pronte", voiceReadyCounts.ready_actions, "ok"],
-        ["Diff", diffTotal, diffTotal ? "warn" : "ok"],
-        ["Post discovery", (postDiscoveryCounts.drift_total ?? 0) + (postDiscoveryCounts.needs_diff_after_discovery ?? 0) + (postDiscoveryCounts.discovery_failed ?? 0), (postDiscoveryCounts.drift_total || postDiscoveryCounts.needs_diff_after_discovery || postDiscoveryCounts.discovery_failed) ? "warn" : "ok"],
-        ["Gruppi vuoti", roomCounts.empty_groups ?? 0, roomCounts.empty_groups ? "warn" : "ok"],
-        ["Stanze duplicate", roomCounts.duplicate_group_names ?? 0, roomCounts.duplicate_group_names ? "bad" : "ok"],
-        ["Doppioni logici", complexCounts.duplicate_logical_devices ?? 0, complexCounts.duplicate_logical_devices ? "warn" : "ok"],
-        ["Color esterni", complexCounts.external_color_capable_lights ?? 0, complexCounts.external_color_capable_lights ? "warn" : "ok"],
-        ["Stanze", voiceCounts.rooms ?? 0, "ok"],
-        ["Avvisi", voiceCommandCounts.rows_with_warnings ?? 0, voiceCommandCounts.rows_with_warnings ? "warn" : "ok"],
-        ["Azioni senza stanza", homelessCounts.suggested_actions ?? 0, homelessCounts.suggested_actions ? "warn" : "ok"],
-        ["Rename", renameCounts.endpoint_rows ?? 0, renameCounts.endpoint_rows ? "warn" : "ok"],
+        ["Differenze tra gli elenchi", diffTotal, diffTotal ? "warn" : "ok"],
+        ["Differenze dopo la ricerca", postDiscoveryCounts.drift_total, postDiscoveryCounts.drift_total ? "warn" : "ok"],
+        ["Confronti ancora da eseguire", postDiscoveryCounts.needs_diff_after_discovery, postDiscoveryCounts.needs_diff_after_discovery ? "warn" : "ok"],
+        ["Ricerche non riuscite", postDiscoveryCounts.discovery_failed, postDiscoveryCounts.discovery_failed ? "warn" : "ok"],
+        ["Gruppi vuoti", roomCounts.empty_groups, roomCounts.empty_groups ? "warn" : "ok"],
+        ["Stanze con lo stesso nome", roomCounts.duplicate_group_names, roomCounts.duplicate_group_names ? "bad" : "ok"],
+        ["Possibili duplicati", complexCounts.duplicate_logical_devices, complexCounts.duplicate_logical_devices ? "warn" : "ok"],
+        ["Luci a colori esterne", complexCounts.external_color_capable_lights, complexCounts.external_color_capable_lights ? "warn" : "ok"],
+        ["Stanze", voiceCounts.rooms, "ok"],
+        ["Frasi da controllare", voiceCommandCounts.rows_with_warnings, voiceCommandCounts.rows_with_warnings ? "warn" : "ok"],
+        ["Proposte per dispositivi senza stanza", homelessCounts.suggested_actions, homelessCounts.suggested_actions ? "warn" : "ok"],
+        ["Nomi esaminati", renameCounts.endpoint_rows, "ok"],
       ];
       const policyMetrics = [
-        ["Modifiche alle regole", (policyEditorCounts.stale_entries ?? 0) + (policyEditorCounts.suggested_new_entries ?? 0) + (policyEditorCounts.invalid_values ?? 0), (policyEditorCounts.invalid_values || policyEditorCounts.stale_entries || policyEditorCounts.suggested_new_entries) ? "warn" : "ok"],
-        ["Sem policy", (semanticPolicyCounts.errors ?? 0) + (semanticPolicyCounts.warnings ?? 0), semanticPolicyCounts.errors ? "bad" : semanticPolicyCounts.warnings ? "warn" : "ok"],
-        ["Master wiz", masterWizardCounts.devices ?? 0, (masterWizardCounts.needs_fix || masterWizardCounts.review || masterWizardCounts.next_actions) ? "warn" : "ok"],
-        ["Create master", masterCreateCounts.ready ?? 0, (masterCreateCounts.blocked || masterCreateCounts.warnings || masterCreateCounts.suggested_actions) ? "warn" : "ok"],
+        ["Modifiche alle regole", total(policyEditorCounts.stale_entries, policyEditorCounts.suggested_new_entries, policyEditorCounts.invalid_values), (policyEditorCounts.invalid_values || policyEditorCounts.stale_entries || policyEditorCounts.suggested_new_entries) ? "warn" : "ok"],
+        ["Problemi nelle regole di abbinamento", total(semanticPolicyCounts.errors, semanticPolicyCounts.warnings), semanticPolicyCounts.errors ? "bad" : semanticPolicyCounts.warnings ? "warn" : "ok"],
+        ["Abbinamenti esaminati", masterWizardCounts.devices, (masterWizardCounts.needs_fix || masterWizardCounts.review || masterWizardCounts.next_actions) ? "warn" : "ok"],
+        ["Piani per luci composte pronti", masterCreateCounts.ready, (masterCreateCounts.blocked || masterCreateCounts.warnings || masterCreateCounts.suggested_actions) ? "warn" : "ok"],
       ];
       const nativeMetrics = [
         ["Dispositivi simulati", nativePreviewCounts.endpoints, (nativePreviewCounts.blocked || nativePreviewCounts.review || nativePreviewCounts.warnings) ? "warn" : "ok"],
@@ -5792,22 +5884,29 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         ["Contesto · proprietà dello stato", nativeDispatchCounts.state_context_properties, nativeDispatchCounts.placeholder_context_properties ? "warn" : "ok"]
       ];
       const yamlMetrics = [
-        ["YAML warn", yamlCounts.warnings ?? 0, yamlCounts.warnings ? "warn" : "ok"],
-        ["YAML edit", (yamlEditorCounts.needs_edit ?? 0) + (yamlEditorCounts.missing_ha_entity ?? 0) + (yamlEditorCounts.config_orphan ?? 0), (yamlEditorCounts.needs_edit || yamlEditorCounts.missing_ha_entity || yamlEditorCounts.config_orphan) ? "warn" : "ok"],
-        ["YAML plan", yamlPlanCounts.actions ?? 0, yamlPlanCounts.actions ? "warn" : "ok"],
-        ["YAML cleanup", yamlCleanupPlanCounts.actions ?? 0, yamlCleanupPlanCounts.actions ? "warn" : "ok"],
-        ["Sem YAML", semanticYamlPlanCounts.actions ?? 0, semanticYamlPlanCounts.actions ? "warn" : "ok"],
-        ["Approved YAML", approvedYamlPlanCounts.actions ?? 0, approvedYamlPlanCounts.actions ? "warn" : "ok"]
+        ["Avvisi in alexa.yaml", yamlCounts.warnings, yamlCounts.warnings ? "warn" : "ok"],
+        ["Voci da controllare", total(yamlEditorCounts.needs_edit, yamlEditorCounts.missing_ha_entity, yamlEditorCounts.config_orphan), (yamlEditorCounts.needs_edit || yamlEditorCounts.missing_ha_entity || yamlEditorCounts.config_orphan) ? "warn" : "ok"],
+        ["Modifiche proposte", yamlPlanCounts.actions, yamlPlanCounts.actions ? "warn" : "ok"],
+        ["Voci da ripulire", yamlCleanupPlanCounts.actions, yamlCleanupPlanCounts.actions ? "warn" : "ok"],
+        ["Modifiche per dispositivi composti", semanticYamlPlanCounts.actions, semanticYamlPlanCounts.actions ? "warn" : "ok"],
+        ["Modifiche selezionate", approvedYamlPlanCounts.actions, approvedYamlPlanCounts.actions ? "warn" : "ok"]
       ];
       const visibleMetrics = state.view === "native" ? nativeMetrics
-        : state.view === "yaml" ? [...policyMetrics, ...yamlMetrics]
+        : state.view === "yaml" ? yamlMetrics
         : [...metrics, ...policyMetrics, ...nativeMetrics, ...yamlMetrics];
       const wrap = document.getElementById("insight-summary");
       wrap.replaceChildren();
       for (const [label, value, cls] of visibleMetrics) {
         if (Number.isSafeInteger(value) && value >= 0) wrap.appendChild(metricTile(label, value, cls));
       }
-      if (!wrap.children.length) wrap.appendChild(guidedText("p", "Nessun dato di compatibilità disponibile. Aggiorna l’analisi.", "muted"));
+      if (!wrap.children.length && !insightRowsForFilter().length) {
+        const next = {
+          native:["Manca una simulazione di compatibilità.", "Apri la simulazione", "build_native_discovery_preview"],
+          yaml:["Nessun controllo del file alexa.yaml disponibile.", "Apri il controllo del file", "audit_alexa_yaml"]
+        }[state.view];
+        wrap.appendChild(guidedText("p", next?.[0] || "Non ci sono ancora dati da mostrare. Inizia dalla lettura dei dispositivi.", "muted"));
+        if (next) wrap.appendChild(homeButton("insight-open-tool", next[1], () => openWorkspaceTool(next[2])));
+      }
       const diff = state.data?.reports?.diff_inventory || {};
       const postDiscovery = state.data?.reports?.build_post_discovery_drift || {};
       const voiceReady = state.data?.reports?.build_voice_ready_report || {};
@@ -5881,8 +5980,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const metrics = [
         ["Da guardare", counts.needs, counts.needs ? "warn" : "ok"],
         ["Operazioni", counts.operations, counts.operations ? "warn" : "ok"],
-        ["HA->Alexa", counts.haToAlexa, "ok"],
-        ["Alexa->HA", counts.alexaToHa, "ok"],
+        ["Da Home Assistant ad Alexa", counts.haToAlexa, "ok"],
+        ["Da Alexa a Home Assistant", counts.alexaToHa, "ok"],
         ["OK", counts.ok, "ok"]
       ];
       const wrap = document.getElementById("sync-summary");
@@ -6082,6 +6181,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         && row.file && row.path && row.recoverable > 0);
     }
 
+    let rollbackRequest = 0;
     function renderHistoryActions() {
       const last = overviewReport(state.data, "export_report");
       const artifact = document.getElementById("export-artifact");
@@ -6104,22 +6204,43 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       }
       select.disabled = !choices.length;
       select.value = choices.some(row => row.path === previous) ? previous : "";
-      if (previous && !select.value) document.getElementById("rollback-status").textContent = "";
+      if (previous && !select.value) {
+        rollbackRequest++;
+        document.getElementById("rollback-status").textContent = "";
+      }
       preview.disabled = !select.value;
     }
 
     async function previewRollback() {
+      const request = ++rollbackRequest;
       const status = document.getElementById("rollback-status");
-      const path = document.getElementById("rollback-report").value;
+      const select = document.getElementById("rollback-report");
+      const path = select.value;
       const source = rollbackCandidates().find(row => row.path === path);
       if (!source) {
         status.textContent = "Scegli un report con operazioni recuperabili.";
         return;
       }
-      const result = await runAction("rollback_apply_report", {report_path: path});
+      status.textContent = "Controllo quali modifiche si possono annullare…";
+      const current = () => request === rollbackRequest && select.value === path
+        && rollbackCandidates().some(row => row.path === path && row.file === source.file);
+      let result;
+      try {
+        result = await runAction("rollback_apply_report", {report_path: path});
+      } catch (error) {
+        if (current()) status.textContent = "Simulazione interrotta. Controlla il collegamento e riprova.";
+        return;
+      }
+      if (!current()) return;
+      const report = overviewReport(state.data, "rollback_apply_report");
+      if (result.observed && (report.file !== result.report_file ||
+          (result.report_revision && report.revision !== result.report_revision))) {
+        status.textContent = "Il risultato è cambiato. Ripeti la simulazione per il report scelto.";
+        return;
+      }
       status.textContent = source.file + " · " + result.message;
       if (!result.observed) return;
-      const rows = overviewReport(state.data, "rollback_apply_report").data?.results;
+      const rows = report.data?.results;
       for (const row of Array.isArray(rows) ? rows : []) {
         if (row?.status !== "DRY_RUN" || !row.service || row.service.startsWith("delete_")
             || row.errors?.length || row.error) continue;
@@ -6247,6 +6368,9 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
 
     function renderInsightFilters() {
       const wrap = document.getElementById("insight-filters");
+      const heading = document.getElementById("insight-filter-heading");
+      const active = insightFilters.find(([key]) => key === state.insightFilter);
+      if (heading) heading.textContent = "Filtra i risultati · " + (active?.[1] || "Selezione");
       wrap.replaceChildren();
       for (const [key, label] of insightFilters) {
         const button = document.createElement("button");
@@ -6258,10 +6382,14 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
               ? state.insightRows.filter(row => row.category === "voice" && row.status === "voice_warning").length
               : state.insightRows.filter(row => row.category === key).length;
         button.textContent = label + " (" + count + ")";
+        button.setAttribute("aria-pressed", String(state.insightFilter === key));
         if (state.insightFilter === key) button.className = "primary";
         button.addEventListener("click", () => {
           state.insightFilter = key;
           render();
+          const menu = document.getElementById("insight-filter-menu");
+          if (menu) menu.open = false;
+          heading?.focus?.();
         });
         wrap.appendChild(button);
       }
@@ -6600,7 +6728,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         const td = document.createElement("td");
         td.colSpan = 7;
         td.className = "muted";
-        td.textContent = "Nessun report apply/rollback";
+        td.textContent = "Nessuna modifica o prova di ripristino da mostrare.";
         tr.appendChild(td);
         body.appendChild(tr);
         return;
@@ -6752,15 +6880,15 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         .map(([key, value]) => key.replace("yaml_", "") + ":" + value)
         .join(" ");
       wrap.append(
-        approvalItem("YAML approvabili", String(approval.yamlActions.length), approval.yamlActions.length ? "ok" : ""),
+        approvalItem("Modifiche ai dispositivi esposti", String(approval.yamlActions.length), approval.yamlActions.length ? "ok" : ""),
         approvalItem("Report sorgente", reportLabel, approval.yamlActions.length ? (approval.reportPaths.length === 1 ? "ok" : "bad") : ""),
-        approvalItem("Policy approvabili", String(approval.policyActions.length), approval.policyActions.length ? "ok" : ""),
-        approvalItem("Policy report", policyReportLabel, approval.policyActions.length ? (approval.policyReportPaths.length === 1 ? "ok" : "bad") : ""),
-        approvalItem("Bucket", bucketLabel || "-", "warn"),
+        approvalItem("Modifiche alle regole", String(approval.policyActions.length), approval.policyActions.length ? "ok" : ""),
+        approvalItem("Report delle regole", policyReportLabel, approval.policyActions.length ? (approval.policyReportPaths.length === 1 ? "ok" : "bad") : ""),
+        approvalItem("Tipo di proposta", bucketLabel || "-", "warn"),
         approvalItem("Servizi YAML", serviceLabel || "-", "warn"),
-        approvalItem("Non YAML", String(approval.nonYaml.length), approval.nonYaml.length ? "warn" : "ok"),
-        approvalItem("Non policy", String(approval.nonPolicy.length), approval.nonPolicy.length ? "warn" : "ok"),
-        approvalItem("Stale", String(approval.stale.length), approval.stale.length ? "bad" : "ok")
+        approvalItem("Fuori dal piano di esposizione", String(approval.nonYaml.length), approval.nonYaml.length ? "warn" : "ok"),
+        approvalItem("Fuori dal piano delle regole", String(approval.nonPolicy.length), approval.nonPolicy.length ? "warn" : "ok"),
+        approvalItem("Proposte scadute", String(approval.stale.length), approval.stale.length ? "bad" : "ok")
       );
     }
 
@@ -7192,11 +7320,14 @@ function groupNameKey(name) {
       const editor = deviceField("editor");
       editor.hidden = !open;
       workspace.editorOpen = open;
+      document.querySelector?.("main")?.toggleAttribute("data-editing", open && workspace.enabled && !!state.editorOrigin);
       if (!open) state.editorOrigin = null;
       const back = document.getElementById("editor-back");
       if (back) back.hidden = !open || !state.editorOrigin || !!state.selectedActions.size;
       if (workspace.enabled) renderWorkspace();
-      document.getElementById("open-device-editor").setAttribute("aria-expanded", String(open));
+      const toggle = document.getElementById("open-device-editor");
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.textContent = open ? "Chiudi modifica" : "Gestisci un dispositivo Alexa";
       if (!open) return;
       deviceField("pickers").hidden = false;
       deviceField("find").hidden = true;
@@ -7961,7 +8092,11 @@ function groupNameKey(name) {
       const field = document.getElementById("queue-confirm");
       const controls = document.getElementById("execute-controls");
       controls.open = !field.disabled && !controls.hidden;
-      const next = controls.open ? field : ["queue-build-approved-yaml-plan", "queue-build-approved-policy-plan",
+      const completed = !state.selectedActions.size && state.lastQueueResult?.execute && state.lastQueueResult.results?.length;
+      const result = completed && ["device-result", "group-rename-review", "queue-items"]
+        .map(id => document.getElementById(id)).find(el => el && !el.hidden);
+      const next = result ? (result.id === "device-result" ? deviceField("review") : result)
+        : controls.open ? field : ["queue-build-approved-yaml-plan", "queue-build-approved-policy-plan",
         "queue-dry-run", "queue-status"].map(id => document.getElementById(id)).find(el => !el.hidden && !el.disabled);
       next?.scrollIntoView({block: "center"});
       next?.focus({preventScroll: true});
@@ -8124,6 +8259,10 @@ function groupNameKey(name) {
       return "";
     }
 
+    function lightPlanReports() {
+      return {...state.data?.reports, inventory: editorInventoryReport()};
+    }
+
     function lightPlanSuggestions(reports) {
       const ids = new Set();
       for (const [source, section] of [["inventory", "endpoints"], ["audit_alexa_yaml", "rows"],
@@ -8182,6 +8321,13 @@ function groupNameKey(name) {
         row?.entity_id === part.entity_id || row?.endpoint?.entity_id === part.entity_id));
       if (exposed.length) warnings.push("Già nel catalogo Alexa secondo l’ultimo inventario — " + exposed.map(p => p.entity_id).join(", ") + ". Rischio di comandi duplicati.");
       else if (!Array.isArray(endpoints)) warnings.push("Inventario Alexa assente. Controlla l’esposizione dei componenti prima di procedere.");
+      if (inventory?.available && (inventory.endpoints_complete === false || inventory.groups_complete === false
+          || inventory.counts?.endpoints > endpoints?.length)) {
+        warnings.push("Elenco Alexa incompleto. Alcuni duplicati potrebbero mancare. Aggiorna l’elenco e ricontrolla.");
+      } else if (inventory?.available && (data?.setup?.inventory_current === false || reportHasFailure(inventory)
+          || (reportTimestamp(inventory) && reportFreshness(inventory).kind !== "fresh"))) {
+        warnings.push("L’elenco potrebbe essere vecchio. Aggiornalo prima di controllare i duplicati.");
+      }
       return warnings;
     }
 
@@ -8211,8 +8357,8 @@ function groupNameKey(name) {
         <h2 id="light-plan-title">Prepara il codice per una luce composta</h2>
         <p>Unisci il relè e la lampadina in una sola luce per Alexa. L’anteprima prepara tre frammenti YAML e lascia invariati configurazione e dispositivi.</p>
         <form autocomplete="off">
-          <h3>1 · Abbina le due entità</h3>
-          <p class="muted">Scegli dall’elenco HA o digita gli ID. Il relè deve alimentare la lampadina selezionata.</p>
+          <h3>1 · Quale interruttore alimenta la lampadina?</h3>
+          <p class="muted">Scegli il relè che le dà corrente e poi la lampadina. Gli identificativi di Home Assistant si compilano da soli. Se manca una voce, puoi inserirla a mano.</p>
           <div class="light-fields">
             <label class="field">Relè di alimentazione<select id="light-power-select"></select></label>
             <label class="field">Lampadina smart<select id="light-feature-select"></select></label>
@@ -8225,8 +8371,8 @@ function groupNameKey(name) {
           <h3>2 · Controlla le funzioni</h3>
           <p id="light-integration"></p>
           <div id="light-capabilities" aria-live="polite"></div>
-            <label class="field">Tipo di template<select name="template">
-              <option value="scripts">Standard con script HA</option>
+            <label class="field">Come vuoi controllare la luce?<select name="template">
+              <option value="scripts">Con gli script di Home Assistant</option>
               <option value="matter">Matter con verifica dei comandi</option>
             </select></label>
           <p class="muted" id="light-requirements"></p>
@@ -8240,10 +8386,11 @@ function groupNameKey(name) {
             </fieldset>
           </details>
           <h3>3 · Definisci la luce per Alexa</h3>
+          <p class="muted">Scegli un identificativo libero che inizi con <code>light.</code> e prosegua con lettere minuscole, numeri o trattini bassi. Il nome per Alexa è quello che pronuncerai.</p>
           <div class="light-fields">
             <label class="field">ID della nuova luce<input name="master_entity" type="text" required placeholder="light.…" spellcheck="false"></label>
             <label class="field">Nome per Alexa (facoltativo)<input name="name" type="text" placeholder="Lampada studio"></label>
-            <label class="field">Area HA (facoltativa)<input name="area" type="text" placeholder="Studio"></label>
+            <label class="field">Area in Home Assistant (facoltativa)<input name="area" type="text" placeholder="Studio"></label>
           </div>
           <p>Esponi ad Alexa soltanto la luce composta. Se esponi anche il relè o la lampadina, Alexa può ricevere comandi ambigui.</p>
           <ul id="light-warnings" aria-live="polite"></ul>
@@ -8325,14 +8472,14 @@ function groupNameKey(name) {
           return tile;
         }));
         find("#light-requirements").textContent = matter()
-          ? "Richiede una lampadina registrata da Matter, ASM attivo e una sola relazione tra questi tre ID nella policy semantica."
-          : "Richiede gli script HA con prefisso matter_shelly_master_ per accensione, spegnimento e funzioni scelte. Il piano non crea gli script.";
+          ? "La lampadina deve usare Matter. Tieni ASM attivo e collega i tre identificativi una sola volta nel file delle regole."
+          : "Servono gli script di Home Assistant con prefisso matter_shelly_master_ per accensione, spegnimento e funzioni scelte. Dovrai installarli separatamente.";
         const selected = selectedFeatures();
         find("#light-feature-summary").textContent = selected.length
           ? "Funzioni scelte manualmente · " + features.filter(f => selected.includes(f.key)).map(f => f.label).join(", ")
           : "Scegli manualmente le funzioni della lampadina";
         const master = devices.get(control("master_entity").value.trim());
-        const warnings = lightPlanWarnings(state.data, relay, bulb, master, matter(), selected);
+        const warnings = lightPlanWarnings({...state.data, reports: lightPlanReports()}, relay, bulb, master, matter(), selected);
         const doubts = features.filter(f => selected.includes(f.key) && f.status !== "Rilevata");
         if (doubts.length) warnings.push("Funzioni selezionate da verificare — " + doubts.map(f => f.label).join(", "));
         find("#light-warnings").replaceChildren(...warnings.map(text => {
@@ -8345,13 +8492,22 @@ function groupNameKey(name) {
       if (currentDevice && devices.has(currentDevice.entity_id)) {
         control(currentDevice.entity_id.startsWith("switch.") ? "power_entity" : "feature_entity").value = currentDevice.entity_id;
       }
-      updateRequirements();
-      for (const id of new Set([...devices.keys(), ...lightPlanSuggestions(state.data?.reports)])) {
-        const option = document.createElement("option");
-        option.value = id;
-        find("#light-relays").append(option);
-        if (id.startsWith("light.")) find("#light-bulbs").append(option.cloneNode());
-      }
+      const refreshChoices = () => {
+        updateRequirements();
+        find("#light-relays").replaceChildren();
+        find("#light-bulbs").replaceChildren();
+        for (const id of new Set([...devices.keys(), ...lightPlanSuggestions(lightPlanReports())])) {
+          const option = document.createElement("option");
+          option.value = id;
+          find("#light-relays").append(option);
+          if (id.startsWith("light.")) find("#light-bulbs").append(option.cloneNode());
+        }
+      };
+      refreshChoices();
+      const inventory = state.data?.reports?.inventory;
+      ensureInventoryPages()?.then(() => {
+        if (dialog.open && inventory === state.data?.reports?.inventory) refreshChoices();
+      });
       find("#light-close").addEventListener("click", () => dialog.close());
       dialog.addEventListener("close", () => dialog.remove(), {once: true});
       let generation = 0, previewKey = "", validationError = "";
@@ -8419,8 +8575,19 @@ function groupNameKey(name) {
       const complete = ["package_yaml","semantic_policy_yaml","alexa_yaml"].every(key =>
         typeof row.snippets?.[key] === "string" && row.snippets[key].trim());
       if (!confirmed || row.status !== "ready" || !complete) {
-        const messages = {verified_matter_requires_matter_feature: "La lampadina non risulta registrata da Matter. Verifica l’ID o scegli il template standard."};
-        const reason = (row.errors || []).map(error => messages[error] || error).join(" ");
+        const messages = {
+          verified_matter_requires_matter_feature: "La lampadina non risulta registrata da Matter. Controlla l’identificativo o scegli gli script.",
+          missing_name: "Indica il nome da usare con Alexa.",
+          missing_master_entity: "Inserisci l’identificativo della nuova luce.",
+          master_entity_must_be_light: "L’identificativo della nuova luce deve iniziare con light.",
+          missing_power_entity: "Scegli il relè che alimenta la lampadina.",
+          power_entity_is_not_switch_or_light: "Scegli un relè di tipo switch o light.",
+          missing_feature_entity: "Scegli la lampadina da controllare.",
+          feature_entity_is_not_light: "L’identificativo della lampadina deve iniziare con light.",
+          distinct_entities_required: "Usa tre identificativi diversi per relè, lampadina e nuova luce."
+        };
+        const reason = (row.errors || []).map(error => Object.hasOwn(messages, error)
+          ? messages[error] : "Controlla i dati inseriti. Codice tecnico · " + error).join(" ");
         line("Piano bloccato. " + (reason || (complete ? "Esito non confermato." : "Mancano uno o più frammenti YAML.")), "bad");
         return;
       }
@@ -8436,7 +8603,7 @@ function groupNameKey(name) {
       }
       if (row.master_exists) line("L’ID della nuova luce è già in uso. Verifica il template esistente prima di modificarlo.", "warn");
       if (row.required_scripts?.length) line("Script HA necessari — " + row.required_scripts.join(", "));
-      line("Esponi ad Alexa soltanto " + row.master_entity + ". Integra manualmente i tre frammenti nei file indicati. Convalida la configurazione prima di ricaricare HA.");
+      line("L’anteprima è pronta. La luce non è ancora installata. Integra i tre frammenti nei file indicati e verifica la configurazione di Home Assistant. Condividi con Alexa soltanto " + row.master_entity + ".");
       for (const [key, title, path] of [["package_yaml", "Luce composta", row.package_path],
         ["semantic_policy_yaml", "Relazione tra le entità", row.semantic_policy_path],
         ["alexa_yaml", "Esposizione ad Alexa", row.yaml_path]]) {
@@ -8582,7 +8749,7 @@ function groupNameKey(name) {
         return;
       }
       if (approval.stale.length) {
-        setStatus("Rimuovi azioni stale dalla coda", "bad");
+        setStatus("Scarta le proposte scadute e prepara di nuovo il piano.", "bad");
         return;
       }
       if (approval.reportPaths.length !== 1) {
@@ -8615,7 +8782,7 @@ function groupNameKey(name) {
         return;
       }
       if (approval.stale.length) {
-        setStatus("Rimuovi azioni stale dalla coda", "bad");
+        setStatus("Scarta le proposte scadute e prepara di nuovo il piano.", "bad");
         return;
       }
       if (approval.policyReportPaths.length !== 1) {
@@ -9043,6 +9210,7 @@ function groupNameKey(name) {
       button.addEventListener("click", () => openResolveItem({view: "actions", reportId: "detail-apply", scope: "apply"}));
     });
     document.getElementById("rollback-report").addEventListener("change", event => {
+      rollbackRequest++;
       document.getElementById("rollback-status").textContent = "";
       document.getElementById("rollback-preview").disabled = !event.target.value;
     });

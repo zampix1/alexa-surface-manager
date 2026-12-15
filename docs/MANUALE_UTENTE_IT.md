@@ -10,7 +10,7 @@
 > Il manuale copre il pannello per gli amministratori. Il riferimento
 > tecnico distingue 59 servizi per gli utenti e un controller interno.
 
-### Primo accesso nella fase 21G
+### Primo accesso nella fase 21H
 
 Nel ramo di sviluppo si apre **Casa**. Se vedi le tre schede classiche,
 premi **Vista guidata** in alto. Scegli **Leggi dispositivi e stanze**,
@@ -32,6 +32,15 @@ nome o stanza su Alexa** per preparare una proposta. **Torna alla scheda**
 esce dall'editor. Se esiste già una proposta apri **Rivedi la coda**.
 Annullando la conferma la proposta resta disponibile e il campo di
 conferma si svuota. Controlla il risultato prima di riprovare.
+
+### Come leggere il risultato
+
+| Cosa vedi | Come procedere |
+|---|---|
+| Manca il controllo in **Esposizione e YAML** | Apri il controllo del file e leggi i requisiti. Lo zero compare quando il controllo restituisce davvero zero avvisi. |
+| **Dati insufficienti** nella simulazione di una stanza | Apri la scheda del dispositivo e verifica come Alexa lo classifica. Se aggiorni l'elenco, ripeti la simulazione. |
+| **Stanze ricontrollate** in **Attività** | La nuova lettura ha trovato il dispositivo solo nella destinazione tra le due stanze coinvolte. Lascia invariato lo spostamento e controlla eventuali altre operazioni incerte. |
+| **Elenco Alexa incompleto** mentre abbini relè e lampadina | Aggiorna l'elenco e verifica se le singole parti compaiono già in Alexa prima di esporre la luce composta. |
 
 ---
 

@@ -1,5 +1,24 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
 
+## Fase 21H
+
+La [revisione dei testi e degli esiti](VERIFICA_PANNELLO_IT.md#fase-21h)
+modifica solo il pannello. Verificate le definizioni dei 60 servizi,
+i 252 campi e la rispettiva obbligatorietà. Il controller per i template
+rimane interno. Le tre richieste anonime alle API sono state respinte.
+
+| Verifica | Servizi eseguiti in laboratorio | Esito |
+|---|---|---|
+| Primo accesso dal pannello a 380 px | `check_alexa_session`, `refresh_inventory`, `audit_alexa_to_ha` | Confermati file e revisione per ogni risposta. Ricerca, simulazione e collegamenti agli strumenti senza altri invii. |
+| Stanze e comandi | `list_rooms`, `build_voice_command_report` | Cinque simulazioni per stanza. Gli stati sconosciuti nel laboratorio limitano le previsioni. |
+| Luce composta | `build_master_feature_create_plan` | Tre sezioni YAML con identificativi sintetici. Nessuna installazione di luci. |
+| Controllo esteso | `run_voice_ready_check` | 22 passi riusciti, 13 facoltativi non disponibili, zero errori e zero blocchi. |
+
+Le prove di coda e ripristino di questa fase usano risposte simulate.
+Per le scritture reali e le operazioni inverse resta valida la
+[prova della fase 21F](#fase-21f). Ripristinate le opzioni e verificati
+i report originali e gli identificativi delle entità di diagnostica.
+
 ## Fase 21G
 
 Il cambio della [vista iniziale](VERIFICA_PANNELLO_IT.md#fase-21g) interessa

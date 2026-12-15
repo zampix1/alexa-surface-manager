@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased · Phase 21H
+
+- Explain what each tool does, what it needs and when it only simulates
+  an operation. Search also recognizes earlier names and common terms.
+- Open the requested configuration or compatibility report directly.
+  Distinguish missing counts from reported zeros in the report summary.
+- Clear room predictions when their source changes. Identify speakers and
+  explain why devices are included, excluded or still unclassified.
+- Reopen the latest queue result and distinguish a later room check from
+  the initial request. Ignore late restore previews for a different report.
+- Check later inventory pages when pairing a relay with a bulb. Warn when
+  the device list is incomplete and explain what still needs installing.
+
 ## Unreleased · Phase 21G
 
 - Start in the guided view unless this browser explicitly chose classic.

@@ -114,7 +114,7 @@ class GuidedPanelBehaviour(unittest.TestCase):
             membership:functionalEvidence(fixture.failure,'sync_rooms_from_ha_areas',now)
           }));
         """)
-        self.assertEqual(result["fresh"]["label"], "Fotografia disponibile")
+        self.assertEqual(result["fresh"]["label"], "Elenco letto")
         self.assertEqual(result["stale"]["kind"], "stale")
         self.assertEqual(result["missing"]["label"], "Non verificata")
         self.assertEqual(result["failed"]["label"], "Ultimo tentativo fallito")
@@ -188,16 +188,17 @@ class GuidedPanelBehaviour(unittest.TestCase):
           state.guidedSelection=buildGuidedItems(state,state.data)[0].id;
           renderGuidedWorklist();
           let nodes=flatten(elements.get('overview-recs'));
-          const before=nodes.find(el=>el.tagName==='button'&&el.textContent.startsWith('4 ·'));
+          const review=el=>el.tagName==='button'&&el.textContent.startsWith('Rivedi la modifica');
+          const before=nodes.find(review);
           const text=nodes.map(el=>el.textContent).join(' ');
           const calls=[]; runAction=async(...args)=>{calls.push(args);return {operation_ok:true,observed:true,outcome:"preview",preview_token:"test"};};
           await nodes.find(el=>el.tagName==='button'&&el.textContent.startsWith('Vedi anteprima')).events.click();
           nodes=flatten(elements.get('overview-recs'));
-          const after=nodes.find(el=>el.tagName==='button'&&el.textContent.startsWith('4 ·'));
-          process.stdout.write(JSON.stringify({before:before.disabled,after:after.disabled,text,calls}));
+          const after=nodes.find(review);
+          process.stdout.write(JSON.stringify({before:!!before,after:!!after&&!after.disabled,text,calls}));
         """)
-        self.assertTrue(result["before"])
-        self.assertFalse(result["after"])
+        self.assertFalse(result["before"])
+        self.assertTrue(result["after"])
         self.assertIn("Stanza test", result["text"])
         self.assertIn("Aggiungerebbe", result["text"])
         self.assertEqual(result["calls"][0][0], "add_endpoint_to_group")

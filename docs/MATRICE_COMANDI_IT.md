@@ -2,6 +2,21 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 21H
+
+| Domanda | Percorso | Cosa succede |
+|---|---|---|
+| «Perché questa luce non appare nella prova?» | **Stanze → Simula** | Il pannello spiega quali dispositivi potrebbero rispondere, quali sono esclusi e per quali mancano dati. Se cambia l'elenco, ripeti la simulazione. |
+| «La lampada è già presente due volte?» | **Dispositivi → Abbina relè e lampadina** | Controlla se relè e lampadina risultano già esposti, anche nelle pagine successive caricate. Avvisa quando la lettura è incompleta. |
+| «Lo spostamento è riuscito?» | **Attività → Vedi ultimo esito** | Riapre il risultato. **Rileggi le stanze** controlla dove si trova ora il dispositivo senza ripetere lo spostamento. |
+| «Cosa potrei annullare?» | **Attività → Vai allo storico → Simula il ripristino** | Mostra le operazioni recuperabili per il report selezionato. Cambiando file si scarta l'anteprima precedente. |
+| «Cosa ho configurato?» | **Strumenti → Esposizione e YAML** | Mostra i controlli del file o propone di aprire lo strumento. |
+| «Come verrebbe presentato ad Alexa?» | **Strumenti → Compatibilità Alexa** | Apre le simulazioni di compatibilità. Nessun dispositivo viene azionato. |
+
+L'indice comprende 61 voci per 59 servizi, inclusi quelli solo informativi.
+Le varianti di uno stesso servizio hanno scopi distinti. La ricerca
+accetta anche «rele lampadina», «doppioni» e «spegni le luci».
+
 ## Fase 21G
 
 | Obiettivo | Dove | Effetto |

@@ -58,9 +58,10 @@ class WorkspaceTests(unittest.TestCase):
           state.toolCategory = "modifiche";
           state.toolRisk = "mut";
           openWorkspaceTool("export_report","markdown");
-          process.stdout.write(JSON.stringify([views, focused, calls, state.toolSearch, state.toolRisk, state.toolCategory]));
+          const matches = visibleToolEntries().map(toolKey);
+          process.stdout.write(JSON.stringify([views, focused, calls, matches, state.toolRisk, state.toolCategory]));
         """)
-        self.assertEqual(result, [["tools"], "export_report/markdown", [], "export_report", "all", "all"])
+        self.assertEqual(result, [["tools"], "export_report/markdown", [], ["export_report/markdown"], "all", "all"])
 
     def test_filters_intersect_and_never_hide_rows_in_classic_mode(self):
         result = self.run_js("""

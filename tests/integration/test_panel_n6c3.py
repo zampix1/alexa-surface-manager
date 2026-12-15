@@ -43,10 +43,10 @@ class AdvancedToolsStructure(unittest.TestCase):
         for marker in (
             '<section id="advanced-tools" class="advanced-tools" data-views="tools all">',
             "<h2>Strumenti avanzati</h2>",
-            "Funzioni tecniche, diagnostica e operazioni manuali. "
+            "Aprire una scheda non esegue il comando.",
             "Le modifiche richiedono sempre una conferma esplicita.",
             'id="tool-search"',
-            'placeholder="Cerca servizio o funzione"',
+            'placeholder="Cerca un comando o un servizio"',
             'id="tool-category-filters"',
             'id="tool-risk-filters"',
             'id="tool-count"',
