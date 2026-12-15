@@ -1,5 +1,24 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
 
+## Fase 21F
+
+Il [collaudo della vista guidata](VERIFICA_PANNELLO_IT.md#fase-21f)
+ha usato oggetti temporanei. Gli schemi dei 60 servizi e dei 252 campi
+sono stati confrontati con quelli caricati da Home Assistant.
+
+| Servizio | Percorso verificato | Riscontro |
+|---|---|---|
+| `check_alexa_session`, `refresh_inventory` | Lettura da Casa e aggiornamento dopo le modifiche | Inventario completo, riferimenti e conteggi confrontati con le letture precedenti |
+| `build_rename_advisor`, `rename_group` | Stanze, anteprima e conferma del cambio di nome | Identificativo del gruppo invariato, nome ripristinato con una seconda proposta |
+| `build_rename_advisor`, `rename_endpoint` | Scheda del dispositivo virtuale | Nuovo nome verificato e nome iniziale ripristinato |
+| `build_room_membership_editor`, `add_endpoint_to_group`, `remove_endpoint_from_group` | Aggiunta, spostamenti di andata e ritorno, rimozione | Entrambe le appartenenze presenti a metà di ogni spostamento. Controllo finale dopo la rimozione |
+| `build_repair_plan`, `apply_repair_plan` | Preparazione tramite servizi amministrativi ASM | Creazione di un gruppo vuoto per piano con anteprima, impronta del piano e verifica dell'identità |
+| `delete_group`, `delete_endpoint` | Pulizia tramite servizi amministrativi ASM | Anteprima e conferma solo sugli oggetti di prova identificati. Gruppi controllati vuoti prima della cancellazione |
+
+Il ritorno allo stato iniziale per le modifiche dirette usa nuove azioni
+inverse. La procedura non usa `rollback_apply_report` e non estende le
+operazioni ammesse nella coda del pannello.
+
 ## Fase 21E
 
 Su Core 2026.12.2 abbiamo confrontato la registrazione dei 60 servizi e

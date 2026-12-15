@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased · Phase 21F
+
+- Check membership counts and duplicate entries in small inventories
+  with the same rules used for paginated data. Inconsistent data can no
+  longer verify a direct change or authorize the removal step of a move.
+- Require the revision returned by the refresh when checking a group
+  rename or a destination membership. Focus the visible group result
+  after review and keep cancellation feedback accessible.
+- Document how to reverse direct changes and how to verify the result
+  in the guided view. The service schemas and execution permissions are unchanged.
+
 ## Unreleased · Phase 21E
 
 - Both layouts now show the selected device, the requested change and

@@ -1,5 +1,49 @@
 # Revisione del pannello prima della beta
 
+## Fase 21F
+
+**15 dicembre 2026 · Modifiche e ripristini su Alexa.** Due cicli distinti
+con un dispositivo virtuale e due gruppi temporanei per ciclo. Un browser
+automatizzato ha usato il pannello effettivamente servito dal laboratorio
+alle larghezze di 1366 e 380 pixel. Un collegamento locale ha inoltrato
+le richieste del pannello a Home Assistant, limitando le scritture alle
+proposte previste e ai soli oggetti di prova. Alexa ha eseguito le modifiche.
+
+| Passaggio in vista guidata | Cosa è stato osservato |
+|---|---|
+| Annullare la conferma | Esc per il gruppo e pulsante Annulla per il dispositivo. Campo svuotato e catalogo invariato, poi nuova conferma esplicita. |
+| Rinominare un gruppo e ripristinarne il nome | Stesso gruppo dopo ogni invio. Nel primo ciclo era vuoto, nel secondo conteneva il dispositivo, rimasto assegnato dopo entrambe le rinomine. |
+| Rinominare il dispositivo | Identità invariata. Il nuovo nome era disponibile nella ricerca e sulla scheda. |
+| Assegnare alla prima stanza | Una sola appartenenza fra le due stanze di prova. |
+| Spostare nella seconda stanza | La rilettura intermedia mostrava il dispositivo in entrambe le stanze. La rilettura finale lo mostrava solo nella seconda. |
+| Riportare nella prima stanza | Stesso controllo nella direzione opposta. |
+| Rimuovere dalla stanza e ripristinare il nome | Dispositivo presente nel catalogo, nome originale e nessuna appartenenza ai gruppi di prova. |
+| Ricaricare il pannello | Nessuna azione residua in coda. |
+
+In totale sono state confermate **16 proposte** nella vista guidata.
+I quattro spostamenti comprendevano due passaggi ciascuno, per un totale
+di **20 anteprime e 20 scritture**. L'assegnazione temporanea a entrambe
+le stanze è prevista durante lo spostamento. Il [manuale](MANUALE_UTENTE_IT.md#tornare-alla-situazione-precedente)
+spiega come comportarsi se la doppia appartenenza persiste.
+
+### Problemi corretti e limiti della prova
+
+- Con dati sintetici abbiamo riprodotto una falsa verifica su inventari
+  piccoli con righe duplicate o conteggi per stanza incoerenti. Ora si
+  applicano gli stessi controlli delle letture su più pagine.
+- La verifica della destinazione e della rinomina di un gruppo richiede
+  la revisione restituita dall'aggiornamento. Una revisione diversa o
+  mancante non basta per autorizzare il passaggio successivo.
+- Dopo la rinomina il focus va all'esito visibile del gruppo. Dopo
+  l'annullamento va al messaggio che conferma il mancato invio.
+- La skill Smart Home ha pubblicato i dispositivi virtuali. Creazione
+  dei gruppi e pulizia hanno usato i servizi amministrativi di ASM,
+  descritti nella [matrice](MATRICE_SERVIZI_14A_IT.md#fase-21f).
+  Dopo ogni pulizia tre inventari consecutivi hanno confermato il ritorno
+  agli stessi identificativi, nomi, assegnazioni e collegamenti fra gruppi.
+  Il collaudo riguarda il catalogo Alexa. Restano da valutare la
+  comprensione da parte di utenti nuovi e l'uso vocale su dispositivi fisici.
+
 ## Fase 21E
 
 **15 dicembre 2026 · Dalla scheda alla conferma.** Abbiamo ripetuto i

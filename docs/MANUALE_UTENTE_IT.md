@@ -3,13 +3,14 @@
 > **Prima di iniziare.** Questa anteprima tecnica è destinata alle prove in
 > un ambiente isolato. Parti dall'inventario e confronta i dati prima di
 > intervenire. La [revisione del pannello](VERIFICA_PANNELLO_IT.md) e la
-> [matrice dei servizi](MATRICE_COMANDI_IT.md) descrivono le prove locali.
+> [matrice dei servizi](MATRICE_SERVIZI_14A_IT.md) distinguono le prove
+> simulate da quelle eseguite su Alexa.
 
 > **Versione integrazione:** `0.1.0-beta.2` · **Dominio:** `alexa_surface_manager`
 > Il manuale copre il pannello per gli amministratori. Il riferimento
 > tecnico distingue 59 servizi per gli utenti e un controller interno.
 
-### Anteprima della fase 21E
+### Anteprima della fase 21F
 
 Nel ramo di sviluppo premi **Prova la nuova vista**. Inizia da **Casa**,
 poi apri **Stanze** per verificare gli Echo e simulare un comando. Passa a
@@ -237,6 +238,24 @@ verifica la destinazione prima di rimuovere l’assegnazione precedente.
 
 La [procedura completa](USO_QUOTIDIANO_IT.md#rinominare-o-spostare-un-dispositivo)
 riassume le quattro operazioni disponibili e le opzioni per annullare la proposta.
+
+### Tornare alla situazione precedente
+
+Prima dell'invio basta **Annulla**. Dopo l'invio controlla il catalogo
+aggiornato. Per le modifiche dirette dalla scheda prepara una nuova
+operazione inversa con una propria anteprima e conferma.
+
+| Hai appena eseguito | Come tornare indietro |
+|---|---|
+| Una rinomina | Seleziona lo stesso dispositivo o gruppo con il nome attuale e indica il nome originale, se ancora libero. |
+| Un'aggiunta | Rimuovi il dispositivo solo dalla stanza appena aggiunta. |
+| Uno spostamento | Scambia partenza e destinazione. Verifica prima che il dispositivo risulti soltanto nella nuova stanza fra le due. |
+| Una rimozione dalla stanza | Aggiungi di nuovo il dispositivo alla stanza di origine. |
+
+Se lo spostamento è incerto e il dispositivo compare in entrambe le stanze,
+decidi quale appartenenza conservare e verificane la presenza. Rimuovi
+soltanto l'altra. Se i dati sono incompleti o il dispositivo non è
+riconoscibile con certezza, aggiorna l'inventario prima di procedere.
 
 ### Rinominare un gruppo
 

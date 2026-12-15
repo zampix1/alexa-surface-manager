@@ -107,21 +107,21 @@ class QueueReviewTests(unittest.TestCase):
 
     def test_read_only_recheck_shows_both_rooms_without_authorizing_retry(self):
         self.check_js(r"""
-        const move = {label:"Test A",from:"Test X",to:"Test Y",sourceMask:"one",groupMask:"two",endpointMask:"test",
+        const move = {label:"Test A",from:"Test X",to:"Test Y",sourceMask:"sha1:000000000001",groupMask:"sha1:000000000002",endpointMask:"sha1:000000000003",
           outcome:"unknown",ok:false,skipped:true};
         state.lastQueueResult = {execute:true,moves:[move],results:[]};
         const calls=[];
         runAction = async service=>{
           calls.push(service);
           const revision=String(calls.length);
-          const rooms = calls.length===1 ? ["one","two"] : ["two"];
+          const rooms = calls.length===1 ? [move.sourceMask,move.groupMask] : [move.groupMask];
           state.data.reports.inventory={available:true,revision,file:revision+".json",
             generated_at:new Date(now).toISOString(),groups_complete:true,endpoints_complete:true,
             counts:{endpoints:1,groups:2,members:rooms.length},data:{
-              endpoints:[{name:"Test A",endpoint_id_masked:"test"}],
-              groups:[{name:"Test X",group_id_masked:"one",member_count:rooms.length-1},
-                {name:"Test Y",group_id_masked:"two",member_count:1}],
-              members:rooms.map(group_id_masked=>({member_id_masked:"test",group_id_masked}))}};
+              endpoints:[{name:"Test A",endpoint_id_masked:move.endpointMask}],
+              groups:[{name:"Test X",group_id_masked:move.sourceMask,member_count:rooms.length-1},
+                {name:"Test Y",group_id_masked:move.groupMask,member_count:1}],
+              members:rooms.map(group_id_masked=>({member_id_masked:move.endpointMask,group_id_masked}))}};
           return {ok:true,observed:true,operation_ok:true,report_revision:revision};
         };
         renderQueueMoves();

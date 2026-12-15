@@ -1098,8 +1098,8 @@ PANEL_CSS = """    :root {
     #device-browser .device-filter { display: flex; gap: 6px; align-items: center; cursor: pointer; min-height: 40px; }
     #device-browser .device-filter input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
     #workspace-filters { grid-column: 1 / -1; grid-row: 3; }
-    #queue-status:focus, #device-review:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
-    #queue-status, #device-review, #device-editor, #studio-results, #device-card-title { scroll-margin-block: 70px; }
+    #queue-status:focus, #device-review:focus, #group-rename-review:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
+    #queue-status, #device-review, #group-rename-review, #device-editor, #studio-results, #device-card-title { scroll-margin-block: 70px; }
     #guided-devices { scroll-margin-top: 64px; }
     #guided-devices h2 { font-size: 14px; color: var(--muted); margin: 18px 0 8px; }
     #guided-devices .guided-object { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0;

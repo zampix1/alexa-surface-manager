@@ -6958,9 +6958,7 @@ function groupNameKey(name) {
       if (cached?.revision === report.revision) return cached;
       const {endpoints, groups, members} = report.data;
       if (!Array.isArray(endpoints) || !Array.isArray(members) || endpoints.length !== report.counts.endpoints
-          || members.length !== report.counts.members || endpoints.some(e => !e?.endpoint_id_masked)
-          || new Set(endpoints.map(e => e.endpoint_id_masked)).size !== endpoints.length
-          || members.some(m => !m?.group_id_masked || !m.member_id_masked)) return null;
+          || members.length !== report.counts.members || !validInventoryLists(report.data)) return null;
       const byName = (a,b) => String(a.name).localeCompare(String(b.name), "it", {numeric:true});
       const rooms = new Map(groups.map(g => [g.group_id_masked, g]));
       const assignments = new Map(endpoints.map(e => [e.endpoint_id_masked, new Set()]));
@@ -7429,7 +7427,8 @@ function groupNameKey(name) {
           || row.new_name !== expected.new_name || row.response_name !== expected.new_name) return false;
       const refresh = await runAction("refresh_inventory");
       const snapshot = editorInventoryReport();
-      if (!refresh.observed || refresh.operation_ok !== true || !usableGroupInventory(snapshot)) return false;
+      if (!refresh.observed || refresh.operation_ok !== true || !refresh.report_revision
+          || snapshot.revision !== refresh.report_revision || !usableGroupInventory(snapshot)) return false;
       const groups = snapshot.data.groups;
       const matches = groups.filter(g => groupNameKey(g.name) === groupNameKey(expected.new_name));
       return matches.length === 1 && matches[0].name === expected.new_name
@@ -8659,7 +8658,7 @@ function groupNameKey(name) {
       }
       const inventory = editorInventoryReport();
       if (!response?.ok || !response.observed || response.operation_ok !== true || !inventory.available
-          || (response.report_revision && inventory.revision !== response.report_revision)
+          || !response.report_revision || inventory.revision !== response.report_revision
           || queueReportIdentity(inventory) === queueReportIdentity(previous)
           || reportFreshness(inventory).kind !== "fresh" || reportHasFailure(inventory)) {
         return {ok: false, reason: "target_membership_inventory_not_fresh"};
@@ -8796,7 +8795,9 @@ function groupNameKey(name) {
             if (state.queueFocused) setStatus("");
           }
           const result = deviceField("result");
-          const target = !cancelled && result && !result.hidden ? deviceField("review") : status;
+          const group = document.getElementById("group-rename-review");
+          const target = cancelled ? status : result && !result.hidden ? deviceField("review")
+            : group && !group.hidden ? group : status;
           if (target?.getClientRects?.().length && (!document.activeElement || document.activeElement === document.body
               || document.activeElement.closest?.(".queue-panel, #queue-execute-dialog"))) {
             target.focus({preventScroll:true});

@@ -14,7 +14,7 @@ composte. Controlla la versione del codice prima di seguire la guida.
 
 ## Vista guidata
 
-Nel codice di sviluppo della fase 21E scegli **Prova la nuova vista** in
+Nel codice di sviluppo della fase 21F scegli **Prova la nuova vista** in
 alto a destra. Il browser ricorda la preferenza se consente il salvataggio
 locale. **Vista classica** ripristina le tre modalità. La beta.2 distribuita
 su GitHub precede questa funzione.
@@ -91,10 +91,11 @@ propone nel modulo.
 
 In **Attività** filtra per **Da verificare**, **Modifiche**, **Simulazioni**
 o **Report**. Vedi l'ultimo esito per funzione e la coda della sessione.
-**Vai allo storico** porta alle versioni precedenti. Il ripristino richiede
-un report compatibile di correzione o assegnazione aree. L'anteprima non
-annulla la coda. Quando un esito resta incerto, controlla il destinatario
-prima di ripetere una scrittura.
+**Vai allo storico** porta alle versioni precedenti. Il ripristino da
+report richiede un documento compatibile di correzione o assegnazione
+aree. Per una modifica diretta prepara [l'operazione inversa](#riportare-la-lampada-nello-studio).
+Quando un esito resta incerto, controlla il destinatario prima di ripetere
+una scrittura.
 
 Per verificare le differenze servono due letture distinte. Se ne hai
 soltanto una, aggiorna il catalogo da **Casa** o **Panoramica**, poi
@@ -194,6 +195,18 @@ Attendi **Verificato su Alexa**. In caso di dubbio premi **Torna ai dispositivi*
 e **Aggiorna elenco**. Se il dispositivo compare in entrambe le stanze,
 verifica la destinazione prima di togliere la vecchia assegnazione.
 Le aree HA e gli ID delle entità restano invariati.
+
+### Riportare la lampada nello Studio
+
+Dopo uno spostamento riuscito, riapri la scheda della lampada. Se risulta
+in Biblioteca e non più nello Studio, prepara lo spostamento **Biblioteca
+→ Studio**. Rivedi l'anteprima e conferma. Controlla che la scheda riporti
+di nuovo lo Studio e che la Biblioteca non compaia più tra le stanze.
+
+Se la lampada risulta già in entrambe le stanze, verifica che sia proprio
+lei nello Studio. Per ripristinare l'assegnazione originale rimuovila
+soltanto dalla Biblioteca. **Annulla** chiude una conferma ancora aperta.
+Le modifiche dirette già inviate richiedono una [nuova operazione](MANUALE_UTENTE_IT.md#tornare-alla-situazione-precedente).
 
 ## Un percorso per un problema
 

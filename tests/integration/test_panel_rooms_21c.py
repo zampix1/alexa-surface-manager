@@ -73,10 +73,11 @@ class RoomPanelTests(unittest.TestCase):
 
     run_js = guided.GuidedPanelBehaviour.run_js
     setup = """
-        const group = (id,name,children,n) => ({group_id_masked:id,name,member_count:n,
-          child_group_count:children.length, child_group_ids_masked:children});
-        const member = (g,id) => ({group_id_masked:g,member_id_masked:id});
-        const lamp = (id,name) => ({endpoint_id_masked:id,name,display_categories:["LIGHT"],
+        const mask = id => "sha1:"+Buffer.from(id).toString("hex").slice(0,12).padStart(12,"0");
+        const group = (id,name,children,n) => ({group_id_masked:mask(id),name,member_count:n,
+          child_group_count:children.length, child_group_ids_masked:children.map(mask)});
+        const member = (g,id) => ({group_id_masked:mask(g),member_id_masked:mask(id)});
+        const lamp = (id,name) => ({endpoint_id_masked:mask(id),name,display_categories:["LIGHT"],
           voice_commands:["lights_power","room_power"],ha:{area:"Study",domain:"light"}});
         const data = {
           groups:[group("a","Floor",["b"],3),group("b","Study",[],2)],
@@ -84,7 +85,7 @@ class RoomPanelTests(unittest.TestCase):
             {...member("a","echo"),voice_enabled:true,member_name:"Speaker"}],
           endpoints:[{...lamp("l","Reading"),ha_id_masked:"h"},
             {...lamp("g","All lamps"),ha_children_masked:["h"]},
-            {name:"Shade",endpoint_id_masked:"s",voice_commands:["covers"],display_categories:["INTERIOR_BLIND"]},
+            {name:"Shade",endpoint_id_masked:mask("s"),voice_commands:["covers"],display_categories:["INTERIOR_BLIND"]},
             lamp("x","Missing lamp")]
         };
         const report = {available:true, generated_at:new Date(now).toISOString(),data,revision:"fixture",

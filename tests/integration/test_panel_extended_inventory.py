@@ -146,7 +146,7 @@ class ExtendedInventoryPanel(unittest.TestCase):
           assert.equal(service,"refresh_inventory");
           install();
           await ensureInventoryPages();
-          return {ok:true,observed:true,operation_ok:true};
+          return {ok:true,observed:true,operation_ok:true,report_revision:editorInventoryReport().revision};
         };
         assert.ok((await verifyQueuedTargetMembership(addition,removal)).ok);
         members[500].member_id_masked = mask(7000);

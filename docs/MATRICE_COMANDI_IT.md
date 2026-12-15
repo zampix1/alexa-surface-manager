@@ -2,6 +2,22 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 21F
+
+Le quattro operazioni eseguibili dalla coda sono state provate nella
+[vista guidata con oggetti temporanei su Alexa](VERIFICA_PANNELLO_IT.md#fase-21f).
+
+| Percorso | Verifica dopo l'invio | Ritorno allo stato iniziale |
+|---|---|---|
+| Stanze → Rinomina un gruppo | Identità del gruppo e nuovo nome | Rinomina inversa sullo stesso gruppo |
+| Casa → Scheda → Rinomina | Stesso dispositivo, nome aggiornato | Nuova rinomina col nome precedente |
+| Scheda → Aggiungi alla stanza | Presenza nella destinazione | Rimozione da quella stanza |
+| Scheda → Sposta | Aggiunta verificata prima della rimozione, poi controllo di entrambe le stanze | Spostamento inverso |
+| Scheda → Rimuovi dalla stanza | Assente nella stanza e ancora nel catalogo | Nuova aggiunta alla stanza, se necessaria |
+
+Ogni operazione inversa passa dalla propria anteprima e conferma.
+L'annullamento nel riepilogo è possibile prima dell'invio.
+
 ## Fase 21E
 
 La revisione è comune alle due viste. Le [prove della coda](VERIFICA_PANNELLO_IT.md#fase-21e)

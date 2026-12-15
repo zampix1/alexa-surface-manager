@@ -17,9 +17,9 @@ class DeviceEditorPanel(unittest.TestCase):
         const assert = require("node:assert/strict");
         const document = {getElementById:id=>id==="queue-confirm" ? {value:""} : null};
         render = setStatus = ()=>{};
-        const endpoint = {name:"Test Lamp", endpoint_id_masked:"masked-device"};
-        const source = {name:"Room A", group_id_masked:"masked-a"};
-        const destination = {name:"Room B", group_id_masked:"masked-b"};
+        const endpoint = {name:"Test Lamp", endpoint_id_masked:"sha1:000000000001"};
+        const source = {name:"Room A", group_id_masked:"sha1:00000000000a"};
+        const destination = {name:"Room B", group_id_masked:"sha1:00000000000b"};
         const move = {operation:"move", endpoint, source, destination};
         const rename = {operation:"rename", endpoint, new_name:"New Lamp"};
         let serial = 0;
@@ -72,7 +72,8 @@ class DeviceEditorPanel(unittest.TestCase):
         self.run_panel(r"""
         function inventory(rooms, device=endpoint) {
           const members = rooms.map(g=>({member_id_masked:device.endpoint_id_masked, group_id_masked:g.group_id_masked}));
-          return {...report({endpoints:[device], groups:[source,destination], members}),
+          const groups = [source,destination].map(g=>({...g,member_count:rooms.includes(g)?1:0}));
+          return {...report({endpoints:[device], groups, members}),
             endpoints_complete:true, groups_complete:true, counts:{endpoints:1,groups:2,members:members.length}};
         }
         let snapshot;

@@ -35,8 +35,9 @@ class EndpointQueue(unittest.TestCase):
         const rename = "rename_endpoint", add = "add_endpoint_to_group", remove = "remove_endpoint_from_group";
         const original = "Synthetic Lamp", changed = "Test Lamp";
         const selector = {entity_id:"light.synthetic_lamp", manufacturer:"Home Assistant"};
-        const endpoint = {...selector, name:original, endpoint_id_masked:"masked-lamp"};
-        const groups = ["Room A", "Room B"].map(name=>({name, group_id_masked:"masked-"+name}));
+        const endpoint = {...selector, name:original, endpoint_id_masked:"sha1:000000000001"};
+        const groupMask = name=>({"Room A":"sha1:00000000000a","Room B":"sha1:00000000000b"})[name];
+        const groups = ["Room A", "Room B"].map(name=>({name, group_id_masked:groupMask(name)}));
         const [a,b] = groups.map(group=>group.name);
         const reports = {}, memberships = new Set(), tickets = new Map(), calls = [];
         let serial = 0;
@@ -114,7 +115,7 @@ class EndpointQueue(unittest.TestCase):
           assert.ok(result.observed && result.operation_ok);
           const data = state.data.reports.inventory.data;
           assert.equal(data.endpoints[0].name, name);
-          assert.deepEqual(data.members.map(m=>m.group_id_masked), rooms.map(room=>"masked-"+room));
+          assert.deepEqual(data.members.map(m=>m.group_id_masked), rooms.map(groupMask));
         }
         const change = (name,new_name)=>({service:rename, data:{...selector,name,expected_current_name:name,new_name}});
         const member = (service,group_name)=>({service, data:{...selector,group_name}});

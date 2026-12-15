@@ -28,8 +28,8 @@ class QueueMembershipSafety(unittest.TestCase):
         Date.now=()=>Date.parse('2026-10-20T13:00:00Z');
         persistQueueState=()=>{};loadData=async()=>{};setStatus=()=>{};
         confirmQueueExecute=async()=>config.accept!==false;
-        const endpoint={entity_id:'light.synthetic_lamp',name:'Synthetic lamp',manufacturer:'Home Assistant',endpoint_id_masked:'sha1:endpoint01'};
-        const target={name:'New room',group_id_masked:'sha1:newgroup01'};
+        const endpoint={entity_id:'light.synthetic_lamp',name:'Synthetic lamp',manufacturer:'Home Assistant',endpoint_id_masked:'sha1:101010101010'};
+        const target={name:'New room',group_id_masked:'sha1:222222222222'};
         const report=(key,data,extra={})=>({available:true,path:'/reports/'+key+'.json',file:key+'.json',
           generated_at:'2026-10-20T12:00:00Z',data,...extra});
         const action=(id,service,group,entity='light.synthetic_lamp')=>({id,service,executeAllowed:true,stale:false,
@@ -58,15 +58,16 @@ class QueueMembershipSafety(unittest.TestCase):
             if(!config.staleInventory){
               const members=config.noMembership?[]:[{member_id_masked:endpoint.endpoint_id_masked,group_id_masked:target.group_id_masked}];
               const groups=config.targetMissing?[]:[target,
-                {name:'Old room',group_id_masked:'sha1:oldgroup01'},
-                {name:'Second old room',group_id_masked:'sha1:oldgroup02'}];
+                {name:'Old room',group_id_masked:'sha1:333333333333'},
+                {name:'Second old room',group_id_masked:'sha1:444444444444'}];
               for (const g of groups) g.member_count=members.filter(m=>m.group_id_masked===g.group_id_masked).length;
               const endpoints=config.duplicateEndpoint?[endpoint,{...endpoint}]:[endpoint,...(config.extraEndpoints||[])];
               state.data.reports.inventory=report('inventory-'+(++serial),{endpoints,groups,members},
                 {revision:String(serial),groups_complete:!config.groupsIncomplete,endpoints_complete:!config.devicesIncomplete,
                  counts:{endpoints:config.truncatedInventory?2:endpoints.length,groups:groups.length,members:members.length}});
             }
-            return {ok:!config.inventoryHttpFailure,operation_ok:true,observed:true,outcome:"executed",report_revision:String(serial)};
+            return {ok:!config.inventoryHttpFailure,operation_ok:true,observed:true,outcome:"executed",
+              report_revision:config.missingRevision ? undefined : config.wrongRevision ? "other" : String(serial)};
           }
           return {ok:true,operation_ok:true,observed:true,outcome:"executed"};
         };
@@ -232,6 +233,7 @@ class QueueMembershipSafety(unittest.TestCase):
         for options in [
             {"noMembership": True}, {"targetMissing": True}, {"inventoryThrow": True},
             {"staleInventory": True}, {"inventoryHttpFailure": True},
+            {"missingRevision": True}, {"wrongRevision": True},
             {"truncatedInventory": True}, {"duplicateEndpoint": True},
             {"groupsIncomplete": True}, {"devicesIncomplete": True},
         ]:
@@ -318,7 +320,7 @@ class QueueMembershipSafety(unittest.TestCase):
     def test_broad_remove_even_allow_multiple_cannot_touch_another_endpoint(self):
         result = self.run_scenario({"extraEndpoints": [{
             "entity_id": "light.other", "name": "Synthetic lamp",
-            "manufacturer": "Home Assistant", "endpoint_id_masked": "sha1:other"
+            "manufacturer": "Home Assistant", "endpoint_id_masked": "sha1:555555555555"
         }]}, setup="""
           add.data.name='Synthetic lamp';
           delete remove.data.entity_id;remove.data.name='Synthetic lamp';remove.data.allow_multiple=true;

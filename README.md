@@ -58,6 +58,13 @@ You can still cancel. Only **Conferma spostamento** starts the move.
 **Rivedi la coda** returns to a pending proposal after navigating away.
 See the [review and cancellation checks](docs/VERIFICA_PANNELLO_IT.md#fase-21e).
 
+We also tested the [guided view against Alexa](docs/VERIFICA_PANNELLO_IT.md#fase-21f)
+using temporary virtual devices and groups. We reversed moves and renames
+through new, independently reviewed changes. During a move ASM checks that
+the device is in the destination before removing the old membership.
+If the catalog is inconsistent, refresh it and inspect both rooms before
+retrying. See the [recovery steps](docs/MANUALE_UTENTE_IT.md#tornare-alla-situazione-precedente).
+
 ## Getting started
 
 **Upgrading from beta.1?** Back up Home Assistant and use your existing

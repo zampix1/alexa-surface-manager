@@ -204,11 +204,19 @@ class GroupRenameQueue(unittest.TestCase):
         assert.ok(item.executeAllowed);
         const snapshot={...report({groups:[{...group,name:next}]}),groups_complete:true};
         state.data.reports.inventory=snapshot;
-        let observed=true;
-        runAction=async service=>{assert.equal(service,"refresh_inventory");return {observed,operation_ok:true}};
+        let observed=true, revision=snapshot.revision;
+        runAction=async service=>{
+          assert.equal(service,"refresh_inventory");
+          return {observed,operation_ok:true,report_revision:revision};
+        };
         (async()=>{
           const verify=()=>verifyRenamedGroup(item,result);
           assert.equal(await verify(),true);
+          revision="b".repeat(64);
+          assert.equal(await verify(),false);
+          revision=undefined;
+          assert.equal(await verify(),false);
+          revision=snapshot.revision;
           snapshot.groups_complete=false;
           assert.equal(await verify(),false);
           snapshot.groups_complete=true;

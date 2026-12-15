@@ -1,5 +1,38 @@
 # Beta validation record
 
+## Phase 21F · Live changes and reversals
+
+**2026-12-15 · Development after beta.2.** The installed guided panel ran
+two separate cycles against Alexa, each with a fresh virtual endpoint and
+two temporary groups. See the [walkthrough](VERIFICA_PANNELLO_IT.md#fase-21f)
+and [service evidence](MATRICE_SERVIZI_14A_IT.md#fase-21f).
+
+- A headless browser loaded the exact panel from isolated Core 2026.12.2.
+  A local bridge relayed authenticated requests and restricted writes to
+  reviewed test objects. No mocked Alexa responses in these two cycles.
+  A linked skill supplied the virtual endpoints. ASM administrative
+  services created the groups and retired the test objects.
+- The guided UI handled 16 confirmed proposals, 20 previewed writes
+  and four cancellations across desktop and phone widths. Both moves
+  in each cycle verified the destination before removing the source.
+  Renaming a populated group and restoring its name preserved membership.
+  Reversals used new proposals. No physical commands or automatic rollback.
+- Three fresh inventories after each cleanup matched the original IDs,
+  names, memberships and group structure. Options, reports, 19 diagnostic
+  IDs, 54 installed files and 60 service schemas with 252 fields were checked.
+  The extended workflow had 22 successful steps, 13 unavailable optional
+  steps and no errors or blocks.
+- Regression tests cover inconsistent member counts, duplicate rows,
+  stale or missing refresh revisions and focus after a group review.
+  Keep the paginated and single-page validation rules aligned.
+  Across the two unittest suites, 1,100 passed and eight were skipped.
+  Thirteen additional browser suites ran against synthetic data.
+
+**Next review.** Observe new users without coaching, especially when
+they must choose between cancellation, an inverse action and a recovery
+report. Keep the classic default until that comparison is reviewed.
+Release artifacts and PDFs remain at beta.2.
+
 ## Phase 21E · Review and confirmation
 
 **2026-12-15 · Development after beta.2.** Classic is still the default.

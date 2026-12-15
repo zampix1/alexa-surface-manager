@@ -259,20 +259,20 @@ class GuidedPanelBehaviour(unittest.TestCase):
 
     def test_device_card_is_read_only_until_editor_and_preserves_return_state(self):
         result = self.run_js("""
-          const group = {name:"Studio",group_id_masked:"room"};
-          const device = {name:"Lampada", entity_id:"light.reading", endpoint_id_masked:"one",
+          const mask = i=>"sha1:"+String(i).padStart(12,"0");
+          const group = {name:"Studio",group_id_masked:mask(10),member_count:3};
+          const device = {name:"Lampada", entity_id:"light.reading", endpoint_id_masked:mask(1),
             display_categories:["LIGHT"],capabilities:["Alexa.BrightnessController"],
             ha:{name:"Lampada da tavolo",status:"found",domain:"light",area:"Biblioteca"}};
           const inventory = {available:true, revision:"rev", generated_at:new Date(now).toISOString(),
             counts:{endpoints:1,groups:1,members:4},groups_complete:true,endpoints_complete:true,
             data:{endpoints:[device],groups:[group],members:[
-              {member_id_masked:"one",group_id_masked:"room"},
-              {member_id_masked:"two",group_id_masked:"room",member_name:"Echo Studio",voice_enabled:true},
-              {member_id_masked:"three",group_id_masked:"room",member_name:"Echo finto",voice_enabled:false},
-              {member_id_masked:"four",group_id_masked:"room",member_name:"Echo altrove",voice_enabled:true}]}};
-          inventory.data.groups.push({name:"Altro",group_id_masked:"other"});
+              {member_id_masked:mask(1),group_id_masked:mask(10)},
+              {member_id_masked:mask(2),group_id_masked:mask(10),member_name:"Echo Studio",voice_enabled:true},
+              {member_id_masked:mask(3),group_id_masked:mask(10),member_name:"Echo finto",voice_enabled:false},
+              {member_id_masked:mask(4),group_id_masked:mask(11),member_name:"Echo altrove",voice_enabled:true}]}};
+          inventory.data.groups.push({name:"Altro",group_id_masked:mask(11),member_count:1});
           inventory.counts.groups++;
-          inventory.data.members[3].group_id_masked="other";
           state.data={setup:{amp:"loaded",session:"ok",inventory_current:true},reports:{inventory}};
           state.deviceReviewOnly=true; state.guidedSearch="biblioteca";
           let calls=0;runAction=()=>{calls++};
@@ -317,11 +317,11 @@ class GuidedPanelBehaviour(unittest.TestCase):
 
     def test_inventory_search_is_separate_from_findings_and_never_acts(self):
         result = self.run_js("""
-          const device = {name:"Desk light", legacy_name:"Vintage", entity_id:"light.desk", endpoint_id_masked:"one"};
-          const group = {name:"Office",group_id_masked:"study"};
+          const device = {name:"Desk light", legacy_name:"Vintage", entity_id:"light.desk", endpoint_id_masked:"sha1:000000000001"};
+          const group = {name:"Office",group_id_masked:"sha1:000000000002",member_count:1};
           const inventory = {available:true, revision:"rev", generated_at:new Date(now).toISOString(),
             counts:{endpoints:1,groups:1,members:1},groups_complete:true,endpoints_complete:true,
-            data:{endpoints:[device],groups:[group],members:[{member_id_masked:"one",group_id_masked:"study"}]}};
+            data:{endpoints:[device],groups:[group],members:[{member_id_masked:device.endpoint_id_masked,group_id_masked:group.group_id_masked}]}};
           state.data={reports:{inventory}};
           const visible = q => {
             state.guidedSearch=q; renderGuidedWorklist();
