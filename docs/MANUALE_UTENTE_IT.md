@@ -9,6 +9,19 @@
 > Il manuale copre il pannello per gli amministratori. Il riferimento
 > tecnico distingue 59 servizi per gli utenti e un controller interno.
 
+### Anteprima della fase 21C
+
+Nel ramo di sviluppo premi **Prova la nuova vista**. Inizia da **Casa**,
+poi apri **Stanze** per verificare gli Echo e simulare un comando. Passa a
+**Dispositivi** per confrontare omonimi o preparare una luce composta.
+**Attività** riunisce gli esiti e le opzioni di recupero. **Strumenti**
+include l'indice ricercabile, le regole e le funzioni tecniche. Il comando
+**Vista classica** riporta alla navigazione descritta nel resto del manuale.
+
+La [guida operativa con immagini](USO_QUOTIDIANO_IT.md#vista-guidata)
+mostra il percorso completo. Il pacchetto beta.2 e i PDF pubblicati
+descrivono la versione precedente.
+
 ---
 
 ## 1. Introduzione

@@ -2,6 +2,30 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 21C
+
+**Prova la nuova vista** attiva cinque destinazioni. Le voci dell'indice
+sono raggruppate per attività. I conteggi della tabella si riferiscono a
+quelle voci. I collegamenti e i filtri locali non aggiungono servizi.
+
+| Percorso | Voci | Prova e risultato atteso |
+|---|---:|---|
+| Casa | 7 | Verificare il collegamento, leggere il catalogo e confrontarlo con HA. I report precedenti restano distinguibili dalla sessione corrente. |
+| Dispositivi | 8 | Incrociare tipo, riferimento HA e alias. Aprire un omonimo, tornare alla lista, azzerare anche i soli filtri. Preparare la luce composta dalla lista o dalla scheda. |
+| Stanze e gruppi | 12 | Scegliere stanza e comando, verificare gli inclusi, gli esclusi e gli eventuali dati insufficienti. Aprire una scheda e tornare alla stanza. I due versi del confronto HA e Alexa hanno collegamenti distinti. |
+| Attività | 9 | Filtrare gli esiti, distinguere coda e report, scegliere il formato di esportazione e un report compatibile con il recupero. |
+| Strumenti | 25 | Cercare per nome attuale, dicitura precedente o servizio. L'indice porta alla scheda, anche per le funzioni che richiedono dati aggiuntivi o restano informative. |
+
+Le **61 voci** corrispondono a 59 servizi. `build_room_sync_plan` ha
+una variante per i dispositivi esterni e `export_report` distingue CSV e
+Markdown. Il controller dei template resta fuori dal catalogo.
+Verificati 54 pulsanti e 7 voci informative. Dei 54 pulsanti, 50 preparano
+una richiesta e 4 portano prima a una scelta o a un modulo. La prova
+intercetta le richieste nel browser. Nessun clic nell'indice autorizza
+una scrittura.
+
+Per ripetere il collaudo vedi [verifica del pannello](VERIFICA_PANNELLO_IT.md#fase-21c).
+
 ## Fase 21B
 
 | Percorso | Lettura o modifica | Controllo |

@@ -1,8 +1,3450 @@
 """AlexaSurfaceManager panel JavaScript bundle."""
 
-PANEL_JS = (
-    '    const MASTER_DETAIL_LIMIT = 5;\n    const QUEUE_STORAGE_KEY = "alexaSurfaceManager.actionQueue.v1";\n    const QUEUE_RESULT_STORAGE_KEY = "alexaSurfaceManager.actionQueueResult.v1";\n    const state = {\n      data: null,\n      rows: [],\n      insightRows: [],\n      syncRows: [],\n      planRows: [],\n      applyRows: [],\n      historyRows: [],\n      inventoryHistory: [],\n      selectedActions: new Map(),\n      heldSelections: [],\n      lastQueueResult: null,\n      view: "dashboard",\n      mode: "panoramica",\n      filter: "problems",\n      insightFilter: "needs_action",\n      syncFilter: "needs_action",\n      planFilter: "manual_review_actions",\n      resolveExpanded: {},\n      resolveFocusedKey: "",\n      planGroupExpanded: {},\n      toolSearch: "",\n      toolCategory: "all",\n      toolRisk: "all",\n      toolGroupOpen: {},\n      advExpanded: {},\n      historyExpanded: false,\n      historyPage: 0,\n      metricsTechOpen: false,\n      guidedSelection: "",\n      guidedSearch: "",\n      guidedShowAll: false,\n      guidedPreview: null\n    };\n    const viewTabs = [\n      ["dashboard", "Stato"],\n      ["actions", "Applica"],\n      ["rooms", "Stanze"],\n      ["yaml", "Voce/YAML"],\n      ["native", "Compatibilità Alexa"],\n      ["tools", "Strumenti"],\n      ["inventory", "Inventario"],\n      ["history", "Storico"],\n      ["all", "Tutto"]\n    ];\n    const viewModes = [\n      ["panoramica", "Panoramica", ["dashboard"]],\n      ["risolvi", "Risolvi", ["actions", "rooms", "yaml", "native"]],\n      ["avanzati", "Strumenti avanzati", ["tools", "inventory", "history", "all"]]\n    ];\n    function modeOfView(view) {\n      for (const m of viewModes) { if (m[2].includes(view)) return m[0]; }\n      return "panoramica";\n    }\n    function defaultViewForMode(mode) {\n      const found = viewModes.find(m => m[0] === mode);\n      return found ? found[2][0] : "dashboard";\n    }\n    const sections = [\n      ["problems", "Problemi"],\n      ["ha_area_mismatches", "Non allineati"],\n      ["ha_area_missing", "Senza area"],\n      ["ha_entity_missing", "Entità mancante"],\n      ["external_endpoints_in_rooms", "Esterni"],\n      ["homeless_endpoints", "Senza stanza"],\n      ["ignored_homeless_endpoints", "Ignorati"],\n      ["empty_groups", "Gruppi vuoti"],\n      ["meta_groups", "Meta gruppi"],\n      ["all", "Tutto"]\n    ];\n    const sectionNames = {\n      ha_area_mismatches: "Non allineati",\n      ha_area_missing: "Senza area",\n      ha_entity_missing: "Entità mancante",\n      external_endpoints_in_rooms: "Esterni",\n      unknown_members: "Sconosciuti",\n      homeless_endpoints: "Senza stanza",\n      ignored_homeless_endpoints: "Senza stanza (ignorato)",\n      empty_groups: "Gruppo vuoto",\n      meta_groups: "Meta gruppo"\n    };\n    const insightFilters = [\n      ["needs_action", "Da guardare"],\n      ["attention", "Prossime azioni"],\n      ["diff", "Modifiche rilevate"],\n      ["post_discovery", "Differenze rilevate"],\n      ["rooms", "Stanze"],\n      ["voice_ready", "Stato comandi vocali"],\n      ["complex", "Dispositivi complessi"],\n      ["semantic_policy", "Regole dispositivi complessi"],\n      ["semantic", "Modello dispositivi"],\n      ["master_wizard", "Funzione principale"],\n      ["master_create", "Crea funzione principale"],\n      ["native", "Compatibilità Alexa"],\n      ["color", "Color/CCT"],\n      ["yaml", "YAML"],\n      ["voice", "Comandi vocali"],\n      ["voice_command_checks", "Frasi da verificare"],\n      ["session", "Verifica sessione Alexa"],\n      ["homeless", "Senza stanza"],\n      ["rename", "Rinomina"],\n      ["all", "Tutto"]\n    ];\n    const syncFilters = [\n      ["needs_action", "Da guardare"],\n      ["ha_to_alexa", "HA->Alexa"],\n      ["alexa_to_ha", "Alexa->HA"],\n      ["planned", "Operazioni"],\n      ["ok", "OK"],\n      ["skipped", "Saltate"],\n      ["all", "Tutto"]\n    ];\n    const planFilters = [\n      ["all", "Tutto"],\n      ["safe_actions", "Proposte automatiche"],\n      ["manual_review_actions", "Da verificare"],\n      ["blocked_actions", "Bloccate"],\n      ["build_room_sync_plan", "Allinea stanze"],\n      ["build_room_membership_editor", "Dispositivi nella stanza"],\n      ["build_room_assignment_editor", "Assegna stanze"],\n      ["audit_complex_devices", "Dispositivi complessi"],\n      ["build_homeless_triage", "Senza stanza"],\n      ["build_rename_advisor", "Rinomina"],\n      ["build_voice_command_report", "Comandi vocali"],\n      ["build_semantic_device_model", "Dispositivi composti"],\n      ["build_master_feature_wizard", "Funzione principale"],\n      ["build_master_feature_create_plan", "Crea funzione principale"],\n      ["build_policy_editor", "Regole di esclusione"],\n      ["build_alexa_yaml_plan", "Dispositivi esposti"],\n      ["build_yaml_editor", "Modifica esposizione"],\n      ["build_yaml_cleanup_plan", "Pulizia esposizione"],\n      ["build_semantic_yaml_plan", "Esposizione composti"],\n      ["build_approved_yaml_plan", "Esposizione approvata"],\n      ["build_autofix_plan", "Correzioni proposte"]\n    ];\n    const planNames = {\n      build_room_sync_plan: "Allinea stanze",\n      build_room_membership_editor: "Dispositivi nella stanza",\n      build_room_assignment_editor: "Assegna stanze",\n      audit_complex_devices: "Dispositivi complessi",\n      build_homeless_triage: "Senza stanza",\n      build_rename_advisor: "Rinomina",\n      build_voice_command_report: "Comandi vocali",\n      build_semantic_device_model: "Dispositivi composti",\n      build_master_feature_wizard: "Funzione principale",\n      build_master_feature_create_plan: "Crea funzione principale",\n      build_policy_editor: "Regole di esclusione",\n      build_alexa_yaml_plan: "Dispositivi esposti",\n      build_yaml_editor: "Modifica esposizione",\n      build_yaml_cleanup_plan: "Pulizia esposizione",\n      build_semantic_yaml_plan: "Esposizione composti",\n      build_approved_yaml_plan: "Esposizione approvata",\n      build_autofix_plan: "Correzioni proposte"\n    };\n    const bucketNames = {\n      safe_actions: "Proposte automatiche",\n      manual_review_actions: "Da verificare",\n      blocked_actions: "Bloccata"\n    };\n    const dryRunServices = new Set([\n      "rename_endpoint",\n      "rename_group",\n      "add_endpoint_to_group",\n      "remove_endpoint_from_group",\n      "delete_group",\n      "build_approved_policy_plan",\n      "apply_alexa_yaml_plan",\n      "apply_ha_area_suggestions"\n    ]);\n    const policyPlanServices = new Set([\n      "policy_add_ignore_entry"\n    ]);\n    const yamlPlanServices = new Set([\n      "yaml_add_entity_config",\n      "yaml_add_exclude_entity",\n      "yaml_add_include_entity",\n      "yaml_remove_entity_config",\n      "yaml_remove_include_entity"\n    ]);\n    const executableServices = new Set([\n      "rename_endpoint",\n      "rename_group",\n      "add_endpoint_to_group",\n      "remove_endpoint_from_group"\n    ]);\n    const applyReportSpecs = [\n      ["apply_repair_plan", "Applica piano di correzione"],\n      ["apply_policy", "Applica regole"],\n      ["apply_alexa_yaml_plan", "Applica esposizione"],\n      ["apply_semantic_policy", "Applica regole composti"],\n      ["apply_autofix_plan", "Applica correzioni"],\n      ["apply_ha_area_suggestions", "Applica stanze in HA"],\n      ["rollback_apply_report", "Ripristina modifiche"]\n    ];\n    const RESOLVE_GROUP_LIMIT = 5;\n    const resolveGroupDefs = [\n      {key: "voice", title: "Comandi vocali", copy: "Frasi teoriche da verificare ed esiti delle analisi. Nessun comando viene inviato ai dispositivi."},\n      {key: "rooms", title: "Stanze e dispositivi", copy: "Dispositivi non assegnati, associati alla stanza sbagliata o non allineati con Home Assistant."},\n      {key: "exposure", title: "Dispositivi esposti ad Alexa", copy: "Differenze tra i dispositivi configurati in Home Assistant e quelli disponibili in Alexa."},\n      {key: "advanced", title: "Configurazione avanzata", copy: "Interventi che richiedono una verifica tecnica o una modifica esplicita della configurazione."}\n    ];\n    const resolveGroupReports = {\n      voice: ["build_voice_command_report", "build_post_discovery_drift", "run_voice_ready_check", "check_alexa_session"],\n      rooms: ["audit_alexa_to_ha"],\n      exposure: ["audit_alexa_yaml", "build_yaml_editor"],\n      advanced: ["build_repair_plan", "build_autofix_plan", "build_alexa_yaml_plan"]\n    };\n    const serviceActionNames = {\n      audit_alexa_to_ha: "Esegui una verifica completa",\n      build_homeless_triage: "Analizza i dispositivi senza stanza",\n      build_room_membership_editor: "Rivedi i dispositivi nella stanza",\n      build_room_assignment_editor: "Assegna i dispositivi alle stanze",\n      build_room_sync_plan: "Prepara l\'allineamento delle stanze",\n      sync_rooms_from_ha_areas: "Allinea le stanze con Home Assistant",\n      suggest_ha_areas_from_alexa: "Suggerisci le aree per Home Assistant",\n      apply_ha_area_suggestions: "Aggiorna le stanze in Home Assistant",\n      add_endpoint_to_group: "Aggiungi il dispositivo alla stanza",\n      remove_endpoint_from_group: "Togli il dispositivo dalla stanza",\n      rename_endpoint: "Rinomina il dispositivo Alexa",\n      rename_group: "Rinomina il gruppo Alexa",\n      delete_endpoint: "Rimuovi il dispositivo da Alexa",\n      delete_group: "Rimuovi la stanza Alexa",\n      start_discovery: "Prepara una ricerca Alexa",\n      manual_append_package_yaml: "Aggiungi manualmente la configurazione suggerita",\n      yaml_remove_include_entity: "Rimuovi una configurazione non più valida",\n      yaml_add_include_entity: "Esponi il dispositivo ad Alexa",\n      yaml_add_exclude_entity: "Nascondi il dispositivo ad Alexa",\n      yaml_add_entity_config: "Aggiungi la configurazione del dispositivo",\n      yaml_remove_entity_config: "Rimuovi la configurazione del dispositivo",\n      build_alexa_yaml_plan: "Prepara il piano di esposizione",\n      build_yaml_editor: "Prepara le modifiche all\'esposizione",\n      build_yaml_cleanup_plan: "Prepara la pulizia dell\'esposizione",\n      build_semantic_yaml_plan: "Prepara l\'esposizione dei dispositivi composti",\n      build_approved_yaml_plan: "Approva il piano di esposizione",\n      apply_alexa_yaml_plan: "Applica le modifiche all\'esposizione",\n      render_alexa_yaml: "Mostra l\'anteprima della configurazione",\n      build_repair_plan: "Prepara un piano di correzione",\n      apply_repair_plan: "Applica il piano di correzione",\n      build_autofix_plan: "Prepara le correzioni automatiche",\n      apply_autofix_plan: "Applica le correzioni selezionate",\n      build_approved_policy_plan: "Prepara le regole approvate",\n      apply_policy: "Applica le regole",\n      apply_semantic_policy: "Applica le regole dei dispositivi composti",\n      policy_add_ignore_entry: "Ignora il dispositivo nelle verifiche",\n      build_master_feature_wizard: "Rivedi le luci composte",\n      build_master_feature_create_plan: "Prepara il codice per una luce composta",\n      rollback_apply_report: "Simula il ripristino da un report",\n      run_voice_ready_check: "Analisi completa · 35 passaggi",\n      build_voice_ready_report: "Prepara lo stato dei comandi vocali",\n      build_voice_command_report: "Simula i comandi vocali per stanza",\n      build_post_discovery_drift: "Ricalcola l’esito della ricerca dai report",\n      check_alexa_session: "Verifica la sessione Alexa",\n      refresh_inventory: "Aggiorna l\'elenco dispositivi"\n    };\n    const statusDisplayNames = {\n      critical: "Critico",\n      error: "Non riuscita",\n      failed: "Non riuscita",\n      warning: "Avviso",\n      warn: "Avviso",\n      review: "Da verificare",\n      manual_review_actions: "Da verificare",\n      needs_edit: "Da modificare",\n      blocked: "Bloccata",\n      blocked_actions: "Bloccata",\n      ready: "Pronta",\n      ok: "OK",\n      pass: "OK",\n      safe: "Sicura",\n      safe_actions: "Sicura",\n      low: "Sicura",\n      high: "Rischio alto",\n      skipped: "Saltata",\n      optional_unavailable: "Funzione facoltativa non disponibile",\n      partial: "Esito parziale",\n      no_change: "Nessuna variazione",\n      ignored: "Ignorata",\n      ignored_homeless: "Ignorato",\n      applied: "Applicata",\n      executed: "Applicata",\n      dry_run: "Anteprima",\n      "dry-run": "Anteprima",\n      add: "Da aggiungere",\n      planned: "Pianificata",\n      homeless: "Senza stanza",\n      homeless_endpoints: "Senza stanza",\n      area_mismatch: "Stanza non allineata",\n      ha_area_mismatches: "Stanza non allineata",\n      mismatch: "Non allineato",\n      ha_area_missing: "Senza area",\n      ha_entity_missing: "Entità mancante",\n      alexa_endpoint_missing: "Assente in Alexa",\n      entity_config_missing: "Configurazione mancante",\n      entity_config_orphans: "Configurazione orfana",\n      config_orphan: "Configurazione orfana",\n      missing_ha_entity: "Entità mancante",\n      empty_group: "Stanza vuota",\n      empty_groups: "Stanza vuota",\n      duplicate_group: "Stanza duplicata",\n      conflict_wrong_groups: "Stanza da correggere",\n      yaml_warning: "Avviso di configurazione",\n      yaml_editor: "Da modificare",\n      yaml_preview: "Anteprima",\n      native_readiness: "Compatibilità da verificare",\n      native_dispatch: "Comando da verificare",\n      no: "No",\n      yes: "Sì"\n    };\n    const reasonDisplayNames = {\n      rename_group_requires_manual_review: "Controlla il nuovo nome del gruppo e conferma la rinomina in coda.",\n      rename_group_source_blocked: "La proposta di rinomina è stata bloccata. Rigenera il piano.",\n      invalid_group_rename: "Gruppo o nuovo nome non validi. Controlla la selezione.",\n      missing_skill_id: "Inserisci lo Skill ID nel modulo di ricerca.",\n      dependency_failed: "Un passaggio precedente non è riuscito.",\n      missing_snapshot: "Aggiorna i dati richiesti per la prova.",\n      missing_native_snapshot: "Genera prima l\'anteprima di compatibilità.",\n      execute_requires_confirm_true: "Manca la conferma richiesta per procedere.",\n      alexa_yaml_missing: "File alexa.yaml assente. I controlli che lo richiedono sono facoltativi.",\n      not_enough_inventory_reports: "Per il confronto servono almeno due inventari.",\n      ha_area_assignment_target_changed: "È cambiato il destinatario dell\'assegnazione area, tra entità e dispositivo: rigenera la proposta.",\n      stale_device_area_suggestion: "L\'area del dispositivo o le sue entità sono cambiate dopo la proposta: rigenera i suggerimenti.",\n      device_area_assignment_unsupported: "La procedura disponibile non supporta l\'assegnazione dell\'area a questo dispositivo.",\n      device_area_has_child_devices: "Il dispositivo ha dispositivi secondari: questa assegnazione automatica dell\'area richiede una verifica.",\n      device_area_entity_override_present: "L\'entità ha già un\'area propria: verifica questa assegnazione prima di cambiare l\'area del dispositivo.",\n      device_area_siblings_incomplete: "L\'elenco delle entità del dispositivo è incompleto: rigenera la proposta prima di assegnare l\'area.",\n      device_area_suggestions_incomplete: "La proposta non descrive tutte le entità interessate e le loro assegnazioni: rigenerala prima di procedere.",\n      device_area_destinations_ambiguous: "Le stanze Alexa del dispositivo corrispondono a più aree Home Assistant: chiarisci l\'associazione prima di procedere.",\n      device_area_destinations_conflict: "Le entità dello stesso dispositivo indicano aree diverse: risolvi il conflitto prima di assegnare l\'area al dispositivo.",\n      device_area_destination_unresolved: "Una stanza Alexa del dispositivo non corrisponde a un\'area Home Assistant identificabile: verifica l\'associazione.",\n      covered_by_device_area_assignment: "Questa entità è inclusa nella proposta di assegnazione dell\'area al suo dispositivo.",\n      device_area_already_processed: "L\'assegnazione dell\'area a questo dispositivo è già stata elaborata nell\'operazione corrente.",\n      device_area_rollback_preconditions_missing: "Mancano i dati necessari per ripristinare in sicurezza l\'area precedente del dispositivo: verifica il report originale.",\n      stale_device_area_rollback: "Il dispositivo o le sue entità sono cambiati dopo l\'assegnazione: il ripristino automatico dell\'area è bloccato.",\n      device_area_inherited_by_entities: "La proposta assegna l\'area al dispositivo. Le entità senza area propria la ereditano; quelle con area propria la conservano.",\n      area_suggestion_preconditions_missing: "La proposta non contiene i dati necessari per verificarla: rigenera i suggerimenti delle aree.",\n      stale_area_suggestion: "L\'area Home Assistant è cambiata dopo la proposta: rigenera i suggerimenti prima di applicarla.",\n      ha_entity_not_in_registry: "L\'entità non è più presente nel registro Home Assistant.",\n      unsupported_area_suggestion_action: "Questa proposta non contiene un\'assegnazione area supportata.",\n      suggested_ha_area_not_found: "L\'area Home Assistant proposta non esiste più.",\n      ambiguous_ha_area_mapping: "Più aree Home Assistant corrispondono alla stessa stanza Alexa: chiarisci l\'associazione prima di procedere.",\n      ha_area_mapping_changed: "L\'associazione tra area Home Assistant e stanza Alexa è cambiata: rigenera la proposta.",\n      included_entity_references_missing_ha_entity: "La configurazione punta a un\'entità che non esiste più in Home Assistant.",\n      remove_include_for_missing_ha_entity: "La voce può essere rimossa: l\'entità non esiste più in Home Assistant.",\n      covered_by_ha_group_endpoint_in_alexa_room: "Già coperto da un gruppo Home Assistant nella stanza Alexa.",\n      entity_id_ignored: "Il dispositivo è nell\'elenco di quelli da ignorare.",\n      entity_not_in_state_machine: "L\'entità non è presente in Home Assistant.",\n      missing_ha_state: "Lo stato del dispositivo non è disponibile in Home Assistant.",\n      no_area: "Il dispositivo non ha un\'area in Home Assistant."\n    };\n    const auditProblemTitles = {\n      homeless_endpoints: "Dispositivo senza stanza",\n      ha_area_mismatches: "Stanza diversa tra Alexa e Home Assistant",\n      ha_area_missing: "Dispositivo senza area in Home Assistant",\n      ha_entity_missing: "Entità non trovata in Home Assistant",\n      external_endpoints_in_rooms: "Dispositivo esterno in una stanza",\n      unknown_members: "Dispositivo sconosciuto nella stanza",\n      empty_groups: "Stanza Alexa senza dispositivi"\n    };\n    const insightProblemTitles = {\n      alexa_endpoint_missing: "Dispositivo non presente in Alexa",\n      entity_config_missing: "Configurazione mancante",\n      entity_config_orphans: "Configurazione senza dispositivo",\n      config_orphan: "Configurazione senza dispositivo",\n      ha_entity_missing: "Entità non trovata in Home Assistant",\n      missing_ha_entity: "Entità non trovata in Home Assistant",\n      needs_edit: "Esposizione da rivedere",\n      blocked: "Verifica bloccata: esamina la causa",\n      review: "Compatibilità da verificare",\n      warning: "Avviso di compatibilità",\n      critical: "Comando vocale non funzionante"\n    };\n\n    function readableActionName(service) {\n      return serviceActionNames[service] || "";\n    }\n\n    function readableStatus(value) {\n      const text = String(value === null || value === undefined ? "" : value).trim();\n      if (!text) return "-";\n      const mapped = statusDisplayNames[text] || statusDisplayNames[text.toLowerCase()];\n      if (mapped) return mapped;\n      return text.replace(/_/g, " ");\n    }\n\n    function readableReason(reason) {\n      const text = String(reason === null || reason === undefined ? "" : reason).trim();\n      if (!text) return "";\n      if (reasonDisplayNames[text]) return reasonDisplayNames[text];\n      if (/^[a-z0-9_]+$/.test(text) && text.includes("_")) return "Richiede una verifica tecnica (vedi dettagli tecnici).";\n      return text;\n    }\n\n    function readableRisk(row) {\n      if (row?.service === "delete_endpoint") return {label: "SOLO SERVIZIO HA", cls: "risk-del"};\n      if (row && row.executeAllowed) return {label: "MODIFICA", cls: "risk-del"};\n      if (row && (row.queueable || dryRunServices.has(row.runService || row.service))) return {label: "ANTEPRIMA", cls: "risk-dry"};\n      return {label: "SOLA LETTURA", cls: "risk-ro"};\n    }\n\n\n    function readableAffectedObject(row) {\n      const raw = (row && (row.raw || row.actionData)) || {};\n      const endpoint = raw.endpoint || raw.source_endpoint || {};\n      const candidates = [\n        row && row.target,\n        row && row.name,\n        endpoint.endpoint_name,\n        endpoint.name,\n        raw.endpoint_name,\n        raw.ha_name,\n        raw.yaml_name,\n        Array.isArray(raw.alexa_names) ? raw.alexa_names[0] : "",\n        raw.legacy_name,\n        raw.name,\n        row && row.room,\n        raw.ha_area,\n        raw.desired_alexa_room,\n        (row && row.entity) || raw.entity_id\n      ];\n      for (const value of candidates) {\n        const text = String(value === null || value === undefined ? "" : value).trim();\n        if (text && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(text)) return text;\n      }\n      return "Dispositivo non identificato";\n    }\n\n    function resolveGroupForPlanRow(row) {\n      if (!row) return "advanced";\n      if (row.bucket === "blocked_actions" || row.bucket === "manual_review_actions") return "advanced";\n      const key = String(row.reportKey || "");\n      if (key.includes("yaml")) return "exposure";\n      if (["build_room_sync_plan", "build_room_membership_editor", "build_room_assignment_editor", "build_homeless_triage"].includes(key)) return "rooms";\n      if (key === "build_voice_command_report") return "voice";\n      return "advanced";\n    }\n\n    function resolveTech(pairs) {\n      return pairs.filter(pair => {\n        const value = pair && pair[1];\n        return value !== null && value !== undefined && String(value).trim() !== "";\n      });\n    }\n\n    function resolveItemFromAuditRow(row) {\n      const suggested = row.actions && row.actions.length ? row.actions[0] : null;\n      const previewable = Boolean(suggested && dryRunServices.has(suggested.service));\n      const deletion = ["delete_endpoint", "delete_group"].includes(suggested?.service);\n      return {\n        group: "rooms",\n        status: row.status || row.section || "review",\n        title: auditProblemTitles[row.section] || "Stanza da verificare",\n        object: readableAffectedObject(row),\n        desc: deletion ? guidedActionEffect({...row, service: suggested.service, actionData: suggested.data})\n          : readableReason(row.reason) || "Controlla la stanza del dispositivo in Alexa e in Home Assistant.",\n        action: (suggested && readableActionName(suggested.service)) || "Assegna il dispositivo alla stanza giusta",\n        risk: deletion ? readableRisk(suggested) : previewable ? {label: "ANTEPRIMA", cls: "risk-dry"} : {label: "SOLA LETTURA", cls: "risk-ro"},\n        open: "Apri stanze e dispositivi",\n        view: "rooms",\n        reportId: "detail-room-audit",\n        scope: "audit",\n        tech: resolveTech([\n          ["Sezione", row.section],\n          ["Stato interno", row.status],\n          ["Entità", row.entity],\n          ["Motivo interno", row.reason],\n          ["Servizio suggerito", suggested ? suggested.service : ""]\n        ])\n      };\n    }\n\n    function resolveItemFromSyncRow(row) {\n      return {\n        group: "rooms",\n        status: row.status || "review",\n        title: "Stanza da allineare con Home Assistant",\n        object: readableAffectedObject(row),\n        desc: row.room ? "Stanza proposta: " + row.room + "." : "Le stanze di Alexa e Home Assistant non coincidono.",\n        action: "Allinea le stanze con Home Assistant",\n        risk: {label: "ANTEPRIMA", cls: "risk-dry"},\n        open: "Apri l\'allineamento stanze",\n        view: "rooms",\n        reportId: "detail-room-sync",\n        scope: "sync",\n        tech: resolveTech([\n          ["Direzione", row.direction],\n          ["Entità", row.entity],\n          ["Report", row.reportKey],\n          ["Stato interno", row.status],\n          ["Operazioni", row.detail]\n        ])\n      };\n    }\n\n    function resolveItemFromInsightRow(row, group) {\n      const statusKey = String(row.status || "").toLowerCase();\n      const fallbackTitle = group === "voice" ? "Problema di compatibilità Alexa" : "Esposizione da verificare";\n      return {\n        group,\n        status: row.status || "review",\n        title: insightProblemTitles[statusKey] || fallbackTitle,\n        object: readableAffectedObject(row),\n        desc: readableReason(row.reason) || (group === "voice"\n          ? "Alexa potrebbe non controllare correttamente questo dispositivo."\n          : "La configurazione del dispositivo non corrisponde a quella disponibile in Alexa."),\n        action: group === "voice" ? "Verifica la compatibilità del dispositivo" : "Rivedi l\'esposizione del dispositivo",\n        risk: {label: "SOLA LETTURA", cls: "risk-ro"},\n        open: group === "voice" ? "Apri la compatibilità Alexa" : "Apri i dispositivi esposti",\n        view: group === "voice" ? "native" : "yaml",\n        reportId: "detail-insights",\n        scope: "insight",\n        tech: resolveTech([\n          ["Categoria", row.category],\n          ["Stato interno", row.status],\n          ["Entità", row.entity],\n          ["Origine", row.manufacturer],\n          ["Dettaglio", row.detail]\n        ])\n      };\n    }\n\n    function resolveItemFromPlanRow(row) {\n      const group = resolveGroupForPlanRow(row);\n      const blocked = row.bucket === "blocked_actions";\n      return {\n        group,\n        status: blocked ? "blocked" : row.bucket === "manual_review_actions" ? "review" : "ready",\n        title: readableActionName(row.service) || "Operazione preparata dal piano",\n        object: readableAffectedObject(row),\n        desc: ["delete_endpoint", "delete_group"].includes(row.service) ? guidedActionEffect(row)\n          : readableReason(row.reason) || "Operazione proposta dal piano «" + (row.planName || "") + "».",\n        action: blocked ? "Consulta i dettagli tecnici prima di procedere" : (readableActionName(row.runService) || readableActionName(row.service) || "Apri il piano"),\n        risk: readableRisk(row),\n        open: "Apri il piano",\n        view: planView(row.reportKey),\n        planIds: [row.id], reportKey: row.reportKey,\n        reportId: "detail-plans",\n        scope: "plan",\n        tech: resolveTech([\n          ["Servizio", row.service],\n          ["Servizio eseguito", row.runService !== row.service ? row.runService : ""],\n          ["Piano", row.reportKey],\n          ["Categoria interna", row.bucket],\n          ["Entità", row.entity],\n          ["Report", row.reportPath],\n          ["Motivo interno", row.reason]\n        ])\n      };\n    }\n\n    function resolveItemFromApplyRow(row) {\n      return {\n        group: "advanced",\n        status: "failed",\n        title: "Operazione non riuscita",\n        object: readableAffectedObject(row),\n        desc: readableReason(row.reason) || "L\'ultima applicazione non è andata a buon fine.",\n        action: "Controlla il risultato e valuta il ripristino",\n        risk: {label: "SOLA LETTURA", cls: "risk-ro"},\n        open: "Apri applica e ripristina",\n        view: "actions",\n        reportId: "detail-apply",\n        scope: "apply",\n        tech: resolveTech([\n          ["Servizio", row.service],\n          ["Report", row.reportName],\n          ["Stato interno", row.status],\n          ["Entità", row.entity],\n          ["Motivo interno", row.reason]\n        ])\n      };\n    }\n\n    function resolveReportDate(report) {\n      const value = reportTimestamp(report);\n      const date = Date.parse(value);\n      return Number.isFinite(date) ? new Date(date).toLocaleString("it-IT") : "data non disponibile";\n    }\n\n    function resolveDiscoveryItem(row, report) {\n      const status = String(row.status || "").replace(/^post_discovery_/, "");\n      const descriptions = {\n        discovery_failed: ["Ultima ricerca dispositivi non riuscita", "L\'ultimo tentativo di ricerca registrato non è terminato correttamente. Questo esito storico non dimostra che i dispositivi attuali non funzionino."],\n        failed: ["Ultima ricerca dispositivi non riuscita", "L\'ultimo tentativo di ricerca registrato non è terminato correttamente. Questo esito storico non dimostra che i dispositivi attuali non funzionino."],\n        needs_diff_after_discovery: ["Confronto dopo la ricerca da aggiornare", "Manca un confronto dell\'inventario successivo alla ricerca. Non è ancora verificato quali dispositivi siano stati aggiunti, rimossi o modificati."],\n        needs_diff: ["Confronto dopo la ricerca da aggiornare", "Manca un confronto dell\'inventario successivo alla ricerca. Non è ancora verificato quali dispositivi siano stati aggiunti, rimossi o modificati."],\n        drift_detected: ["Inventario cambiato dopo la ricerca", "Il confronto registra differenze nei dispositivi o nelle stanze. Una differenza non è di per sé un guasto: esamina gli oggetti coinvolti."],\n        drift: ["Inventario cambiato dopo la ricerca", "Il confronto registra differenze nei dispositivi o nelle stanze. Una differenza non è di per sé un guasto: esamina gli oggetti coinvolti."]\n      };\n      descriptions.missing_post_discovery_diff = descriptions.needs_diff;\n      descriptions.diff_before_discovery = descriptions.needs_diff;\n      const text = descriptions[status] || ["Esito della ricerca da verificare", "Il report non consente una conclusione sul funzionamento attuale dei dispositivi. Esamina l\'esito e le fonti del confronto."];\n      return {\n        group: "voice", kind: "operation", key: "discovery-result", status,\n        title: text[0], object: "Ricerca dispositivi in Alexa", desc: text[1],\n        action: "Leggi l\'esito; il ricalcolo usa soltanto i report salvati e non avvia una nuova ricerca.",\n        evidence: "Tentativo registrato: " + resolveReportDate({file: row.discovery_path || ""})\n          + " · Analisi del " + resolveReportDate(report),\n        risk: {label: "SOLA LETTURA", cls: "risk-ro"},\n        open: "Apri esito della ricerca", view: "inventory",\n        reportId: "detail-insights", scope: "insight", insightFilter: "post_discovery",\n        readService: "build_post_discovery_drift", readLabel: "Ricalcola esito dai report",\n        focus: [\n          ["Che cosa verifica", "Legge l\'ultimo tentativo di ricerca salvato e, se riuscito, il confronto successivo dell\'inventario."],\n          ["Esito", text[0]],\n          ["Tentativo registrato", resolveReportDate({file: row.discovery_path || ""})],\n          ["Ultimo ricalcolo", resolveReportDate(report)],\n          ["Cosa fa il pulsante", "Rilegge soltanto i report locali. Non cerca nuovi dispositivi, non invia comandi e non modifica Alexa."],\n          ["Limite", "Un tentativo fallito non prova un guasto attuale. Il ricalcolo può confermare lo stesso errore storico senza risolverlo."]\n        ],\n        tech: resolveTech([["Stato interno", row.status], ["Report", report?.file],\n          ["Tentativo di ricerca", row.discovery_path], ["Confronto inventario", row.diff_path],\n          ["Dettaglio originale", row.detail]])\n      };\n    }\n\n    function resolveVoiceCommandItem(row, report) {\n      const warningText = {\n        ha_expected_endpoint_missing_from_alexa_room: "Alcuni dispositivi attesi nell\'area Home Assistant non risultano nella stanza Alexa.",\n        ha_voice_target_unavailable: "Home Assistant segnala indisponibili alcuni destinatari della frase.",\n        ha_voice_target_state_unknown: "Lo stato Home Assistant di alcuni destinatari è sconosciuto o non presente; va verificato.",\n        alexa_room_hierarchy_incomplete: "Mancano dati su alcune stanze o dispositivi inclusi nel gruppo Alexa: i destinatari potrebbero essere incompleti.",\n        alexa_room_hierarchy_cycle: "Alcuni gruppi Alexa si includono a vicenda: occorre verificare la loro struttura prima di interpretare la frase.",\n        alexa_room_identity_ambiguous: "Il nome o l\'identità di un gruppo Alexa non è univoco: non è possibile determinare con certezza tutti i destinatari.",\n        external_endpoint_in_voice_target: "La frase potrebbe coinvolgere anche dispositivi provenienti da altre integrazioni.",\n        mixed_home_assistant_and_external_targets: "La frase comprende dispositivi Home Assistant e di altre integrazioni.",\n        duplicate_endpoint_names: "Più dispositivi hanno lo stesso nome: il bersaglio della frase può essere ambiguo.",\n        group_and_individual_light_targets_overlap: "La stanza contiene sia un gruppo di luci sia alcune delle sue luci singole."\n      };\n      const warnings = Array.isArray(row.warnings) ? row.warnings : [];\n      const missing = (Array.isArray(row.missing_expected_ha_endpoints) ? row.missing_expected_ha_endpoints : []).filter(endpoint => endpoint && typeof endpoint === "object").map(endpoint => endpoint.name || endpoint.entity_id).filter(Boolean);\n      const causes = [...new Set(warnings.map(warning => warningText[warning] || "L\'analisi segnala una condizione da verificare nei dettagli."))];\n      let desc = causes.join(" ") || "L\'analisi della frase richiede una verifica delle stanze e dei dispositivi coinvolti.";\n      if (missing.length) desc += " Da verificare: " + missing.join(", ") + ".";\n      const targetNames = value => (Array.isArray(value) ? value : []).filter(endpoint => endpoint && typeof endpoint === "object")\n        .map(endpoint => endpoint.name || endpoint.entity_id).filter(Boolean);\n      const unavailable = targetNames(row.unavailable_ha_targets);\n      const unknown = targetNames(row.unknown_ha_targets);\n      if (unavailable.length) desc += " Indisponibili in HA: " + unavailable.join(", ") + ".";\n      if (unknown.length) desc += " Stato HA da verificare: " + unknown.join(", ") + ".";\n      desc += " È una simulazione basata sull\'inventario, non una prova vocale eseguita.";\n      const availabilityIssue = warnings.some(code => ["ha_voice_target_unavailable", "ha_voice_target_state_unknown"].includes(code));\n      const membershipIssue = warnings.includes("ha_expected_endpoint_missing_from_alexa_room");\n      const hierarchyIssue = warnings.some(code => ["alexa_room_hierarchy_incomplete", "alexa_room_hierarchy_cycle", "alexa_room_identity_ambiguous"].includes(code));\n      return {\n        group: "voice", kind: "simulation",\n        key: "voice-command:" + (row.room || "") + ":" + (row.command || row.phrase || ""),\n        status: "warning", title: hierarchyIssue ? "Struttura dei gruppi Alexa da verificare" : availabilityIssue\n          ? (membershipIssue ? "Destinatari e disponibilità da verificare" : "Disponibilità in Home Assistant da verificare")\n          : "Destinatari della frase da verificare",\n        object: row.phrase || row.command || "Frase senza nome", desc,\n        action: hierarchyIssue ? "Verifica le stanze incluse e la struttura dei gruppi Alexa prima di modificare le assegnazioni." : availabilityIssue && !membershipIssue\n          ? "Controlla lo stato in Home Assistant prima di modificare le stanze."\n          : "Confronta i destinatari attesi con la stanza Alexa prima di decidere un intervento.",\n        evidence: "Analisi del " + resolveReportDate(report),\n        risk: {label: "SIMULAZIONE", cls: "risk-dry"}, open: "Esamina questa frase",\n        view: "inventory", reportId: "detail-insights", scope: "insight", insightFilter: "voice_command_checks",\n        focus: [\n          ["Frase analizzata", row.phrase || row.command || "Non disponibile"],\n          ["Stanza Alexa", row.room || "Non specificata"],\n          ["Stanze incluse nell\'analisi", Array.isArray(row.included_rooms) && row.included_rooms.length ? row.included_rooms.join(", ") : (row.room || "Non specificate")],\n          ["Completezza dei gruppi", row.scope_complete === false ? "Dati incompleti: alcuni destinatari potrebbero non comparire." : row.scope_complete === true ? "Struttura completa secondo l\'inventario disponibile." : "Non indicata nel report"],\n          ["Destinatari rilevati", targetNames(row.matched_endpoints).join(", ") || "Nessun nome riportato"],\n          ["Attesi ma fuori dalla stanza", missing.join(", ") || "Nessuno segnalato"],\n          ["Indisponibili in Home Assistant", unavailable.join(", ") || "Nessuno segnalato"],\n          ["Stato HA da verificare", unknown.join(", ") || "Nessuno segnalato"],\n          ["Luci già coperte da un gruppo HA", Array.isArray(row.covered_ha_group_members) && row.covered_ha_group_members.length\n            ? row.covered_ha_group_members.length + " componenti: non occorre aggiungerli singolarmente alla stanza."\n            : "Nessuna copertura indicata nel report"],\n          ["Data dell\'analisi", resolveReportDate(report)],\n          ["Limite", "La frase non è stata pronunciata né inviata ad Alexa. Inventario e stati HA sono le osservazioni usate per questa simulazione."]\n        ],\n        tech: resolveTech([["Stanza", row.room], ["Tipo di frase", row.command],\n          ["Destinatari rilevati", row.matched_count], ["Destinatari HA attesi", row.expected_ha_count],\n          ["Avvisi originali", warnings.join(", ")], ["Problemi della gerarchia", Array.isArray(row.hierarchy_issues) ? row.hierarchy_issues.join(", ") : ""], ["Report", report?.file]])\n      };\n    }\n\n    function resolveSessionItem(report) {\n      const errors = Array.isArray(report?.data?.errors) ? report.data.errors : [];\n      const throttled = errors.some(error => error?.extensions?.errorCode === "UNOFFICIAL_CLIENT_TOO_MANY_REQUESTS");\n      const desc = throttled\n        ? "Amazon ha limitato le richieste durante questo controllo. È un errore della verifica, non la prova che la sessione sia scaduta o i dispositivi guasti."\n        : "L\'ultimo controllo della sessione non è riuscito. Questo esito non prova un guasto dei dispositivi; esamina la risposta della verifica.";\n      return {\n        group: "voice", kind: "operation", key: "session-check", status: "failed",\n        title: throttled ? "Ultimo controllo limitato da Amazon" : "Ultima verifica della sessione non riuscita",\n        object: "Collegamento con Alexa", desc,\n        action: throttled ? "Attendi prima di ripetere il controllo; evita richieste ripetute."\n          : "Esamina il controllo prima di ripetere l\'accesso o modificare dispositivi.",\n        evidence: "Tentativo del " + resolveReportDate(report),\n        risk: {label: "SOLA LETTURA", cls: "risk-ro"}, open: "Esamina questo controllo",\n        view: "inventory", reportId: "detail-insights", scope: "insight", insightFilter: "session",\n        focus: [["Che cosa verifica", "L\'accesso di ASM all\'inventario Alexa con la sessione disponibile."],\n          ["Esito", desc], ["Data del tentativo", resolveReportDate(report)],\n          ["Effetto sui dispositivi", "Nessun comando fisico è stato inviato da questo controllo."]],\n        tech: resolveTech([["Report", report?.file], ["Stato", report?.observation?.status],\n          ["Codici Amazon", errors.map(error => error?.extensions?.errorCode).filter(Boolean).join(", ")]])\n      };\n    }\n\n    function resolveVoiceNotices(reports) {\n      const report = reports?.build_voice_command_report;\n      if (!report?.available || !Array.isArray(report?.data?.rows)) return ["Analisi delle frasi non disponibile: il numero di frasi da verificare non è determinabile."];\n      const notices = [];\n      if (reportFreshness(report).kind !== "fresh") notices.push("Analisi delle frasi da aggiornare (" + resolveReportDate(report) + "). Il risultato non descrive necessariamente la situazione attuale.");\n      const visibleWarnings = report.data.rows.filter(row => row && row.status !== "command_not_applicable" && (row.warnings || []).length).length;\n      if (Number(report.counts?.rows_with_warnings || 0) > visibleWarnings\n          || Number(report.counts?.rows || 0) > report.data.rows.length) {\n        notices.push("Dati parziali: sono disponibili " + report.data.rows.length + " righe di analisi; il report completo segnala "\n          + Number(report.counts?.rows_with_warnings || 0) + " frasi con avvisi. Le schede mostrano solo quelle ricevute.");\n      }\n      return notices;\n    }\n\n    function buildResolveVoiceItems(source) {\n      const reports = source?.data?.reports || source?.reports || {};\n      const result = [];\n      const voice = reports.build_voice_command_report;\n      if (Array.isArray(voice?.data?.rows)) {\n        for (const row of voice.data.rows) {\n          if (!row || row.status === "command_not_applicable" || !(row.warnings || []).length) continue;\n          result.push(resolveVoiceCommandItem(row, voice));\n        }\n      } else {\n        // Compatibility with older payloads: only phrase anomalies, never\n        // room totals, readiness aggregates or native implementation states.\n        for (const row of source?.insightRows || []) {\n          if (row.category !== "voice" || row.status !== "voice_warning") continue;\n          result.push(resolveVoiceCommandItem(row.raw || {phrase: row.name, room: row.manufacturer}, voice));\n        }\n      }\n      const drift = reports.build_post_discovery_drift;\n      if (Array.isArray(drift?.data?.rows)) {\n        for (const row of drift.data.rows) {\n          if (!row || ["ok", "not_applicable", "no_drift", "stable", "post_discovery_no_drift",\n            "no_discovery_report", "discovery_not_executed"].includes(row.status)) continue;\n          result.push(resolveDiscoveryItem({...row, discovery_path: row.discovery_path || reports.start_discovery?.file}, drift));\n        }\n      } else {\n        const row = (source?.insightRows || []).find(row => row.category === "voice_ready" && /^post_discovery_/.test(row.status || ""));\n        if (row && !["post_discovery_ok", "post_discovery_not_applicable", "post_discovery_no_drift"].includes(row.status)) {\n          result.push(resolveDiscoveryItem(row.raw || row, reports.build_voice_ready_report));\n        }\n      }\n      // HTTP success of the workflow does not cancel business errors in a\n      // session report. Keep that observation separate from device symptoms.\n      const session = reports.check_alexa_session;\n      const sessionFailed = Boolean(session?.available && reportHasFailure(session));\n      if (sessionFailed) result.push(resolveSessionItem(session));\n      // A failed workflow step is an analysis error, not a broken device.\n      const runner = reports.run_voice_ready_check;\n      for (const row of Array.isArray(runner?.data?.results) ? runner.data.results : []) {\n        if (!row || !["error", "failed"].includes(String(row.status || "").toLowerCase())) continue;\n        if (row.service === "check_alexa_session" && sessionFailed) continue;\n        result.push({\n          group: "voice", kind: "operation", key: "analysis-step:" + row.service, status: "failed",\n          title: "Un passaggio dell\'analisi non è riuscito",\n          object: readableActionName(row.service) || "Verifica diagnostica",\n          desc: "L\'analisi è incompleta. Questo errore non dimostra un guasto dei dispositivi.",\n          action: "Esamina il passaggio fallito prima di ripetere l\'analisi.",\n          evidence: "Analisi del " + resolveReportDate(runner),\n          risk: {label: "SOLA LETTURA", cls: "risk-ro"},\n          open: "Apri esito dell\'analisi", view: "inventory", reportId: "detail-insights",\n          scope: "insight", insightFilter: "voice_ready",\n          tech: resolveTech([["Servizio", row.service], ["Report", runner.file], ["Stato interno", row.status]])\n        });\n      }\n      return result;\n    }\n\n    function buildResolveGroupItems(source) {\n      const canonical = canonicalAttention(source?.data || source);\n      if (canonical) return canonicalResolveGroups(canonical);\n      const groups = {voice: [], rooms: [], exposure: [], advanced: []};\n      const src = source || {};\n      groups.voice = buildResolveVoiceItems(src);\n      (src.insightRows || []).forEach(row => {\n        if (!row || priorityStatusIsOk(row.status)) return;\n        if (row.category === "yaml") groups.exposure.push(resolveItemFromInsightRow(row, "exposure"));\n      });\n      (src.rows || []).forEach(row => {\n        if (!row || ["meta_groups", "ignored_homeless_endpoints", "allowed_external_endpoints_in_rooms"].includes(row.section)) return;\n        groups.rooms.push(resolveItemFromAuditRow(row));\n      });\n      (src.syncRows || []).forEach(row => {\n        if (!row) return;\n        if (row.hasOperation || !["ok", "skipped"].includes(row.status)) groups.rooms.push(resolveItemFromSyncRow(row));\n      });\n      (src.planRows || []).forEach(row => {\n        if (!row) return;\n        groups[resolveGroupForPlanRow(row)].push(resolveItemFromPlanRow(row));\n      });\n      (src.applyRows || []).forEach(row => {\n        if (!row) return;\n        if (row.status === "ERROR" || row.ok === "no") groups.advanced.push(resolveItemFromApplyRow(row));\n      });\n      for (const key of Object.keys(groups)) {\n        const seen = new Set();\n        groups[key] = groups[key]\n          .filter(item => {\n            const dedupKey = item.key || [item.title, item.object, item.desc].join("|");\n            if (seen.has(dedupKey)) return false;\n            seen.add(dedupKey);\n            return true;\n          })\n          .sort((left, right) => priorityScore(left.status) - priorityScore(right.status));\n      }\n      return groups;\n    }\n\n    function resolveGroupMissingMessage(key, reports) {\n      const wanted = resolveGroupReports[key] || [];\n      const available = wanted.some(name => reports && reports[name] && reports[name].available);\n      if (available) return "";\n      if (key === "advanced") return "Prima prepara un piano di correzione.";\n      return "Analisi non disponibile. Esegui prima una verifica completa.";\n    }\n\n    function setStatus(text, cls = "") {\n      const el = document.getElementById("status");\n      el.textContent = text;\n      el.hidden = !text;\n      el.className = "status " + cls;\n    }\n\n    const toolCategories = [\n      ["diagnostica", "Diagnostica", "Controlli di stato e verifica dell\'integrazione."],\n      ["inventario", "Inventario", "Elenco e aggiornamento dei dispositivi conosciuti da Alexa."],\n      ["voce", "Comandi vocali", "Simulazioni di nomi e stanze. Per verificare la risposta usa il tuo Echo."],\n      ["stanze", "Stanze", "Stanze e gruppi Alexa e allineamento con le aree di Home Assistant."],\n      ["esposizione", "Dispositivi esposti", "Che cosa è esposto ad Alexa tramite la configurazione."],\n      ["regole", "Regole", "Regole di esclusione e criteri di trattamento dei dispositivi."],\n      ["compat", "Compatibilità Alexa", "Diagnostica dell\'integrazione nativa e dei dispositivi con più funzioni."],\n      ["report", "Report", "Esportazione e manutenzione dei report generati."],\n      ["modifiche", "Modifiche", "Interventi che possono cambiare Alexa o la configurazione. Richiedono sempre conferma."]\n    ];\n    const toolRiskFilters = [\n      ["all", "Tutti"],\n      ["ro", "Sola lettura"],\n      ["dry", "Anteprima"],\n      ["mut", "Modifica"]\n    ];\n    const toolRiskBadges = {\n      ro: {label: "SOLA LETTURA", cls: "risk-ro"},\n      dry: {label: "ANTEPRIMA", cls: "risk-dry"},\n      mut: {label: "MODIFICA", cls: "risk-del"}\n    };\n    const PLAN_ONLY_NOTE = "Applicabile dopo revisione. In Risolvi scegli il destinatario nel piano, genera l\'anteprima e conferma in coda.";\n    const toolCatalog = [\n      {service: "check_alexa_session", title: serviceActionNames.check_alexa_session, description: "Controlla che la sessione Alexa sia ancora valida.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["Session check", "connessione", "login"]},\n      {service: "audit_alexa_to_ha", preset: "ha", title: "Verifica i dispositivi Home Assistant", description: "Confronta i dispositivi Home Assistant con quelli presenti in Alexa e segnala le differenze.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["Audit HA", "audit", "verifica completa"]},\n      {service: "build_attention_report", title: "Prossime azioni consigliate", description: "Raccoglie in un unico report i problemi da sistemare, in ordine di priorità.", category: "diagnostica", risk: "ro", action: "Genera report", keywords: ["Next actions", "priorità", "attenzione"]},\n      {service: "refresh_inventory", title: serviceActionNames.refresh_inventory, description: "Rilegge dispositivi, stanze e associazioni disponibili nell\'account Alexa.", category: "inventario", risk: "ro", action: "Aggiorna elenco", keywords: ["Inventory", "refresh", "elenco"]},\n      {service: "diff_inventory", title: "Confronta due elenchi dispositivi", description: "Mostra le differenze tra due versioni dell\'elenco dispositivi Alexa.", category: "inventario", risk: "ro", action: "Esegui confronto", keywords: ["Diff", "differenze", "inventory"]},\n      {service: "build_post_discovery_drift", title: "Differenze dopo l\'aggiornamento dispositivi", description: "Verifica cosa è cambiato dopo l\'ultima ricerca dispositivi di Alexa.", category: "inventario", risk: "ro", action: "Esegui controllo", keywords: ["Post-discovery", "drift"]},\n      {service: "start_discovery", title: serviceActionNames.start_discovery, description: "Inserisci lo Skill ID per simulare una ricerca. L\'anteprima non invia la richiesta ad Amazon.", category: "inventario", risk: "dry", action: "Apri modulo", keywords: ["Discovery dry-run", "discovery", "ricerca"]},\n      {service: "build_rename_advisor", title: "Suggerisci nomi più chiari", description: "Propone nomi più riconoscibili dalla voce per i dispositivi Alexa.", category: "inventario", risk: "ro", action: "Genera report", keywords: ["Rename advisor", "nomi", "rinomina"]},\n      {service: "run_voice_ready_check", title: serviceActionNames.run_voice_ready_check, description: "Confronta inventario, nomi e stanze. Le prove dei comandi sono simulazioni. Nessun dispositivo viene azionato.", category: "voce", risk: "ro", action: "Esegui analisi", keywords: ["Analizza nomi e stanze", "Run voice check", "voice", "comandi vocali"]},\n      {service: "build_voice_ready_report", title: serviceActionNames.build_voice_ready_report, description: "Crea il report con lo stato aggiornato dei comandi vocali.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Voice ready", "voice"]},\n      {service: "build_voice_command_report", title: serviceActionNames.build_voice_command_report, description: "Simula quali dispositivi potrebbero rispondere alle frasi in ciascuna stanza.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Analizza nomi e stanze", "voice commands", "voice"]},\n      {service: "build_voice_surface_report", title: "Analizza cosa è esposto alla voce", description: "Mostra quali dispositivi e funzioni sono raggiungibili dai comandi vocali.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Voice surface", "voice"]},\n      {service: "list_rooms", title: "Elenca le stanze Alexa", description: "Mostra le stanze e i gruppi presenti nell\'account Alexa.", category: "stanze", risk: "ro", action: "Aggiorna stanze e gruppi", keywords: ["Stanze", "rooms", "gruppi"]},\n      {service: "build_room_membership_editor", title: serviceActionNames.build_room_membership_editor, description: "Prepara l\'elenco modificabile dei dispositivi assegnati a ogni stanza.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["Membership", "stanza"]},\n      {service: "build_room_assignment_editor", title: serviceActionNames.build_room_assignment_editor, description: "Propone a quali stanze assegnare i dispositivi non ancora sistemati.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["room assignment", "assegna"]},\n      {service: "build_homeless_triage", title: serviceActionNames.build_homeless_triage, description: "Esamina i dispositivi senza stanza e suggerisce dove collocarli.", category: "stanze", risk: "ro", action: "Esegui controllo", keywords: ["Homeless triage", "senza stanza"]},\n      {service: "build_room_sync_plan", title: serviceActionNames.build_room_sync_plan, description: "Propone le modifiche per allineare le stanze Alexa alle aree di Home Assistant, senza applicarle.", category: "stanze", risk: "dry", action: "Prepara piano", keywords: ["Room sync plan", "allinea"]},\n      {service: "build_room_sync_plan", preset: "external", title: "Prepara la pulizia dei dispositivi esterni", description: "Propone la rimozione dalle stanze dei dispositivi che non appartengono a Home Assistant.", category: "stanze", risk: "dry", action: "Prepara piano", keywords: ["External cleanup", "esterni"]},\n      {service: "sync_rooms_from_ha_areas", title: "Simula l’allineamento delle stanze Alexa", description: "Allinea le stanze Alexa alle aree di Home Assistant. Questa simulazione non applica modifiche.", category: "stanze", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.sync_rooms_from_ha_areas, "Sync HA->Alexa", "allinea"]},\n      {service: "suggest_ha_areas_from_alexa", title: serviceActionNames.suggest_ha_areas_from_alexa, description: "Suggerisce aree di Home Assistant basate sulle stanze Alexa, senza modificare nulla.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["Alexa->HA hints", "aree"]},\n      {service: "apply_ha_area_suggestions", title: "Simula le nuove aree in HA", description: "Applica i suggerimenti di area a Home Assistant. Questa simulazione non applica modifiche.", category: "stanze", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_ha_area_suggestions, "Apply Alexa->HA dry-run", "aree"]},\n      {service: "audit_alexa_yaml", title: "Verifica la configurazione di esposizione", description: "Controlla la configurazione che decide quali dispositivi vede Alexa.", category: "esposizione", risk: "ro", action: "Esegui controllo", keywords: ["Audit YAML", "yaml"]},\n      {service: "build_yaml_editor", title: serviceActionNames.build_yaml_editor, description: "Prepara l\'elenco modificabile dei dispositivi esposti o nascosti ad Alexa.", category: "esposizione", risk: "dry", action: "Genera anteprima", keywords: ["YAML editor", "esposizione"]},\n      {service: "build_alexa_yaml_plan", title: serviceActionNames.build_alexa_yaml_plan, description: "Propone le modifiche alla configurazione di esposizione, senza applicarle.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["YAML plan", "esposizione"]},\n      {service: "build_yaml_cleanup_plan", title: serviceActionNames.build_yaml_cleanup_plan, description: "Propone la rimozione delle voci di configurazione non più valide.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["YAML cleanup plan", "pulizia"]},\n      {service: "build_semantic_yaml_plan", title: serviceActionNames.build_semantic_yaml_plan, description: "Propone la configurazione per i dispositivi con più funzioni.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["Semantic YAML plan", "composti"]},\n      {service: "render_alexa_yaml", title: serviceActionNames.render_alexa_yaml, description: "Genera l\'anteprima del file di configurazione risultante, senza scriverlo.", category: "esposizione", risk: "dry", action: "Genera anteprima", keywords: ["YAML preview", "anteprima"]},\n      {service: "apply_alexa_yaml_plan", title: "Simula la scrittura di alexa.yaml", description: "Applica il piano di esposizione approvato. Questa simulazione non applica modifiche.", category: "esposizione", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_alexa_yaml_plan, "YAML apply dry-run", "applica"]},\n      {service: "build_approved_yaml_plan", title: serviceActionNames.build_approved_yaml_plan, description: "Trasforma le modifiche selezionate in un piano approvato pronto da applicare.", category: "esposizione", risk: "dry", availability: "Si prepara dalla coda di modifiche nella modalità Risolvi.", keywords: ["Approved yaml", "approvato"]},\n      {service: "validate_policy", title: "Verifica le regole", description: "Controlla che le regole di esclusione siano valide e coerenti.", category: "regole", risk: "ro", action: "Esegui controllo", keywords: ["Policy check", "policy"]},\n      {service: "build_policy_editor", title: "Rivedi le regole di esclusione", description: "Prepara l\'elenco modificabile delle regole di esclusione.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Policy editor", "policy"]},\n      {service: "render_policy", title: "Mostra l\'anteprima delle regole", description: "Genera l\'anteprima del file delle regole, senza scriverlo.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Policy YAML", "policy"]},\n      {service: "build_approved_policy_plan", title: serviceActionNames.build_approved_policy_plan, description: "Apri le proposte e scegli quali regole inserire nel piano.", category: "regole", risk: "dry", action: "Scegli le regole", keywords: ["Approved policy", "policy"]},\n      {service: "apply_policy", title: "Simula le regole di esclusione", description: "Applica le regole di esclusione approvate. Questa simulazione non applica modifiche.", category: "regole", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_policy, "Policy apply dry-run", "policy"]},\n      {service: "validate_semantic_policy", title: "Verifica le regole dei dispositivi composti", description: "Controlla le regole dedicate ai dispositivi con più funzioni.", category: "regole", risk: "ro", action: "Esegui controllo", keywords: ["Semantic policy", "composti"]},\n      {service: "render_semantic_policy", title: "Mostra l\'anteprima delle regole composte", description: "Genera l\'anteprima del file delle regole per i dispositivi composti.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Semantic policy YAML", "composti"]},\n      {service: "apply_semantic_policy", title: "Simula le regole dei dispositivi composti", description: "Applica le regole dei dispositivi composti. Questa simulazione non applica modifiche.", category: "regole", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_semantic_policy, "Semantic policy dry-run", "composti"]},\n      {service: "audit_complex_devices", title: "Analizza i dispositivi con più funzioni", description: "Individua i dispositivi complessi che richiedono regole dedicate.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["policy device", "complessi"]},\n      {service: "build_semantic_device_model", title: "Analizza la struttura dei dispositivi composti", description: "Ricostruisce come sono composti i dispositivi con più funzioni.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Semantic model", "composti"]},\n      {service: "build_master_feature_wizard", title: serviceActionNames.build_master_feature_wizard, description: "Verifica le relazioni già configurate tra relè e lampadine nel modello dei dispositivi composti.", category: "compat", risk: "dry", action: "Genera anteprima", keywords: ["master wizard", "funzione principale"]},\n      {service: "build_master_feature_create_plan", title: serviceActionNames.build_master_feature_create_plan, description: "Abbina relè e lampadina e prepara il codice YAML per controllarli come una sola luce.", category: "compat", risk: "dry", action: "Scegli le entità", keywords: ["Crea una luce composta", "Create master", "funzione principale", "Matter", "lampadina", "luce composta", "relè"]},\n      {service: "build_native_discovery_preview", title: "Anteprima dei dispositivi per Alexa", description: "Mostra come i dispositivi verrebbero presentati ad Alexa dall\'integrazione nativa.", category: "compat", risk: "ro", action: "Genera anteprima", keywords: ["Native preview", "nativa"]},\n      {service: "build_native_state_report_preview", title: "Stato dei dispositivi visti da Alexa", description: "Mostra lo stato che l\'integrazione nativa riporterebbe ad Alexa.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native state", "nativa"]},\n      {service: "build_native_readiness_report", title: "Verifica la prontezza dell\'integrazione", description: "Controlla se l\'integrazione nativa è pronta per rispondere ad Alexa.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["Native readiness", "nativa"]},\n      {service: "build_native_directive_plan", title: "Prova i comandi dell\'integrazione", description: "Simula i comandi che Alexa invierebbe ai dispositivi, senza eseguirli.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native directives", "nativa"]},\n      {service: "build_native_handler_fixtures", title: "Dati di test compatibilità", description: "Genera i dati di prova usati per verificare la compatibilità con Alexa.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native fixtures", "nativa"]},\n      {service: "build_native_dispatch_dry_run", title: "Prova l\'instradamento dei comandi", description: "Verifica in prova come i comandi vengono instradati ai dispositivi.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["Native dispatch", "nativa"]},\n      {service: "export_report", format: "csv", title: "Esporta il confronto Alexa e HA in CSV", description: "Salva l’ultimo confronto tra Alexa e Home Assistant in formato CSV.", category: "report", risk: "ro", action: "Esporta in CSV", keywords: ["Export CSV", "esporta"]},\n      {service: "export_report", format: "markdown", title: "Esporta il confronto Alexa e HA in Markdown", description: "Salva l’ultimo confronto tra Alexa e Home Assistant in formato Markdown.", category: "report", risk: "ro", action: "Esporta in Markdown", keywords: ["Export MD", "esporta"]},\n      {service: "prune_reports", title: "Mostra quali report verrebbero rimossi", description: "Elimina i report datati mantenendo i più recenti. Questa simulazione non applica modifiche.", category: "report", risk: "dry", simulation: true, action: "Simula", keywords: ["Ripulisci i report più vecchi", "Prune report dry-run", "pulizia"]},\n      {service: "build_repair_plan", title: serviceActionNames.build_repair_plan, description: "Analizza i problemi rilevati e propone interventi senza applicarli.", category: "modifiche", risk: "dry", action: "Prepara piano", keywords: ["Repair plan", "correzione"]},\n      {service: "apply_repair_plan", title: "Simula il piano di correzione", description: "Esegue le modifiche già esaminate e confermate. Questa simulazione non applica modifiche.", category: "modifiche", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_repair_plan, "Repair dry-run", "correzione"]},\n      {service: "build_autofix_plan", title: serviceActionNames.build_autofix_plan, description: "Raccoglie le correzioni sicure che possono essere applicate in blocco.", category: "modifiche", risk: "dry", action: "Prepara piano", keywords: ["Autofix plan", "correzioni"]},\n      {service: "apply_autofix_plan", title: "Simula le correzioni selezionate", description: "Applica le correzioni automatiche approvate. Questa simulazione non applica modifiche.", category: "modifiche", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_autofix_plan, "Autofix dry-run", "correzioni"]},\n      {service: "rollback_apply_report", title: serviceActionNames.rollback_apply_report, description: "Scegli un report di correzione o assegnazione aree per vedere quali operazioni sono recuperabili.", category: "modifiche", risk: "dry", action: "Scegli report", keywords: ["Rollback dry-run", "ripristina"]},\n      {service: "rename_endpoint", title: serviceActionNames.rename_endpoint, description: "Cambia il nome di un dispositivo nell\'account Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["rinomina"]},\n      {service: "rename_group", title: serviceActionNames.rename_group, description: "Cambia il nome di una stanza o gruppo Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["rinomina", "stanza"]},\n      {service: "delete_endpoint", title: serviceActionNames.delete_endpoint, description: "Elimina il dispositivo scelto dall\'account Alexa. ASM non può ripristinarlo.", category: "modifiche", risk: "mut", availability: "Solo servizio HA. Il pannello non può inviare la richiesta.", keywords: ["elimina"]},\n      {service: "delete_group", title: serviceActionNames.delete_group, description: "Elimina la stanza o il gruppo scelto in Alexa. ASM non può ripristinarlo.", category: "modifiche", risk: "dry", availability: "Solo anteprima in Risolvi, quando il piano contiene la proposta. L\'eliminazione richiede il servizio HA.", keywords: ["elimina", "stanza"]},\n      {service: "add_endpoint_to_group", title: serviceActionNames.add_endpoint_to_group, description: "Aggiunge un dispositivo a una stanza Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["stanza"]},\n      {service: "remove_endpoint_from_group", title: serviceActionNames.remove_endpoint_from_group, description: "Toglie un dispositivo da una stanza Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["stanza"]}\n    ];\n\n    function servicePayloadFor(service, preset, format) {\n      const data = {};\n      if (service === "audit_alexa_to_ha" && preset === "ha") {\n        data.manufacturer = "Home Assistant";\n        data.include_external = false;\n      }\n      if (service === "audit_alexa_to_ha" && preset === "all") {\n        data.include_external = true;\n      }\n      if (service === "build_room_sync_plan" && preset === "external") {\n        data.include_external = true;\n        data.include_empty_groups = false;\n      }\n      if (service === "export_report") {\n        data.report_prefix = "audit_alexa_to_ha";\n        data.format = format || "csv";\n      }\n      if (service === "sync_rooms_from_ha_areas") {\n        data.manufacturer = "Home Assistant";\n        data.remove_wrong_groups = false;\n      }\n      if (service === "suggest_ha_areas_from_alexa") {\n        data.manufacturer = "Home Assistant";\n      }\n      if (service === "build_voice_surface_report") {\n        data.include_external = true;\n      }\n      if (service === "build_voice_command_report") {\n        data.include_external = true;\n      }\n      if (service === "build_homeless_triage") {\n        data.include_external = true;\n      }\n      if (service === "build_rename_advisor") {\n        data.manufacturer = "Home Assistant";\n        data.include_external = false;\n      }\n      return data;\n    }\n\n    function toolEntryMatches(entry) {\n      if (state.toolCategory !== "all" && entry.category !== state.toolCategory) return false;\n      if (state.toolRisk !== "all" && entry.risk !== state.toolRisk) return false;\n      const query = state.toolSearch.trim().toLowerCase();\n      if (!query) return true;\n      const categoryLabel = (toolCategories.find(c => c[0] === entry.category) || ["", ""])[1];\n      const haystack = [entry.title, entry.description, entry.service, categoryLabel, entry.action, entry.simulation ? "simulazione" : ""]\n        .concat(entry.keywords || [])\n        .join(" ")\n        .toLowerCase();\n      return query.split(/\\s+/).every(part => haystack.includes(part));\n    }\n\n    function visibleToolEntries() {\n      return toolCatalog.filter(toolEntryMatches);\n    }\n\n    function toolFilterChip(label, active, onClick) {\n      const button = document.createElement("button");\n      button.type = "button";\n      button.textContent = label;\n      if (active) button.className = "primary";\n      button.addEventListener("click", onClick);\n      return button;\n    }\n\n    function renderToolControls() {\n      const categoryWrap = document.getElementById("tool-category-filters");\n      const riskWrap = document.getElementById("tool-risk-filters");\n      const countEl = document.getElementById("tool-count");\n      if (!categoryWrap || !riskWrap || !countEl) return;\n      categoryWrap.replaceChildren();\n      riskWrap.replaceChildren();\n      const rerender = () => { renderToolControls(); renderToolCards(); };\n      categoryWrap.appendChild(toolFilterChip("Tutti", state.toolCategory === "all", () => { state.toolCategory = "all"; rerender(); }));\n      for (const [key, label] of toolCategories) {\n        categoryWrap.appendChild(toolFilterChip(label, state.toolCategory === key, () => {\n          state.toolCategory = state.toolCategory === key ? "all" : key;\n          rerender();\n        }));\n      }\n      for (const [key, label] of toolRiskFilters) {\n        riskWrap.appendChild(toolFilterChip(label, state.toolRisk === key, () => {\n          state.toolRisk = key;\n          rerender();\n        }));\n      }\n      const entries = visibleToolEntries();\n      const services = new Set(entries.map(entry => entry.service)).size;\n      countEl.textContent = services === 1 ? "1 servizio" : services + " servizi";\n      if (services !== entries.length) countEl.textContent += " · " + entries.length + " varianti";\n    }\n\n    function toolCardEl(entry) {\n      const card = document.createElement("div");\n      card.className = "tool-card" + (entry.risk === "mut" ? " tool-card-mut" : "");\n      const head = document.createElement("div");\n      head.className = "tool-card-head";\n      const title = document.createElement("span");\n      title.className = "tool-card-title";\n      title.textContent = entry.title || entry.service;\n      const badge = document.createElement("span");\n      const riskInfo = toolRiskBadges[entry.risk] || toolRiskBadges.ro;\n      badge.className = "risk-badge " + riskInfo.cls;\n      badge.textContent = entry.simulation ? "SIMULAZIONE" : riskInfo.label;\n      head.append(title, badge);\n      const desc = document.createElement("p");\n      desc.className = "tool-card-desc";\n      desc.textContent = entry.description || "";\n      const meta = document.createElement("details");\n      meta.className = "tool-card-meta";\n      meta.appendChild(guidedText("summary", "Servizio HA"));\n      const categoryLabel = (toolCategories.find(c => c[0] === entry.category) || ["", ""])[1];\n      const chip = document.createElement("span");\n      chip.className = "lchip";\n      chip.textContent = categoryLabel;\n      const code = document.createElement("code");\n      code.textContent = entry.service;\n      meta.append(chip, code);\n      const foot = document.createElement("div");\n      foot.className = "tool-card-foot";\n      if (entry.availability) {\n        const note = document.createElement("p");\n        note.className = "tool-availability muted";\n        note.textContent = entry.availability;\n        foot.appendChild(note);\n      } else {\n        const button = document.createElement("button");\n        button.type = "button";\n        button.textContent = entry.action;\n        button.addEventListener("click", () => {\n          runAction(entry.service, servicePayloadFor(entry.service, entry.preset, entry.format))\n            .catch(err => setStatus(String(err), "bad"));\n        });\n        foot.appendChild(button);\n      }\n      card.append(head, desc, meta, foot);\n      return card;\n    }\n\n    function renderToolCards() {\n      const wrap = document.getElementById("tool-cards");\n      if (!wrap) return;\n      wrap.replaceChildren();\n      const entries = visibleToolEntries();\n      if (!entries.length) {\n        const empty = document.createElement("p");\n        empty.className = "muted";\n        empty.textContent = "Nessuno strumento corrisponde ai filtri selezionati.";\n        wrap.appendChild(empty);\n        return;\n      }\n      const filtered = state.toolSearch.trim() !== "" || state.toolCategory !== "all" || state.toolRisk !== "all";\n      if (filtered) {\n        const grid = document.createElement("div");\n        grid.className = "tool-cards";\n        for (const entry of entries) grid.appendChild(toolCardEl(entry));\n        wrap.appendChild(grid);\n        return;\n      }\n      for (const [key, label, description] of toolCategories) {\n        const groupEntries = entries.filter(entry => entry.category === key);\n        if (!groupEntries.length) continue;\n        const group = document.createElement("details");\n        group.className = "tool-group" + (key === "modifiche" ? " tool-group-mut" : "");\n        group.open = !!state.toolGroupOpen[key];\n        group.addEventListener("toggle", () => { state.toolGroupOpen[key] = group.open; });\n        const summary = document.createElement("summary");\n        const summaryTitle = document.createElement("span");\n        summaryTitle.className = "tool-group-title";\n        summaryTitle.textContent = label;\n        const summaryCount = document.createElement("span");\n        summaryCount.className = "tool-group-count";\n        summaryCount.textContent = groupEntries.length === 1 ? "1 voce" : groupEntries.length + " voci";\n        summary.append(summaryTitle, summaryCount);\n        const groupDesc = document.createElement("p");\n        groupDesc.className = "tool-group-desc muted";\n        groupDesc.textContent = description;\n        const grid = document.createElement("div");\n        grid.className = "tool-cards";\n        for (const entry of groupEntries) grid.appendChild(toolCardEl(entry));\n        group.append(summary, groupDesc, grid);\n        wrap.appendChild(group);\n      }\n    }\n\n    function hassAccessToken() {\n      try {\n        const raw = localStorage.getItem("hassTokens");\n        return raw ? JSON.parse(raw).access_token || "" : "";\n      } catch (_) {\n        return "";\n      }\n    }\n\n    function authHeaders(extra = {}) {\n      const token = hassAccessToken();\n      if (!token) {\n        throw new Error("Token Home Assistant non disponibile: aggiorna la pagina e riapri AlexaSurfaceManager.");\n      }\n      return {...extra, Authorization: "Bearer " + token};\n    }\n\n    function authFetch(url, options = {}) {\n      return fetch(url, {...options, headers: authHeaders(options.headers || {})});\n    }\n\n    async function readJson(response) {\n      const text = await response.text();\n      if (!text) return {};\n      try {\n        return JSON.parse(text);\n      } catch (_) {\n        return {error: text};\n      }\n    }\n\n    async function loadData() {\n      setStatus("Carico i report disponibili…");\n      const response = await authFetch("/api/alexa_surface_manager/panel-data");\n      if (!response.ok) {\n        const cause = {\n          401: "Accedi di nuovo a Home Assistant con un account amministratore.",\n          403: "Per questo pannello serve un amministratore di Home Assistant.",\n          404: "ASM non è disponibile. Controlla l’integrazione in Dispositivi e servizi."\n        };\n        throw new Error(cause[response.status] || "Lettura del pannello non riuscita. Riprova tra poco.");\n      }\n      const previous = overviewReport(state.data, "inventory");\n      state.data = await readJson(response);\n      if (state.catalogRequested || state.deviceBusy || state.renameBusy || queueBusy) await ensureInventoryPages(previous);\n      buildRows();\n      buildInsightRows();\n      buildSyncRows();\n      buildPlanRows();\n      buildApplyRows();\n      buildHistoryRows();\n      reconcileQueueWithPlanRows();\n      render();\n      setStatus("");\n    }\n\n    function buildRows() {\n      const audit = state.data?.reports?.audit_alexa_to_ha || {};\n      const data = audit.data || {};\n      const names = [\n        "ha_area_mismatches",\n        "ha_area_missing",\n        "ha_entity_missing",\n        "external_endpoints_in_rooms",\n        "unknown_members",\n        "homeless_endpoints",\n        "ignored_homeless_endpoints",\n        "empty_groups",\n        "meta_groups"\n      ];\n      state.rows = [];\n      for (const name of names) {\n        for (const row of data[name] || []) {\n          state.rows.push(normalizeRow(name, row));\n        }\n      }\n    }\n\n    function buildInsightRows() {\n      state.insightRows = [];\n      buildDiffRows();\n      buildSessionRows();\n      buildPostDiscoveryRows();\n      buildAttentionRows();\n      buildVoiceReadyRows();\n      buildRoomHealthRows();\n      buildRoomMembershipRows();\n      buildRoomAssignmentRows();\n      buildComplexDeviceRows();\n      buildMasterFeatureWizardRows();\n      buildMasterFeatureCreateRows();\n      buildNativeDiscoveryRows();\n      buildNativeStateRows();\n      buildNativeReadinessRows();\n      buildNativeDirectiveRows();\n      buildNativeFixtureRows();\n      buildNativeDispatchRows();\n      buildVoiceSurfaceRows();\n      buildVoiceCommandRows();\n      buildHomelessTriageRows();\n      buildRenameAdvisorRows();\n      buildPolicyValidationRows();\n      buildPolicyEditorRows();\n      buildSemanticPolicyRows();\n      buildAlexaYamlRows();\n    }\n\n    function buildDiffRows() {\n      const diff = state.data?.reports?.diff_inventory || {};\n      const data = diff.data || {};\n      const sections = [\n        "endpoints_added",\n        "endpoints_removed",\n        "endpoints_renamed",\n        "endpoints_changed",\n        "groups_added",\n        "groups_removed",\n        "groups_renamed",\n        "groups_changed",\n        "memberships_added",\n        "memberships_removed",\n        "endpoint_room_changes"\n      ];\n      for (const section of sections) {\n        for (const row of data[section] || []) {\n          state.insightRows.push(normalizeDiffRow(section, row));\n        }\n      }\n    }\n\n    function buildSessionRows() {\n      const report = state.data?.reports?.check_alexa_session;\n      if (!report?.available) return;\n      const failed = reportHasFailure(report);\n      const observationStatus = String(report.observation?.status || "").toLowerCase();\n      const verified = !failed && (report.observation?.ok === true || ["ok", "success"].includes(observationStatus));\n      const item = resolveSessionItem(report);\n      state.insightRows.push({\n        area: "Sessione Alexa", category: "session", status: failed ? "failed" : verified ? "ok" : "review",\n        name: failed ? item.title : verified ? "Ultimo controllo riuscito" : "Esito della verifica non determinabile",\n        entity: "", manufacturer: "", detail: (failed ? item.desc : verified\n          ? "La sessione ha consentito il controllo dell\'inventario."\n          : "Il report non contiene un esito esplicito: la presenza del file non prova che il controllo sia riuscito.")\n          + " Tentativo del " + resolveReportDate(report)\n      });\n    }\n\n    function buildPostDiscoveryRows() {\n      const report = state.data?.reports?.build_post_discovery_drift || {};\n      for (const row of report.data?.rows || []) {\n        state.insightRows.push({\n          area: "Differenze rilevate",\n          category: "post_discovery",\n          status: row.status || report.data?.status || "post_discovery",\n          name: row.detail || row.status || "",\n          entity: "drift=" + (row.drift_total ?? report.counts?.drift_total ?? 0),\n          manufacturer: row.severity || report.data?.status || "",\n          detail: [row.discovery_path, row.diff_path].filter(Boolean).join(" | ")\n        });\n      }\n    }\n\n    function buildVoiceReadyRows() {\n      const report = state.data?.reports?.build_voice_ready_report || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        state.insightRows.push({\n          area: "Stato comandi vocali",\n          category: "voice_ready",\n          status: row.status || row.severity || "voice_ready",\n          name: row.source || "",\n          entity: "count=" + (row.count ?? 0),\n          manufacturer: row.severity || "",\n          detail: (row.source_file ? row.source_file + " - " : "") + (row.detail || "")\n        });\n      }\n      const runner = state.data?.reports?.run_voice_ready_check || {};\n      for (const row of Array.isArray(runner.data?.results) ? runner.data.results : []) {\n        if (!row) continue;\n        state.insightRows.push({\n          area: "Analisi nomi e stanze",\n          category: "voice_ready",\n          status: row.status || "step",\n          name: readableActionName(row.service) || row.service || "",\n          entity: "",\n          manufacturer: readableStatus(row.status),\n          detail: readableReason(row.reason) || (row.blocked_by ? "Dipende da " + row.blocked_by : row.error)\n            || ((row.started_at || "") + " → " + (row.finished_at || ""))\n        });\n      }\n    }\n\n    function buildAttentionRows() {\n      const canonical = canonicalAttention(state.data);\n      if (canonical) {\n        for (const finding of canonical.findings) {\n          const item = canonicalResolveItem(finding, canonical);\n          state.insightRows.push({area: finding.scope === "current" ? "Problemi attuali" : finding.scope === "history" ? "Storico" : "Informazioni",\n            category: "attention", status: finding.scope === "current" ? finding.severity : finding.scope,\n            name: item.title, entity: item.object, manufacturer: "",\n            detail: item.desc + " · " + item.evidence, raw: finding});\n        }\n        return;\n      }\n      const report = state.data?.reports?.build_attention_report || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const action = row.action || {};\n        state.insightRows.push({\n          area: "Prossime azioni",\n          category: "attention",\n          status: row.status || row.severity || "attention",\n          name: (row.priority ? row.priority + " - " : "") + (action.label || row.source || ""),\n          entity: "count=" + (row.count ?? 0),\n          manufacturer: row.severity || "",\n          detail: [\n            row.source || "",\n            action.service ? "service=" + action.service : "",\n            action.detail || row.detail || "",\n            row.source_file || ""\n          ].filter(Boolean).join(" - ")\n        });\n      }\n      for (const action of data.quick_actions || []) {\n        state.insightRows.push({\n          area: "Prossime azioni",\n          category: "attention",\n          status: action.severity || "quick_action",\n          name: action.label || action.service || "",\n          entity: action.service || "",\n          manufacturer: action.dry_run_first ? "dry-run first" : "",\n          detail: action.first_status || ""\n        });\n      }\n    }\n\n    function buildRoomHealthRows() {\n      const rooms = state.data?.reports?.list_rooms || {};\n      const data = rooms.data || {};\n      for (const row of data.empty_groups || []) {\n        state.insightRows.push({\n          area: "Stanze",\n          category: "rooms",\n          status: "empty_group",\n          name: row.name || "",\n          entity: "",\n          manufacturer: "",\n          detail: "Gruppo Alexa vuoto"\n        });\n      }\n      for (const name of data.duplicate_group_names || []) {\n        state.insightRows.push({\n          area: "Stanze",\n          category: "rooms",\n          status: "duplicate_group",\n          name,\n          entity: "",\n          manufacturer: "",\n          detail: "Nome stanza duplicato"\n        });\n      }\n    }\n\n    function buildRoomMembershipRows() {\n      const report = state.data?.reports?.build_room_membership_editor || {};\n      const data = report.data || {};\n      for (const group of data.groups || []) {\n        state.insightRows.push({\n          area: "Room membership",\n          category: "rooms",\n          status: group.is_empty ? "empty_group" : "room_membership",\n          name: group.name || "",\n          entity: "",\n          manufacturer: "",\n          detail: [\n            "members: " + (group.member_count ?? 0),\n            "child groups: " + (group.child_group_count ?? 0),\n            group.power_state ? "power: " + group.power_state : "",\n            "on/off/unknown: " + [group.devices_on ?? 0, group.devices_off ?? 0, group.devices_unknown ?? 0].join("/")\n          ].filter(Boolean).join(" | ")\n        });\n      }\n      for (const row of data.rows || []) {\n        const endpoint = row.endpoint || {};\n        const member = row.member || {};\n        state.insightRows.push({\n          area: row.group_name || "Room membership",\n          category: "rooms",\n          status: row.status || "member",\n          name: row.member_name || endpoint.name || member.member_name || "",\n          entity: row.entity_id || endpoint.entity_id || "",\n          manufacturer: row.manufacturer || endpoint.manufacturer || member.manufacturer || "",\n          detail: [\n            (endpoint.display_categories || member.display_categories || []).join(", "),\n            endpoint.model || member.model || "",\n            row.can_remove ? "remove action available" : ""\n          ].filter(Boolean).join(" | ")\n        });\n      }\n    }\n\n    function buildRoomAssignmentRows() {\n      const report = state.data?.reports?.build_room_assignment_editor || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        state.insightRows.push({\n          area: row.desired_alexa_room || row.ha_area || "Assegna stanze",\n          category: "rooms",\n          status: row.status || "room_assignment",\n          name: row.name || "",\n          entity: row.entity_id || "",\n          manufacturer: row.manufacturer || "",\n          detail: [\n            "attuale: " + ((row.current_groups || []).join(", ") || "nessuna"),\n            row.desired_alexa_room ? "desiderata: " + row.desired_alexa_room : "",\n            (row.suggested_actions || []).length ? "azioni: " + row.suggested_actions.length : "",\n            (row.reasons || []).join(", ")\n          ].filter(Boolean).join(" | ")\n        });\n      }\n    }\n\n    function buildComplexDeviceRows() {\n      const complex = state.data?.reports?.audit_complex_devices || {};\n      const data = complex.data || {};\n      for (const row of data.duplicate_logical_devices || []) {\n        const haCount = (row.home_assistant_endpoints || []).length;\n        const externalCount = (row.external_endpoints || []).length;\n        const actionCount = (row.suggested_actions || []).length;\n        const externalRooms = (row.external_room_memberships || [])\n          .flatMap(item => item.memberships || [])\n          .map(item => item.group_name || "")\n          .filter(Boolean);\n        state.insightRows.push({\n          area: "Device complessi",\n          category: "complex",\n          status: actionCount ? "wrapper_policy_review" : "duplicate_logical_device",\n          name: row.normalized_name || "",\n          entity: "",\n          manufacturer: "Home Assistant + esterni",\n          detail: "HA " + haCount + ", esterni " + externalCount + ", azioni " + actionCount\n            + (externalRooms.length ? " - stanze esterne: " + [...new Set(externalRooms)].join(", ") : "")\n            + " - " + (row.reason || "")\n        });\n      }\n      for (const row of data.color_capable_policy || []) {\n        const endpoint = row.endpoint || {};\n        state.insightRows.push({\n          area: "Color/CCT",\n          category: "color",\n          status: row.policy || "color_capable",\n          name: endpoint.name || "",\n          entity: endpoint.entity_id || "",\n          manufacturer: row.manufacturer || endpoint.manufacturer || "",\n          detail: (row.risk ? "risk " + row.risk + " - " : "") + (row.reason || "")\n        });\n      }\n      const semantic = state.data?.reports?.build_semantic_device_model || {};\n      for (const row of semantic.data?.rows || []) {\n        const rawEntities = row.raw_entities || [];\n        const failedRules = (row.rules || []).filter(rule => rule.status === "fail").map(rule => rule.rule);\n        const warningRules = (row.rules || []).filter(rule => rule.status === "warn").map(rule => rule.rule);\n        const detailParts = [\n          "raw: " + rawEntities.join(", "),\n          row.master_memberships?.length ? "stanze: " + row.master_memberships.map(item => item.group_name || "").filter(Boolean).join(", ") : "senza stanza",\n          failedRules.length ? "fail: " + failedRules.join(", ") : "",\n          warningRules.length ? "warn: " + warningRules.join(", ") : ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "Modello dispositivi",\n          category: "semantic",\n          status: row.status || "semantic",\n          name: row.name || row.master_entity || "",\n          entity: row.master_entity || "",\n          manufacturer: (row.supported_features || []).join(", "),\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildMasterFeatureWizardRows() {\n      const report = state.data?.reports?.build_master_feature_wizard || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const steps = row.steps || [];\n        const warnSteps = steps.filter(step => step.status === "warn" || step.status === "fail");\n        const power = row.power_entities || [];\n        const features = row.feature_entities || [];\n        const detailParts = [\n          power.length ? "power: " + power.join(", ") : "power mancante",\n          features.length ? "feature: " + features.join(", ") : "feature mancante",\n          "steps: " + steps.filter(step => step.status === "pass").length + "/" + steps.length,\n          warnSteps.length ? "review: " + warnSteps.map(step => step.key || step.label || "").filter(Boolean).join(", ") : "",\n          (row.next_actions || []).length ? "azioni: " + row.next_actions.length : ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: row.area || "Funzione principale",\n          category: "master_wizard",\n          status: row.status || "master_feature",\n          name: row.name || row.master_entity || "",\n          entity: row.recommended_voice_endpoint || row.master_entity || "",\n          manufacturer: (row.supported_features || []).join(", "),\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildMasterFeatureCreateRows() {\n      const report = state.data?.reports?.build_master_feature_create_plan || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const detailParts = [\n          row.power_entity ? "power: " + row.power_entity : "power mancante",\n          row.feature_entity ? "feature: " + row.feature_entity : "feature mancante",\n          (row.supported_features || []).length ? "features: " + row.supported_features.join(", ") : "",\n          (row.errors || []).length ? "errori: " + row.errors.join(", ") : "",\n          (row.warnings || []).length ? "warn: " + row.warnings.join(", ") : "",\n          (row.suggested_actions || []).length ? "azioni: " + row.suggested_actions.length : ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: row.area || "Crea funzione principale",\n          category: "master_create",\n          status: row.status || "master_feature_create",\n          name: row.name || row.master_entity || "",\n          entity: row.master_entity || "",\n          manufacturer: (row.supported_features || []).join(", "),\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildNativeDiscoveryRows() {\n      const report = state.data?.reports?.build_native_discovery_preview || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const capabilities = row.capabilities || [];\n        const warnings = row.warnings || [];\n        const detailParts = [\n          row.source ? "source: " + row.source : "",\n          capabilities.length ? "cap: " + capabilities.join(", ") : "",\n          warnings.length ? "warn: " + warnings.join(", ") : "",\n          row.reason || ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "Compatibilità Alexa",\n          category: "native",\n          status: row.status || "native_discovery_preview",\n          name: row.name || row.entity_id || "",\n          entity: row.entity_id || "",\n          manufacturer: row.display_category || row.domain || "",\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildNativeStateRows() {\n      const report = state.data?.reports?.build_native_state_report_preview || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const value = row.value === undefined || row.value === null ? "" : JSON.stringify(row.value);\n        const detailParts = [\n          row.property ? "property: " + row.property : "",\n          row.interface ? "interface: " + row.interface : "",\n          value ? "value: " + value : "",\n          row.ha_state ? "ha: " + row.ha_state : "",\n          row.reason || ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "Compatibilità Alexa",\n          category: "native",\n          status: row.status || "native_state",\n          name: row.name || row.property || "",\n          entity: row.entity_id || "",\n          manufacturer: row.interface || row.domain || "",\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildNativeReadinessRows() {\n      const report = state.data?.reports?.build_native_readiness_report || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const directives = row.directives || [];\n        const instances = row.instances || [];\n        const detailParts = [\n          row.endpoint_count !== undefined ? "endpoint: " + row.endpoint_count : "",\n          directives.length ? "directives: " + directives.join(", ") : "",\n          instances.length ? "instances: " + instances.join(", ") : "",\n          row.reason || "",\n          row.detail || ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "Compatibilità Alexa",\n          category: "native",\n          status: row.status || "native_readiness",\n          name: row.interface || row.name || row.reason || "",\n          entity: row.entity_id || "",\n          manufacturer: row.section || "",\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildNativeDirectiveRows() {\n      const report = state.data?.reports?.build_native_directive_plan || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const payloadFields = row.payload_fields || [];\n        const detailParts = [\n          row.directive ? "directive: " + row.directive : "",\n          row.handler ? "handler: " + row.handler : "",\n          row.ha_service ? "service: " + row.ha_service : "",\n          row.property ? "property: " + row.property : "",\n          payloadFields.length ? "payload: " + payloadFields.join(", ") : "",\n          row.reason || ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "Compatibilità Alexa",\n          category: "native",\n          status: row.status || "native_directive_plan",\n          name: row.name || row.interface || row.handler || "",\n          entity: row.entity_id || "",\n          manufacturer: row.interface || row.domain || "",\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildNativeFixtureRows() {\n      const report = state.data?.reports?.build_native_handler_fixtures || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const haCall = row.ha_call || {};\n        const detailParts = [\n          row.directive ? "directive: " + row.directive : "",\n          row.handler ? "handler: " + row.handler : "",\n          haCall.service ? "service: " + haCall.service : "",\n          row.reason || ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "Compatibilità Alexa",\n          category: "native",\n          status: row.status || "native_fixture",\n          name: row.name || row.handler || row.interface || "",\n          entity: row.entity_id || "",\n          manufacturer: row.interface || row.domain || "",\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildNativeDispatchRows() {\n      const report = state.data?.reports?.build_native_dispatch_dry_run || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const errors = row.errors || [];\n        const detailParts = [\n          row.directive ? "directive: " + row.directive : "",\n          row.handler ? "handler: " + row.handler : "",\n          row.ha_service ? "service: " + row.ha_service : "",\n          row.response_event ? "response: " + row.response_event : "",\n          row.resolved_context_property_count !== undefined ? "ctx: " + row.resolved_context_property_count + "/" + row.context_property_count : "",\n          row.placeholder_context_property_count ? "placeholder: " + row.placeholder_context_property_count : "",\n          row.runtime_envelope ? "runtime envelope" : "",\n          errors.length ? "errors: " + errors.join(", ") : "",\n          row.reason || ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "Compatibilità Alexa",\n          category: "native",\n          status: row.status || "native_dispatch",\n          name: row.handler || row.interface || row.status || "",\n          entity: row.entity_id || "",\n          manufacturer: row.interface || "",\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildVoiceSurfaceRows() {\n      const report = state.data?.reports?.build_voice_surface_report || {};\n      const data = report.data || {};\n      for (const room of data.rooms || []) {\n        state.insightRows.push({\n          area: "Voice surface",\n          category: "voice",\n          status: "room_surface",\n          name: room.room || "",\n          entity: "",\n          manufacturer: "",\n          detail: (room.member_count ?? 0) + " endpoint comandabili"\n        });\n      }\n      for (const row of data.homeless_endpoints || []) {\n        const endpoint = row.endpoint || {};\n        state.insightRows.push({\n          area: "Voice surface",\n          category: "voice",\n          status: "homeless_endpoint",\n          name: endpoint.name || "",\n          entity: endpoint.entity_id || "",\n          manufacturer: row.manufacturer || endpoint.manufacturer || "",\n          detail: row.reason || ""\n        });\n      }\n    }\n\n    function buildRenameAdvisorRows() {\n      const report = state.data?.reports?.build_rename_advisor || {};\n      const data = report.data || {};\n      for (const row of data.endpoint_rows || []) {\n        state.insightRows.push({\n          area: "Rename",\n          category: "rename",\n          status: "endpoint_name_review",\n          name: row.name || "",\n          entity: row.entity_id || "",\n          manufacturer: row.manufacturer || "",\n          detail: (row.warnings || []).join(", ") + (row.suggested_name ? " -> " + row.suggested_name : "")\n        });\n      }\n      for (const row of data.group_rows || []) {\n        state.insightRows.push({\n          area: "Rename",\n          category: "rename",\n          status: "group_name_review",\n          name: row.name || "",\n          entity: "",\n          manufacturer: "",\n          detail: (row.warnings || []).join(", ") + (row.suggested_name ? " -> " + row.suggested_name : "")\n        });\n      }\n    }\n\n    function buildPolicyValidationRows() {\n      const report = state.data?.reports?.validate_policy || {};\n      const data = report.data || {};\n      const sections = [\n        ["errors", "policy_error"],\n        ["warnings", "policy_warning"],\n        ["unknown_keys", "policy_unknown_key"],\n        ["invalid_values", "policy_invalid_value"],\n        ["legacy_keys", "policy_legacy_key"],\n        ["stale_entries", "policy_stale_entry"]\n      ];\n      for (const [section, status] of sections) {\n        for (const row of data[section] || []) {\n          state.insightRows.push({\n            area: "Policy",\n            category: "policy",\n            status,\n            name: row.key || row.status || section,\n            entity: row.value || "",\n            manufacturer: row.canonical_key || "",\n            detail: row.message || row.expected || row.actual || row.match_kind || ""\n          });\n        }\n      }\n    }\n\n    function buildPolicyEditorRows() {\n      const report = state.data?.reports?.build_policy_editor || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        state.insightRows.push({\n          area: "Regole di esclusione",\n          category: "policy",\n          status: row.status || "policy_entry",\n          name: row.key || "",\n          entity: row.value || "",\n          manufacturer: row.match_kind || "",\n          detail: [\n            row.canonical_key && row.canonical_key !== row.key ? "canonical: " + row.canonical_key : "",\n            row.reason || "",\n            row.detail ? JSON.stringify(row.detail) : ""\n          ].filter(Boolean).join(" | ")\n        });\n      }\n      for (const row of data.suggested_entries || []) {\n        state.insightRows.push({\n          area: "Policy suggestions",\n          category: "policy",\n          status: row.status || "suggested",\n          name: row.key || "",\n          entity: row.value || row.source_entity_id || "",\n          manufacturer: row.source_manufacturer || row.match_kind || "",\n          detail: [\n            row.source_name || "",\n            row.reason || "",\n            row.canonical_key && row.canonical_key !== row.key ? "canonical: " + row.canonical_key : ""\n          ].filter(Boolean).join(" | ")\n        });\n      }\n    }\n\n    function buildSemanticPolicyRows() {\n      const report = state.data?.reports?.validate_semantic_policy || {};\n      const data = report.data || {};\n      for (const row of data.errors || []) {\n        state.insightRows.push({\n          area: "Regole dispositivi complessi",\n          category: "semantic_policy",\n          status: row.status || "semantic_policy_error",\n          name: row.entry_key || row.master_entity || row.status || "error",\n          entity: row.master_entity || "",\n          manufacturer: "",\n          detail: row.message || ((row.expected || "") + " / " + (row.actual || "")).trim()\n        });\n      }\n      for (const row of data.warnings || []) {\n        state.insightRows.push({\n          area: "Regole dispositivi complessi",\n          category: "semantic_policy",\n          status: row.status || "semantic_policy_warning",\n          name: row.master_entity || row.status || "warning",\n          entity: row.master_entity || "",\n          manufacturer: "",\n          detail: row.message || ""\n        });\n      }\n      for (const row of data.rows || []) {\n        const issues = row.issues || [];\n        state.insightRows.push({\n          area: "Regole dispositivi complessi",\n          category: "semantic_policy",\n          status: row.status || "ok",\n          name: row.name || row.master_entity || "",\n          entity: row.master_entity || "",\n          manufacturer: (row.supported_features || []).join(", "),\n          detail: [\n            row.area ? "area: " + row.area : "",\n            (row.power_entities || []).length ? "power: " + row.power_entities.join(", ") : "",\n            (row.feature_entities || []).length ? "feature: " + row.feature_entities.join(", ") : "",\n            issues.length ? "issues: " + issues.join(", ") : "",\n            row.policy_note || ""\n          ].filter(Boolean).join(" | ")\n        });\n      }\n      const renderReport = state.data?.reports?.render_semantic_policy || {};\n      for (const row of renderReport.data?.rows || []) {\n        state.insightRows.push({\n          area: "Semantic policy YAML",\n          category: "semantic_policy",\n          status: row.status || "rendered",\n          name: row.key || row.name || row.master_entity || "",\n          entity: row.master_entity || "",\n          manufacturer: (row.supported_features || []).join(", "),\n          detail: [\n            row.name ? "name: " + row.name : "",\n            row.area ? "area: " + row.area : "",\n            (row.power_entities || []).length ? "power: " + row.power_entities.join(", ") : "",\n            (row.feature_entities || []).length ? "feature: " + row.feature_entities.join(", ") : "",\n            row.source ? "source: " + row.source : ""\n          ].filter(Boolean).join(" | ")\n        });\n      }\n    }\n\n    function buildAlexaYamlRows() {\n      const report = state.data?.reports?.audit_alexa_yaml || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const issues = row.issues || [];\n        const notes = row.notes || [];\n        const detailParts = [\n          issues.length ? "issues: " + issues.join(", ") : "",\n          notes.length ? "note: " + notes.join(", ") : "",\n          row.yaml_name ? "yaml: " + row.yaml_name : "",\n          (row.alexa_names || []).length ? "alexa: " + row.alexa_names.join(", ") : "",\n          row.ha_area ? "area: " + row.ha_area : ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "YAML",\n          category: "yaml",\n          status: issues.length ? "yaml_warning" : "ok",\n          name: row.yaml_name || (row.alexa_names || [])[0] || row.entity_id || "",\n          entity: row.entity_id || "",\n          manufacturer: (row.yaml_display_categories || []).join(", "),\n          detail: detailParts.join(" | ")\n        });\n      }\n      const editorReport = state.data?.reports?.build_yaml_editor || {};\n      for (const row of editorReport.data?.rows || []) {\n        const issues = row.issues || [];\n        const notes = row.notes || [];\n        const actions = row.actions || [];\n        state.insightRows.push({\n          area: "YAML editor",\n          category: "yaml",\n          status: row.status || "yaml_editor",\n          name: row.yaml_name || row.ha_name || (row.alexa_names || [])[0] || row.entity_id || "",\n          entity: row.entity_id || "",\n          manufacturer: (row.yaml_display_categories || []).join(", "),\n          detail: [\n            row.ha_area ? "area: " + row.ha_area : "",\n            issues.length ? "issues: " + issues.join(", ") : "",\n            notes.length ? "note: " + notes.join(", ") : "",\n            actions.length ? "actions: " + actions.map(action => action.service || action.bucket || "").filter(Boolean).join(", ") : "",\n            "alexa endpoints: " + (row.alexa_endpoint_count ?? 0)\n          ].filter(Boolean).join(" | ")\n        });\n      }\n      const renderReport = state.data?.reports?.render_alexa_yaml || {};\n      for (const row of renderReport.data?.rows || []) {\n        const config = row.recommended_config || {};\n        const issues = row.issues || [];\n        const detailParts = [\n          row.reason || "",\n          config.name ? "name: " + config.name : "",\n          config.display_categories ? "category: " + config.display_categories : "",\n          issues.length ? "issues: " + issues.join(", ") : "",\n          row.ha_area ? "area: " + row.ha_area : ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "YAML preview",\n          category: "yaml",\n          status: "yaml_" + (row.status || "preview"),\n          name: config.name || row.current_yaml_name || (row.alexa_names || [])[0] || row.entity_id || "",\n          entity: row.entity_id || "",\n          manufacturer: config.display_categories || "",\n          detail: detailParts.join(" | ")\n        });\n      }\n    }\n\n    function buildVoiceCommandRows() {\n      const report = state.data?.reports?.build_voice_command_report || {};\n      for (const row of report.data?.rows || []) {\n        const warnings = row.warnings || [];\n        const notes = row.notes || [];\n        const missing = row.missing_expected_ha_endpoints || [];\n        const matched = row.matched_endpoints || [];\n        const actionCount = (row.suggested_actions || []).length;\n        const detailParts = [];\n        if (warnings.length) detailParts.push("warn: " + warnings.join(", "));\n        if (notes.length) detailParts.push("note: " + notes.join(", "));\n        if (matched.length) {\n          detailParts.push("targets: " + matched.map(endpoint => endpoint.name || endpoint.entity_id || "").filter(Boolean).join(", "));\n        }\n        if (missing.length) {\n          detailParts.push("missing HA: " + missing.map(endpoint => endpoint.name || endpoint.entity_id || "").filter(Boolean).join(", "));\n        }\n        if (row.status === "command_not_applicable") {\n          detailParts.push("non applicabile");\n        }\n        if (actionCount) detailParts.push("azioni: " + actionCount);\n        state.insightRows.push({\n          area: "Voice command",\n          category: "voice",\n          reportKey: "build_voice_command_report",\n          raw: row,\n          status: row.status === "command_not_applicable" ? "not_applicable" : warnings.length ? "voice_warning" : "ok",\n          name: row.phrase || row.command || "",\n          entity: "matched=" + (row.matched_count ?? 0) + " expected_ha=" + (row.expected_ha_count ?? 0),\n          manufacturer: row.room || "",\n          detail: detailParts.join(" | ")\n        });\n      }\n      for (const row of report.data?.room_summaries || []) {\n        if (!(row.warnings || []).length) continue;\n        state.insightRows.push({\n          area: "Voice room",\n          category: "voice",\n          status: "voice_room_warning",\n          name: row.room || "",\n          entity: "lights=" + (row.light_targets ?? 0) + " expected_ha=" + (row.expected_ha_light_targets ?? 0),\n          manufacturer: "",\n          detail: (row.warnings || []).join(", ")\n        });\n      }\n    }\n\n    function buildHomelessTriageRows() {\n      const report = state.data?.reports?.build_homeless_triage || {};\n      const data = report.data || {};\n      for (const row of data.rows || []) {\n        const endpoint = row.endpoint || {};\n        const actionCount = (row.suggested_actions || []).length;\n        const detailParts = [\n          row.reason || "",\n          row.desired_alexa_room ? "room: " + row.desired_alexa_room : "",\n          actionCount ? "azioni: " + actionCount : "",\n          row.suggested_ignore ? "ignore: " + row.suggested_ignore.key + "=" + row.suggested_ignore.value : ""\n        ].filter(Boolean);\n        state.insightRows.push({\n          area: "Senza stanza",\n          category: "homeless",\n          status: row.classification || "homeless",\n          name: row.name || endpoint.name || "",\n          entity: row.entity_id || endpoint.entity_id || "",\n          manufacturer: row.manufacturer || endpoint.manufacturer || "",\n          detail: detailParts.join(" | ")\n        });\n      }\n      for (const row of data.suggested_ignore_entries || []) {\n        const endpoint = row.endpoint || {};\n        state.insightRows.push({\n          area: "Ignore list",\n          category: "homeless",\n          status: "suggest_ignore",\n          name: endpoint.name || "",\n          entity: row.value || endpoint.entity_id || "",\n          manufacturer: endpoint.manufacturer || "",\n          detail: row.key + " - " + (row.reason || "")\n        });\n      }\n    }\n\n    function buildSyncRows() {\n      state.syncRows = [];\n      const syncReport = state.data?.reports?.sync_rooms_from_ha_areas || {};\n      for (const row of syncReport.data?.rows || []) {\n        state.syncRows.push(normalizeSyncHaToAlexaRow(row));\n      }\n      const suggestReport = state.data?.reports?.suggest_ha_areas_from_alexa || {};\n      for (const row of suggestReport.data?.rows || []) {\n        state.syncRows.push(normalizeSyncAlexaToHaRow(row));\n      }\n    }\n\n    function buildPlanRows() {\n      state.planRows = [];\n      const specs = [\n        ["build_room_sync_plan", "Allinea stanze"],\n        ["build_alexa_yaml_plan", "Dispositivi esposti"],\n        ["build_yaml_cleanup_plan", "Pulizia esposizione"],\n        ["build_semantic_yaml_plan", "Esposizione composti"],\n        ["build_approved_yaml_plan", "Esposizione approvata"],\n        ["build_autofix_plan", "Correzioni proposte"]\n      ];\n      for (const [reportKey, planName] of specs) {\n        const report = state.data?.reports?.[reportKey] || {};\n        const data = report.data || {};\n        for (const bucket of ["safe_actions", "manual_review_actions", "blocked_actions"]) {\n          (data[bucket] || []).forEach((action, index) => {\n            state.planRows.push(normalizePlanRow(reportKey, planName, bucket, action, index, report.path || ""));\n          });\n        }\n      }\n      const complex = state.data?.reports?.audit_complex_devices || {};\n      (complex.data?.duplicate_logical_devices || []).forEach((finding, findingIndex) => {\n        (finding.suggested_actions || []).forEach((action, actionIndex) => {\n          state.planRows.push(normalizePlanRow(\n            "audit_complex_devices",\n            "Dispositivi complessi",\n            "manual_review_actions",\n            {\n              ...action,\n              section: "duplicate_logical_devices",\n              source_endpoint: (finding.external_endpoints || [])[0] || {},\n              review_reason: action.reason || finding.reason || ""\n            },\n            findingIndex + "-" + actionIndex,\n            complex.path || ""\n          ));\n        });\n      });\n      const rename = state.data?.reports?.build_rename_advisor || {};\n      (rename.data?.endpoint_rows || []).forEach((finding, findingIndex) => {\n        (finding.suggested_actions || []).forEach((action, actionIndex) => {\n          state.planRows.push(normalizePlanRow(\n            "build_rename_advisor",\n            "Rinomina",\n            "manual_review_actions",\n            {\n              ...action,\n              section: "endpoint_rows",\n              device_change: finding.device_change,\n              source_endpoint: finding.endpoint || {},\n              review_reason: (finding.warnings || []).join(", ")\n            },\n            findingIndex + "-" + actionIndex,\n            rename.path || ""\n          ));\n        });\n      });\n      (rename.data?.group_rows || []).forEach((finding, i) => {\n        (finding.suggested_actions || []).forEach((action, j) => {\n          if (action.service !== "rename_group" || !finding.group?.group_id_masked) return;\n          const inventory = editorInventoryReport();\n          if (usableGroupInventory(inventory) && Date.parse(inventory.generated_at) >= Date.parse(rename.generated_at)\n              && inventory.data.groups.some(g => g.group_id_masked === finding.group.group_id_masked\n                && g.name === action.data?.new_name)) return;\n          const blocked = proposalBlocked("", finding) || proposalBlocked("", action);\n          state.planRows.push(normalizePlanRow(\n            "build_rename_advisor", "Rinomina gruppo", blocked ? "blocked_actions" : "manual_review_actions",\n            {...action, section: "group_rows", source_group: finding.group},\n            "group-" + i + "-" + j, rename.path || ""\n          ));\n        });\n      });\n      const membership = state.data?.reports?.build_room_membership_editor || {};\n      (membership.data?.rows || []).forEach((finding, findingIndex) => {\n        (finding.suggested_actions || []).forEach((action, actionIndex) => {\n          state.planRows.push(normalizePlanRow(\n            "build_room_membership_editor",\n            "Dispositivi nella stanza",\n            "manual_review_actions",\n            {\n              ...action,\n              section: "room_membership_editor",\n              device_change: finding.device_change,\n              source_endpoint: finding.endpoint || {},\n              review_reason: action.reason || "room_membership_change"\n            },\n            findingIndex + "-" + actionIndex,\n            membership.path || ""\n          ));\n        });\n      });\n      const assignment = state.data?.reports?.build_room_assignment_editor || {};\n      (assignment.data?.rows || []).forEach((finding, findingIndex) => {\n        (finding.suggested_actions || []).forEach((action, actionIndex) => {\n          state.planRows.push(normalizePlanRow(\n            "build_room_assignment_editor",\n            "Assegna stanze",\n            "manual_review_actions",\n            {\n              ...action,\n              section: "room_assignment_editor",\n              source_endpoint: finding.endpoint || {},\n              review_reason: action.review_reason || action.reason || "room_assignment_change"\n            },\n            findingIndex + "-" + actionIndex,\n            assignment.path || ""\n          ));\n        });\n      });\n      const masterWizard = state.data?.reports?.build_master_feature_wizard || {};\n      (masterWizard.data?.rows || []).forEach((finding, findingIndex) => {\n        (finding.next_actions || []).forEach((action, actionIndex) => {\n          state.planRows.push(normalizePlanRow(\n            "build_master_feature_wizard",\n            "Funzione principale",\n            "manual_review_actions",\n            {\n              ...action,\n              section: "master_feature_wizard",\n              source_endpoint: { entity_id: finding.master_entity, name: finding.name || finding.master_entity },\n              review_reason: action.reason || "master_feature_wizard_action"\n            },\n            findingIndex + "-" + actionIndex,\n            masterWizard.path || ""\n          ));\n        });\n      });\n      const masterCreate = state.data?.reports?.build_master_feature_create_plan || {};\n      (masterCreate.data?.rows || []).forEach((finding, findingIndex) => {\n        (finding.suggested_actions || []).forEach((action, actionIndex) => {\n          const bucket = action.service && action.service.startsWith("yaml_") ? "manual_review_actions" : "blocked_actions";\n          state.planRows.push(normalizePlanRow(\n            "build_master_feature_create_plan",\n            "Crea funzione principale",\n            bucket,\n            {\n              ...action,\n              section: "master_feature_create_plan",\n              source_endpoint: action.source_endpoint || { entity_id: finding.master_entity, name: finding.name || finding.master_entity },\n              review_reason: action.review_reason || action.reason || "master_feature_create_action"\n            },\n            findingIndex + "-" + actionIndex,\n            masterCreate.path || ""\n          ));\n        });\n      });\n      const yamlEditor = state.data?.reports?.build_yaml_editor || {};\n      (yamlEditor.data?.action_rows || []).forEach((action, actionIndex) => {\n        const actionData = action.data || {};\n        state.planRows.push(normalizePlanRow(\n          "build_yaml_editor",\n          "Modifica esposizione",\n          action.bucket || "manual_review_actions",\n          {\n            service: action.service,\n            status: action.status,\n            data: actionData,\n            reason: action.reason || "yaml_editor_action",\n            review_reason: action.reason || "yaml_editor_action",\n            source_endpoint: {\n              entity_id: action.entity_id || actionData.entity_id || "",\n              name: action.entity_id || actionData.entity_id || ""\n            }\n          },\n          actionIndex,\n          yamlEditor.data?.source_plan_path || yamlEditor.path || ""\n        ));\n      });\n      const policyEditor = state.data?.reports?.build_policy_editor || {};\n      (policyEditor.data?.suggested_entries || []).forEach((entry, entryIndex) => {\n        if (entry.status !== "suggested") return;\n        const value = entry.value || "";\n        state.planRows.push(normalizePlanRow(\n          "build_policy_editor",\n          "Regole di esclusione",\n          "manual_review_actions",\n          {\n            service: "policy_add_ignore_entry",\n            data: {\n              key: entry.key || entry.canonical_key || "",\n              canonical_key: entry.canonical_key || entry.key || "",\n              value,\n              reason: entry.reason || "policy_editor_suggestion",\n              source_name: entry.source_name || "",\n              source_entity_id: entry.source_entity_id || "",\n              source_manufacturer: entry.source_manufacturer || ""\n            },\n            reason: entry.reason || "policy_editor_suggestion",\n            review_reason: entry.reason || "policy_editor_suggestion",\n            source_endpoint: {\n              entity_id: entry.source_entity_id || "",\n              name: entry.source_name || value,\n              manufacturer: entry.source_manufacturer || ""\n            }\n          },\n          entryIndex,\n          policyEditor.path || ""\n        ));\n      });\n      const homeless = state.data?.reports?.build_homeless_triage || {};\n      (homeless.data?.rows || []).forEach((finding, findingIndex) => {\n        (finding.suggested_actions || []).forEach((action, actionIndex) => {\n          state.planRows.push(normalizePlanRow(\n            "build_homeless_triage",\n            "Senza stanza",\n            "manual_review_actions",\n            {\n              ...action,\n              section: "homeless_triage",\n              source_endpoint: action.source_endpoint || finding.endpoint || {\n                name: finding.name || "",\n                entity_id: finding.entity_id || "",\n                manufacturer: finding.manufacturer || ""\n              },\n              review_reason: action.reason || finding.reason || ""\n            },\n            findingIndex + "-" + actionIndex,\n            homeless.path || ""\n          ));\n        });\n      });\n      const voiceCommands = state.data?.reports?.build_voice_command_report || {};\n      (voiceCommands.data?.rows || []).forEach((finding, findingIndex) => {\n        (finding.suggested_actions || []).forEach((action, actionIndex) => {\n          state.planRows.push(normalizePlanRow(\n            "build_voice_command_report",\n            "Comandi vocali",\n            "manual_review_actions",\n            {\n              ...action,\n              section: "voice_command",\n              source_endpoint: action.source_endpoint || (finding.matched_endpoints || [])[0] || {},\n              review_reason: action.reason || (finding.warnings || []).join(", ")\n            },\n            findingIndex + "-" + actionIndex,\n            voiceCommands.path || ""\n          ));\n        });\n      });\n      const semantic = state.data?.reports?.build_semantic_device_model || {};\n      (semantic.data?.suggested_actions || []).forEach((action, actionIndex) => {\n        state.planRows.push(normalizePlanRow(\n          "build_semantic_device_model",\n          "Dispositivi composti",\n          "manual_review_actions",\n          {\n            ...action,\n            section: action.section || "semantic_device_model",\n            review_reason: action.reason || ""\n          },\n          actionIndex,\n          semantic.path || ""\n        ));\n      });\n    }\n\n    function buildApplyRows() {\n      state.applyRows = [];\n      for (const [reportKey, reportName] of applyReportSpecs) {\n        const report = state.data?.reports?.[reportKey] || {};\n        const rows = report.data?.results || [];\n        rows.forEach((row, index) => {\n          state.applyRows.push(normalizeApplyRow(reportKey, reportName, row, index));\n        });\n      }\n    }\n\n    function buildHistoryRows() {\n      state.historyRows = [];\n      state.inventoryHistory = [];\n      state.historyPage = 0;\n      const timestamp = entry => {\n        const stamp = Date.parse(entry.generatedAt || reportTimestamp(entry));\n        return Number.isFinite(stamp) ? stamp : -Infinity;\n      };\n      const newestFirst = (a, b) => timestamp(b) - timestamp(a);\n      const reportNames = {\n        export_report: "Esportazione",\n        inventory: "Elenco dispositivi",\n        check_alexa_session: "Verifica sessione Alexa",\n        audit_alexa_to_ha: "Audit completo",\n        refresh_inventory: "Elenco dispositivi",\n        diff_inventory: "Differenze nei dispositivi Alexa",\n        build_post_discovery_drift: "Differenze dopo l\'aggiornamento dispositivi",\n        build_attention_report: "Prossime azioni consigliate",\n        prune_reports: "Pulizia dei report",\n        list_rooms: "Stanze",\n        build_voice_ready_report: "Stato comandi vocali",\n        run_voice_ready_check: "Verifica comandi vocali",\n        audit_alexa_yaml: "Verifica dell\'esposizione",\n        build_alexa_yaml_plan: "Piano di esposizione",\n        build_yaml_cleanup_plan: "Pulizia esposizione",\n        build_semantic_device_model: "Dispositivi composti",\n        build_master_feature_wizard: "Funzione principale",\n        build_master_feature_create_plan: "Crea funzione principale",\n        build_native_discovery_preview: "Anteprima compatibilità Alexa",\n        build_native_state_report_preview: "Stato compatibilità Alexa",\n        build_native_readiness_report: "Prontezza compatibilità Alexa",\n        build_native_directive_plan: "Comandi compatibilità Alexa",\n        build_native_handler_fixtures: "Dati di test compatibilità",\n        build_native_dispatch_dry_run: "Prova instradamento comandi",\n        build_semantic_yaml_plan: "Esposizione composti",\n        build_approved_yaml_plan: "Esposizione approvata",\n        build_room_sync_plan: "Allinea stanze",\n        build_room_membership_editor: "Dispositivi nella stanza",\n        build_room_assignment_editor: "Assegna stanze",\n        build_homeless_triage: "Analisi dispositivi senza stanza",\n        build_rename_advisor: "Rinomina",\n        build_policy_editor: "Regole di esclusione",\n        render_policy: "Anteprima regole",\n        build_approved_policy_plan: "Regole approvate",\n        apply_repair_plan: "Applicazione piano di correzione",\n        apply_policy: "Applicazione regole",\n        apply_alexa_yaml_plan: "Applicazione esposizione",\n        apply_autofix_plan: "Applicazione correzioni automatiche",\n        apply_ha_area_suggestions: "Aggiornamento stanze in Home Assistant",\n        rollback_apply_report: "Ripristino modifiche"\n      };\n      const reports = state.data?.reports || {};\n      for (const [reportKey, report] of Object.entries(reports)) {\n        // Preserve the per-type predecessor for comparisons before merging types.\n        const history = [...(report.history || [])].sort(newestFirst);\n        if (reportKey === "inventory") {\n          state.inventoryHistory = history\n            .filter(entry => entry.path)\n            .map(entry => ({\n              path: entry.path || "",\n              file: entry.file || "",\n              generatedAt: reportTimestamp(entry)\n            }));\n        }\n        history.forEach((entry, entryIndex) => {\n          state.historyRows.push({\n            reportKey,\n            reportName: reportNames[reportKey] || planNames[reportKey] || reportKey,\n            file: entry.file || "",\n            path: entry.path || "",\n            recoverable: Number.isInteger(entry.recoverable) ? entry.recoverable : 0,\n            previousPath: reportKey === "inventory" ? (history[entryIndex + 1]?.path || "") : "",\n            generatedAt: reportTimestamp(entry),\n            counts: entry.counts || {},\n            statusCounts: entry.status_counts || {}\n          });\n        });\n      }\n      state.historyRows.sort(newestFirst);\n    }\n\n    function normalizeRow(section, row) {\n      const endpoint = row.endpoint || row;\n      const isGroupRow = ["empty_groups", "meta_groups"].includes(section);\n      return {\n        section,\n        status: row.status || section,\n        room: row.group_name || row.desired_alexa_room || row.ha_area || (isGroupRow ? row.name || "" : ""),\n        name: isGroupRow ? "" : endpoint.name || row.member_name || row.name || "",\n        entity: endpoint.entity_id || row.entity_id || "",\n        manufacturer: row.manufacturer || endpoint.manufacturer || "",\n        reason: row.reason || "",\n        actions: row.suggested_actions || [],\n        raw: row\n      };\n    }\n\n    function normalizeDiffRow(section, row) {\n      const before = row.before || {};\n      const after = row.after || {};\n      const item = after.name || after.member_name || after.group_name || before.name || before.member_name || before.group_name ? after : row;\n      const name = after.name || after.member_name || after.group_name || before.name || before.member_name || before.group_name || row.member_name || row.group_name || row.endpoint_key || row.key || "";\n      let detail = "";\n      if (section.endsWith("_renamed")) {\n        detail = (before.name || "") + " -> " + (after.name || "");\n      } else if (section.endsWith("_changed")) {\n        detail = (row.changed_fields || []).join(", ");\n      } else if (section === "endpoint_room_changes") {\n        detail = (row.before_groups || []).join(", ") + " -> " + (row.after_groups || []).join(", ");\n      } else {\n        detail = row.group_name || row.member_name || row.name || "";\n      }\n      return {\n        area: "Diff",\n        category: "diff",\n        status: section,\n        name,\n        entity: item.entity_id || before.entity_id || after.entity_id || "",\n        manufacturer: item.manufacturer || before.manufacturer || after.manufacturer || "",\n        detail\n      };\n    }\n\n    function normalizeSyncHaToAlexaRow(row) {\n      const endpoint = row.endpoint || {};\n      const operations = (row.operations || [])\n        .map(op => (op.operation || "") + " " + (op.group_name || ""))\n        .filter(Boolean);\n      return {\n        direction: "HA->Alexa",\n        reportKey: "sync_rooms_from_ha_areas",\n        status: row.action || "skipped",\n        name: endpoint.name || row.entity_id || "",\n        entity: row.entity_id || endpoint.entity_id || "",\n        room: row.desired_group || row.ha_area || "",\n        current: (row.current_groups || []).join(", "),\n        detail: operations.length ? operations.join("; ") : row.reason || "",\n        hasOperation: operations.length > 0\n      };\n    }\n\n    function normalizeSyncAlexaToHaRow(row) {\n      const endpoint = row.endpoint || {};\n      const alexaGroups = row.alexa_groups || [];\n      const matchingAreas = row.matching_ha_areas || [];\n      return {\n        direction: "Alexa->HA",\n        reportKey: "suggest_ha_areas_from_alexa",\n        status: row.action || "skipped",\n        name: endpoint.name || row.entity_id || "",\n        entity: row.entity_id || endpoint.entity_id || "",\n        room: row.suggested_area || matchingAreas.join(", "),\n        current: alexaGroups.join(", "),\n        detail: row.reason || "",\n        hasOperation: ["suggest_set_area", "mismatch"].includes(row.action)\n      };\n    }\n\n    function normalizePlanRow(reportKey, planName, bucket, action, actionIndex, reportPath = "") {\n      const data = action.data || {};\n      const endpoint = action.source_endpoint || {};\n      const group = action.source_group || {};\n      const service = action.service || "";\n      const membershipAction = ["add_endpoint_to_group", "remove_endpoint_from_group"].includes(service);\n      const membershipDevice = endpoint.name || data.name || data.entity_id || endpoint.entity_id || data.endpoint_id || "Dispositivo non identificato";\n      const membershipRoom = data.group_name || group.name || data.group_id || "Stanza non specificata";\n      const isYamlPlanAction = yamlPlanServices.has(service);\n      const isPolicyPlanAction = policyPlanServices.has(service);\n      const runService = isYamlPlanAction ? "apply_alexa_yaml_plan" : isPolicyPlanAction ? "build_approved_policy_plan" : service;\n      const runData = isYamlPlanAction\n        ? {report_path: reportPath, max_actions: 1, actions: [action]}\n        : isPolicyPlanAction\n          ? {report_path: reportPath, approval_note: "panel_selected_policy_entries", entries: [data]}\n        : data;\n      return {\n        id: [reportKey, reportPath, bucket, actionIndex, service, data.entity_id || data.name || data.group_name || data.new_name || ""].join("|"),\n        reportKey,\n        actionIndex,\n        planName,\n        bucket,\n        service,\n        runService,\n        reportPath,\n        target: service === "rename_group" ? (data.expected_current_name || membershipRoom) + " → " + data.new_name\n          : service === "rename_endpoint" && data.expected_current_name ? data.expected_current_name + " → " + data.new_name\n          : membershipAction ? membershipDevice + (action.device_change && service === "remove_endpoint_from_group" ? " · da " : " → ") + membershipRoom\n          : data.group_name || data.new_name || data.name || endpoint.name || group.name || data.endpoint_id || data.group_id || "",\n        entity: data.entity_id || endpoint.entity_id || "",\n        risk: action.risk_level || "",\n        reason: action.blocked_reason || action.review_reason || action.reason || "",\n        queueable: dryRunServices.has(runService) && !proposalBlocked(bucket, action),\n        executeAllowed: executableServices.has(service) && !proposalBlocked(bucket, action),\n        data: runData,\n        actionData: data,\n        yamlPlanAction: isYamlPlanAction,\n        policyPlanAction: isPolicyPlanAction,\n        raw: action\n      };\n    }\n\n    function normalizeApplyRow(reportKey, reportName, row, index) {\n      const data = row.data || {};\n      const endpoint = row.source_endpoint || {};\n      const resultRows = row.result?.rows || [];\n      const resultErrors = resultRows\n        .flatMap(item => item.errors || [])\n        .filter(Boolean);\n      const errors = (row.errors || []).concat(resultErrors);\n      return {\n        id: [reportKey, index, row.service || "", data.entity_id || data.name || data.group_name || ""].join("|"),\n        reportKey,\n        reportName,\n        status: row.status || "",\n        service: row.service || "",\n        target: data.group_name || data.new_name || data.name || endpoint.name || data.endpoint_id || data.group_id || "",\n        entity: data.entity_id || endpoint.entity_id || "",\n        reason: row.reason || errors.join(", "),\n        ok: row.ok === true ? "ok" : row.status === "DRY_RUN" ? "dry-run" : "no",\n        raw: row\n      };\n    }\n\n    function rowsForFilter() {\n      if (state.filter === "all") return state.rows;\n      if (state.filter === "problems") {\n        return state.rows.filter(row => !["meta_groups", "ignored_homeless_endpoints", "allowed_external_endpoints_in_rooms"].includes(row.section));\n      }\n      return state.rows.filter(row => row.section === state.filter);\n    }\n\n    function insightRowsForFilter() {\n      if (state.insightFilter === "all") return state.insightRows;\n      if (state.insightFilter === "voice_command_checks") return state.insightRows.filter(row => row.category === "voice" && row.status === "voice_warning");\n      if (state.insightFilter === "needs_action") {\n        return state.insightRows.filter(row => !["preferred_voice_wrapper"].includes(row.status));\n      }\n      return state.insightRows.filter(row => row.category === state.insightFilter);\n    }\n\n    function syncRowsForFilter() {\n      if (state.syncFilter === "all") return state.syncRows;\n      if (state.syncFilter === "ha_to_alexa") return state.syncRows.filter(row => row.reportKey === "sync_rooms_from_ha_areas");\n      if (state.syncFilter === "alexa_to_ha") return state.syncRows.filter(row => row.reportKey === "suggest_ha_areas_from_alexa");\n      if (state.syncFilter === "planned") return state.syncRows.filter(row => row.hasOperation);\n      if (state.syncFilter === "ok") return state.syncRows.filter(row => row.status === "ok");\n      if (state.syncFilter === "skipped") return state.syncRows.filter(row => row.status === "skipped");\n      return state.syncRows.filter(row => !["ok", "skipped"].includes(row.status) || row.hasOperation);\n    }\n\n    function planRowsForFilter() {\n      const viewRows = planRowsForCurrentView();\n      if (state.planFilter === "linked") return viewRows.filter(row => state.linkedPlanIds?.includes(row.id));\n      if (state.planFilter === "all") return viewRows;\n      if (["build_room_sync_plan", "build_room_membership_editor", "build_room_assignment_editor", "audit_complex_devices", "build_homeless_triage", "build_rename_advisor", "build_voice_command_report", "build_semantic_device_model", "build_master_feature_wizard", "build_master_feature_create_plan", "build_policy_editor", "build_alexa_yaml_plan", "build_yaml_editor", "build_yaml_cleanup_plan", "build_semantic_yaml_plan", "build_approved_yaml_plan", "build_autofix_plan"].includes(state.planFilter)) {\n        return viewRows.filter(row => row.reportKey === state.planFilter);\n      }\n      return viewRows.filter(row => row.bucket === state.planFilter);\n    }\n\n    function planView(key) {\n      if (["build_room_sync_plan", "build_room_membership_editor", "build_room_assignment_editor",\n           "build_homeless_triage", "build_rename_advisor"].includes(key)) return "rooms";\n      if (key === "build_policy_editor" || String(key || "").includes("yaml")) return "yaml";\n      return "actions";\n    }\n\n    function planRowsForCurrentView() {\n      if (["rooms", "yaml"].includes(state.view)) return state.planRows.filter(row => planView(row.reportKey) === state.view);\n      if (state.view === "native") return [];\n      return state.planRows;\n    }\n\n    function renderAttentionBanner() {\n      const el = document.getElementById("attention-banner");\n      if (!el) return;\n      const canonical = canonicalAttention(state.data);\n      if (canonical) {\n        el.textContent = problemCount(canonical.totals.current)\n          + (canonical.complete ? "" : " · Analisi incompleta")\n          + " · " + resolveReportDate(canonical.report);\n        el.className = "attention-banner" + (canonical.totals.critical ? " bad" : canonical.totals.current || !canonical.complete ? " warn" : "");\n        return;\n      }\n      const summary = state.data && state.data.summary ? state.data.summary : {};\n      const reports = state.data && state.data.reports ? state.data.reports : {};\n      const msgs = [];\n      let severity = "";\n      if (String(summary.alexa_session_status || "").toLowerCase() === "error") {\n        msgs.push("Ultimo controllo della sessione Alexa fallito; verifica data ed esito nella panoramica");\n        severity = "bad";\n      }\n      const attn = summary.attention_counts || {};\n      const attnRows = Number(attn.rows || attn.actions || attn.quick_actions || attn.total || 0);\n      if (attnRows > 0) {\n        msgs.push(attnRows + " rilievi nei report (possono riferirsi allo stesso oggetto)");\n        if (severity !== "bad") severity = "warn";\n      }\n      let newest = 0;\n      for (const key of ["inventory", "audit_alexa_to_ha"]) {\n        const g = reports[key] && reports[key].generated_at;\n        const t = g ? Date.parse(g) : NaN;\n        if (!Number.isNaN(t) && t > newest) newest = t;\n      }\n      if (newest > 0) {\n        const ageH = (Date.now() - newest) / 3.6e6;\n        if (ageH > 24) {\n          msgs.push("Report inventario/audit obsoleto (" + Math.round(ageH) + "h)");\n          if (severity !== "bad") severity = "warn";\n        }\n      }\n      el.textContent = msgs.join("  •  ");\n      el.className = "attention-banner" + (severity ? " " + severity : "");\n    }\n\n    function renderLandingStatus() {\n      const el = document.getElementById("landing-status");\n      if (!el) return;\n      const summary = state.data && state.data.summary ? state.data.summary : {};\n      const reports = state.data && state.data.reports ? state.data.reports : {};\n      const chips = [];\n      const sess = String(summary.alexa_session_status || "").toLowerCase();\n      chips.push(sess === "ok" ? ["Sessione Alexa attiva", "ok"] : sess === "error" ? ["Sessione Alexa non valida", "bad"] : ["Sessione Alexa sconosciuta", ""]);\n      const metric = inventoryMetric(state.data);\n      chips.push([metric.tone === "ok" ? "Inventario aggiornato · " + metric.value : metric.label, metric.tone]);\n      const attn = summary.attention_counts || {};\n      const n = Number(attn.rows || attn.actions || attn.quick_actions || attn.total || 0);\n      if (reports.build_attention_report?.available && !reportHasFailure(reports.build_attention_report))\n        chips.push([n > 0 ? "Rilievi nei report: " + n : "Nessun rilievo nel report", n > 0 ? "warn" : "ok"]);\n      chips.push(["Ultimo report " + (summary.last_report_service || "—"), ""]);\n      el.innerHTML = "";\n      for (const [txt, cls] of chips) {\n        const c = document.createElement("span");\n        c.className = "lchip" + (cls ? " " + cls : "");\n        c.textContent = txt;\n        el.appendChild(c);\n      }\n    }\n\n    function canonicalAttention(data, now = Date.now()) {\n      const report = overviewReport(data, "build_attention_report");\n      const body = report.data || {};\n      if (!report.available || body.canonical !== true || Number(body.schema_version) !== 2) return null;\n      const rows = Array.isArray(body.findings) ? body.findings\n        : [...(Array.isArray(body.rows) ? body.rows : []), ...(Array.isArray(body.history) ? body.history : []), ...(Array.isArray(body.information) ? body.information : [])];\n      const unique = new Map();\n      for (const row of rows) {\n        if (!row || typeof row !== "object" || !["current", "history", "information"].includes(row.scope)) continue;\n        const object = row.object || {};\n        const key = row.id || [row.scope, object.entity_id || object.endpoint_id_masked || object.group_id_masked || object.key || object.name || object.room, row.cause].join("|");\n        if (!unique.has(key)) unique.set(key, row);\n      }\n      const findings = [...unique.values()];\n      const current = findings.filter(row => row.scope === "current");\n      let supplemental = 0;\n      const appendFailure = (key, cause, source, detail, service) => {\n        if (current.some(row => row.cause === cause || (row.category === "analysis"\n            && (Array.isArray(row.source_refs) ? row.source_refs : []).some(ref => ref?.report_key === key)\n            && (!service || row.object?.key === service || row.object?.name === service || row.failure_details?.service === service)))) return;\n        const finding = {id: "observed:" + key + ":" + (service || ""), scope: "current", category: "analysis",\n          severity: "critical", cause, status: "error", object: {name: service || readableActionName(key) || "Analisi"},\n          detail, observed_at: reportTimestamp(source),\n          source_refs: [{report_key: key, file: source.file, generated_at: reportTimestamp(source)}]};\n        current.push(finding); findings.push(finding); supplemental++;\n      };\n      const session = overviewReport(data, "check_alexa_session");\n      const sessionFailed = session.available && reportHasFailure(session);\n      if (sessionFailed) appendFailure("check_alexa_session", "alexa_session_error", session,\n        "L\'ultimo controllo della sessione Alexa non è riuscito. Verifica l\'esito e la data; non identifica dispositivi guasti.");\n      const runner = overviewReport(data, "run_voice_ready_check");\n      for (const row of Array.isArray(runner.data?.results) ? runner.data.results : []) {\n        if (!["error", "failed"].includes(String(row?.status || "").toLowerCase())) continue;\n        if (row.service === "check_alexa_session" && sessionFailed) continue;\n        appendFailure("run_voice_ready_check", "analysis_step_failed:" + row.service, runner,\n          "Un passaggio dell\'analisi non è riuscito: le verifiche che dipendono da quel passaggio restano incomplete.", row.service);\n      }\n      const counts = report.counts || {};\n      const number = (value, fallback) => Number.isFinite(Number(value)) && value !== null && value !== "" && Number(value) >= 0 ? Number(value) : fallback;\n      const history = findings.filter(row => row.scope === "history"), information = findings.filter(row => row.scope === "information");\n      const totals = {\n        current: Math.max(number(counts.current_total, current.length - supplemental) + supplemental, current.length),\n        critical: Math.max(number(counts.critical, 0), current.filter(row => row.severity === "critical").length),\n        warnings: Math.max(number(counts.warnings, 0), current.filter(row => row.severity === "warning").length),\n        history: Math.max(number(counts.historical_total, history.length), history.length),\n        information: Math.max(number(counts.informational_total, information.length), information.length),\n        externalRoomless: number(counts.external_roomless, information.filter(row => row.category === "rooms").length),\n        actionableRoomless: number(counts.actionable_ha_roomless, 0)\n      };\n      const notices = [];\n      const inventory = overviewReport(data, "inventory");\n      if (inventory.reason || (inventory.available && (inventory.endpoints_complete === false || inventory.groups_complete === false\n          || reportHasFailure(inventory) || reportFreshness(inventory, now).kind !== "fresh"))) {\n        notices.push("Inventario incompleto o da aggiornare. Ripeti la lettura dei dispositivi.");\n      }\n      if (![counts.current_total, counts.historical_total, counts.informational_total].every(value => Number.isInteger(value) && value >= 0)) {\n        notices.push("I contatori del riepilogo non sono completi: verifica le fonti prima di concludere che non ci siano problemi.");\n      }\n      if (reportFreshness(report, now).kind !== "fresh") notices.push("Il riepilogo è da aggiornare: i conteggi descrivono il report datato, non una verifica attuale.");\n      if (body.complete !== true) notices.push("L\'analisi non è completa. I problemi visibili non esauriscono le verifiche necessarie.");\n      if (Array.isArray(body.optional_unavailable_sources) && body.optional_unavailable_sources.length) {\n        notices.push("Controlli facoltativi non disponibili (" + body.optional_unavailable_sources.length + "). Le altre verifiche restano consultabili.");\n      }\n      for (const [key, label] of [["missing_sources", "Fonti mancanti"], ["stale_sources", "Fonti da aggiornare"], ["partial_sources", "Fonti parziali"]]) {\n        const values = Array.isArray(body[key]) ? body[key] : [];\n        if (values.length) notices.push(label + ": " + values.length + ". Consulta le fonti e rigenera l\'analisi.");\n      }\n      const partial = (Array.isArray(report.truncated_sections) && report.truncated_sections.length > 0)\n        || totals.current > current.length || totals.history > history.length || totals.information > information.length;\n      if (partial) notices.push("Elenco parziale: il pannello mostra solo una parte dei dettagli. I contatori riportano il totale del riepilogo.");\n      if (!Array.isArray(body.findings) && !Array.isArray(body.rows)) notices.push("L\'elenco dei problemi non è disponibile nel report.");\n      return {report, findings, current, history, information, totals, notices,\n        complete: body.complete === true && notices.length === 0, partial};\n    }\n\n    function canonicalCategoryCount(attention, category) {\n      const count = attention.report.counts?.current_by_category?.[category];\n      return Math.max(Number.isFinite(Number(count)) ? Number(count) : 0, attention.current.filter(row => row.category === category).length);\n    }\n\n    function canonicalSourceTarget(ref) {\n      const key = ref?.report_key || "";\n      const source = {reportKey: key, sourceRef: ref};\n      if (key === "audit_alexa_to_ha") return {...source, view: "rooms", reportId: "detail-room-audit", scope: "audit"};\n      if (/sync_rooms/.test(key)) return {...source, view: "rooms", reportId: "detail-room-sync", scope: "sync"};\n      if (/plan|editor|triage|advisor/.test(key) && !/native/.test(key)) return {...source, view: planView(key), reportId: "detail-plans", scope: "plan"};\n      const filter = /post_discovery|start_discovery/.test(key) ? "post_discovery"\n        : key === "check_alexa_session" ? "session" : /voice_command/.test(key) ? "voice_command_checks"\n        : /yaml/.test(key) ? "yaml" : /policy/.test(key) ? "policy" : /native/.test(key) ? "native" : "voice_ready";\n      return {...source, view: filter === "yaml" ? "yaml" : "inventory", reportId: "detail-insights", scope: "insight", insightFilter: filter};\n    }\n\n    function canonicalFindingText(finding) {\n      const causes = {\n        ha_entity_missing: "Entità non trovata in Home Assistant",\n        missing_ha_entity: "Entità non trovata in Home Assistant",\n        alexa_endpoint_missing: "Dispositivo non presente nell\'inventario Alexa",\n        entity_config_missing: "Configurazione di esposizione mancante",\n        entity_config_orphans: "Configurazione di esposizione senza dispositivo",\n        ha_expected_endpoint_missing_from_alexa_room: "Destinatario atteso fuori dalla stanza Alexa",\n        ha_voice_target_unavailable: "Dispositivo indisponibile in Home Assistant",\n        ha_voice_target_state_unknown: "Stato Home Assistant da verificare",\n        ha_target_unavailable: "Dispositivo indisponibile in Home Assistant",\n        ha_target_unknown: "Stato Home Assistant da verificare",\n        ha_room_missing: "Dispositivo Home Assistant senza stanza Alexa",\n        external_room_policy_mismatch: "Dispositivo esterno in una stanza da verificare",\n        name_mismatch: "Nome diverso tra configurazione e Alexa",\n        display_category_mismatch: "Categoria diversa tra configurazione e Alexa",\n        entity_config_orphan: "Configurazione di esposizione senza dispositivo",\n        group_and_individual_light_targets_overlap: "Il comando coinvolge un gruppo luci e alcuni suoi componenti",\n        aggregate_light_paths_overlap: "Il piano comprende un gruppo luci e le sue stanze",\n        external_endpoint_in_voice_target: "La frase coinvolge dispositivi provenienti da altre integrazioni",\n        duplicate_endpoint_names: "Più dispositivi condividono lo stesso nome",\n        area_mismatch: "Stanza Alexa diversa dall\'area Home Assistant",\n        ha_area_missing: "Area Home Assistant non assegnata",\n        homeless_endpoints: "Dispositivo Home Assistant senza stanza Alexa",\n        external_roomless: "Dispositivo esterno senza stanza",\n        external_homeless: "Dispositivo esterno senza stanza",\n        alexa_session_error: "Controllo della sessione Alexa non riuscito",\n        missing_report: "Una fonte dell\'analisi non è disponibile",\n        stale_report: "Una fonte dell\'analisi è da aggiornare",\n        partial_report: "Una fonte dell\'analisi contiene dati parziali"\n      };\n      const cause = String(finding.cause || "");\n      const readable = causes[cause] || reasonDisplayNames[cause];\n      const titles = {voice: "Destinatari delle frasi da verificare", rooms: "Assegnazione della stanza da verificare",\n        exposure: "Esposizione del dispositivo da verificare", analysis: "Analisi da verificare", policy: "Regole da verificare"};\n      return {title: readable || titles[finding.category] || "Rilievo da verificare",\n        description: finding.detail || readable || "Esamina l\'oggetto, le fonti e la proposta prima di scegliere un intervento."};\n    }\n\n    function canonicalResolveItem(finding, attention) {\n      const refs = (Array.isArray(finding.source_refs) ? finding.source_refs : []).filter(ref => ref && typeof ref === "object");\n      const object = finding.object || {}, text = canonicalFindingText(finding);\n      const source = refs[0] || {};\n      const phrases = (Array.isArray(finding.affected_phrases) ? finding.affected_phrases : [])\n        .map(row => row.phrase || [row.command, row.room].filter(Boolean).join(" · ")).filter(Boolean);\n      const observed = resolveReportDate({generated_at: finding.observed_at, file: source.file});\n      const isHistory = finding.scope === "history", isInformation = finding.scope === "information";\n      let item = {\n        ...canonicalSourceTarget(source), key: finding.id, findingIds: [finding.id], sourceObject: object, canonical: true,\n        group: isHistory ? "history" : isInformation ? "information" : ["voice", "rooms", "exposure"].includes(finding.category) ? finding.category : "advanced",\n        kind: "finding", status: finding.severity || "warning", title: text.title,\n        object: object.name || object.entity_id || object.room || "Verifica generale",\n        desc: text.description, action: "Esamina le fonti e le eventuali proposte. La lettura non applica modifiche.",\n        risk: {label: isHistory ? "STORICO" : isInformation ? "INFORMAZIONE" : "SOLA LETTURA", cls: "risk-ro"},\n        open: "Esamina questo rilievo", evidence: "Osservazione: " + observed + " · Riepilogo del " + resolveReportDate(attention.report),\n        focus: [["Oggetto", object.name || object.entity_id || object.room || "Verifica generale"],\n          ["Rilievo", text.description], ["Data dell\'osservazione", observed],\n          ["Frasi coinvolte", phrases.join("; ") || "Nessuna frase specifica indicata"],\n          ["Fonti", refs.map(ref => (readableActionName(ref.report_key) || ref.report_key || "Report")\n            + " · " + resolveReportDate({generated_at: ref.generated_at, file: ref.file})).join("; ") || "Fonte non indicata"],\n          ["Limite", isHistory ? "Questo è l\'esito datato di un tentativo; non dimostra un guasto attuale."\n            : isInformation ? "Questa informazione è separata dai problemi attuali che richiedono un intervento."\n            : "Il rilievo descrive dati osservati o frasi simulate. Non prova il funzionamento di un comando fisico."]],\n        sourceLinks: refs, linkedActions: Array.isArray(finding.actions) ? finding.actions : finding.action ? [finding.action] : [],\n        tech: resolveTech([["Causa", finding.cause], ["Identità del rilievo", finding.id],\n          ["Entità", object.entity_id], ["Stato originale", finding.status], ["Dettaglio originale", finding.detail],\n          ["File sorgenti", refs.map(ref => ref.file).filter(Boolean).join(", ")],\n          ["Errore registrato", finding.failure_details ? JSON.stringify(finding.failure_details) : ""],\n          ["Operazione originale", finding.operation_file]])\n      };\n      if (isHistory && /discovery|ricerca/.test(String(finding.cause || "").toLowerCase())) {\n        const attempt = refs.find(ref => ref.report_key === "start_discovery");\n        const drift = overviewReport(state.data, "build_post_discovery_drift");\n        const original = resolveDiscoveryItem({status: "discovery_failed", discovery_path: finding.operation_file || attempt?.file}, drift.available ? drift : attention.report);\n        item = {...original, ...item, title: "Ricerca dispositivi non riuscita: esito storico",\n          desc: original.desc, action: original.action, readService: original.readService, readLabel: original.readLabel,\n          focus: item.focus.concat([["Cosa fa il ricalcolo", "Rilegge i report salvati; non avvia una nuova ricerca in Alexa."]])};\n      }\n      return item;\n    }\n\n    function canonicalResolveGroups(attention) {\n      const groups = {voice: [], rooms: [], exposure: [], advanced: [], history: [], information: []};\n      for (const finding of attention.findings) {\n        const item = canonicalResolveItem(finding, attention);\n        groups[item.group].push(item);\n      }\n      for (const items of Object.values(groups)) items.sort((a, b) => priorityScore(a.status) - priorityScore(b.status));\n      return groups;\n    }\n\n    function guidedIdentity(obj, fallback) {\n      if (obj.entity_id) return "entity:" + String(obj.entity_id).toLowerCase();\n      if (obj.endpoint_id_masked) return "endpoint:" + obj.endpoint_id_masked;\n      if (obj.group_id_masked) return "group:" + obj.group_id_masked;\n      // A room label cannot establish that two findings describe the same room.\n      return obj.key ? "source:" + obj.key : "finding:" + fallback;\n    }\n\n    function canonicalGuidedItems(existing, attention, data) {\n      const objects = new Map(), endpoints = new Map();\n      for (const finding of attention.current) {\n        const obj = finding.object || {};\n        if (obj.entity_id && obj.endpoint_id_masked) {\n          const key = guidedIdentity(obj, finding.id);\n          if (!endpoints.has(key)) endpoints.set(key, new Set());\n          endpoints.get(key).add(obj.endpoint_id_masked);\n        }\n      }\n      for (const [index, finding] of attention.current.entries()) {\n        const obj = finding.object || {}, identity = guidedIdentity(obj, finding.id || index);\n        const ambiguous = endpoints.get(identity)?.size > 1;\n        const key = ambiguous ? identity + ":" + (obj.endpoint_id_masked || finding.id) : identity;\n        const text = canonicalFindingText(finding);\n        const legacy = ambiguous ? null : existing.get(key);\n        if (!objects.has(key)) objects.set(key, {id: key, object: obj.name || obj.entity_id || obj.room || text.title,\n          entity: obj.entity_id || "", group: finding.category, causes: [], plans: legacy?.plans || [],\n          reportKeys: legacy?.reportKeys || [], diagnosticSources: [], primaryRank: 99,\n          findingIds: [], sourceLinks: [], sourceObject: obj,\n          mask: obj.group_id_masked || obj.endpoint_id_masked || "",\n          view: finding.category === "rooms" ? "rooms" : finding.category === "exposure" ? "yaml" : "actions",\n          compatibility: ambiguous ? "Più dispositivi associati alla stessa entità. Verifica gli identificativi prima di procedere." : legacy?.compatibility || ""});\n        const item = objects.get(key), rank = guidedCause({reason: finding.cause}, text.title).rank;\n        if (finding.id && !item.findingIds.includes(finding.id)) item.findingIds.push(finding.id);\n        if (!item.causes.includes(text.description)) item.causes.push(text.description);\n        if (rank < item.primaryRank) {item.primaryRank = rank; item.primaryCause = text.title;}\n        for (const ref of Array.isArray(finding.source_refs) ? finding.source_refs : []) {\n          if (ref?.report_key && !item.sourceLinks.some(link => link.report_key === ref.report_key && link.file === ref.file)) {\n            item.sourceLinks.push(ref);\n          }\n          if (ref?.report_key && !item.diagnosticSources.includes(ref.report_key)) item.diagnosticSources.push(ref.report_key);\n        }\n      }\n      const names = new Map();\n      for (const item of objects.values()) names.set(item.object, (names.get(item.object) || 0) + 1);\n      for (const item of objects.values()) {\n        if (names.get(item.object) > 1) {\n          const suffix = item.mask || item.entity || item.findingIds[0] || item.id;\n          item.object += " · " + (item.id.startsWith("group:") ? "Gruppo " : "") + suffix;\n        }\n      }\n      return [...objects.values()].sort((a, b) => a.primaryRank - b.primaryRank || a.object.localeCompare(b.object, "it"));\n    }\n\n    function renderCanonicalResolveGroups(wrap, attention) {\n      const intro = guidedText("p", problemCount(attention.totals.current) + ". Apri i dettagli per controllare le proposte.", "resolve-intro");\n      wrap.appendChild(intro);\n      for (const notice of attention.notices) wrap.appendChild(guidedText("p", notice, "status warn"));\n      const groups = canonicalResolveGroups(attention);\n      const definitions = [...resolveGroupDefs,\n        {key: "history", title: "Storico delle operazioni", copy: "Tentativi datati separati dai problemi attuali. Un errore passato non dimostra un guasto presente."},\n        {key: "information", title: "Informazioni e funzioni non verificate", copy: "Dispositivi esterni senza stanza e altre informazioni da consultare. Non sono assegnazioni HA da correggere automaticamente."}];\n      for (const def of definitions) {\n        const items = groups[def.key], section = document.createElement("section"); section.className = "resolve-group";\n        section.append(guidedText("h2", def.title), guidedText("p", def.copy, "muted resolve-copy"));\n        const total = Math.max(items.length, def.key === "history" ? attention.totals.history : def.key === "information" ? attention.totals.information\n          : def.key === "advanced" ? canonicalCategoryCount(attention, "analysis") + canonicalCategoryCount(attention, "policy")\n          : canonicalCategoryCount(attention, def.key));\n        section.appendChild(guidedText("div", total + (def.key === "history" ? " esiti storici" : def.key === "information" ? " informazioni" : " problemi attuali")\n          + (total > items.length ? " · " + items.length + " dettagli disponibili" : ""), "resolve-count"));\n        if (!items.length) section.appendChild(guidedText("p", attention.complete\n          ? def.key === "history" ? "Nessun esito storico da esaminare." : def.key === "information" ? "Nessuna informazione aggiuntiva nel riepilogo."\n            : "Nessun problema attuale in questa sezione. Il funzionamento dei comandi reali resta da verificare."\n          : "Nessun dettaglio disponibile in questa sezione: considera i limiti dell\'analisi indicati sopra.", "resolve-empty"));\n        const expanded = Boolean(state.resolveExpanded[def.key]);\n        for (const item of expanded ? items : items.slice(0, RESOLVE_GROUP_LIMIT)) section.appendChild(resolveRowNode(item));\n        if (items.length > RESOLVE_GROUP_LIMIT) {\n          const more = guidedText("button", expanded ? "Mostra meno" : "Mostra tutti (" + items.length + ")", "resolve-toggle");\n          more.addEventListener("click", () => {state.resolveExpanded[def.key] = !expanded; renderResolveGroups();});\n          section.appendChild(more);\n        }\n        wrap.appendChild(section);\n      }\n    }\n\n\n    function overviewReport(data, key) { return (data && data.reports && data.reports[key]) || {}; }\n    function overviewCounts(data, key) { return overviewReport(data, key).counts || {}; }\n    function overviewHasData(data) {\n      if (!data || !data.reports) return false;\n      return Object.keys(data.reports).some(k => data.reports[k] && data.reports[k].available);\n    }\n    function overviewYamlIssues(data) {\n      const canonical = canonicalAttention(data);\n      if (canonical) return canonicalCategoryCount(canonical, "exposure");\n      const c = overviewCounts(data, "audit_alexa_yaml");\n      return Number(c.entity_config_missing || 0) + Number(c.entity_config_orphans || 0) + Number(c.ha_entity_missing || 0) + Number(c.alexa_endpoint_missing || 0);\n    }\n    function overviewHomeless(data) {\n      const canonical = canonicalAttention(data);\n      return canonical ? canonical.totals.actionableRoomless : Number(overviewCounts(data, "audit_alexa_to_ha").homeless_endpoints || 0);\n    }\n    function overviewMismatch(data) { const c = overviewCounts(data, "audit_alexa_to_ha"); return Number(c.area_mismatch || c.ha_area_mismatches || 0); }\n    function overviewVoiceCritical(data) {\n      const canonical = canonicalAttention(data);\n      return canonical ? canonical.totals.critical : Number(overviewCounts(data, "build_voice_ready_report").critical || 0);\n    }\n    function overviewVoiceWarn(data) {\n      const canonical = canonicalAttention(data);\n      return canonical ? canonical.totals.warnings : Number(overviewCounts(data, "build_voice_ready_report").warnings || 0);\n    }\n    function overviewNativeWarn(data) { return Number(overviewCounts(data, "build_native_dispatch_dry_run").warnings || 0); }\n    function inventoryMetric(data, now = Date.now()) {\n      const report = overviewReport(data, "inventory");\n      if (!report.available) {\n        const prior = report.history?.length ? " · vedi storico" : "";\n        return {label: "Inventario non letto" + prior, value: "—", tone: "warn"};\n      }\n      const count = report.counts?.endpoints;\n      if (!Number.isSafeInteger(count) || count < 0 || !report.endpoints_complete || !report.groups_complete\n          || reportHasFailure(report)) {\n        return {label: "Inventario incompleto", value: "—", tone: "warn"};\n      }\n      const session = overviewReport(data, "check_alexa_session");\n      const failedSession = reportHasFailure(session) || ["ERROR", "FAILED"].includes(session.reason)\n        || String(data?.summary?.alexa_session_status || "").toLowerCase() === "error";\n      const sinceFailure = Date.parse(reportTimestamp(report)) - Date.parse(reportTimestamp(session));\n      if (reportFreshness(report, now).kind !== "fresh" || (failedSession && !(sinceFailure > 0))) {\n        return {label: "Inventario precedente · da aggiornare", value: count, tone: "warn"};\n      }\n      return {label: "Dispositivi nell’inventario", value: count, tone: "ok"};\n    }\n    function overviewTimestamp(data) {\n      return reportTimestamp(overviewReport(data, "build_voice_ready_report"))\n        || reportTimestamp(overviewReport(data, "audit_alexa_to_ha"))\n        || reportTimestamp(overviewReport(data, "build_attention_report"));\n    }\n    function overviewIssueCount(data) {\n      const canonical = canonicalAttention(data);\n      if (canonical) return canonical.totals.current;\n      return overviewVoiceCritical(data) + overviewVoiceWarn(data) + overviewHomeless(data) + overviewYamlIssues(data) + overviewMismatch(data) + overviewNativeWarn(data);\n    }\n    function problemCount(count) {\n      return count === 1 ? "1 problema attuale" : count + " problemi attuali";\n    }\n\n    function deriveOverviewStatus(data, now = Date.now()) {\n      const canonical = canonicalAttention(data, now);\n      if (canonical) {\n        const timestamp = reportTimestamp(canonical.report);\n        if (!canonical.complete) return {level: canonical.totals.critical ? "critico" : "stale",\n          title: "Analisi incompleta o da aggiornare", sentence: problemCount(canonical.totals.current)\n            + " nei dati disponibili. " + canonical.notices.join(" "), timestamp};\n        if (canonical.totals.current) return {level: canonical.totals.critical ? "critico" : "attenzione",\n          title: "Esamina i problemi attuali", sentence: problemCount(canonical.totals.current)\n            + ". Scegli un oggetto per leggere le cause e le frasi coinvolte.", timestamp};\n        return {level: "ok", title: "Nessun problema attuale nei dati analizzati",\n          sentence: "Storico e informazioni restano separati. Le capacità non verificate e il funzionamento dei comandi reali richiedono riscontri specifici.", timestamp};\n      }\n      if (!overviewHasData(data) && !data?.reports?.check_alexa_session?.reason && !data?.reports?.inventory?.reason) return {level: "stale", title: "Inizia da un\'analisi recente", sentence: "Rileggi l\'inventario e genera i report. Poi scegli un solo oggetto da esaminare.", timestamp: ""};\n      const ts = overviewTimestamp(data);\n      const session = functionalEvidence(data, "check_alexa_session", now);\n      if (session.kind === "failed") return {level: "critico", title: "Ultimo controllo della sessione fallito", sentence: "Controlla l\'esito e la data sotto. L\'errore della sessione non identifica dispositivi guasti.", timestamp: ts};\n      const audit = overviewReport(data, "audit_alexa_to_ha");\n      const inv = overviewReport(data, "inventory");\n      if (inv.endpoints_complete === false || inv.groups_complete === false || reportHasFailure(inv))\n        return {level: "stale", title: "Inventario incompleto", sentence: "Ripeti la lettura prima di modificare i dispositivi.", timestamp: ts};\n      if ([audit, inv].some(report => reportFreshness(report, now).kind !== "fresh")) return {level: "stale", title: "Aggiorna i dati prima di scegliere una modifica", sentence: "Inventario o analisi assenti, vecchi o senza data. Le proposte restano consultabili; occorre rigenerarle prima di procedere.", timestamp: ts};\n      if (overviewIssueCount(data) > 0) return {level: "attenzione", title: "Esamina un oggetto alla volta", sentence: "I report contengono rilievi da capire. Più righe possono riguardare lo stesso dispositivo o la stessa causa.", timestamp: ts};\n      return {level: "ok", title: "Analisi disponibile", sentence: "Nessun rilievo nei report consultati. Il funzionamento dei comandi reali resta da verificare separatamente.", timestamp: ts};\n    }\n    function buildOverviewRecommendations(data) {\n      const canonical = canonicalAttention(data);\n      if (canonical) return [\n        ["voice", "Esamina i destinatari delle frasi", "actions"], ["exposure", "Controlla l\'esposizione", "yaml"],\n        ["rooms", "Controlla le assegnazioni delle stanze", "rooms"], ["analysis", "Completa le verifiche", "actions"],\n        ["policy", "Rivedi le regole", "actions"]\n      ].map(([category, title, view]) => ({title, count: canonicalCategoryCount(canonical, category),\n        explain: problemCount(canonicalCategoryCount(canonical, category)) + ".",\n        risk: "SOLA LETTURA", view})).filter(row => row.count);\n      const recs = [];\n      const vc = overviewVoiceCritical(data), vw = overviewVoiceWarn(data);\n      if (vc > 0) recs.push({ title: "Verifica i comandi vocali", explain: vc + " rilievi critici nel report; non sono un conteggio di dispositivi guasti.", count: vc, risk: "SOLA LETTURA", view: "actions" });\n      const yi = overviewYamlIssues(data);\n      if (yi > 0) recs.push({ title: "Controlla i dispositivi esposti ad Alexa", explain: yi + " configurazioni richiedono una verifica.", count: yi, risk: "ANTEPRIMA", view: "yaml" });\n      const hl = overviewHomeless(data);\n      if (hl > 0) recs.push({ title: "Assegna i dispositivi alle stanze", explain: hl + " dispositivi non risultano associati a una stanza.", count: hl, risk: "ANTEPRIMA", view: "rooms" });\n      const mm = overviewMismatch(data);\n      if (mm > 0) recs.push({ title: "Allinea le stanze di Alexa", explain: mm + " stanze non corrispondono alle aree di Home Assistant.", count: mm, risk: "ANTEPRIMA", view: "rooms" });\n      const nw = overviewNativeWarn(data);\n      if (nw > 0) recs.push({ title: "Verifica la compatibilita Alexa", explain: nw + " avvisi nella simulazione; il funzionamento reale non è verificato.", count: nw, risk: "SOLA LETTURA", view: "native" });\n      if (vc === 0 && vw > 0) recs.push({ title: "Verifica i comandi vocali", explain: vw + " avvisi nel report; alcuni possono riguardare lo stesso oggetto.", count: vw, risk: "SOLA LETTURA", view: "actions" });\n      return recs;\n    }\n    function buildOverviewMetrics(data) {\n      const canonical = canonicalAttention(data);\n      if (canonical) return [\n        {label: "Problemi attuali distinti", value: canonical.totals.current, tone: canonical.totals.critical ? "bad" : canonical.totals.current || !canonical.complete ? "warn" : "ok"},\n        {label: "Esiti nello storico", value: canonical.totals.history, tone: ""},\n        {label: "Esterni senza stanza · informazione", value: canonical.totals.externalRoomless, tone: ""},\n        inventoryMetric(data)\n      ];\n      const m = [];\n      if (overviewReport(data, "build_voice_ready_report").available === true) {\n        m.push({ label: "Rilievi critici nel report", value: overviewVoiceCritical(data), tone: overviewVoiceCritical(data) ? "bad" : "ok" });\n        m.push({ label: "Avvisi nel report", value: overviewVoiceWarn(data), tone: overviewVoiceWarn(data) ? "warn" : "ok" });\n      }\n      if (overviewHasData(data) || data?.summary?.alexa_session_counts || data?.reports?.inventory?.reason\n          || data?.reports?.check_alexa_session?.reason) m.push(inventoryMetric(data));\n      if (overviewReport(data, "audit_alexa_to_ha").available === true) m.push({ label: "Endpoint senza stanza", value: overviewHomeless(data), tone: overviewHomeless(data) ? "warn" : "ok" });\n      return m.slice(0, 4);\n    }\n    function overviewRiskClass(risk) { return risk === "MODIFICA" ? "risk-del" : risk === "ANTEPRIMA" ? "risk-dry" : "risk-ro"; }\n    function reportTimestamp(report) {\n      if (report?.generated_at) return report.generated_at;\n      const match = String(report?.file || "").match(/_(\\d{4})(\\d{2})(\\d{2})_(\\d{2})(\\d{2})(\\d{2})(?:_\\d+)?\\.json$/);\n      return match ? match[1] + "-" + match[2] + "-" + match[3] + "T" + match[4] + ":" + match[5] + ":" + match[6] : "";\n    }\n\n    function reportFreshness(report, now = Date.now()) {\n      if (!report || !report.available) return {kind: "missing", label: "Nessuna osservazione"};\n      const stamp = Date.parse(reportTimestamp(report));\n      if (!Number.isFinite(stamp)) return {kind: "undated", label: "Data non disponibile"};\n      const age = now - stamp;\n      if (age > 24 * 3600000 || age < -300000) return {kind: "stale", label: "Osservazione da aggiornare"};\n      return {kind: "fresh", label: "Osservazione recente"};\n    }\n\n    function reportOutcome(report, key = "") {\n      if (!report?.available) return "unknown";\n      const obs = report.observation || {}, data = report.data || {}, counts = report.counts || {};\n      const list = value => Array.isArray(value) ? value : [];\n      const code = value => String(value || "").trim().toLowerCase().replace(/-/g, "_");\n      const status = code(obs.status || data.status);\n      const source = [...list(data.results), ...list(data.rows)];\n      const rows = source.flatMap(row => Array.isArray(row?.operations) ? row.operations : [row]);\n      const statuses = rows.map(row => code(row?.status));\n      const has = value => status === value || statuses.includes(value)\n        || Number(report.status_counts?.[value] || 0) > 0 || Number(report.status_counts?.[value.toUpperCase()] || 0) > 0;\n      const errors = value => Boolean(value?.error || value?.has_errors || list(value?.errors).length);\n      const workflow = key === "run_voice_ready_check";\n      const operation = executableServices.has(key) || key === "delete_group" || key === "sync_rooms_from_ha_areas"\n        || key === "prune_reports" || applyReportSpecs.some(([name]) => name === key);\n      const executed = obs.execute === true;\n      const dry = ["dry_run", "preview"];\n      const success = ["executed", "applied", "deleted", "ok", "success"];\n      const failed = ["error", "failed", "failure"].some(has) || Number(counts.errors) > 0 || Number(counts.failed) > 0\n        || errors(obs) || errors(data) || rows.some(errors);\n      const blocked = has("blocked") || Number(counts.blocked) > 0;\n      const skipped = has("skipped") || has("no_change") || Number(counts.skipped) > 0;\n      const unavailable = has("optional_unavailable") || Number(counts.optional_unavailable) > 0 || list(data.optional_unavailable_sources).length > 0;\n      const mixed = statuses.some(value => dry.includes(value) || success.includes(value))\n        || Number(counts.applied) > 0 || Number(counts.ok) > 0;\n      if (["blocked", "skipped", "no_change", "optional_unavailable"].includes(status)) {\n        return status === "blocked" ? "blocked" : status === "optional_unavailable" ? "unavailable" : "skipped";\n      }\n      if (has("partial") || has("partial_failure")) return "partial";\n      if (failed) return "failed";\n      if ((blocked || skipped || unavailable) && mixed) return "partial";\n      if (blocked) return "blocked";\n      if (skipped) return "skipped";\n      if (unavailable) return "unavailable";\n      if (data.complete === false) return "partial";\n      // Some services deliberately return ok=false for DRY_RUN. Only an\n      // explicit simulation is exempt, never an executed or unlabelled row.\n      if ((obs.ok === false && (executed || !dry.includes(status)))\n          || rows.some((row, i) => row?.ok === false && (executed || !dry.includes(statuses[i])))) return "failed";\n      if (["running", "pending", "unknown", "unverified"].includes(status)) return "unknown";\n      if (key === "start_discovery") {\n        if (executed && obs.ok === true && !dry.includes(status)) return "executed";\n        return obs.execute === false && status === "dry_run" ? "preview" : "unknown";\n      }\n      if (operation) {\n        if (report.truncated_sections?.some(section => ["results", "rows"].includes(section))) return "partial";\n        if (obs.execute == null || (executed && (obs.dry_run || dry.includes(status)))) return "unknown";\n        const actions = key === "prune_reports" ? rows.filter(row => code(row?.status) !== "keep") : rows;\n        if (!actions.length) return "unknown";\n        if (obs.matched != null && obs.matched !== actions.length) return "partial";\n        if (executableServices.has(key) && (actions.length !== 1 || obs.matched !== 1)) return "partial";\n        if (!executed) {\n          if (status && !dry.includes(status) && !(key === "apply_ha_area_suggestions" && status === "ok")) return "unknown";\n          return actions.every(row => dry.includes(code(row?.status))) ? "preview" : "unknown";\n        }\n        const confirmed = actions.every(row => row?.ok === true\n          && (success.includes(code(row.status)) || /^2\\d\\d$/.test(String(row.status))));\n        return confirmed && (!status || success.includes(status)) ? "executed" : "unknown";\n      }\n      if (workflow) {\n        if (status !== "ok" || !rows.length || counts.steps !== rows.length || counts.ok !== counts.steps\n            || statuses.some(value => value !== "ok")) return "unknown";\n        return "complete";\n      }\n      if (key === "check_alexa_session" || key === "diff_inventory") {\n        return ["ok", "success"].includes(status) || (!status && obs.ok === true) ? "complete" : "unknown";\n      }\n      if (executed) return obs.ok === true ? "executed" : "unknown";\n      if (obs.dry_run || dry.includes(status)) return "preview";\n      if (obs.execute === false) return "unknown";\n      if (["build_attention_report", "build_voice_ready_report"].includes(key) && data.complete === true) return "complete";\n      if (obs.ok === true || ["ok", "success", "ready", "complete"].includes(status)) return "complete";\n      return !status && Object.keys(counts).length > 0 ? "complete" : "unknown";\n    }\n\n    function reportHasFailure(report) {\n      return ["failed", "partial", "blocked", "skipped", "unavailable"].includes(reportOutcome(report));\n    }\n\n    function workflowSummary(report) {\n      const c = report.counts || {};\n      const n = value => Number.isInteger(value) && value >= 0 ? value : "—";\n      return "Servizi terminati " + n(c.completed) + "/" + n(c.steps) + ". Passaggi riusciti " + n(c.ok)\n        + ", errori " + n(c.errors) + ", bloccati " + n(c.blocked) + ", saltati " + n(c.skipped)\n        + ", facoltativi non disponibili " + n(c.optional_unavailable) + ".";\n    }\n\n    function outcomeNotice(report, outcome) {\n      const notes = {\n        blocked: ["Operazione bloccata", "Controlla i prerequisiti prima di riprovare."],\n        skipped: ["Operazione saltata", "Verifica quali condizioni hanno impedito il passaggio."],\n        unavailable: ["Funzione facoltativa non disponibile", "I controlli indipendenti restano consultabili."],\n        partial: ["Esito parziale", "Consulta le singole righe prima di ripetere l\'operazione."],\n        failed: ["Ultimo tentativo fallito", "L\'esito riguarda quel tentativo e non dimostra lo stato attuale dei dispositivi."],\n        unknown: ["Esito non verificato", "Controlla i report prima di procedere."]\n      };\n      if (!Object.hasOwn(notes, outcome)) return null;\n      const [label, fallback] = notes[outcome];\n      const reason = report?.observation?.reason;\n      return {kind: outcome, label, detail: reason && Object.hasOwn(reasonDisplayNames, reason) ? reasonDisplayNames[reason] : fallback};\n    }\n\n    function functionalEvidence(data, key, now = Date.now()) {\n      const report = overviewReport(data, key);\n      const age = reportFreshness(report, now);\n      const base = {key, timestamp: reportTimestamp(report), timestampSource: report.generated_at ? "Data nel report" : "Data dal nome del report", freshness: age.label, kind: age.kind};\n      if (!report.available && report.reason) {\n        const notice = outcomeNotice(null, {OPTIONAL_UNAVAILABLE:"unavailable", ERROR:"failed", FAILED:"failed", BLOCKED:"blocked", SKIPPED:"skipped"}[report.reason]);\n        if (notice) return {...base, ...notice};\n      }\n      if (!report.available) return {...base, label: "Non verificata", detail: "Nessun esito disponibile per questa funzione."};\n      if (key === "inventory" && (report.endpoints_complete === false || report.groups_complete === false))\n        return {...base, kind:"partial", label:"Inventario incompleto", detail:"Aggiorna l’elenco prima di procedere."};\n      const outcome = reportOutcome(report, key);\n      const notice = outcomeNotice(report, outcome);\n      if (notice && outcome !== "unknown") return {...base, ...notice};\n      if (age.kind !== "fresh") return {...base, label: "Da verificare di nuovo", detail: "Il report non è abbastanza recente per descrivere lo stato attuale."};\n      if (key === "start_discovery") {\n        return {...base, label: "Adozione non verificata", detail: outcome === "executed"\n          ? "Una richiesta inviata non prova che un dispositivo sia stato adottato. Serve un riscontro nell\'inventario."\n          : outcome === "preview" ? "È disponibile solo un\'anteprima. Nessuna ricerca avviata." : "L\'ultimo report non documenta una ricerca riuscita."};\n      }\n      if (notice) return {...base, ...notice};\n      if (key.startsWith("build_native_")) return {...base, label: "Solo simulazione", detail: "La prova di compatibilità non verifica comandi reali sul dispositivo."};\n      if (key === "check_alexa_session") {\n        return {...base, label: "Sessione valida al controllo", detail: "Il controllo della sessione non verifica accensioni, colori o movimenti."};\n      }\n      if (outcome === "preview") return {...base, label: "Anteprima disponibile", detail: "Proposta generata. Nessuna modifica applicata."};\n      if (outcome === "executed") return {...base, label: "Applicazione registrata", detail: "Il report descrive l\'operazione. Rileggi inventario e stato per verificarne l\'effetto attuale."};\n      return {...base, label: key === "inventory" ? "Fotografia disponibile" : "Analisi disponibile", detail: "Report generato. Non è una prova che un comando reale al dispositivo funzioni."};\n    }\n\n    function guidedActionEffect(row) {\n      const d = row.actionData || row.data || {};\n      const object = readableAffectedObject({...row, target: "", name: row.name || d.name || row.raw?.source_endpoint?.name || row.raw?.source_group?.name || ""});\n      const room = d.group_name || row.raw?.source_group?.name || row.room || d.group_id || "stanza da identificare";\n      if (row.service === "add_endpoint_to_group") return "Aggiungerebbe «" + object + "» alla stanza «" + room + "». Le altre appartenenze restano invariate.";\n      if (row.service === "remove_endpoint_from_group") return "Rimuoverebbe «" + object + "» dalla stanza «" + room + "».";\n      if (["rename_endpoint", "rename_group"].includes(row.service)) return "Rinominerebbe «" + object + "» in «" + (d.new_name || "nome mancante") + "».";\n      if (row.service === "yaml_remove_include_entity") return "Rimuoverebbe «" + object + "» dall\'elenco delle entità esposte nel file di configurazione. Non elimina l\'entità da Home Assistant.";\n      if (row.service === "yaml_remove_entity_config") return "Rimuoverebbe la configurazione specifica di «" + object + "» dal file. Non elimina il dispositivo da Alexa né l\'entità HA.";\n      if (row.service === "yaml_add_exclude_entity") return "Escluderebbe «" + object + "» dall\'esposizione configurata. L\'inventario Alexa va verificato separatamente.";\n      if (String(row.service).startsWith("yaml_")) return "Cambierebbe l\'esposizione di «" + object + "» nel file di configurazione. L\'adozione in Alexa richiede una verifica separata.";\n      if (row.service === "policy_add_ignore_entry") return "Proporrebbe di escludere «" + object + "» dalle verifiche tramite una regola. Non elimina il dispositivo da Alexa.";\n      if (row.service === "delete_endpoint") return "Solo servizio HA. Eliminerebbe «" + object + "» dal catalogo Alexa. ASM non può ripristinarlo.";\n      if (row.service === "delete_group") return "Solo anteprima. Il servizio HA eliminerebbe il gruppo «" + room + "» da Alexa. ASM non può ripristinarlo.";\n      if (row.service === "apply_ha_area_suggestions") return "Cambierebbe l\'area assegnata in Home Assistant per «" + object + "».";\n      return "Proposta per «" + object + "»: " + (readableActionName(row.service) || "intervento da esaminare nei dettagli") + ".";\n    }\n\n    function guidedActionRequiresHa(row) {\n      const data = row.actionData || row.data || {};\n      return ["yaml_add_include_entity", "yaml_add_entity_config"].includes(row.service)\n        || (row.service === "add_endpoint_to_group" && Boolean(data.entity_id));\n    }\n\n    function guidedActionAvailability(row, data, now = Date.now()) {\n      const report = overviewReport(data, row.reportKey);\n      const age = reportFreshness(report, now);\n      if (age.kind !== "fresh") return {available: false, reason: "Aggiorna l\'analisi: il piano è assente, vecchio o senza una data verificabile."};\n      if (row.bucket === "blocked_actions") return {available: false, reason: "Proposta bloccata: " + (readableReason(row.reason) || "risolvi il prerequisito nei dettagli.")};\n      if (!row.queueable) return {available: false, reason: "Nessuna applicazione disponibile dal pannello per questa proposta."};\n      if (reportHasFailure(report)) return {available: false, reason: "Il report contiene un errore: rigenera il piano prima di procedere."};\n      const planStamp = Date.parse(reportTimestamp(report));\n      const requiredSources = ["inventory", "audit_alexa_to_ha"];\n      if (String(row.service).startsWith("yaml_") || String(row.reportKey).includes("yaml") || row.yamlPlanAction) requiredSources.push("audit_alexa_yaml");\n      for (const key of requiredSources) {\n        const source = overviewReport(data, key);\n        if (reportFreshness(source, now).kind !== "fresh") return {available: false, reason: key === "audit_alexa_yaml"\n          ? "Serve un audit recente dell\'esposizione YAML prima dell\'anteprima."\n          : "Servono inventario e analisi recenti prima dell\'anteprima."};\n        if (Date.parse(reportTimestamp(source)) > planStamp + 1000) return {available: false, reason: key === "audit_alexa_yaml"\n          ? "L\'audit YAML è successivo al piano: rigenera la proposta."\n          : "I dati sono cambiati dopo il piano: rigenera la proposta."};\n      }\n      const entity = (row.actionData || row.data || {}).entity_id;\n      const yamlAudit = overviewReport(data, "audit_alexa_yaml");\n      const observation = (Array.isArray(yamlAudit.data?.rows) ? yamlAudit.data.rows : []).find(source => source.entity_id === entity);\n      if (guidedActionRequiresHa(row) && reportFreshness(yamlAudit, now).kind === "fresh" && observation?.issues?.includes("ha_entity_missing")) {\n        return {available: false, reason: "Questa proposta richiede un\'entità HA esistente. Risolvi il riferimento mancante e rigenera l\'analisi."};\n      }\n      return {available: true, reason: row.bucket === "manual_review_actions"\n        ? "Proposta da rivedere manualmente. L\'anteprima non autorizza una modifica."\n        : "Proposta generata automaticamente. Prima controlla oggetto ed effetto nell\'anteprima."};\n    }\n\n    function guidedCause(row, fallback) {\n      const raw = row.raw || {};\n      const text = [row.section, row.status, row.reason, row.detail, ...(raw.issues || [])].join(" ");\n      if (/ha_entity_missing|missing_ha_entity|entity_not_found_in_ha/.test(text)) return {label: "Entità non trovata in Home Assistant", rank: 0};\n      if (/alexa_endpoint_missing|missing_alexa_endpoint/.test(text)) return {label: "Dispositivo non presente nell\'inventario Alexa", rank: 1};\n      if (/unsupported_domain_for_native_preview/.test(text)) return {label: "Dominio non supportato dall\'anteprima nativa", rank: 2};\n      if (/ha_area_mismatch|area_mismatch/.test(text)) return {label: "Stanza diversa dall\'area Home Assistant", rank: 2};\n      if (/homeless|no_room|roomless/.test(text)) return {label: "Dispositivo senza stanza Alexa", rank: 3};\n      if (/excluded|exclude/.test(text)) return {label: "Esposizione del dispositivo da rivedere", rank: 4};\n      return {label: fallback || "Proposta da rivedere", rank: 5};\n    }\n\n    function guidedProposalKey(row) {\n      const stable = value => {\n        if (Array.isArray(value)) return value.map(stable);\n        if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]));\n        return value;\n      };\n      // Execution gates change approval state, not the proposed device effect.\n      // Keep every selector, group ID and precondition in the effective key.\n      const parameters = Object.fromEntries(Object.entries(row.actionData || row.data || {}).filter(([key]) => !["execute", "confirm"].includes(key)));\n      return JSON.stringify([row.service, stable(parameters)]);\n    }\n\n    function preferGuidedProposal(candidate, current, data) {\n      const stamp = row => Date.parse(reportTimestamp(overviewReport(data, row.reportKey))) || 0;\n      const difference = stamp(candidate) - stamp(current);\n      if (difference) return difference > 0;\n      const caution = {blocked_actions: 3, manual_review_actions: 2, safe_actions: 1};\n      const risk = (caution[candidate.bucket] || 0) - (caution[current.bucket] || 0);\n      if (risk) return risk > 0;\n      return String(candidate.reportKey).localeCompare(String(current.reportKey)) < 0;\n    }\n\n    function buildGuidedItems(source, data) {\n      const groups = new Map();\n      const entityPattern = /^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$/;\n      const add = (row, group, reportKey, fallback, plan) => {\n        const raw = row.raw || {};\n        const ep = raw.endpoint || raw.source_endpoint || {};\n        const d = row.actionData || row.data || {};\n        const groupSource = raw.source_group || {};\n        const entity = row.entity || ep.entity_id || d.entity_id;\n        const endpoint = ep.endpoint_id_masked || raw.endpoint_id_masked || ep.endpoint_id || ep.id || raw.endpoint_id || d.endpoint_id;\n        const groupIdentity = plan && row.service === "rename_group" ? groupSource.group_id_masked || raw.group_id_masked || groupSource.group_id || d.group_id : "";\n        if (!entityPattern.test(entity || "") && !endpoint && !groupIdentity) return;\n        const key = guidedIdentity({entity_id: entityPattern.test(entity || "") ? entity : "",\n          endpoint_id_masked: endpoint, group_id_masked: groupIdentity});\n        const object = readableAffectedObject({...row, target: "", name: row.name || ep.name || d.name || groupSource.name || ""});\n        if (object === "Dispositivo non identificato") return;\n        const cause = plan ? {label: "Proposta del piano da rivedere", rank: 5} : guidedCause(row, fallback);\n        const observedAt = plan ? -1 : Date.parse(reportTimestamp(overviewReport(data, reportKey))) || 0;\n        if (!groups.has(key)) groups.set(key, {id: key, object, entity: entity || "", group, causes: [], plans: [], reportKeys: [], diagnosticSources: [], primaryRank: 99, observationAt: -1, view: "rooms"});\n        const item = groups.get(key);\n        if (observedAt > item.observationAt) {\n          item.causes = []; item.diagnosticSources = []; item.primaryRank = 99; item.observationAt = observedAt;\n        }\n        // A room-membership observation does not disprove an explicit HA-state\n        // observation in the recent canonical YAML audit. Keep that dimension\n        // until a subsequent canonical audit observes the entity again.\n        const canonicalState = !plan && reportKey === "audit_alexa_yaml"\n          && reportFreshness(overviewReport(data, reportKey)).kind === "fresh";\n        const currentObservation = observedAt === item.observationAt || canonicalState;\n        if (currentObservation && cause.rank < item.primaryRank) {item.primaryRank = cause.rank; item.primaryCause = cause.label; item.group = group; item.view = group === "rooms" ? "rooms" : group === "exposure" ? "yaml" : "native";}\n        if (currentObservation && cause.label && !item.causes.includes(cause.label)) item.causes.push(cause.label);\n        if (currentObservation && !plan && !item.diagnosticSources.includes(reportKey)) item.diagnosticSources.push(reportKey);\n        if (!item.reportKeys.includes(reportKey)) item.reportKeys.push(reportKey);\n        if (plan) {\n          const identity = guidedProposalKey(plan);\n          const index = item.plans.findIndex(current => guidedProposalKey(current) === identity);\n          if (index < 0) item.plans.push(plan);\n          else if (preferGuidedProposal(plan, item.plans[index], data)) item.plans[index] = plan;\n        }\n      };\n      for (const row of source.rows || []) {\n        if (["meta_groups", "ignored_homeless_endpoints", "allowed_external_endpoints_in_rooms", "empty_groups"].includes(row.section)) continue;\n        add(row, "rooms", "audit_alexa_to_ha", auditProblemTitles[row.section] || "Stanza da verificare");\n      }\n      // Diagnose from the canonical audit, not older editors/rendered plans.\n      // Their generation date does not establish a fresh HA state observation.\n      const yamlAudit = overviewReport(data, "audit_alexa_yaml");\n      const canonicalRows = Array.isArray(yamlAudit.data?.rows) ? yamlAudit.data.rows : null;\n      if (canonicalRows) {\n        for (const raw of canonicalRows) {\n          if (!(raw.issues || []).length || !entityPattern.test(raw.entity_id || "")) continue;\n          add({entity: raw.entity_id, name: raw.yaml_name || raw.ha_name || raw.alexa_names?.[0] || raw.entity_id,\n            status: raw.status, raw}, "exposure", "audit_alexa_yaml", "Esposizione del dispositivo da rivedere");\n        }\n      } else {\n        // Compatibility for older panel-data payloads, limited to audit rows.\n        for (const row of source.insightRows || []) {\n          if (priorityStatusIsOk(row.status) || row.category !== "yaml" || row.area !== "YAML" || !entityPattern.test(row.entity || "")) continue;\n          add(row, "exposure", "audit_alexa_yaml", "Esposizione del dispositivo da rivedere");\n        }\n      }\n      for (const row of source.planRows || []) {\n        const key = String(row.reportKey || "");\n        if (key.startsWith("build_native_")) continue;\n        const group = key.includes("yaml") || key.includes("policy") ? "exposure" : key.includes("voice") || key.includes("rename") ? "voice" : "rooms";\n        add(row, group, row.reportKey, readableReason(row.reason) || "Proposta da rivedere", row);\n      }\n      const native = overviewReport(data, "build_native_discovery_preview");\n      for (const item of groups.values()) {\n        const nativeAt = Date.parse(reportTimestamp(native)) || 0;\n        const row = (Array.isArray(native.data?.rows) ? native.data.rows : []).find(row => row.entity_id === item.entity);\n        if (!row || nativeAt < item.observationAt || reportFreshness(native).kind !== "fresh") continue;\n        if ((row.warnings || []).includes("unsupported_domain_for_native_preview")) item.compatibility = "L\'anteprima nativa non supporta questo dominio. Il supporto dello skill effettivo non è verificato da questa simulazione.";\n        else if ((row.warnings || []).includes("unsupported_binary_sensor_device_class")) item.compatibility = "L\'anteprima nativa non supporta questa classe di sensore. È un limite della simulazione, non una verifica del dispositivo reale.";\n      }\n      const canonical = canonicalAttention(data);\n      if (canonical) return canonicalGuidedItems(groups, canonical, data);\n      return Array.from(groups.values()).sort((a, b) => a.primaryRank - b.primaryRank || a.object.localeCompare(b.object, "it"));\n    }\n\n    function guidedText(tag, text, className = "") {\n      const el = document.createElement(tag);\n      el.textContent = text;\n      if (className) el.className = className;\n      return el;\n    }\n\n// Search all devices, including those which have no guided finding.\n    function guidedDevices(report, query) {\n      const inventory = deviceInventory();\n      if (inventory) return {inventory, matches: filterDevices(inventory.devices, query, false)};\n      // Old or incomplete reports are still useful for lookup, never for writes.\n      const endpoints = report.available && Array.isArray(report.data?.endpoints)\n        ? report.data.endpoints.filter(e => e?.name) : [];\n      const devices = indexDevices(endpoints, new Map(endpoints.map(e => [e.endpoint_id_masked, new Set()])));\n      return {inventory: null, matches: filterDevices(devices, query, false)};\n    }\n\n    function openGuidedDevice(device, query, revision) {\n      const inventory = deviceInventory();\n      if (!inventory || inventory.revision !== revision || queueBusy || state.deviceBusy\n          || state.renameBusy || state.selectedActions.size) {\n        setStatus("Elenco cambiato o coda in uso. Rivedi la coda e aggiorna la ricerca.", "bad");\n        return;\n      }\n      const index = filterDevices(inventory.devices, query, false).findIndex(e =>\n        !e.ambiguous && e.endpoint_id_masked === device.endpoint_id_masked);\n      if (index < 0) return;\n      setView("actions");\n      deviceField("search").value = query;\n      deviceField("duplicates").checked = false;\n      showDeviceEditor(true);\n      state.devicePage = Math.floor(index / DEVICE_PAGE_SIZE);\n      renderDeviceEditor();\n      deviceField("endpoint").value = device.endpoint_id_masked;\n      renderDeviceEditor();\n      deviceField("endpoint").focus({preventScroll:true});\n    }\n\n'
-    r"""    // A report saved before a restart or account switch is history, not a live check.
+PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
+    const QUEUE_STORAGE_KEY = "alexaSurfaceManager.actionQueue.v1";
+    const QUEUE_RESULT_STORAGE_KEY = "alexaSurfaceManager.actionQueueResult.v1";
+    const state = {
+      data: null,
+      rows: [],
+      insightRows: [],
+      syncRows: [],
+      planRows: [],
+      applyRows: [],
+      historyRows: [],
+      inventoryHistory: [],
+      selectedActions: new Map(),
+      heldSelections: [],
+      lastQueueResult: null,
+      view: "dashboard",
+      mode: "panoramica",
+      filter: "problems",
+      insightFilter: "needs_action",
+      syncFilter: "needs_action",
+      planFilter: "manual_review_actions",
+      resolveExpanded: {},
+      resolveFocusedKey: "",
+      planGroupExpanded: {},
+      toolSearch: "",
+      toolCategory: "all",
+      toolRisk: "all",
+      toolGroupOpen: {},
+      advExpanded: {},
+      historyExpanded: false,
+      historyPage: 0,
+      metricsTechOpen: false,
+      guidedSelection: "",
+      guidedSearch: "",
+      guidedShowAll: false,
+      guidedPreview: null
+    };
+    const viewTabs = [
+      ["dashboard", "Stato"],
+      ["actions", "Applica"],
+      ["rooms", "Stanze"],
+      ["yaml", "Voce/YAML"],
+      ["native", "Compatibilità Alexa"],
+      ["tools", "Strumenti"],
+      ["inventory", "Inventario"],
+      ["history", "Storico"],
+      ["all", "Tutto"]
+    ];
+    const viewModes = [
+      ["panoramica", "Panoramica", ["dashboard"]],
+      ["risolvi", "Risolvi", ["actions", "rooms", "yaml", "native"]],
+      ["avanzati", "Strumenti avanzati", ["tools", "inventory", "history", "all"]]
+    ];
+    function modeOfView(view) {
+      for (const m of viewModes) { if (m[2].includes(view)) return m[0]; }
+      return "panoramica";
+    }
+    function defaultViewForMode(mode) {
+      const found = viewModes.find(m => m[0] === mode);
+      return found ? found[2][0] : "dashboard";
+    }
+    const sections = [
+      ["problems", "Problemi"],
+      ["ha_area_mismatches", "Non allineati"],
+      ["ha_area_missing", "Senza area"],
+      ["ha_entity_missing", "Entità mancante"],
+      ["external_endpoints_in_rooms", "Esterni"],
+      ["homeless_endpoints", "Senza stanza"],
+      ["ignored_homeless_endpoints", "Ignorati"],
+      ["empty_groups", "Gruppi vuoti"],
+      ["meta_groups", "Meta gruppi"],
+      ["all", "Tutto"]
+    ];
+    const sectionNames = {
+      ha_area_mismatches: "Non allineati",
+      ha_area_missing: "Senza area",
+      ha_entity_missing: "Entità mancante",
+      external_endpoints_in_rooms: "Esterni",
+      unknown_members: "Sconosciuti",
+      homeless_endpoints: "Senza stanza",
+      ignored_homeless_endpoints: "Senza stanza (ignorato)",
+      empty_groups: "Gruppo vuoto",
+      meta_groups: "Meta gruppo"
+    };
+    const insightFilters = [
+      ["needs_action", "Da guardare"],
+      ["attention", "Prossime azioni"],
+      ["diff", "Modifiche rilevate"],
+      ["post_discovery", "Differenze rilevate"],
+      ["rooms", "Stanze"],
+      ["voice_ready", "Stato comandi vocali"],
+      ["complex", "Dispositivi complessi"],
+      ["semantic_policy", "Regole dispositivi complessi"],
+      ["semantic", "Modello dispositivi"],
+      ["master_wizard", "Funzione principale"],
+      ["master_create", "Crea funzione principale"],
+      ["native", "Compatibilità Alexa"],
+      ["color", "Color/CCT"],
+      ["yaml", "YAML"],
+      ["voice", "Comandi vocali"],
+      ["voice_command_checks", "Frasi da verificare"],
+      ["session", "Verifica sessione Alexa"],
+      ["homeless", "Senza stanza"],
+      ["rename", "Rinomina"],
+      ["all", "Tutto"]
+    ];
+    const syncFilters = [
+      ["needs_action", "Da guardare"],
+      ["ha_to_alexa", "HA->Alexa"],
+      ["alexa_to_ha", "Alexa->HA"],
+      ["planned", "Operazioni"],
+      ["ok", "OK"],
+      ["skipped", "Saltate"],
+      ["all", "Tutto"]
+    ];
+    const planFilters = [
+      ["all", "Tutto"],
+      ["safe_actions", "Proposte automatiche"],
+      ["manual_review_actions", "Da verificare"],
+      ["blocked_actions", "Bloccate"],
+      ["build_room_sync_plan", "Allinea stanze"],
+      ["build_room_membership_editor", "Dispositivi nella stanza"],
+      ["build_room_assignment_editor", "Assegna stanze"],
+      ["audit_complex_devices", "Dispositivi complessi"],
+      ["build_homeless_triage", "Senza stanza"],
+      ["build_rename_advisor", "Rinomina"],
+      ["build_voice_command_report", "Comandi vocali"],
+      ["build_semantic_device_model", "Dispositivi composti"],
+      ["build_master_feature_wizard", "Funzione principale"],
+      ["build_master_feature_create_plan", "Crea funzione principale"],
+      ["build_policy_editor", "Regole di esclusione"],
+      ["build_alexa_yaml_plan", "Dispositivi esposti"],
+      ["build_yaml_editor", "Modifica esposizione"],
+      ["build_yaml_cleanup_plan", "Pulizia esposizione"],
+      ["build_semantic_yaml_plan", "Esposizione composti"],
+      ["build_approved_yaml_plan", "Esposizione approvata"],
+      ["build_autofix_plan", "Correzioni proposte"]
+    ];
+    const planNames = {
+      build_room_sync_plan: "Allinea stanze",
+      build_room_membership_editor: "Dispositivi nella stanza",
+      build_room_assignment_editor: "Assegna stanze",
+      audit_complex_devices: "Dispositivi complessi",
+      build_homeless_triage: "Senza stanza",
+      build_rename_advisor: "Rinomina",
+      build_voice_command_report: "Comandi vocali",
+      build_semantic_device_model: "Dispositivi composti",
+      build_master_feature_wizard: "Funzione principale",
+      build_master_feature_create_plan: "Crea funzione principale",
+      build_policy_editor: "Regole di esclusione",
+      build_alexa_yaml_plan: "Dispositivi esposti",
+      build_yaml_editor: "Modifica esposizione",
+      build_yaml_cleanup_plan: "Pulizia esposizione",
+      build_semantic_yaml_plan: "Esposizione composti",
+      build_approved_yaml_plan: "Esposizione approvata",
+      build_autofix_plan: "Correzioni proposte"
+    };
+    const bucketNames = {
+      safe_actions: "Proposte automatiche",
+      manual_review_actions: "Da verificare",
+      blocked_actions: "Bloccata"
+    };
+    const dryRunServices = new Set([
+      "rename_endpoint",
+      "rename_group",
+      "add_endpoint_to_group",
+      "remove_endpoint_from_group",
+      "delete_group",
+      "build_approved_policy_plan",
+      "apply_alexa_yaml_plan",
+      "apply_ha_area_suggestions"
+    ]);
+    const policyPlanServices = new Set([
+      "policy_add_ignore_entry"
+    ]);
+    const yamlPlanServices = new Set([
+      "yaml_add_entity_config",
+      "yaml_add_exclude_entity",
+      "yaml_add_include_entity",
+      "yaml_remove_entity_config",
+      "yaml_remove_include_entity"
+    ]);
+    const executableServices = new Set([
+      "rename_endpoint",
+      "rename_group",
+      "add_endpoint_to_group",
+      "remove_endpoint_from_group"
+    ]);
+    const applyReportSpecs = [
+      ["apply_repair_plan", "Applica piano di correzione"],
+      ["apply_policy", "Applica regole"],
+      ["apply_alexa_yaml_plan", "Applica esposizione"],
+      ["apply_semantic_policy", "Applica regole composti"],
+      ["apply_autofix_plan", "Applica correzioni"],
+      ["apply_ha_area_suggestions", "Applica stanze in HA"],
+      ["rollback_apply_report", "Ripristina modifiche"]
+    ];
+    const RESOLVE_GROUP_LIMIT = 5;
+    const resolveGroupDefs = [
+      {key: "voice", title: "Comandi vocali", copy: "Frasi teoriche da verificare ed esiti delle analisi. Nessun comando viene inviato ai dispositivi."},
+      {key: "rooms", title: "Stanze e dispositivi", copy: "Dispositivi non assegnati, associati alla stanza sbagliata o non allineati con Home Assistant."},
+      {key: "exposure", title: "Dispositivi esposti ad Alexa", copy: "Differenze tra i dispositivi configurati in Home Assistant e quelli disponibili in Alexa."},
+      {key: "advanced", title: "Configurazione avanzata", copy: "Interventi che richiedono una verifica tecnica o una modifica esplicita della configurazione."}
+    ];
+    const resolveGroupReports = {
+      voice: ["build_voice_command_report", "build_post_discovery_drift", "run_voice_ready_check", "check_alexa_session"],
+      rooms: ["audit_alexa_to_ha"],
+      exposure: ["audit_alexa_yaml", "build_yaml_editor"],
+      advanced: ["build_repair_plan", "build_autofix_plan", "build_alexa_yaml_plan"]
+    };
+    const serviceActionNames = {
+      audit_alexa_to_ha: "Esegui una verifica completa",
+      build_homeless_triage: "Analizza i dispositivi senza stanza",
+      build_room_membership_editor: "Rivedi i dispositivi nella stanza",
+      build_room_assignment_editor: "Assegna i dispositivi alle stanze",
+      build_room_sync_plan: "Prepara l'allineamento delle stanze",
+      sync_rooms_from_ha_areas: "Allinea le stanze con Home Assistant",
+      suggest_ha_areas_from_alexa: "Suggerisci le aree per Home Assistant",
+      apply_ha_area_suggestions: "Aggiorna le stanze in Home Assistant",
+      add_endpoint_to_group: "Aggiungi il dispositivo alla stanza",
+      remove_endpoint_from_group: "Togli il dispositivo dalla stanza",
+      rename_endpoint: "Rinomina il dispositivo Alexa",
+      rename_group: "Rinomina il gruppo Alexa",
+      delete_endpoint: "Rimuovi il dispositivo da Alexa",
+      delete_group: "Rimuovi la stanza Alexa",
+      start_discovery: "Prepara una ricerca Alexa",
+      manual_append_package_yaml: "Aggiungi manualmente la configurazione suggerita",
+      yaml_remove_include_entity: "Rimuovi una configurazione non più valida",
+      yaml_add_include_entity: "Esponi il dispositivo ad Alexa",
+      yaml_add_exclude_entity: "Nascondi il dispositivo ad Alexa",
+      yaml_add_entity_config: "Aggiungi la configurazione del dispositivo",
+      yaml_remove_entity_config: "Rimuovi la configurazione del dispositivo",
+      build_alexa_yaml_plan: "Prepara il piano di esposizione",
+      build_yaml_editor: "Prepara le modifiche all'esposizione",
+      build_yaml_cleanup_plan: "Prepara la pulizia dell'esposizione",
+      build_semantic_yaml_plan: "Prepara l'esposizione dei dispositivi composti",
+      build_approved_yaml_plan: "Approva il piano di esposizione",
+      apply_alexa_yaml_plan: "Applica le modifiche all'esposizione",
+      render_alexa_yaml: "Mostra l'anteprima della configurazione",
+      build_repair_plan: "Prepara un piano di correzione",
+      apply_repair_plan: "Applica il piano di correzione",
+      build_autofix_plan: "Prepara le correzioni automatiche",
+      apply_autofix_plan: "Applica le correzioni selezionate",
+      build_approved_policy_plan: "Prepara le regole approvate",
+      apply_policy: "Applica le regole",
+      apply_semantic_policy: "Applica le regole dei dispositivi composti",
+      policy_add_ignore_entry: "Ignora il dispositivo nelle verifiche",
+      build_master_feature_wizard: "Rivedi le luci composte",
+      build_master_feature_create_plan: "Prepara il codice per una luce composta",
+      rollback_apply_report: "Simula il ripristino da un report",
+      run_voice_ready_check: "Analisi completa · 35 passaggi",
+      build_voice_ready_report: "Prepara lo stato dei comandi vocali",
+      build_voice_command_report: "Simula i comandi vocali per stanza",
+      build_post_discovery_drift: "Ricalcola l’esito della ricerca dai report",
+      check_alexa_session: "Verifica la sessione Alexa",
+      refresh_inventory: "Aggiorna l'elenco dispositivi"
+    };
+    const statusDisplayNames = {
+      critical: "Critico",
+      error: "Non riuscita",
+      failed: "Non riuscita",
+      warning: "Avviso",
+      warn: "Avviso",
+      review: "Da verificare",
+      manual_review_actions: "Da verificare",
+      needs_edit: "Da modificare",
+      blocked: "Bloccata",
+      blocked_actions: "Bloccata",
+      ready: "Pronta",
+      ok: "OK",
+      pass: "OK",
+      safe: "Sicura",
+      safe_actions: "Sicura",
+      low: "Sicura",
+      high: "Rischio alto",
+      skipped: "Saltata",
+      optional_unavailable: "Funzione facoltativa non disponibile",
+      partial: "Esito parziale",
+      no_change: "Nessuna variazione",
+      ignored: "Ignorata",
+      ignored_homeless: "Ignorato",
+      applied: "Applicata",
+      executed: "Applicata",
+      dry_run: "Anteprima",
+      "dry-run": "Anteprima",
+      add: "Da aggiungere",
+      planned: "Pianificata",
+      homeless: "Senza stanza",
+      homeless_endpoints: "Senza stanza",
+      area_mismatch: "Stanza non allineata",
+      ha_area_mismatches: "Stanza non allineata",
+      mismatch: "Non allineato",
+      ha_area_missing: "Senza area",
+      ha_entity_missing: "Entità mancante",
+      alexa_endpoint_missing: "Assente in Alexa",
+      entity_config_missing: "Configurazione mancante",
+      entity_config_orphans: "Configurazione orfana",
+      config_orphan: "Configurazione orfana",
+      missing_ha_entity: "Entità mancante",
+      empty_group: "Stanza vuota",
+      empty_groups: "Stanza vuota",
+      duplicate_group: "Stanza duplicata",
+      conflict_wrong_groups: "Stanza da correggere",
+      yaml_warning: "Avviso di configurazione",
+      yaml_editor: "Da modificare",
+      yaml_preview: "Anteprima",
+      native_readiness: "Compatibilità da verificare",
+      native_dispatch: "Comando da verificare",
+      no: "No",
+      yes: "Sì"
+    };
+    const reasonDisplayNames = {
+      rename_group_requires_manual_review: "Controlla il nuovo nome del gruppo e conferma la rinomina in coda.",
+      rename_group_source_blocked: "La proposta di rinomina è stata bloccata. Rigenera il piano.",
+      invalid_group_rename: "Gruppo o nuovo nome non validi. Controlla la selezione.",
+      missing_skill_id: "Inserisci lo Skill ID nel modulo di ricerca.",
+      dependency_failed: "Un passaggio precedente non è riuscito.",
+      missing_snapshot: "Aggiorna i dati richiesti per la prova.",
+      missing_native_snapshot: "Genera prima l'anteprima di compatibilità.",
+      execute_requires_confirm_true: "Manca la conferma richiesta per procedere.",
+      alexa_yaml_missing: "File alexa.yaml assente. I controlli che lo richiedono sono facoltativi.",
+      not_enough_inventory_reports: "Per il confronto servono almeno due inventari.",
+      ha_area_assignment_target_changed: "È cambiato il destinatario dell'assegnazione area, tra entità e dispositivo: rigenera la proposta.",
+      stale_device_area_suggestion: "L'area del dispositivo o le sue entità sono cambiate dopo la proposta: rigenera i suggerimenti.",
+      device_area_assignment_unsupported: "La procedura disponibile non supporta l'assegnazione dell'area a questo dispositivo.",
+      device_area_has_child_devices: "Il dispositivo ha dispositivi secondari: questa assegnazione automatica dell'area richiede una verifica.",
+      device_area_entity_override_present: "L'entità ha già un'area propria: verifica questa assegnazione prima di cambiare l'area del dispositivo.",
+      device_area_siblings_incomplete: "L'elenco delle entità del dispositivo è incompleto: rigenera la proposta prima di assegnare l'area.",
+      device_area_suggestions_incomplete: "La proposta non descrive tutte le entità interessate e le loro assegnazioni: rigenerala prima di procedere.",
+      device_area_destinations_ambiguous: "Le stanze Alexa del dispositivo corrispondono a più aree Home Assistant: chiarisci l'associazione prima di procedere.",
+      device_area_destinations_conflict: "Le entità dello stesso dispositivo indicano aree diverse: risolvi il conflitto prima di assegnare l'area al dispositivo.",
+      device_area_destination_unresolved: "Una stanza Alexa del dispositivo non corrisponde a un'area Home Assistant identificabile: verifica l'associazione.",
+      covered_by_device_area_assignment: "Questa entità è inclusa nella proposta di assegnazione dell'area al suo dispositivo.",
+      device_area_already_processed: "L'assegnazione dell'area a questo dispositivo è già stata elaborata nell'operazione corrente.",
+      device_area_rollback_preconditions_missing: "Mancano i dati necessari per ripristinare in sicurezza l'area precedente del dispositivo: verifica il report originale.",
+      stale_device_area_rollback: "Il dispositivo o le sue entità sono cambiati dopo l'assegnazione: il ripristino automatico dell'area è bloccato.",
+      device_area_inherited_by_entities: "La proposta assegna l'area al dispositivo. Le entità senza area propria la ereditano; quelle con area propria la conservano.",
+      area_suggestion_preconditions_missing: "La proposta non contiene i dati necessari per verificarla: rigenera i suggerimenti delle aree.",
+      stale_area_suggestion: "L'area Home Assistant è cambiata dopo la proposta: rigenera i suggerimenti prima di applicarla.",
+      ha_entity_not_in_registry: "L'entità non è più presente nel registro Home Assistant.",
+      unsupported_area_suggestion_action: "Questa proposta non contiene un'assegnazione area supportata.",
+      suggested_ha_area_not_found: "L'area Home Assistant proposta non esiste più.",
+      ambiguous_ha_area_mapping: "Più aree Home Assistant corrispondono alla stessa stanza Alexa: chiarisci l'associazione prima di procedere.",
+      ha_area_mapping_changed: "L'associazione tra area Home Assistant e stanza Alexa è cambiata: rigenera la proposta.",
+      included_entity_references_missing_ha_entity: "La configurazione punta a un'entità che non esiste più in Home Assistant.",
+      remove_include_for_missing_ha_entity: "La voce può essere rimossa: l'entità non esiste più in Home Assistant.",
+      covered_by_ha_group_endpoint_in_alexa_room: "Già coperto da un gruppo Home Assistant nella stanza Alexa.",
+      entity_id_ignored: "Il dispositivo è nell'elenco di quelli da ignorare.",
+      entity_not_in_state_machine: "L'entità non è presente in Home Assistant.",
+      missing_ha_state: "Lo stato del dispositivo non è disponibile in Home Assistant.",
+      no_area: "Il dispositivo non ha un'area in Home Assistant."
+    };
+    const auditProblemTitles = {
+      homeless_endpoints: "Dispositivo senza stanza",
+      ha_area_mismatches: "Stanza diversa tra Alexa e Home Assistant",
+      ha_area_missing: "Dispositivo senza area in Home Assistant",
+      ha_entity_missing: "Entità non trovata in Home Assistant",
+      external_endpoints_in_rooms: "Dispositivo esterno in una stanza",
+      unknown_members: "Dispositivo sconosciuto nella stanza",
+      empty_groups: "Stanza Alexa senza dispositivi"
+    };
+    const insightProblemTitles = {
+      alexa_endpoint_missing: "Dispositivo non presente in Alexa",
+      entity_config_missing: "Configurazione mancante",
+      entity_config_orphans: "Configurazione senza dispositivo",
+      config_orphan: "Configurazione senza dispositivo",
+      ha_entity_missing: "Entità non trovata in Home Assistant",
+      missing_ha_entity: "Entità non trovata in Home Assistant",
+      needs_edit: "Esposizione da rivedere",
+      blocked: "Verifica bloccata: esamina la causa",
+      review: "Compatibilità da verificare",
+      warning: "Avviso di compatibilità",
+      critical: "Comando vocale non funzionante"
+    };
+
+    function readableActionName(service) {
+      return serviceActionNames[service] || "";
+    }
+
+    function readableStatus(value) {
+      const text = String(value === null || value === undefined ? "" : value).trim();
+      if (!text) return "-";
+      const mapped = statusDisplayNames[text] || statusDisplayNames[text.toLowerCase()];
+      if (mapped) return mapped;
+      return text.replace(/_/g, " ");
+    }
+
+    function readableReason(reason) {
+      const text = String(reason === null || reason === undefined ? "" : reason).trim();
+      if (!text) return "";
+      if (reasonDisplayNames[text]) return reasonDisplayNames[text];
+      if (/^[a-z0-9_]+$/.test(text) && text.includes("_")) return "Richiede una verifica tecnica (vedi dettagli tecnici).";
+      return text;
+    }
+
+    function readableRisk(row) {
+      if (row?.service === "delete_endpoint") return {label: "SOLO SERVIZIO HA", cls: "risk-del"};
+      if (row && row.executeAllowed) return {label: "MODIFICA", cls: "risk-del"};
+      if (row && (row.queueable || dryRunServices.has(row.runService || row.service))) return {label: "ANTEPRIMA", cls: "risk-dry"};
+      return {label: "SOLA LETTURA", cls: "risk-ro"};
+    }
+
+
+    function readableAffectedObject(row) {
+      const raw = (row && (row.raw || row.actionData)) || {};
+      const endpoint = raw.endpoint || raw.source_endpoint || {};
+      const candidates = [
+        row && row.target,
+        row && row.name,
+        endpoint.endpoint_name,
+        endpoint.name,
+        raw.endpoint_name,
+        raw.ha_name,
+        raw.yaml_name,
+        Array.isArray(raw.alexa_names) ? raw.alexa_names[0] : "",
+        raw.legacy_name,
+        raw.name,
+        row && row.room,
+        raw.ha_area,
+        raw.desired_alexa_room,
+        (row && row.entity) || raw.entity_id
+      ];
+      for (const value of candidates) {
+        const text = String(value === null || value === undefined ? "" : value).trim();
+        if (text && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(text)) return text;
+      }
+      return "Dispositivo non identificato";
+    }
+
+    function resolveGroupForPlanRow(row) {
+      if (!row) return "advanced";
+      if (row.bucket === "blocked_actions" || row.bucket === "manual_review_actions") return "advanced";
+      const key = String(row.reportKey || "");
+      if (key.includes("yaml")) return "exposure";
+      if (["build_room_sync_plan", "build_room_membership_editor", "build_room_assignment_editor", "build_homeless_triage"].includes(key)) return "rooms";
+      if (key === "build_voice_command_report") return "voice";
+      return "advanced";
+    }
+
+    function resolveTech(pairs) {
+      return pairs.filter(pair => {
+        const value = pair && pair[1];
+        return value !== null && value !== undefined && String(value).trim() !== "";
+      });
+    }
+
+    function resolveItemFromAuditRow(row) {
+      const suggested = row.actions && row.actions.length ? row.actions[0] : null;
+      const previewable = Boolean(suggested && dryRunServices.has(suggested.service));
+      const deletion = ["delete_endpoint", "delete_group"].includes(suggested?.service);
+      return {
+        group: "rooms",
+        status: row.status || row.section || "review",
+        title: auditProblemTitles[row.section] || "Stanza da verificare",
+        object: readableAffectedObject(row),
+        desc: deletion ? guidedActionEffect({...row, service: suggested.service, actionData: suggested.data})
+          : readableReason(row.reason) || "Controlla la stanza del dispositivo in Alexa e in Home Assistant.",
+        action: (suggested && readableActionName(suggested.service)) || "Assegna il dispositivo alla stanza giusta",
+        risk: deletion ? readableRisk(suggested) : previewable ? {label: "ANTEPRIMA", cls: "risk-dry"} : {label: "SOLA LETTURA", cls: "risk-ro"},
+        open: "Apri stanze e dispositivi",
+        view: "rooms",
+        reportId: "detail-room-audit",
+        scope: "audit",
+        tech: resolveTech([
+          ["Sezione", row.section],
+          ["Stato interno", row.status],
+          ["Entità", row.entity],
+          ["Motivo interno", row.reason],
+          ["Servizio suggerito", suggested ? suggested.service : ""]
+        ])
+      };
+    }
+
+    function resolveItemFromSyncRow(row) {
+      return {
+        group: "rooms",
+        status: row.status || "review",
+        title: "Stanza da allineare con Home Assistant",
+        object: readableAffectedObject(row),
+        desc: row.room ? "Stanza proposta: " + row.room + "." : "Le stanze di Alexa e Home Assistant non coincidono.",
+        action: "Allinea le stanze con Home Assistant",
+        risk: {label: "ANTEPRIMA", cls: "risk-dry"},
+        open: "Apri l'allineamento stanze",
+        view: "rooms",
+        reportId: "detail-room-sync",
+        scope: "sync",
+        tech: resolveTech([
+          ["Direzione", row.direction],
+          ["Entità", row.entity],
+          ["Report", row.reportKey],
+          ["Stato interno", row.status],
+          ["Operazioni", row.detail]
+        ])
+      };
+    }
+
+    function resolveItemFromInsightRow(row, group) {
+      const statusKey = String(row.status || "").toLowerCase();
+      const fallbackTitle = group === "voice" ? "Problema di compatibilità Alexa" : "Esposizione da verificare";
+      return {
+        group,
+        status: row.status || "review",
+        title: insightProblemTitles[statusKey] || fallbackTitle,
+        object: readableAffectedObject(row),
+        desc: readableReason(row.reason) || (group === "voice"
+          ? "Alexa potrebbe non controllare correttamente questo dispositivo."
+          : "La configurazione del dispositivo non corrisponde a quella disponibile in Alexa."),
+        action: group === "voice" ? "Verifica la compatibilità del dispositivo" : "Rivedi l'esposizione del dispositivo",
+        risk: {label: "SOLA LETTURA", cls: "risk-ro"},
+        open: group === "voice" ? "Apri la compatibilità Alexa" : "Apri i dispositivi esposti",
+        view: group === "voice" ? "native" : "yaml",
+        reportId: "detail-insights",
+        scope: "insight",
+        tech: resolveTech([
+          ["Categoria", row.category],
+          ["Stato interno", row.status],
+          ["Entità", row.entity],
+          ["Origine", row.manufacturer],
+          ["Dettaglio", row.detail]
+        ])
+      };
+    }
+
+    function resolveItemFromPlanRow(row) {
+      const group = resolveGroupForPlanRow(row);
+      const blocked = row.bucket === "blocked_actions";
+      return {
+        group,
+        status: blocked ? "blocked" : row.bucket === "manual_review_actions" ? "review" : "ready",
+        title: readableActionName(row.service) || "Operazione preparata dal piano",
+        object: readableAffectedObject(row),
+        desc: ["delete_endpoint", "delete_group"].includes(row.service) ? guidedActionEffect(row)
+          : readableReason(row.reason) || "Operazione proposta dal piano «" + (row.planName || "") + "».",
+        action: blocked ? "Consulta i dettagli tecnici prima di procedere" : (readableActionName(row.runService) || readableActionName(row.service) || "Apri il piano"),
+        risk: readableRisk(row),
+        open: "Apri il piano",
+        view: planView(row.reportKey),
+        planIds: [row.id], reportKey: row.reportKey,
+        reportId: "detail-plans",
+        scope: "plan",
+        tech: resolveTech([
+          ["Servizio", row.service],
+          ["Servizio eseguito", row.runService !== row.service ? row.runService : ""],
+          ["Piano", row.reportKey],
+          ["Categoria interna", row.bucket],
+          ["Entità", row.entity],
+          ["Report", row.reportPath],
+          ["Motivo interno", row.reason]
+        ])
+      };
+    }
+
+    function resolveItemFromApplyRow(row) {
+      return {
+        group: "advanced",
+        status: "failed",
+        title: "Operazione non riuscita",
+        object: readableAffectedObject(row),
+        desc: readableReason(row.reason) || "L'ultima applicazione non è andata a buon fine.",
+        action: "Controlla il risultato e valuta il ripristino",
+        risk: {label: "SOLA LETTURA", cls: "risk-ro"},
+        open: "Apri applica e ripristina",
+        view: "actions",
+        reportId: "detail-apply",
+        scope: "apply",
+        tech: resolveTech([
+          ["Servizio", row.service],
+          ["Report", row.reportName],
+          ["Stato interno", row.status],
+          ["Entità", row.entity],
+          ["Motivo interno", row.reason]
+        ])
+      };
+    }
+
+    function resolveReportDate(report) {
+      const value = reportTimestamp(report);
+      const date = Date.parse(value);
+      return Number.isFinite(date) ? new Date(date).toLocaleString("it-IT") : "data non disponibile";
+    }
+
+    function resolveDiscoveryItem(row, report) {
+      const status = String(row.status || "").replace(/^post_discovery_/, "");
+      const descriptions = {
+        discovery_failed: ["Ultima ricerca dispositivi non riuscita", "L'ultimo tentativo di ricerca registrato non è terminato correttamente. Questo esito storico non dimostra che i dispositivi attuali non funzionino."],
+        failed: ["Ultima ricerca dispositivi non riuscita", "L'ultimo tentativo di ricerca registrato non è terminato correttamente. Questo esito storico non dimostra che i dispositivi attuali non funzionino."],
+        needs_diff_after_discovery: ["Confronto dopo la ricerca da aggiornare", "Manca un confronto dell'inventario successivo alla ricerca. Non è ancora verificato quali dispositivi siano stati aggiunti, rimossi o modificati."],
+        needs_diff: ["Confronto dopo la ricerca da aggiornare", "Manca un confronto dell'inventario successivo alla ricerca. Non è ancora verificato quali dispositivi siano stati aggiunti, rimossi o modificati."],
+        drift_detected: ["Inventario cambiato dopo la ricerca", "Il confronto registra differenze nei dispositivi o nelle stanze. Una differenza non è di per sé un guasto: esamina gli oggetti coinvolti."],
+        drift: ["Inventario cambiato dopo la ricerca", "Il confronto registra differenze nei dispositivi o nelle stanze. Una differenza non è di per sé un guasto: esamina gli oggetti coinvolti."]
+      };
+      descriptions.missing_post_discovery_diff = descriptions.needs_diff;
+      descriptions.diff_before_discovery = descriptions.needs_diff;
+      const text = descriptions[status] || ["Esito della ricerca da verificare", "Il report non consente una conclusione sul funzionamento attuale dei dispositivi. Esamina l'esito e le fonti del confronto."];
+      return {
+        group: "voice", kind: "operation", key: "discovery-result", status,
+        title: text[0], object: "Ricerca dispositivi in Alexa", desc: text[1],
+        action: "Leggi l'esito; il ricalcolo usa soltanto i report salvati e non avvia una nuova ricerca.",
+        evidence: "Tentativo registrato: " + resolveReportDate({file: row.discovery_path || ""})
+          + " · Analisi del " + resolveReportDate(report),
+        risk: {label: "SOLA LETTURA", cls: "risk-ro"},
+        open: "Apri esito della ricerca", view: "inventory",
+        reportId: "detail-insights", scope: "insight", insightFilter: "post_discovery",
+        readService: "build_post_discovery_drift", readLabel: "Ricalcola esito dai report",
+        focus: [
+          ["Che cosa verifica", "Legge l'ultimo tentativo di ricerca salvato e, se riuscito, il confronto successivo dell'inventario."],
+          ["Esito", text[0]],
+          ["Tentativo registrato", resolveReportDate({file: row.discovery_path || ""})],
+          ["Ultimo ricalcolo", resolveReportDate(report)],
+          ["Cosa fa il pulsante", "Rilegge soltanto i report locali. Non cerca nuovi dispositivi, non invia comandi e non modifica Alexa."],
+          ["Limite", "Un tentativo fallito non prova un guasto attuale. Il ricalcolo può confermare lo stesso errore storico senza risolverlo."]
+        ],
+        tech: resolveTech([["Stato interno", row.status], ["Report", report?.file],
+          ["Tentativo di ricerca", row.discovery_path], ["Confronto inventario", row.diff_path],
+          ["Dettaglio originale", row.detail]])
+      };
+    }
+
+    function resolveVoiceCommandItem(row, report) {
+      const warningText = {
+        ha_expected_endpoint_missing_from_alexa_room: "Alcuni dispositivi attesi nell'area Home Assistant non risultano nella stanza Alexa.",
+        ha_voice_target_unavailable: "Home Assistant segnala indisponibili alcuni destinatari della frase.",
+        ha_voice_target_state_unknown: "Lo stato Home Assistant di alcuni destinatari è sconosciuto o non presente; va verificato.",
+        alexa_room_hierarchy_incomplete: "Mancano dati su alcune stanze o dispositivi inclusi nel gruppo Alexa: i destinatari potrebbero essere incompleti.",
+        alexa_room_hierarchy_cycle: "Alcuni gruppi Alexa si includono a vicenda: occorre verificare la loro struttura prima di interpretare la frase.",
+        alexa_room_identity_ambiguous: "Il nome o l'identità di un gruppo Alexa non è univoco: non è possibile determinare con certezza tutti i destinatari.",
+        external_endpoint_in_voice_target: "La frase potrebbe coinvolgere anche dispositivi provenienti da altre integrazioni.",
+        mixed_home_assistant_and_external_targets: "La frase comprende dispositivi Home Assistant e di altre integrazioni.",
+        duplicate_endpoint_names: "Più dispositivi hanno lo stesso nome: il bersaglio della frase può essere ambiguo.",
+        group_and_individual_light_targets_overlap: "La stanza contiene sia un gruppo di luci sia alcune delle sue luci singole."
+      };
+      const warnings = Array.isArray(row.warnings) ? row.warnings : [];
+      const missing = (Array.isArray(row.missing_expected_ha_endpoints) ? row.missing_expected_ha_endpoints : []).filter(endpoint => endpoint && typeof endpoint === "object").map(endpoint => endpoint.name || endpoint.entity_id).filter(Boolean);
+      const causes = [...new Set(warnings.map(warning => warningText[warning] || "L'analisi segnala una condizione da verificare nei dettagli."))];
+      let desc = causes.join(" ") || "L'analisi della frase richiede una verifica delle stanze e dei dispositivi coinvolti.";
+      if (missing.length) desc += " Da verificare: " + missing.join(", ") + ".";
+      const targetNames = value => (Array.isArray(value) ? value : []).filter(endpoint => endpoint && typeof endpoint === "object")
+        .map(endpoint => endpoint.name || endpoint.entity_id).filter(Boolean);
+      const unavailable = targetNames(row.unavailable_ha_targets);
+      const unknown = targetNames(row.unknown_ha_targets);
+      if (unavailable.length) desc += " Indisponibili in HA: " + unavailable.join(", ") + ".";
+      if (unknown.length) desc += " Stato HA da verificare: " + unknown.join(", ") + ".";
+      desc += " È una simulazione basata sull'inventario, non una prova vocale eseguita.";
+      const availabilityIssue = warnings.some(code => ["ha_voice_target_unavailable", "ha_voice_target_state_unknown"].includes(code));
+      const membershipIssue = warnings.includes("ha_expected_endpoint_missing_from_alexa_room");
+      const hierarchyIssue = warnings.some(code => ["alexa_room_hierarchy_incomplete", "alexa_room_hierarchy_cycle", "alexa_room_identity_ambiguous"].includes(code));
+      return {
+        group: "voice", kind: "simulation",
+        key: "voice-command:" + (row.room || "") + ":" + (row.command || row.phrase || ""),
+        status: "warning", title: hierarchyIssue ? "Struttura dei gruppi Alexa da verificare" : availabilityIssue
+          ? (membershipIssue ? "Destinatari e disponibilità da verificare" : "Disponibilità in Home Assistant da verificare")
+          : "Destinatari della frase da verificare",
+        object: row.phrase || row.command || "Frase senza nome", desc,
+        action: hierarchyIssue ? "Verifica le stanze incluse e la struttura dei gruppi Alexa prima di modificare le assegnazioni." : availabilityIssue && !membershipIssue
+          ? "Controlla lo stato in Home Assistant prima di modificare le stanze."
+          : "Confronta i destinatari attesi con la stanza Alexa prima di decidere un intervento.",
+        evidence: "Analisi del " + resolveReportDate(report),
+        risk: {label: "SIMULAZIONE", cls: "risk-dry"}, open: "Esamina questa frase",
+        view: "inventory", reportId: "detail-insights", scope: "insight", insightFilter: "voice_command_checks",
+        focus: [
+          ["Frase analizzata", row.phrase || row.command || "Non disponibile"],
+          ["Stanza Alexa", row.room || "Non specificata"],
+          ["Stanze incluse nell'analisi", Array.isArray(row.included_rooms) && row.included_rooms.length ? row.included_rooms.join(", ") : (row.room || "Non specificate")],
+          ["Completezza dei gruppi", row.scope_complete === false ? "Dati incompleti: alcuni destinatari potrebbero non comparire." : row.scope_complete === true ? "Struttura completa secondo l'inventario disponibile." : "Non indicata nel report"],
+          ["Destinatari rilevati", targetNames(row.matched_endpoints).join(", ") || "Nessun nome riportato"],
+          ["Attesi ma fuori dalla stanza", missing.join(", ") || "Nessuno segnalato"],
+          ["Indisponibili in Home Assistant", unavailable.join(", ") || "Nessuno segnalato"],
+          ["Stato HA da verificare", unknown.join(", ") || "Nessuno segnalato"],
+          ["Luci già coperte da un gruppo HA", Array.isArray(row.covered_ha_group_members) && row.covered_ha_group_members.length
+            ? row.covered_ha_group_members.length + " componenti: non occorre aggiungerli singolarmente alla stanza."
+            : "Nessuna copertura indicata nel report"],
+          ["Data dell'analisi", resolveReportDate(report)],
+          ["Limite", "La frase non è stata pronunciata né inviata ad Alexa. Inventario e stati HA sono le osservazioni usate per questa simulazione."]
+        ],
+        tech: resolveTech([["Stanza", row.room], ["Tipo di frase", row.command],
+          ["Destinatari rilevati", row.matched_count], ["Destinatari HA attesi", row.expected_ha_count],
+          ["Avvisi originali", warnings.join(", ")], ["Problemi della gerarchia", Array.isArray(row.hierarchy_issues) ? row.hierarchy_issues.join(", ") : ""], ["Report", report?.file]])
+      };
+    }
+
+    function resolveSessionItem(report) {
+      const errors = Array.isArray(report?.data?.errors) ? report.data.errors : [];
+      const throttled = errors.some(error => error?.extensions?.errorCode === "UNOFFICIAL_CLIENT_TOO_MANY_REQUESTS");
+      const desc = throttled
+        ? "Amazon ha limitato le richieste durante questo controllo. È un errore della verifica, non la prova che la sessione sia scaduta o i dispositivi guasti."
+        : "L'ultimo controllo della sessione non è riuscito. Questo esito non prova un guasto dei dispositivi; esamina la risposta della verifica.";
+      return {
+        group: "voice", kind: "operation", key: "session-check", status: "failed",
+        title: throttled ? "Ultimo controllo limitato da Amazon" : "Ultima verifica della sessione non riuscita",
+        object: "Collegamento con Alexa", desc,
+        action: throttled ? "Attendi prima di ripetere il controllo; evita richieste ripetute."
+          : "Esamina il controllo prima di ripetere l'accesso o modificare dispositivi.",
+        evidence: "Tentativo del " + resolveReportDate(report),
+        risk: {label: "SOLA LETTURA", cls: "risk-ro"}, open: "Esamina questo controllo",
+        view: "inventory", reportId: "detail-insights", scope: "insight", insightFilter: "session",
+        focus: [["Che cosa verifica", "L'accesso di ASM all'inventario Alexa con la sessione disponibile."],
+          ["Esito", desc], ["Data del tentativo", resolveReportDate(report)],
+          ["Effetto sui dispositivi", "Nessun comando fisico è stato inviato da questo controllo."]],
+        tech: resolveTech([["Report", report?.file], ["Stato", report?.observation?.status],
+          ["Codici Amazon", errors.map(error => error?.extensions?.errorCode).filter(Boolean).join(", ")]])
+      };
+    }
+
+    function resolveVoiceNotices(reports) {
+      const report = reports?.build_voice_command_report;
+      if (!report?.available || !Array.isArray(report?.data?.rows)) return ["Analisi delle frasi non disponibile: il numero di frasi da verificare non è determinabile."];
+      const notices = [];
+      if (reportFreshness(report).kind !== "fresh") notices.push("Analisi delle frasi da aggiornare (" + resolveReportDate(report) + "). Il risultato non descrive necessariamente la situazione attuale.");
+      const visibleWarnings = report.data.rows.filter(row => row && row.status !== "command_not_applicable" && (row.warnings || []).length).length;
+      if (Number(report.counts?.rows_with_warnings || 0) > visibleWarnings
+          || Number(report.counts?.rows || 0) > report.data.rows.length) {
+        notices.push("Dati parziali: sono disponibili " + report.data.rows.length + " righe di analisi; il report completo segnala "
+          + Number(report.counts?.rows_with_warnings || 0) + " frasi con avvisi. Le schede mostrano solo quelle ricevute.");
+      }
+      return notices;
+    }
+
+    function buildResolveVoiceItems(source) {
+      const reports = source?.data?.reports || source?.reports || {};
+      const result = [];
+      const voice = reports.build_voice_command_report;
+      if (Array.isArray(voice?.data?.rows)) {
+        for (const row of voice.data.rows) {
+          if (!row || row.status === "command_not_applicable" || !(row.warnings || []).length) continue;
+          result.push(resolveVoiceCommandItem(row, voice));
+        }
+      } else {
+        // Compatibility with older payloads: only phrase anomalies, never
+        // room totals, readiness aggregates or native implementation states.
+        for (const row of source?.insightRows || []) {
+          if (row.category !== "voice" || row.status !== "voice_warning") continue;
+          result.push(resolveVoiceCommandItem(row.raw || {phrase: row.name, room: row.manufacturer}, voice));
+        }
+      }
+      const drift = reports.build_post_discovery_drift;
+      if (Array.isArray(drift?.data?.rows)) {
+        for (const row of drift.data.rows) {
+          if (!row || ["ok", "not_applicable", "no_drift", "stable", "post_discovery_no_drift",
+            "no_discovery_report", "discovery_not_executed"].includes(row.status)) continue;
+          result.push(resolveDiscoveryItem({...row, discovery_path: row.discovery_path || reports.start_discovery?.file}, drift));
+        }
+      } else {
+        const row = (source?.insightRows || []).find(row => row.category === "voice_ready" && /^post_discovery_/.test(row.status || ""));
+        if (row && !["post_discovery_ok", "post_discovery_not_applicable", "post_discovery_no_drift"].includes(row.status)) {
+          result.push(resolveDiscoveryItem(row.raw || row, reports.build_voice_ready_report));
+        }
+      }
+      // HTTP success of the workflow does not cancel business errors in a
+      // session report. Keep that observation separate from device symptoms.
+      const session = reports.check_alexa_session;
+      const sessionFailed = Boolean(session?.available && reportHasFailure(session));
+      if (sessionFailed) result.push(resolveSessionItem(session));
+      // A failed workflow step is an analysis error, not a broken device.
+      const runner = reports.run_voice_ready_check;
+      for (const row of Array.isArray(runner?.data?.results) ? runner.data.results : []) {
+        if (!row || !["error", "failed"].includes(String(row.status || "").toLowerCase())) continue;
+        if (row.service === "check_alexa_session" && sessionFailed) continue;
+        result.push({
+          group: "voice", kind: "operation", key: "analysis-step:" + row.service, status: "failed",
+          title: "Un passaggio dell'analisi non è riuscito",
+          object: readableActionName(row.service) || "Verifica diagnostica",
+          desc: "L'analisi è incompleta. Questo errore non dimostra un guasto dei dispositivi.",
+          action: "Esamina il passaggio fallito prima di ripetere l'analisi.",
+          evidence: "Analisi del " + resolveReportDate(runner),
+          risk: {label: "SOLA LETTURA", cls: "risk-ro"},
+          open: "Apri esito dell'analisi", view: "inventory", reportId: "detail-insights",
+          scope: "insight", insightFilter: "voice_ready",
+          tech: resolveTech([["Servizio", row.service], ["Report", runner.file], ["Stato interno", row.status]])
+        });
+      }
+      return result;
+    }
+
+    function buildResolveGroupItems(source) {
+      const canonical = canonicalAttention(source?.data || source);
+      if (canonical) return canonicalResolveGroups(canonical);
+      const groups = {voice: [], rooms: [], exposure: [], advanced: []};
+      const src = source || {};
+      groups.voice = buildResolveVoiceItems(src);
+      (src.insightRows || []).forEach(row => {
+        if (!row || priorityStatusIsOk(row.status)) return;
+        if (row.category === "yaml") groups.exposure.push(resolveItemFromInsightRow(row, "exposure"));
+      });
+      (src.rows || []).forEach(row => {
+        if (!row || ["meta_groups", "ignored_homeless_endpoints", "allowed_external_endpoints_in_rooms"].includes(row.section)) return;
+        groups.rooms.push(resolveItemFromAuditRow(row));
+      });
+      (src.syncRows || []).forEach(row => {
+        if (!row) return;
+        if (row.hasOperation || !["ok", "skipped"].includes(row.status)) groups.rooms.push(resolveItemFromSyncRow(row));
+      });
+      (src.planRows || []).forEach(row => {
+        if (!row) return;
+        groups[resolveGroupForPlanRow(row)].push(resolveItemFromPlanRow(row));
+      });
+      (src.applyRows || []).forEach(row => {
+        if (!row) return;
+        if (row.status === "ERROR" || row.ok === "no") groups.advanced.push(resolveItemFromApplyRow(row));
+      });
+      for (const key of Object.keys(groups)) {
+        const seen = new Set();
+        groups[key] = groups[key]
+          .filter(item => {
+            const dedupKey = item.key || [item.title, item.object, item.desc].join("|");
+            if (seen.has(dedupKey)) return false;
+            seen.add(dedupKey);
+            return true;
+          })
+          .sort((left, right) => priorityScore(left.status) - priorityScore(right.status));
+      }
+      return groups;
+    }
+
+    function resolveGroupMissingMessage(key, reports) {
+      const wanted = resolveGroupReports[key] || [];
+      const available = wanted.some(name => reports && reports[name] && reports[name].available);
+      if (available) return "";
+      if (key === "advanced") return "Prima prepara un piano di correzione.";
+      return "Analisi non disponibile. Esegui prima una verifica completa.";
+    }
+
+    function setStatus(text, cls = "") {
+      const el = document.getElementById("status");
+      el.textContent = text;
+      el.hidden = !text;
+      el.className = "status " + cls;
+    }
+
+    const toolCategories = [
+      ["diagnostica", "Diagnostica", "Controlli di stato e verifica dell'integrazione."],
+      ["inventario", "Inventario", "Elenco e aggiornamento dei dispositivi conosciuti da Alexa."],
+      ["voce", "Comandi vocali", "Simulazioni di nomi e stanze. Per verificare la risposta usa il tuo Echo."],
+      ["stanze", "Stanze", "Stanze e gruppi Alexa e allineamento con le aree di Home Assistant."],
+      ["esposizione", "Dispositivi esposti", "Che cosa è esposto ad Alexa tramite la configurazione."],
+      ["regole", "Regole", "Regole di esclusione e criteri di trattamento dei dispositivi."],
+      ["compat", "Compatibilità Alexa", "Diagnostica dell'integrazione nativa e dei dispositivi con più funzioni."],
+      ["report", "Report", "Esportazione e manutenzione dei report generati."],
+      ["modifiche", "Modifiche", "Interventi che possono cambiare Alexa o la configurazione. Richiedono sempre conferma."]
+    ];
+    const toolRiskFilters = [
+      ["all", "Tutti"],
+      ["ro", "Sola lettura"],
+      ["dry", "Anteprima"],
+      ["mut", "Modifica"]
+    ];
+    const toolRiskBadges = {
+      ro: {label: "SOLA LETTURA", cls: "risk-ro"},
+      dry: {label: "ANTEPRIMA", cls: "risk-dry"},
+      mut: {label: "MODIFICA", cls: "risk-del"}
+    };
+    const PLAN_ONLY_NOTE = "Applicabile dopo revisione. In Risolvi scegli il destinatario nel piano, genera l'anteprima e conferma in coda.";
+    const toolCatalog = [
+      {service: "check_alexa_session", task: "Verifica il collegamento con Alexa", route: "Casa / Collegamento", previousTitle: "Verifica la sessione Alexa", effect: "Legge e salva un report",
+        title: serviceActionNames.check_alexa_session, description: "Controlla che la sessione Alexa sia ancora valida.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["Session check", "connessione", "login"]},
+      {service: "audit_alexa_to_ha", preset: "ha", task: "Confronta i dispositivi HA con Alexa", route: "Casa / Confronto con HA", previousTitle: "Verifica i dispositivi Home Assistant", effect: "Legge e salva un report",
+        title: "Verifica i dispositivi Home Assistant", description: "Confronta i dispositivi Home Assistant con quelli presenti in Alexa e segnala le differenze.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["Audit HA", "audit", "verifica completa"]},
+      {service: "build_attention_report", task: "Ordina le differenze da esaminare", route: "Casa / Confronto con HA", previousTitle: "Prossime azioni consigliate", effect: "Legge e salva un report",
+        title: "Prossime azioni consigliate", description: "Raccoglie in un unico report i problemi da sistemare, in ordine di priorità.", category: "diagnostica", risk: "ro", action: "Genera report", keywords: ["Next actions", "priorità", "attenzione"]},
+      {service: "refresh_inventory", task: "Leggi dispositivi e stanze", route: "Casa / Collegamento", previousTitle: "Aggiorna l'elenco dispositivi", effect: "Legge e salva un report",
+        title: serviceActionNames.refresh_inventory, description: "Rilegge dispositivi, stanze e associazioni disponibili nell'account Alexa.", category: "inventario", risk: "ro", action: "Aggiorna elenco", keywords: ["Inventory", "refresh", "elenco"]},
+      {service: "diff_inventory", task: "Confronta due inventari", route: "Attività / Confronti e report", previousTitle: "Confronta due elenchi dispositivi", effect: "Legge e salva un report",
+        title: "Confronta due elenchi dispositivi", description: "Mostra le differenze tra due versioni dell'elenco dispositivi Alexa.", category: "inventario", risk: "ro", action: "Esegui confronto", keywords: ["Diff", "differenze", "inventory"]},
+      {service: "build_post_discovery_drift", task: "Cosa è cambiato dopo la ricerca", route: "Casa / Variazioni dopo la ricerca", previousTitle: "Differenze dopo l'aggiornamento dispositivi", effect: "Legge e salva un report",
+        title: "Differenze dopo l'aggiornamento dispositivi", description: "Verifica cosa è cambiato dopo l'ultima ricerca dispositivi di Alexa.", category: "inventario", risk: "ro", action: "Esegui controllo", keywords: ["Post-discovery", "drift"]},
+      {service: "start_discovery", task: "Simula la ricerca con la skill AASKA", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Prepara una ricerca Alexa", effect: "Simula la richiesta di ricerca.",
+        title: serviceActionNames.start_discovery, description: "Inserisci lo Skill ID per simulare una ricerca. L'anteprima non invia la richiesta ad Amazon.", category: "inventario", risk: "dry", action: "Apri modulo", keywords: ["Discovery dry-run", "discovery", "ricerca"]},
+      {service: "build_rename_advisor", task: "Trova nomi simili e suggerisci alternative", route: "Dispositivi / Nome e duplicati", previousTitle: "Suggerisci nomi più chiari", effect: "Legge e salva un report",
+        title: "Suggerisci nomi più chiari", description: "Propone nomi più riconoscibili dalla voce per i dispositivi Alexa.", category: "inventario", risk: "ro", action: "Genera report", keywords: ["Rename advisor", "nomi", "rinomina"]},
+      {service: "run_voice_ready_check", task: "Analisi completa", route: "Casa / Confronto con HA", previousTitle: "Analizza nomi e stanze", effect: "Legge e salva un report",
+        title: serviceActionNames.run_voice_ready_check, description: "Confronta inventario, nomi e stanze. Le prove dei comandi sono simulazioni. Nessun dispositivo viene azionato.", category: "voce", risk: "ro", action: "Esegui analisi", keywords: ["Analizza nomi e stanze", "Run voice check", "voice", "comandi vocali"]},
+      {service: "build_voice_ready_report", task: "Riepiloga i controlli sulla voce", route: "Casa / Confronto con HA", previousTitle: "Prepara lo stato dei comandi vocali", effect: "Legge e salva un report",
+        title: serviceActionNames.build_voice_ready_report, description: "Crea il report con lo stato aggiornato dei comandi vocali.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Voice ready", "voice"]},
+      {service: "build_voice_command_report", task: "Simula una frase per stanza", route: "Stanze e gruppi / Simulazioni vocali", previousTitle: "Analizza nomi e stanze", effect: "Genera una stima per famiglia di comandi e stanza.",
+        title: serviceActionNames.build_voice_command_report, description: "Simula quali dispositivi potrebbero rispondere alle frasi in ciascuna stanza.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Analizza nomi e stanze", "voice commands", "voice"]},
+      {service: "build_voice_surface_report", task: "Controlla le funzioni esposte alla voce", route: "Stanze e gruppi / Simulazioni vocali", previousTitle: "Analizza cosa è esposto alla voce", effect: "Legge e salva un report",
+        title: "Analizza cosa è esposto alla voce", description: "Mostra quali dispositivi e funzioni sono raggiungibili dai comandi vocali.", category: "voce", risk: "ro", action: "Genera report", keywords: ["Voice surface", "voice"]},
+      {service: "list_rooms", task: "Leggi stanze e gruppi Alexa", route: "Stanze e gruppi / Membri", previousTitle: "Elenca le stanze Alexa", effect: "Legge e salva un report",
+        title: "Elenca le stanze Alexa", description: "Mostra le stanze e i gruppi presenti nell'account Alexa.", category: "stanze", risk: "ro", action: "Aggiorna stanze e gruppi", keywords: ["Stanze", "rooms", "gruppi"]},
+      {service: "build_room_membership_editor", task: "Controlla i membri di questa stanza", route: "Stanze e gruppi / Membri", previousTitle: "Rivedi i dispositivi nella stanza", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_room_membership_editor, description: "Prepara l'elenco modificabile dei dispositivi assegnati a ogni stanza.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["Membership", "stanza"]},
+      {service: "build_room_assignment_editor", task: "Proponi una stanza ai dispositivi", route: "Stanze e gruppi / Membri", previousTitle: "Assegna i dispositivi alle stanze", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_room_assignment_editor, description: "Propone a quali stanze assegnare i dispositivi non ancora sistemati.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["room assignment", "assegna"]},
+      {service: "build_homeless_triage", task: "Distingui i dispositivi senza stanza", route: "Stanze e gruppi / Membri", previousTitle: "Analizza i dispositivi senza stanza", effect: "Legge e salva un report",
+        title: serviceActionNames.build_homeless_triage, description: "Esamina i dispositivi senza stanza e suggerisce dove collocarli.", category: "stanze", risk: "ro", action: "Esegui controllo", keywords: ["Homeless triage", "senza stanza"]},
+      {service: "build_room_sync_plan", task: "Proponi stanze Alexa dalle aree HA", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Prepara l'allineamento delle stanze", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_room_sync_plan, description: "Propone le modifiche per allineare le stanze Alexa alle aree di Home Assistant, senza applicarle.", category: "stanze", risk: "dry", action: "Prepara piano", keywords: ["Room sync plan", "allinea"]},
+      {service: "build_room_sync_plan", preset: "external", task: "Rivedi i dispositivi esterni nelle stanze", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Prepara la pulizia dei dispositivi esterni", effect: "Prepara un piano o un’anteprima",
+        title: "Prepara la pulizia dei dispositivi esterni", description: "Propone la rimozione dalle stanze dei dispositivi che non appartengono a Home Assistant.", category: "stanze", risk: "dry", action: "Prepara piano", keywords: ["External cleanup", "esterni"]},
+      {service: "sync_rooms_from_ha_areas", task: "Simula l’allineamento delle stanze Alexa", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Allinea le stanze con Home Assistant", effect: "Simula senza applicare modifiche",
+        title: "Simula l’allineamento delle stanze Alexa", description: "Allinea le stanze Alexa alle aree di Home Assistant. Questa simulazione non applica modifiche.", category: "stanze", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.sync_rooms_from_ha_areas, "Sync HA->Alexa", "allinea"]},
+      {service: "suggest_ha_areas_from_alexa", task: "Proponi aree HA dalle stanze Alexa", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Suggerisci le aree per Home Assistant", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.suggest_ha_areas_from_alexa, description: "Suggerisce aree di Home Assistant basate sulle stanze Alexa, senza modificare nulla.", category: "stanze", risk: "dry", action: "Genera anteprima", keywords: ["Alexa->HA hints", "aree"]},
+      {service: "apply_ha_area_suggestions", task: "Simula le nuove aree in HA", route: "Stanze e gruppi / Confronto con le aree", previousTitle: "Aggiorna le stanze in Home Assistant", effect: "Simula senza applicare modifiche",
+        title: "Simula le nuove aree in HA", description: "Applica i suggerimenti di area a Home Assistant. Questa simulazione non applica modifiche.", category: "stanze", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_ha_area_suggestions, "Apply Alexa->HA dry-run", "aree"]},
+      {service: "audit_alexa_yaml", task: "Verifica cosa HA espone ad Alexa", route: "Strumenti / Esposizione Alexa", previousTitle: "Verifica la configurazione di esposizione", effect: "Legge e salva un report",
+        title: "Verifica la configurazione di esposizione", description: "Controlla la configurazione che decide quali dispositivi vede Alexa.", category: "esposizione", risk: "ro", action: "Esegui controllo", keywords: ["Audit YAML", "yaml"]},
+      {service: "build_yaml_editor", task: "Scegli cosa esporre o nascondere", route: "Strumenti / Esposizione Alexa", previousTitle: "Prepara le modifiche all'esposizione", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_yaml_editor, description: "Prepara l'elenco modificabile dei dispositivi esposti o nascosti ad Alexa.", category: "esposizione", risk: "dry", action: "Genera anteprima", keywords: ["YAML editor", "esposizione"]},
+      {service: "build_alexa_yaml_plan", task: "Prepara le modifiche ad alexa.yaml", route: "Strumenti / Esposizione Alexa", previousTitle: "Prepara il piano di esposizione", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_alexa_yaml_plan, description: "Propone le modifiche alla configurazione di esposizione, senza applicarle.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["YAML plan", "esposizione"]},
+      {service: "build_yaml_cleanup_plan", task: "Trova configurazioni obsolete", route: "Strumenti / Esposizione Alexa", previousTitle: "Prepara la pulizia dell'esposizione", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_yaml_cleanup_plan, description: "Propone la rimozione delle voci di configurazione non più valide.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["YAML cleanup plan", "pulizia"]},
+      {service: "build_semantic_yaml_plan", task: "Prepara l’esposizione delle luci composte", route: "Strumenti / Esposizione Alexa", previousTitle: "Prepara l'esposizione dei dispositivi composti", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_semantic_yaml_plan, description: "Propone la configurazione per i dispositivi con più funzioni.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["Semantic YAML plan", "composti"]},
+      {service: "render_alexa_yaml", task: "Mostra il file di esposizione risultante", route: "Strumenti / Esposizione Alexa", previousTitle: "Mostra l'anteprima della configurazione", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.render_alexa_yaml, description: "Genera l'anteprima del file di configurazione risultante, senza scriverlo.", category: "esposizione", risk: "dry", action: "Genera anteprima", keywords: ["YAML preview", "anteprima"]},
+      {service: "apply_alexa_yaml_plan", task: "Simula la scrittura di alexa.yaml", route: "Strumenti / Esposizione Alexa", previousTitle: "Applica le modifiche all'esposizione", effect: "Simula senza applicare modifiche",
+        title: "Simula la scrittura di alexa.yaml", description: "Applica il piano di esposizione approvato. Questa simulazione non applica modifiche.", category: "esposizione", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_alexa_yaml_plan, "YAML apply dry-run", "applica"]},
+      {service: "build_approved_yaml_plan", task: "Crea il piano con le sole voci scelte", route: "Strumenti / Esposizione Alexa", previousTitle: "Approva il piano di esposizione", effect: "Crea il piano dalla selezione",
+        title: serviceActionNames.build_approved_yaml_plan, description: "Trasforma le modifiche selezionate in un piano approvato pronto da applicare.", category: "esposizione", risk: "dry", availability: "Si prepara dalla coda di modifiche nella modalità Risolvi.", keywords: ["Approved yaml", "approvato"]},
+      {service: "validate_policy", task: "Verifica le regole", route: "Strumenti / Regole e mappa", previousTitle: "Verifica le regole", effect: "Legge e salva un report",
+        title: "Verifica le regole", description: "Controlla che le regole di esclusione siano valide e coerenti.", category: "regole", risk: "ro", action: "Esegui controllo", keywords: ["Policy check", "policy"]},
+      {service: "build_policy_editor", task: "Rivedi le esclusioni", route: "Strumenti / Regole e mappa", previousTitle: "Rivedi le regole di esclusione", effect: "Prepara un piano o un’anteprima",
+        title: "Rivedi le regole di esclusione", description: "Prepara l'elenco modificabile delle regole di esclusione.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Policy editor", "policy"]},
+      {service: "render_policy", task: "Mostra il file delle regole risultante", route: "Strumenti / Regole e mappa", previousTitle: "Mostra l'anteprima delle regole", effect: "Prepara un piano o un’anteprima",
+        title: "Mostra l'anteprima delle regole", description: "Genera l'anteprima del file delle regole, senza scriverlo.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Policy YAML", "policy"]},
+      {service: "build_approved_policy_plan", task: "Scegli le regole per il piano", route: "Strumenti / Regole e mappa", previousTitle: "Prepara le regole approvate", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_approved_policy_plan, description: "Apri le proposte e scegli quali regole inserire nel piano.", category: "regole", risk: "dry", action: "Scegli le regole", keywords: ["Approved policy", "policy"]},
+      {service: "apply_policy", task: "Simula la scrittura delle regole", route: "Strumenti / Regole e mappa", previousTitle: "Applica le regole", effect: "Simula senza applicare modifiche",
+        title: "Simula le regole di esclusione", description: "Applica le regole di esclusione approvate. Questa simulazione non applica modifiche.", category: "regole", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_policy, "Policy apply dry-run", "policy"]},
+      {service: "validate_semantic_policy", task: "Verifica le regole dei dispositivi composti", route: "Strumenti / Regole e mappa", previousTitle: "Verifica le regole dei dispositivi composti", effect: "Legge e salva un report",
+        title: "Verifica le regole dei dispositivi composti", description: "Controlla le regole dedicate ai dispositivi con più funzioni.", category: "regole", risk: "ro", action: "Esegui controllo", keywords: ["Semantic policy", "composti"]},
+      {service: "render_semantic_policy", task: "Mostra le regole dei dispositivi composti", route: "Strumenti / Regole e mappa", previousTitle: "Mostra l'anteprima delle regole composte", effect: "Prepara un piano o un’anteprima",
+        title: "Mostra l'anteprima delle regole composte", description: "Genera l'anteprima del file delle regole per i dispositivi composti.", category: "regole", risk: "dry", action: "Genera anteprima", keywords: ["Semantic policy YAML", "composti"]},
+      {service: "apply_semantic_policy", task: "Simula le regole dei dispositivi composti", route: "Strumenti / Regole e mappa", previousTitle: "Applica le regole dei dispositivi composti", effect: "Simula senza applicare modifiche",
+        title: "Simula le regole dei dispositivi composti", description: "Applica le regole dei dispositivi composti. Questa simulazione non applica modifiche.", category: "regole", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_semantic_policy, "Semantic policy dry-run", "composti"]},
+      {service: "audit_complex_devices", task: "Trova dispositivi con più funzioni", route: "Dispositivi / Luci composte", previousTitle: "Analizza i dispositivi con più funzioni", effect: "Legge e salva un report",
+        title: "Analizza i dispositivi con più funzioni", description: "Individua i dispositivi complessi che richiedono regole dedicate.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["policy device", "complessi"]},
+      {service: "build_semantic_device_model", task: "Mostra i componenti collegati", route: "Dispositivi / Luci composte", previousTitle: "Analizza la struttura dei dispositivi composti", effect: "Legge e salva un report",
+        title: "Analizza la struttura dei dispositivi composti", description: "Ricostruisce come sono composti i dispositivi con più funzioni.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Semantic model", "composti"]},
+      {service: "build_master_feature_wizard", task: "Controlla gli abbinamenti esistenti", route: "Dispositivi / Luci composte", previousTitle: "Rivedi le luci composte", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_master_feature_wizard, description: "Verifica le relazioni già configurate tra relè e lampadine nel modello dei dispositivi composti.", category: "compat", risk: "dry", action: "Genera anteprima", keywords: ["master wizard", "funzione principale"]},
+      {service: "build_master_feature_create_plan", task: "Prepara il codice per relè e lampadina", route: "Dispositivi / Luci composte", previousTitle: "Crea una luce composta", effect: "Genera YAML da installare a parte",
+        title: serviceActionNames.build_master_feature_create_plan, description: "Abbina relè e lampadina e prepara il codice YAML per controllarli come una sola luce.", category: "compat", risk: "dry", action: "Scegli le entità", keywords: ["Crea una luce composta", "Create master", "funzione principale", "Matter", "lampadina", "luce composta", "relè"]},
+      {service: "build_native_discovery_preview", task: "Simula i dispositivi presentati ad Alexa", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Anteprima dei dispositivi per Alexa", effect: "Prova senza azionare dispositivi",
+        title: "Anteprima dei dispositivi per Alexa", description: "Mostra come i dispositivi verrebbero presentati ad Alexa dall'integrazione nativa.", category: "compat", risk: "ro", action: "Genera anteprima", keywords: ["Native preview", "nativa"]},
+      {service: "build_native_state_report_preview", task: "Simula gli stati riportati ad Alexa", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Stato dei dispositivi visti da Alexa", effect: "Prova senza azionare dispositivi",
+        title: "Stato dei dispositivi visti da Alexa", description: "Mostra lo stato che l'integrazione nativa riporterebbe ad Alexa.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native state", "nativa"]},
+      {service: "build_native_readiness_report", task: "Controlla quali funzioni sono implementate", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Verifica la prontezza dell'integrazione", effect: "Legge e salva un report",
+        title: "Verifica la prontezza dell'integrazione", description: "Controlla se l'integrazione nativa è pronta per rispondere ad Alexa.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["Native readiness", "nativa"]},
+      {service: "build_native_directive_plan", task: "Simula i comandi ricevuti da Alexa", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Prova i comandi dell'integrazione", effect: "Prova senza azionare dispositivi",
+        title: "Prova i comandi dell'integrazione", description: "Simula i comandi che Alexa invierebbe ai dispositivi, senza eseguirli.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native directives", "nativa"]},
+      {service: "build_native_handler_fixtures", task: "Genera dati sintetici per i test", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Dati di test compatibilità", effect: "Legge e salva un report",
+        title: "Dati di test compatibilità", description: "Genera i dati di prova usati per verificare la compatibilità con Alexa.", category: "compat", risk: "ro", action: "Genera report", keywords: ["Native fixtures", "nativa"]},
+      {service: "build_native_dispatch_dry_run", task: "Simula il percorso di un comando", route: "Strumenti / Ricerca e compatibilità", previousTitle: "Prova l'instradamento dei comandi", effect: "Prova senza azionare dispositivi",
+        title: "Prova l'instradamento dei comandi", description: "Verifica in prova come i comandi vengono instradati ai dispositivi.", category: "compat", risk: "ro", action: "Esegui controllo", keywords: ["Native dispatch", "nativa"]},
+      {service: "export_report", format: "csv", task: "Esporta l’ultimo confronto Alexa e HA in CSV", route: "Attività / Confronti e report", previousTitle: "Esporta l'ultimo report in CSV", effect: "Crea un file locale",
+        title: "Esporta il confronto Alexa e HA in CSV", description: "Salva l’ultimo confronto tra Alexa e Home Assistant in formato CSV.", category: "report", risk: "ro", action: "Esporta in CSV", keywords: ["Export CSV", "esporta"]},
+      {service: "export_report", format: "markdown", task: "Esporta l’ultimo confronto Alexa e HA in Markdown", route: "Attività / Confronti e report", previousTitle: "Esporta l'ultimo report in Markdown", effect: "Crea un file locale",
+        title: "Esporta il confronto Alexa e HA in Markdown", description: "Salva l’ultimo confronto tra Alexa e Home Assistant in formato Markdown.", category: "report", risk: "ro", action: "Esporta in Markdown", keywords: ["Export MD", "esporta"]},
+      {service: "prune_reports", task: "Mostra quali report verrebbero rimossi", route: "Attività / Confronti e report", previousTitle: "Ripulisci i report più vecchi", effect: "Simula senza applicare modifiche",
+        title: "Mostra quali report verrebbero rimossi", description: "Elimina i report datati mantenendo i più recenti. Questa simulazione non applica modifiche.", category: "report", risk: "dry", simulation: true, action: "Simula", keywords: ["Ripulisci i report più vecchi", "Prune report dry-run", "pulizia"]},
+      {service: "build_repair_plan", task: "Prepara le correzioni", route: "Attività / Piani e modifiche", previousTitle: "Prepara un piano di correzione", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_repair_plan, description: "Analizza i problemi rilevati e propone interventi senza applicarli.", category: "modifiche", risk: "dry", action: "Prepara piano", keywords: ["Repair plan", "correzione"]},
+      {service: "apply_repair_plan", task: "Simula il piano di correzione", route: "Attività / Piani e modifiche", previousTitle: "Applica il piano di correzione", effect: "Simula senza applicare modifiche",
+        title: "Simula il piano di correzione", description: "Esegue le modifiche già esaminate e confermate. Questa simulazione non applica modifiche.", category: "modifiche", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_repair_plan, "Repair dry-run", "correzione"]},
+      {service: "build_autofix_plan", task: "Trova correzioni raggruppabili", route: "Attività / Piani e modifiche", previousTitle: "Prepara le correzioni automatiche", effect: "Prepara un piano o un’anteprima",
+        title: serviceActionNames.build_autofix_plan, description: "Raccoglie le correzioni sicure che possono essere applicate in blocco.", category: "modifiche", risk: "dry", action: "Prepara piano", keywords: ["Autofix plan", "correzioni"]},
+      {service: "apply_autofix_plan", task: "Simula le correzioni selezionate", route: "Attività / Piani e modifiche", previousTitle: "Applica le correzioni selezionate", effect: "Simula senza applicare modifiche",
+        title: "Simula le correzioni selezionate", description: "Applica le correzioni automatiche approvate. Questa simulazione non applica modifiche.", category: "modifiche", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_autofix_plan, "Autofix dry-run", "correzioni"]},
+      {service: "rollback_apply_report", task: "Simula il ripristino da un report", route: "Attività / Confronti e report", previousTitle: "Simula il ripristino da un report", effect: "Prova senza azionare dispositivi",
+        title: serviceActionNames.rollback_apply_report, description: "Scegli un report di correzione o assegnazione aree per vedere quali operazioni sono recuperabili.", category: "modifiche", risk: "dry", action: "Scegli report", keywords: ["Rollback dry-run", "ripristina"]},
+      {service: "rename_endpoint", task: "Rinomina su Alexa", route: "Dispositivi / Nome e duplicati", previousTitle: "Rinomina il dispositivo Alexa", effect: "Modifica Alexa dopo conferma",
+        title: serviceActionNames.rename_endpoint, description: "Cambia il nome di un dispositivo nell'account Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["rinomina"]},
+      {service: "rename_group", task: "Rinomina il gruppo su Alexa", route: "Stanze e gruppi / Membri", previousTitle: "Rinomina il gruppo Alexa", effect: "Modifica Alexa dopo conferma",
+        title: serviceActionNames.rename_group, description: "Cambia il nome di una stanza o gruppo Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["rinomina", "stanza"]},
+      {service: "delete_endpoint", task: "Eliminazione dal catalogo Alexa", route: "Strumenti / Operazioni riservate a HA", previousTitle: "Rimuovi il dispositivo da Alexa", effect: "Solo servizio HA",
+        title: serviceActionNames.delete_endpoint, description: "Elimina il dispositivo scelto dall'account Alexa. ASM non può ripristinarlo.", category: "modifiche", risk: "mut", availability: "Solo servizio HA. Il pannello non può inviare la richiesta.", keywords: ["elimina"]},
+      {service: "delete_group", task: "Eliminazione di una stanza Alexa", route: "Strumenti / Operazioni riservate a HA", previousTitle: "Rimuovi la stanza Alexa", effect: "Anteprima dal piano, esecuzione solo in HA",
+        title: serviceActionNames.delete_group, description: "Elimina la stanza o il gruppo scelto in Alexa. ASM non può ripristinarlo.", category: "modifiche", risk: "dry", availability: "Solo anteprima in Risolvi, quando il piano contiene la proposta. L'eliminazione richiede il servizio HA.", keywords: ["elimina", "stanza"]},
+      {service: "add_endpoint_to_group", task: "Aggiungi alla stanza mantenendo le altre", route: "Dispositivi / Stanza Alexa", previousTitle: "Aggiungi il dispositivo alla stanza", effect: "Modifica Alexa dopo conferma",
+        title: serviceActionNames.add_endpoint_to_group, description: "Aggiunge un dispositivo a una stanza Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["stanza"]},
+      {service: "remove_endpoint_from_group", task: "Togli solo da questa stanza", route: "Dispositivi / Stanza Alexa", previousTitle: "Togli il dispositivo dalla stanza", effect: "Modifica Alexa dopo conferma",
+        title: serviceActionNames.remove_endpoint_from_group, description: "Toglie un dispositivo da una stanza Alexa.", category: "modifiche", risk: "mut", availability: PLAN_ONLY_NOTE, keywords: ["stanza"]}
+    ];
+
+    function servicePayloadFor(service, preset, format) {
+      const data = {};
+      if (service === "audit_alexa_to_ha" && preset === "ha") {
+        data.manufacturer = "Home Assistant";
+        data.include_external = false;
+      }
+      if (service === "audit_alexa_to_ha" && preset === "all") {
+        data.include_external = true;
+      }
+      if (service === "build_room_sync_plan" && preset === "external") {
+        data.include_external = true;
+        data.include_empty_groups = false;
+      }
+      if (service === "export_report") {
+        data.report_prefix = "audit_alexa_to_ha";
+        data.format = format || "csv";
+      }
+      if (service === "sync_rooms_from_ha_areas") {
+        data.manufacturer = "Home Assistant";
+        data.remove_wrong_groups = false;
+      }
+      if (service === "suggest_ha_areas_from_alexa") {
+        data.manufacturer = "Home Assistant";
+      }
+      if (service === "build_voice_surface_report") {
+        data.include_external = true;
+      }
+      if (service === "build_voice_command_report") {
+        data.include_external = true;
+      }
+      if (service === "build_homeless_triage") {
+        data.include_external = true;
+      }
+      if (service === "build_rename_advisor") {
+        data.manufacturer = "Home Assistant";
+        data.include_external = false;
+      }
+      return data;
+    }
+
+    function toolEntryMatches(entry) {
+      if (state.toolCategory !== "all" && entry.category !== state.toolCategory) return false;
+      if (state.toolRisk !== "all" && entry.risk !== state.toolRisk) return false;
+      const query = state.toolSearch.trim().toLowerCase();
+      if (!query) return true;
+      const categoryLabel = (toolCategories.find(c => c[0] === entry.category) || ["", ""])[1];
+      const haystack = [entry.title, entry.description, entry.service, categoryLabel, entry.action, entry.simulation ? "simulazione" : ""]
+        .concat(entry.keywords || [], entry.previousTitle, entry.task, entry.route)
+        .join(" ")
+        .toLowerCase();
+      return query.split(/\s+/).every(part => haystack.includes(part));
+    }
+
+    function visibleToolEntries() {
+      return toolCatalog.filter(toolEntryMatches);
+    }
+
+    function toolFilterChip(label, active, onClick) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      if (active) button.className = "primary";
+      button.addEventListener("click", onClick);
+      return button;
+    }
+
+    function renderToolControls() {
+      const categoryWrap = document.getElementById("tool-category-filters");
+      const riskWrap = document.getElementById("tool-risk-filters");
+      const countEl = document.getElementById("tool-count");
+      if (!categoryWrap || !riskWrap || !countEl) return;
+      categoryWrap.replaceChildren();
+      riskWrap.replaceChildren();
+      const rerender = () => { renderToolControls(); renderToolCards(); };
+      categoryWrap.appendChild(toolFilterChip("Tutti", state.toolCategory === "all", () => { state.toolCategory = "all"; rerender(); }));
+      for (const [key, label] of toolCategories) {
+        categoryWrap.appendChild(toolFilterChip(label, state.toolCategory === key, () => {
+          state.toolCategory = state.toolCategory === key ? "all" : key;
+          rerender();
+        }));
+      }
+      for (const [key, label] of toolRiskFilters) {
+        riskWrap.appendChild(toolFilterChip(label, state.toolRisk === key, () => {
+          state.toolRisk = key;
+          rerender();
+        }));
+      }
+      const entries = visibleToolEntries();
+      const services = new Set(entries.map(entry => entry.service)).size;
+      countEl.textContent = services === 1 ? "1 servizio" : services + " servizi";
+      if (services !== entries.length) countEl.textContent += " · " + entries.length + " varianti";
+    }
+
+    function toolCardEl(entry) {
+      const card = document.createElement("div");
+      card.className = "tool-card" + (entry.risk === "mut" ? " tool-card-mut" : "");
+      const head = document.createElement("div");
+      head.className = "tool-card-head";
+      const title = document.createElement("span");
+      title.className = "tool-card-title";
+      title.textContent = entry.title || entry.service;
+      const badge = document.createElement("span");
+      const riskInfo = toolRiskBadges[entry.risk] || toolRiskBadges.ro;
+      badge.className = "risk-badge " + riskInfo.cls;
+      badge.textContent = entry.simulation ? "SIMULAZIONE" : riskInfo.label;
+      head.append(title, badge);
+      const desc = document.createElement("p");
+      desc.className = "tool-card-desc";
+      desc.textContent = entry.description || "";
+      const meta = document.createElement("details");
+      meta.className = "tool-card-meta";
+      meta.appendChild(guidedText("summary", "Servizio HA"));
+      const categoryLabel = (toolCategories.find(c => c[0] === entry.category) || ["", ""])[1];
+      const chip = document.createElement("span");
+      chip.className = "lchip";
+      chip.textContent = categoryLabel;
+      const code = document.createElement("code");
+      code.textContent = entry.service;
+      meta.append(chip, code);
+      const foot = document.createElement("div");
+      foot.className = "tool-card-foot";
+      if (entry.availability) {
+        const note = document.createElement("p");
+        note.className = "tool-availability muted";
+        note.textContent = workspace.enabled
+          ? entry.availability.replace("nella modalità Risolvi", "in Dispositivi → Editor e coda")
+              .replace("In Risolvi", "In Dispositivi → Editor e coda").replace("in Risolvi,", "in Dispositivi → Editor e coda,")
+          : entry.availability;
+        foot.appendChild(note);
+      } else {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = entry.action;
+        button.addEventListener("click", () => {
+          runAction(entry.service, servicePayloadFor(entry.service, entry.preset, entry.format))
+            .catch(err => setStatus(String(err), "bad"));
+        });
+        foot.appendChild(button);
+      }
+      card.dataset.tool = toolKey(entry);
+      card.tabIndex = -1;
+      card.append(head, desc);
+      if (workspace.enabled && !entry.availability) card.appendChild(guidedText("p", toolRequirement(entry), "tool-requirement muted"));
+      card.append(meta, foot);
+      return card;
+    }
+
+    function renderToolCards() {
+      const wrap = document.getElementById("tool-cards");
+      if (!wrap) return;
+      wrap.replaceChildren();
+      const entries = visibleToolEntries();
+      renderWorkspaceIndex(entries);
+      if (!entries.length) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "Nessuno strumento corrisponde ai filtri selezionati.";
+        wrap.appendChild(empty);
+        return;
+      }
+      const filtered = state.toolSearch.trim() !== "" || state.toolCategory !== "all" || state.toolRisk !== "all";
+      if (filtered) {
+        const grid = document.createElement("div");
+        grid.className = "tool-cards";
+        for (const entry of entries) grid.appendChild(toolCardEl(entry));
+        wrap.appendChild(grid);
+        return;
+      }
+      for (const [key, label, description] of toolCategories) {
+        const groupEntries = entries.filter(entry => entry.category === key);
+        if (!groupEntries.length) continue;
+        const group = document.createElement("details");
+        group.className = "tool-group" + (key === "modifiche" ? " tool-group-mut" : "");
+        group.open = !!state.toolGroupOpen[key];
+        group.addEventListener("toggle", () => { state.toolGroupOpen[key] = group.open; });
+        const summary = document.createElement("summary");
+        const summaryTitle = document.createElement("span");
+        summaryTitle.className = "tool-group-title";
+        summaryTitle.textContent = label;
+        const summaryCount = document.createElement("span");
+        summaryCount.className = "tool-group-count";
+        summaryCount.textContent = groupEntries.length === 1 ? "1 voce" : groupEntries.length + " voci";
+        summary.append(summaryTitle, summaryCount);
+        const groupDesc = document.createElement("p");
+        groupDesc.className = "tool-group-desc muted";
+        groupDesc.textContent = description;
+        const grid = document.createElement("div");
+        grid.className = "tool-cards";
+        for (const entry of groupEntries) grid.appendChild(toolCardEl(entry));
+        group.append(summary, groupDesc, grid);
+        wrap.appendChild(group);
+      }
+    }
+
+    function hassAccessToken() {
+      try {
+        const raw = localStorage.getItem("hassTokens");
+        return raw ? JSON.parse(raw).access_token || "" : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function authHeaders(extra = {}) {
+      const token = hassAccessToken();
+      if (!token) {
+        throw new Error("Token Home Assistant non disponibile: aggiorna la pagina e riapri AlexaSurfaceManager.");
+      }
+      return {...extra, Authorization: "Bearer " + token};
+    }
+
+    function authFetch(url, options = {}) {
+      return fetch(url, {...options, headers: authHeaders(options.headers || {})});
+    }
+
+    async function readJson(response) {
+      const text = await response.text();
+      if (!text) return {};
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        return {error: text};
+      }
+    }
+
+    async function loadData() {
+      setStatus("Carico i report disponibili…");
+      const response = await authFetch("/api/alexa_surface_manager/panel-data");
+      if (!response.ok) {
+        const cause = {
+          401: "Accedi di nuovo a Home Assistant con un account amministratore.",
+          403: "Per questo pannello serve un amministratore di Home Assistant.",
+          404: "ASM non è disponibile. Controlla l’integrazione in Dispositivi e servizi."
+        };
+        throw new Error(cause[response.status] || "Lettura del pannello non riuscita. Riprova tra poco.");
+      }
+      const previous = overviewReport(state.data, "inventory");
+      state.data = await readJson(response);
+      if (state.catalogRequested || state.deviceBusy || state.renameBusy || queueBusy) await ensureInventoryPages(previous);
+      buildRows();
+      buildInsightRows();
+      buildSyncRows();
+      buildPlanRows();
+      buildApplyRows();
+      buildHistoryRows();
+      reconcileQueueWithPlanRows();
+      render();
+      setStatus("");
+    }
+
+    function buildRows() {
+      const audit = state.data?.reports?.audit_alexa_to_ha || {};
+      const data = audit.data || {};
+      const names = [
+        "ha_area_mismatches",
+        "ha_area_missing",
+        "ha_entity_missing",
+        "external_endpoints_in_rooms",
+        "unknown_members",
+        "homeless_endpoints",
+        "ignored_homeless_endpoints",
+        "empty_groups",
+        "meta_groups"
+      ];
+      state.rows = [];
+      for (const name of names) {
+        for (const row of data[name] || []) {
+          state.rows.push(normalizeRow(name, row));
+        }
+      }
+    }
+
+    function buildInsightRows() {
+      state.insightRows = [];
+      buildDiffRows();
+      buildSessionRows();
+      buildPostDiscoveryRows();
+      buildAttentionRows();
+      buildVoiceReadyRows();
+      buildRoomHealthRows();
+      buildRoomMembershipRows();
+      buildRoomAssignmentRows();
+      buildComplexDeviceRows();
+      buildMasterFeatureWizardRows();
+      buildMasterFeatureCreateRows();
+      buildNativeDiscoveryRows();
+      buildNativeStateRows();
+      buildNativeReadinessRows();
+      buildNativeDirectiveRows();
+      buildNativeFixtureRows();
+      buildNativeDispatchRows();
+      buildVoiceSurfaceRows();
+      buildVoiceCommandRows();
+      buildHomelessTriageRows();
+      buildRenameAdvisorRows();
+      buildPolicyValidationRows();
+      buildPolicyEditorRows();
+      buildSemanticPolicyRows();
+      buildAlexaYamlRows();
+    }
+
+    function buildDiffRows() {
+      const diff = state.data?.reports?.diff_inventory || {};
+      const data = diff.data || {};
+      const sections = [
+        "endpoints_added",
+        "endpoints_removed",
+        "endpoints_renamed",
+        "endpoints_changed",
+        "groups_added",
+        "groups_removed",
+        "groups_renamed",
+        "groups_changed",
+        "memberships_added",
+        "memberships_removed",
+        "endpoint_room_changes"
+      ];
+      for (const section of sections) {
+        for (const row of data[section] || []) {
+          state.insightRows.push(normalizeDiffRow(section, row));
+        }
+      }
+    }
+
+    function buildSessionRows() {
+      const report = state.data?.reports?.check_alexa_session;
+      if (!report?.available) return;
+      const failed = reportHasFailure(report);
+      const observationStatus = String(report.observation?.status || "").toLowerCase();
+      const verified = !failed && (report.observation?.ok === true || ["ok", "success"].includes(observationStatus));
+      const item = resolveSessionItem(report);
+      state.insightRows.push({
+        area: "Sessione Alexa", category: "session", status: failed ? "failed" : verified ? "ok" : "review",
+        name: failed ? item.title : verified ? "Ultimo controllo riuscito" : "Esito della verifica non determinabile",
+        entity: "", manufacturer: "", detail: (failed ? item.desc : verified
+          ? "La sessione ha consentito il controllo dell'inventario."
+          : "Il report non contiene un esito esplicito: la presenza del file non prova che il controllo sia riuscito.")
+          + " Tentativo del " + resolveReportDate(report)
+      });
+    }
+
+    function buildPostDiscoveryRows() {
+      const report = state.data?.reports?.build_post_discovery_drift || {};
+      for (const row of report.data?.rows || []) {
+        state.insightRows.push({
+          area: "Differenze rilevate",
+          category: "post_discovery",
+          status: row.status || report.data?.status || "post_discovery",
+          name: row.detail || row.status || "",
+          entity: "drift=" + (row.drift_total ?? report.counts?.drift_total ?? 0),
+          manufacturer: row.severity || report.data?.status || "",
+          detail: [row.discovery_path, row.diff_path].filter(Boolean).join(" | ")
+        });
+      }
+    }
+
+    function buildVoiceReadyRows() {
+      const report = state.data?.reports?.build_voice_ready_report || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        state.insightRows.push({
+          area: "Stato comandi vocali",
+          category: "voice_ready",
+          status: row.status || row.severity || "voice_ready",
+          name: row.source || "",
+          entity: "count=" + (row.count ?? 0),
+          manufacturer: row.severity || "",
+          detail: (row.source_file ? row.source_file + " - " : "") + (row.detail || "")
+        });
+      }
+      const runner = state.data?.reports?.run_voice_ready_check || {};
+      for (const row of Array.isArray(runner.data?.results) ? runner.data.results : []) {
+        if (!row) continue;
+        state.insightRows.push({
+          area: "Analisi nomi e stanze",
+          category: "voice_ready",
+          status: row.status || "step",
+          name: readableActionName(row.service) || row.service || "",
+          entity: "",
+          manufacturer: readableStatus(row.status),
+          detail: readableReason(row.reason) || (row.blocked_by ? "Dipende da " + row.blocked_by : row.error)
+            || ((row.started_at || "") + " → " + (row.finished_at || ""))
+        });
+      }
+    }
+
+    function buildAttentionRows() {
+      const canonical = canonicalAttention(state.data);
+      if (canonical) {
+        for (const finding of canonical.findings) {
+          const item = canonicalResolveItem(finding, canonical);
+          state.insightRows.push({area: finding.scope === "current" ? "Problemi attuali" : finding.scope === "history" ? "Storico" : "Informazioni",
+            category: "attention", status: finding.scope === "current" ? finding.severity : finding.scope,
+            name: item.title, entity: item.object, manufacturer: "",
+            detail: item.desc + " · " + item.evidence, raw: finding});
+        }
+        return;
+      }
+      const report = state.data?.reports?.build_attention_report || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const action = row.action || {};
+        state.insightRows.push({
+          area: "Prossime azioni",
+          category: "attention",
+          status: row.status || row.severity || "attention",
+          name: (row.priority ? row.priority + " - " : "") + (action.label || row.source || ""),
+          entity: "count=" + (row.count ?? 0),
+          manufacturer: row.severity || "",
+          detail: [
+            row.source || "",
+            action.service ? "service=" + action.service : "",
+            action.detail || row.detail || "",
+            row.source_file || ""
+          ].filter(Boolean).join(" - ")
+        });
+      }
+      for (const action of data.quick_actions || []) {
+        state.insightRows.push({
+          area: "Prossime azioni",
+          category: "attention",
+          status: action.severity || "quick_action",
+          name: action.label || action.service || "",
+          entity: action.service || "",
+          manufacturer: action.dry_run_first ? "dry-run first" : "",
+          detail: action.first_status || ""
+        });
+      }
+    }
+
+    function buildRoomHealthRows() {
+      const rooms = state.data?.reports?.list_rooms || {};
+      const data = rooms.data || {};
+      for (const row of data.empty_groups || []) {
+        state.insightRows.push({
+          area: "Stanze",
+          category: "rooms",
+          status: "empty_group",
+          name: row.name || "",
+          entity: "",
+          manufacturer: "",
+          detail: "Gruppo Alexa vuoto"
+        });
+      }
+      for (const name of data.duplicate_group_names || []) {
+        state.insightRows.push({
+          area: "Stanze",
+          category: "rooms",
+          status: "duplicate_group",
+          name,
+          entity: "",
+          manufacturer: "",
+          detail: "Nome stanza duplicato"
+        });
+      }
+    }
+
+    function buildRoomMembershipRows() {
+      const report = state.data?.reports?.build_room_membership_editor || {};
+      const data = report.data || {};
+      for (const group of data.groups || []) {
+        state.insightRows.push({
+          area: "Room membership",
+          category: "rooms",
+          status: group.is_empty ? "empty_group" : "room_membership",
+          name: group.name || "",
+          entity: "",
+          manufacturer: "",
+          detail: [
+            "members: " + (group.member_count ?? 0),
+            "child groups: " + (group.child_group_count ?? 0),
+            group.power_state ? "power: " + group.power_state : "",
+            "on/off/unknown: " + [group.devices_on ?? 0, group.devices_off ?? 0, group.devices_unknown ?? 0].join("/")
+          ].filter(Boolean).join(" | ")
+        });
+      }
+      for (const row of data.rows || []) {
+        const endpoint = row.endpoint || {};
+        const member = row.member || {};
+        state.insightRows.push({
+          area: row.group_name || "Room membership",
+          category: "rooms",
+          status: row.status || "member",
+          name: row.member_name || endpoint.name || member.member_name || "",
+          entity: row.entity_id || endpoint.entity_id || "",
+          manufacturer: row.manufacturer || endpoint.manufacturer || member.manufacturer || "",
+          detail: [
+            (endpoint.display_categories || member.display_categories || []).join(", "),
+            endpoint.model || member.model || "",
+            row.can_remove ? "remove action available" : ""
+          ].filter(Boolean).join(" | ")
+        });
+      }
+    }
+
+    function buildRoomAssignmentRows() {
+      const report = state.data?.reports?.build_room_assignment_editor || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        state.insightRows.push({
+          area: row.desired_alexa_room || row.ha_area || "Assegna stanze",
+          category: "rooms",
+          status: row.status || "room_assignment",
+          name: row.name || "",
+          entity: row.entity_id || "",
+          manufacturer: row.manufacturer || "",
+          detail: [
+            "attuale: " + ((row.current_groups || []).join(", ") || "nessuna"),
+            row.desired_alexa_room ? "desiderata: " + row.desired_alexa_room : "",
+            (row.suggested_actions || []).length ? "azioni: " + row.suggested_actions.length : "",
+            (row.reasons || []).join(", ")
+          ].filter(Boolean).join(" | ")
+        });
+      }
+    }
+
+    function buildComplexDeviceRows() {
+      const complex = state.data?.reports?.audit_complex_devices || {};
+      const data = complex.data || {};
+      for (const row of data.duplicate_logical_devices || []) {
+        const haCount = (row.home_assistant_endpoints || []).length;
+        const externalCount = (row.external_endpoints || []).length;
+        const actionCount = (row.suggested_actions || []).length;
+        const externalRooms = (row.external_room_memberships || [])
+          .flatMap(item => item.memberships || [])
+          .map(item => item.group_name || "")
+          .filter(Boolean);
+        state.insightRows.push({
+          area: "Device complessi",
+          category: "complex",
+          status: actionCount ? "wrapper_policy_review" : "duplicate_logical_device",
+          name: row.normalized_name || "",
+          entity: "",
+          manufacturer: "Home Assistant + esterni",
+          detail: "HA " + haCount + ", esterni " + externalCount + ", azioni " + actionCount
+            + (externalRooms.length ? " - stanze esterne: " + [...new Set(externalRooms)].join(", ") : "")
+            + " - " + (row.reason || "")
+        });
+      }
+      for (const row of data.color_capable_policy || []) {
+        const endpoint = row.endpoint || {};
+        state.insightRows.push({
+          area: "Color/CCT",
+          category: "color",
+          status: row.policy || "color_capable",
+          name: endpoint.name || "",
+          entity: endpoint.entity_id || "",
+          manufacturer: row.manufacturer || endpoint.manufacturer || "",
+          detail: (row.risk ? "risk " + row.risk + " - " : "") + (row.reason || "")
+        });
+      }
+      const semantic = state.data?.reports?.build_semantic_device_model || {};
+      for (const row of semantic.data?.rows || []) {
+        const rawEntities = row.raw_entities || [];
+        const failedRules = (row.rules || []).filter(rule => rule.status === "fail").map(rule => rule.rule);
+        const warningRules = (row.rules || []).filter(rule => rule.status === "warn").map(rule => rule.rule);
+        const detailParts = [
+          "raw: " + rawEntities.join(", "),
+          row.master_memberships?.length ? "stanze: " + row.master_memberships.map(item => item.group_name || "").filter(Boolean).join(", ") : "senza stanza",
+          failedRules.length ? "fail: " + failedRules.join(", ") : "",
+          warningRules.length ? "warn: " + warningRules.join(", ") : ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "Modello dispositivi",
+          category: "semantic",
+          status: row.status || "semantic",
+          name: row.name || row.master_entity || "",
+          entity: row.master_entity || "",
+          manufacturer: (row.supported_features || []).join(", "),
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildMasterFeatureWizardRows() {
+      const report = state.data?.reports?.build_master_feature_wizard || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const steps = row.steps || [];
+        const warnSteps = steps.filter(step => step.status === "warn" || step.status === "fail");
+        const power = row.power_entities || [];
+        const features = row.feature_entities || [];
+        const detailParts = [
+          power.length ? "power: " + power.join(", ") : "power mancante",
+          features.length ? "feature: " + features.join(", ") : "feature mancante",
+          "steps: " + steps.filter(step => step.status === "pass").length + "/" + steps.length,
+          warnSteps.length ? "review: " + warnSteps.map(step => step.key || step.label || "").filter(Boolean).join(", ") : "",
+          (row.next_actions || []).length ? "azioni: " + row.next_actions.length : ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: row.area || "Funzione principale",
+          category: "master_wizard",
+          status: row.status || "master_feature",
+          name: row.name || row.master_entity || "",
+          entity: row.recommended_voice_endpoint || row.master_entity || "",
+          manufacturer: (row.supported_features || []).join(", "),
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildMasterFeatureCreateRows() {
+      const report = state.data?.reports?.build_master_feature_create_plan || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const detailParts = [
+          row.power_entity ? "power: " + row.power_entity : "power mancante",
+          row.feature_entity ? "feature: " + row.feature_entity : "feature mancante",
+          (row.supported_features || []).length ? "features: " + row.supported_features.join(", ") : "",
+          (row.errors || []).length ? "errori: " + row.errors.join(", ") : "",
+          (row.warnings || []).length ? "warn: " + row.warnings.join(", ") : "",
+          (row.suggested_actions || []).length ? "azioni: " + row.suggested_actions.length : ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: row.area || "Crea funzione principale",
+          category: "master_create",
+          status: row.status || "master_feature_create",
+          name: row.name || row.master_entity || "",
+          entity: row.master_entity || "",
+          manufacturer: (row.supported_features || []).join(", "),
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildNativeDiscoveryRows() {
+      const report = state.data?.reports?.build_native_discovery_preview || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const capabilities = row.capabilities || [];
+        const warnings = row.warnings || [];
+        const detailParts = [
+          row.source ? "source: " + row.source : "",
+          capabilities.length ? "cap: " + capabilities.join(", ") : "",
+          warnings.length ? "warn: " + warnings.join(", ") : "",
+          row.reason || ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "Compatibilità Alexa",
+          category: "native",
+          status: row.status || "native_discovery_preview",
+          name: row.name || row.entity_id || "",
+          entity: row.entity_id || "",
+          manufacturer: row.display_category || row.domain || "",
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildNativeStateRows() {
+      const report = state.data?.reports?.build_native_state_report_preview || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const value = row.value === undefined || row.value === null ? "" : JSON.stringify(row.value);
+        const detailParts = [
+          row.property ? "property: " + row.property : "",
+          row.interface ? "interface: " + row.interface : "",
+          value ? "value: " + value : "",
+          row.ha_state ? "ha: " + row.ha_state : "",
+          row.reason || ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "Compatibilità Alexa",
+          category: "native",
+          status: row.status || "native_state",
+          name: row.name || row.property || "",
+          entity: row.entity_id || "",
+          manufacturer: row.interface || row.domain || "",
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildNativeReadinessRows() {
+      const report = state.data?.reports?.build_native_readiness_report || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const directives = row.directives || [];
+        const instances = row.instances || [];
+        const detailParts = [
+          row.endpoint_count !== undefined ? "endpoint: " + row.endpoint_count : "",
+          directives.length ? "directives: " + directives.join(", ") : "",
+          instances.length ? "instances: " + instances.join(", ") : "",
+          row.reason || "",
+          row.detail || ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "Compatibilità Alexa",
+          category: "native",
+          status: row.status || "native_readiness",
+          name: row.interface || row.name || row.reason || "",
+          entity: row.entity_id || "",
+          manufacturer: row.section || "",
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildNativeDirectiveRows() {
+      const report = state.data?.reports?.build_native_directive_plan || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const payloadFields = row.payload_fields || [];
+        const detailParts = [
+          row.directive ? "directive: " + row.directive : "",
+          row.handler ? "handler: " + row.handler : "",
+          row.ha_service ? "service: " + row.ha_service : "",
+          row.property ? "property: " + row.property : "",
+          payloadFields.length ? "payload: " + payloadFields.join(", ") : "",
+          row.reason || ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "Compatibilità Alexa",
+          category: "native",
+          status: row.status || "native_directive_plan",
+          name: row.name || row.interface || row.handler || "",
+          entity: row.entity_id || "",
+          manufacturer: row.interface || row.domain || "",
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildNativeFixtureRows() {
+      const report = state.data?.reports?.build_native_handler_fixtures || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const haCall = row.ha_call || {};
+        const detailParts = [
+          row.directive ? "directive: " + row.directive : "",
+          row.handler ? "handler: " + row.handler : "",
+          haCall.service ? "service: " + haCall.service : "",
+          row.reason || ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "Compatibilità Alexa",
+          category: "native",
+          status: row.status || "native_fixture",
+          name: row.name || row.handler || row.interface || "",
+          entity: row.entity_id || "",
+          manufacturer: row.interface || row.domain || "",
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildNativeDispatchRows() {
+      const report = state.data?.reports?.build_native_dispatch_dry_run || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const errors = row.errors || [];
+        const detailParts = [
+          row.directive ? "directive: " + row.directive : "",
+          row.handler ? "handler: " + row.handler : "",
+          row.ha_service ? "service: " + row.ha_service : "",
+          row.response_event ? "response: " + row.response_event : "",
+          row.resolved_context_property_count !== undefined ? "ctx: " + row.resolved_context_property_count + "/" + row.context_property_count : "",
+          row.placeholder_context_property_count ? "placeholder: " + row.placeholder_context_property_count : "",
+          row.runtime_envelope ? "runtime envelope" : "",
+          errors.length ? "errors: " + errors.join(", ") : "",
+          row.reason || ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "Compatibilità Alexa",
+          category: "native",
+          status: row.status || "native_dispatch",
+          name: row.handler || row.interface || row.status || "",
+          entity: row.entity_id || "",
+          manufacturer: row.interface || "",
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildVoiceSurfaceRows() {
+      const report = state.data?.reports?.build_voice_surface_report || {};
+      const data = report.data || {};
+      for (const room of data.rooms || []) {
+        state.insightRows.push({
+          area: "Voice surface",
+          category: "voice",
+          status: "room_surface",
+          name: room.room || "",
+          entity: "",
+          manufacturer: "",
+          detail: (room.member_count ?? 0) + " endpoint comandabili"
+        });
+      }
+      for (const row of data.homeless_endpoints || []) {
+        const endpoint = row.endpoint || {};
+        state.insightRows.push({
+          area: "Voice surface",
+          category: "voice",
+          status: "homeless_endpoint",
+          name: endpoint.name || "",
+          entity: endpoint.entity_id || "",
+          manufacturer: row.manufacturer || endpoint.manufacturer || "",
+          detail: row.reason || ""
+        });
+      }
+    }
+
+    function buildRenameAdvisorRows() {
+      const report = state.data?.reports?.build_rename_advisor || {};
+      const data = report.data || {};
+      for (const row of data.endpoint_rows || []) {
+        state.insightRows.push({
+          area: "Rename",
+          category: "rename",
+          status: "endpoint_name_review",
+          name: row.name || "",
+          entity: row.entity_id || "",
+          manufacturer: row.manufacturer || "",
+          detail: (row.warnings || []).join(", ") + (row.suggested_name ? " -> " + row.suggested_name : "")
+        });
+      }
+      for (const row of data.group_rows || []) {
+        state.insightRows.push({
+          area: "Rename",
+          category: "rename",
+          status: "group_name_review",
+          name: row.name || "",
+          entity: "",
+          manufacturer: "",
+          detail: (row.warnings || []).join(", ") + (row.suggested_name ? " -> " + row.suggested_name : "")
+        });
+      }
+    }
+
+    function buildPolicyValidationRows() {
+      const report = state.data?.reports?.validate_policy || {};
+      const data = report.data || {};
+      const sections = [
+        ["errors", "policy_error"],
+        ["warnings", "policy_warning"],
+        ["unknown_keys", "policy_unknown_key"],
+        ["invalid_values", "policy_invalid_value"],
+        ["legacy_keys", "policy_legacy_key"],
+        ["stale_entries", "policy_stale_entry"]
+      ];
+      for (const [section, status] of sections) {
+        for (const row of data[section] || []) {
+          state.insightRows.push({
+            area: "Policy",
+            category: "policy",
+            status,
+            name: row.key || row.status || section,
+            entity: row.value || "",
+            manufacturer: row.canonical_key || "",
+            detail: row.message || row.expected || row.actual || row.match_kind || ""
+          });
+        }
+      }
+    }
+
+    function buildPolicyEditorRows() {
+      const report = state.data?.reports?.build_policy_editor || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        state.insightRows.push({
+          area: "Regole di esclusione",
+          category: "policy",
+          status: row.status || "policy_entry",
+          name: row.key || "",
+          entity: row.value || "",
+          manufacturer: row.match_kind || "",
+          detail: [
+            row.canonical_key && row.canonical_key !== row.key ? "canonical: " + row.canonical_key : "",
+            row.reason || "",
+            row.detail ? JSON.stringify(row.detail) : ""
+          ].filter(Boolean).join(" | ")
+        });
+      }
+      for (const row of data.suggested_entries || []) {
+        state.insightRows.push({
+          area: "Policy suggestions",
+          category: "policy",
+          status: row.status || "suggested",
+          name: row.key || "",
+          entity: row.value || row.source_entity_id || "",
+          manufacturer: row.source_manufacturer || row.match_kind || "",
+          detail: [
+            row.source_name || "",
+            row.reason || "",
+            row.canonical_key && row.canonical_key !== row.key ? "canonical: " + row.canonical_key : ""
+          ].filter(Boolean).join(" | ")
+        });
+      }
+    }
+
+    function buildSemanticPolicyRows() {
+      const report = state.data?.reports?.validate_semantic_policy || {};
+      const data = report.data || {};
+      for (const row of data.errors || []) {
+        state.insightRows.push({
+          area: "Regole dispositivi complessi",
+          category: "semantic_policy",
+          status: row.status || "semantic_policy_error",
+          name: row.entry_key || row.master_entity || row.status || "error",
+          entity: row.master_entity || "",
+          manufacturer: "",
+          detail: row.message || ((row.expected || "") + " / " + (row.actual || "")).trim()
+        });
+      }
+      for (const row of data.warnings || []) {
+        state.insightRows.push({
+          area: "Regole dispositivi complessi",
+          category: "semantic_policy",
+          status: row.status || "semantic_policy_warning",
+          name: row.master_entity || row.status || "warning",
+          entity: row.master_entity || "",
+          manufacturer: "",
+          detail: row.message || ""
+        });
+      }
+      for (const row of data.rows || []) {
+        const issues = row.issues || [];
+        state.insightRows.push({
+          area: "Regole dispositivi complessi",
+          category: "semantic_policy",
+          status: row.status || "ok",
+          name: row.name || row.master_entity || "",
+          entity: row.master_entity || "",
+          manufacturer: (row.supported_features || []).join(", "),
+          detail: [
+            row.area ? "area: " + row.area : "",
+            (row.power_entities || []).length ? "power: " + row.power_entities.join(", ") : "",
+            (row.feature_entities || []).length ? "feature: " + row.feature_entities.join(", ") : "",
+            issues.length ? "issues: " + issues.join(", ") : "",
+            row.policy_note || ""
+          ].filter(Boolean).join(" | ")
+        });
+      }
+      const renderReport = state.data?.reports?.render_semantic_policy || {};
+      for (const row of renderReport.data?.rows || []) {
+        state.insightRows.push({
+          area: "Semantic policy YAML",
+          category: "semantic_policy",
+          status: row.status || "rendered",
+          name: row.key || row.name || row.master_entity || "",
+          entity: row.master_entity || "",
+          manufacturer: (row.supported_features || []).join(", "),
+          detail: [
+            row.name ? "name: " + row.name : "",
+            row.area ? "area: " + row.area : "",
+            (row.power_entities || []).length ? "power: " + row.power_entities.join(", ") : "",
+            (row.feature_entities || []).length ? "feature: " + row.feature_entities.join(", ") : "",
+            row.source ? "source: " + row.source : ""
+          ].filter(Boolean).join(" | ")
+        });
+      }
+    }
+
+    function buildAlexaYamlRows() {
+      const report = state.data?.reports?.audit_alexa_yaml || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const issues = row.issues || [];
+        const notes = row.notes || [];
+        const detailParts = [
+          issues.length ? "issues: " + issues.join(", ") : "",
+          notes.length ? "note: " + notes.join(", ") : "",
+          row.yaml_name ? "yaml: " + row.yaml_name : "",
+          (row.alexa_names || []).length ? "alexa: " + row.alexa_names.join(", ") : "",
+          row.ha_area ? "area: " + row.ha_area : ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "YAML",
+          category: "yaml",
+          status: issues.length ? "yaml_warning" : "ok",
+          name: row.yaml_name || (row.alexa_names || [])[0] || row.entity_id || "",
+          entity: row.entity_id || "",
+          manufacturer: (row.yaml_display_categories || []).join(", "),
+          detail: detailParts.join(" | ")
+        });
+      }
+      const editorReport = state.data?.reports?.build_yaml_editor || {};
+      for (const row of editorReport.data?.rows || []) {
+        const issues = row.issues || [];
+        const notes = row.notes || [];
+        const actions = row.actions || [];
+        state.insightRows.push({
+          area: "YAML editor",
+          category: "yaml",
+          status: row.status || "yaml_editor",
+          name: row.yaml_name || row.ha_name || (row.alexa_names || [])[0] || row.entity_id || "",
+          entity: row.entity_id || "",
+          manufacturer: (row.yaml_display_categories || []).join(", "),
+          detail: [
+            row.ha_area ? "area: " + row.ha_area : "",
+            issues.length ? "issues: " + issues.join(", ") : "",
+            notes.length ? "note: " + notes.join(", ") : "",
+            actions.length ? "actions: " + actions.map(action => action.service || action.bucket || "").filter(Boolean).join(", ") : "",
+            "alexa endpoints: " + (row.alexa_endpoint_count ?? 0)
+          ].filter(Boolean).join(" | ")
+        });
+      }
+      const renderReport = state.data?.reports?.render_alexa_yaml || {};
+      for (const row of renderReport.data?.rows || []) {
+        const config = row.recommended_config || {};
+        const issues = row.issues || [];
+        const detailParts = [
+          row.reason || "",
+          config.name ? "name: " + config.name : "",
+          config.display_categories ? "category: " + config.display_categories : "",
+          issues.length ? "issues: " + issues.join(", ") : "",
+          row.ha_area ? "area: " + row.ha_area : ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "YAML preview",
+          category: "yaml",
+          status: "yaml_" + (row.status || "preview"),
+          name: config.name || row.current_yaml_name || (row.alexa_names || [])[0] || row.entity_id || "",
+          entity: row.entity_id || "",
+          manufacturer: config.display_categories || "",
+          detail: detailParts.join(" | ")
+        });
+      }
+    }
+
+    function buildVoiceCommandRows() {
+      const report = state.data?.reports?.build_voice_command_report || {};
+      for (const row of report.data?.rows || []) {
+        const warnings = row.warnings || [];
+        const notes = row.notes || [];
+        const missing = row.missing_expected_ha_endpoints || [];
+        const matched = row.matched_endpoints || [];
+        const actionCount = (row.suggested_actions || []).length;
+        const detailParts = [];
+        if (warnings.length) detailParts.push("warn: " + warnings.join(", "));
+        if (notes.length) detailParts.push("note: " + notes.join(", "));
+        if (matched.length) {
+          detailParts.push("targets: " + matched.map(endpoint => endpoint.name || endpoint.entity_id || "").filter(Boolean).join(", "));
+        }
+        if (missing.length) {
+          detailParts.push("missing HA: " + missing.map(endpoint => endpoint.name || endpoint.entity_id || "").filter(Boolean).join(", "));
+        }
+        if (row.status === "command_not_applicable") {
+          detailParts.push("non applicabile");
+        }
+        if (actionCount) detailParts.push("azioni: " + actionCount);
+        state.insightRows.push({
+          area: "Voice command",
+          category: "voice",
+          reportKey: "build_voice_command_report",
+          raw: row,
+          status: row.status === "command_not_applicable" ? "not_applicable" : warnings.length ? "voice_warning" : "ok",
+          name: row.phrase || row.command || "",
+          entity: "matched=" + (row.matched_count ?? 0) + " expected_ha=" + (row.expected_ha_count ?? 0),
+          manufacturer: row.room || "",
+          detail: detailParts.join(" | ")
+        });
+      }
+      for (const row of report.data?.room_summaries || []) {
+        if (!(row.warnings || []).length) continue;
+        state.insightRows.push({
+          area: "Voice room",
+          category: "voice",
+          status: "voice_room_warning",
+          name: row.room || "",
+          entity: "lights=" + (row.light_targets ?? 0) + " expected_ha=" + (row.expected_ha_light_targets ?? 0),
+          manufacturer: "",
+          detail: (row.warnings || []).join(", ")
+        });
+      }
+    }
+
+    function buildHomelessTriageRows() {
+      const report = state.data?.reports?.build_homeless_triage || {};
+      const data = report.data || {};
+      for (const row of data.rows || []) {
+        const endpoint = row.endpoint || {};
+        const actionCount = (row.suggested_actions || []).length;
+        const detailParts = [
+          row.reason || "",
+          row.desired_alexa_room ? "room: " + row.desired_alexa_room : "",
+          actionCount ? "azioni: " + actionCount : "",
+          row.suggested_ignore ? "ignore: " + row.suggested_ignore.key + "=" + row.suggested_ignore.value : ""
+        ].filter(Boolean);
+        state.insightRows.push({
+          area: "Senza stanza",
+          category: "homeless",
+          status: row.classification || "homeless",
+          name: row.name || endpoint.name || "",
+          entity: row.entity_id || endpoint.entity_id || "",
+          manufacturer: row.manufacturer || endpoint.manufacturer || "",
+          detail: detailParts.join(" | ")
+        });
+      }
+      for (const row of data.suggested_ignore_entries || []) {
+        const endpoint = row.endpoint || {};
+        state.insightRows.push({
+          area: "Ignore list",
+          category: "homeless",
+          status: "suggest_ignore",
+          name: endpoint.name || "",
+          entity: row.value || endpoint.entity_id || "",
+          manufacturer: endpoint.manufacturer || "",
+          detail: row.key + " - " + (row.reason || "")
+        });
+      }
+    }
+
+    function buildSyncRows() {
+      state.syncRows = [];
+      const syncReport = state.data?.reports?.sync_rooms_from_ha_areas || {};
+      for (const row of syncReport.data?.rows || []) {
+        state.syncRows.push(normalizeSyncHaToAlexaRow(row));
+      }
+      const suggestReport = state.data?.reports?.suggest_ha_areas_from_alexa || {};
+      for (const row of suggestReport.data?.rows || []) {
+        state.syncRows.push(normalizeSyncAlexaToHaRow(row));
+      }
+    }
+
+    function buildPlanRows() {
+      state.planRows = [];
+      const specs = [
+        ["build_room_sync_plan", "Allinea stanze"],
+        ["build_alexa_yaml_plan", "Dispositivi esposti"],
+        ["build_yaml_cleanup_plan", "Pulizia esposizione"],
+        ["build_semantic_yaml_plan", "Esposizione composti"],
+        ["build_approved_yaml_plan", "Esposizione approvata"],
+        ["build_autofix_plan", "Correzioni proposte"]
+      ];
+      for (const [reportKey, planName] of specs) {
+        const report = state.data?.reports?.[reportKey] || {};
+        const data = report.data || {};
+        for (const bucket of ["safe_actions", "manual_review_actions", "blocked_actions"]) {
+          (data[bucket] || []).forEach((action, index) => {
+            state.planRows.push(normalizePlanRow(reportKey, planName, bucket, action, index, report.path || ""));
+          });
+        }
+      }
+      const complex = state.data?.reports?.audit_complex_devices || {};
+      (complex.data?.duplicate_logical_devices || []).forEach((finding, findingIndex) => {
+        (finding.suggested_actions || []).forEach((action, actionIndex) => {
+          state.planRows.push(normalizePlanRow(
+            "audit_complex_devices",
+            "Dispositivi complessi",
+            "manual_review_actions",
+            {
+              ...action,
+              section: "duplicate_logical_devices",
+              source_endpoint: (finding.external_endpoints || [])[0] || {},
+              review_reason: action.reason || finding.reason || ""
+            },
+            findingIndex + "-" + actionIndex,
+            complex.path || ""
+          ));
+        });
+      });
+      const rename = state.data?.reports?.build_rename_advisor || {};
+      (rename.data?.endpoint_rows || []).forEach((finding, findingIndex) => {
+        (finding.suggested_actions || []).forEach((action, actionIndex) => {
+          state.planRows.push(normalizePlanRow(
+            "build_rename_advisor",
+            "Rinomina",
+            "manual_review_actions",
+            {
+              ...action,
+              section: "endpoint_rows",
+              device_change: finding.device_change,
+              source_endpoint: finding.endpoint || {},
+              review_reason: (finding.warnings || []).join(", ")
+            },
+            findingIndex + "-" + actionIndex,
+            rename.path || ""
+          ));
+        });
+      });
+      (rename.data?.group_rows || []).forEach((finding, i) => {
+        (finding.suggested_actions || []).forEach((action, j) => {
+          if (action.service !== "rename_group" || !finding.group?.group_id_masked) return;
+          const inventory = editorInventoryReport();
+          if (usableGroupInventory(inventory) && Date.parse(inventory.generated_at) >= Date.parse(rename.generated_at)
+              && inventory.data.groups.some(g => g.group_id_masked === finding.group.group_id_masked
+                && g.name === action.data?.new_name)) return;
+          const blocked = proposalBlocked("", finding) || proposalBlocked("", action);
+          state.planRows.push(normalizePlanRow(
+            "build_rename_advisor", "Rinomina gruppo", blocked ? "blocked_actions" : "manual_review_actions",
+            {...action, section: "group_rows", source_group: finding.group},
+            "group-" + i + "-" + j, rename.path || ""
+          ));
+        });
+      });
+      const membership = state.data?.reports?.build_room_membership_editor || {};
+      (membership.data?.rows || []).forEach((finding, findingIndex) => {
+        (finding.suggested_actions || []).forEach((action, actionIndex) => {
+          state.planRows.push(normalizePlanRow(
+            "build_room_membership_editor",
+            "Dispositivi nella stanza",
+            "manual_review_actions",
+            {
+              ...action,
+              section: "room_membership_editor",
+              device_change: finding.device_change,
+              source_endpoint: finding.endpoint || {},
+              review_reason: action.reason || "room_membership_change"
+            },
+            findingIndex + "-" + actionIndex,
+            membership.path || ""
+          ));
+        });
+      });
+      const assignment = state.data?.reports?.build_room_assignment_editor || {};
+      (assignment.data?.rows || []).forEach((finding, findingIndex) => {
+        (finding.suggested_actions || []).forEach((action, actionIndex) => {
+          state.planRows.push(normalizePlanRow(
+            "build_room_assignment_editor",
+            "Assegna stanze",
+            "manual_review_actions",
+            {
+              ...action,
+              section: "room_assignment_editor",
+              source_endpoint: finding.endpoint || {},
+              review_reason: action.review_reason || action.reason || "room_assignment_change"
+            },
+            findingIndex + "-" + actionIndex,
+            assignment.path || ""
+          ));
+        });
+      });
+      const masterWizard = state.data?.reports?.build_master_feature_wizard || {};
+      (masterWizard.data?.rows || []).forEach((finding, findingIndex) => {
+        (finding.next_actions || []).forEach((action, actionIndex) => {
+          state.planRows.push(normalizePlanRow(
+            "build_master_feature_wizard",
+            "Funzione principale",
+            "manual_review_actions",
+            {
+              ...action,
+              section: "master_feature_wizard",
+              source_endpoint: { entity_id: finding.master_entity, name: finding.name || finding.master_entity },
+              review_reason: action.reason || "master_feature_wizard_action"
+            },
+            findingIndex + "-" + actionIndex,
+            masterWizard.path || ""
+          ));
+        });
+      });
+      const masterCreate = state.data?.reports?.build_master_feature_create_plan || {};
+      (masterCreate.data?.rows || []).forEach((finding, findingIndex) => {
+        (finding.suggested_actions || []).forEach((action, actionIndex) => {
+          const bucket = action.service && action.service.startsWith("yaml_") ? "manual_review_actions" : "blocked_actions";
+          state.planRows.push(normalizePlanRow(
+            "build_master_feature_create_plan",
+            "Crea funzione principale",
+            bucket,
+            {
+              ...action,
+              section: "master_feature_create_plan",
+              source_endpoint: action.source_endpoint || { entity_id: finding.master_entity, name: finding.name || finding.master_entity },
+              review_reason: action.review_reason || action.reason || "master_feature_create_action"
+            },
+            findingIndex + "-" + actionIndex,
+            masterCreate.path || ""
+          ));
+        });
+      });
+      const yamlEditor = state.data?.reports?.build_yaml_editor || {};
+      (yamlEditor.data?.action_rows || []).forEach((action, actionIndex) => {
+        const actionData = action.data || {};
+        state.planRows.push(normalizePlanRow(
+          "build_yaml_editor",
+          "Modifica esposizione",
+          action.bucket || "manual_review_actions",
+          {
+            service: action.service,
+            status: action.status,
+            data: actionData,
+            reason: action.reason || "yaml_editor_action",
+            review_reason: action.reason || "yaml_editor_action",
+            source_endpoint: {
+              entity_id: action.entity_id || actionData.entity_id || "",
+              name: action.entity_id || actionData.entity_id || ""
+            }
+          },
+          actionIndex,
+          yamlEditor.data?.source_plan_path || yamlEditor.path || ""
+        ));
+      });
+      const policyEditor = state.data?.reports?.build_policy_editor || {};
+      (policyEditor.data?.suggested_entries || []).forEach((entry, entryIndex) => {
+        if (entry.status !== "suggested") return;
+        const value = entry.value || "";
+        state.planRows.push(normalizePlanRow(
+          "build_policy_editor",
+          "Regole di esclusione",
+          "manual_review_actions",
+          {
+            service: "policy_add_ignore_entry",
+            data: {
+              key: entry.key || entry.canonical_key || "",
+              canonical_key: entry.canonical_key || entry.key || "",
+              value,
+              reason: entry.reason || "policy_editor_suggestion",
+              source_name: entry.source_name || "",
+              source_entity_id: entry.source_entity_id || "",
+              source_manufacturer: entry.source_manufacturer || ""
+            },
+            reason: entry.reason || "policy_editor_suggestion",
+            review_reason: entry.reason || "policy_editor_suggestion",
+            source_endpoint: {
+              entity_id: entry.source_entity_id || "",
+              name: entry.source_name || value,
+              manufacturer: entry.source_manufacturer || ""
+            }
+          },
+          entryIndex,
+          policyEditor.path || ""
+        ));
+      });
+      const homeless = state.data?.reports?.build_homeless_triage || {};
+      (homeless.data?.rows || []).forEach((finding, findingIndex) => {
+        (finding.suggested_actions || []).forEach((action, actionIndex) => {
+          state.planRows.push(normalizePlanRow(
+            "build_homeless_triage",
+            "Senza stanza",
+            "manual_review_actions",
+            {
+              ...action,
+              section: "homeless_triage",
+              source_endpoint: action.source_endpoint || finding.endpoint || {
+                name: finding.name || "",
+                entity_id: finding.entity_id || "",
+                manufacturer: finding.manufacturer || ""
+              },
+              review_reason: action.reason || finding.reason || ""
+            },
+            findingIndex + "-" + actionIndex,
+            homeless.path || ""
+          ));
+        });
+      });
+      const voiceCommands = state.data?.reports?.build_voice_command_report || {};
+      (voiceCommands.data?.rows || []).forEach((finding, findingIndex) => {
+        (finding.suggested_actions || []).forEach((action, actionIndex) => {
+          state.planRows.push(normalizePlanRow(
+            "build_voice_command_report",
+            "Comandi vocali",
+            "manual_review_actions",
+            {
+              ...action,
+              section: "voice_command",
+              source_endpoint: action.source_endpoint || (finding.matched_endpoints || [])[0] || {},
+              review_reason: action.reason || (finding.warnings || []).join(", ")
+            },
+            findingIndex + "-" + actionIndex,
+            voiceCommands.path || ""
+          ));
+        });
+      });
+      const semantic = state.data?.reports?.build_semantic_device_model || {};
+      (semantic.data?.suggested_actions || []).forEach((action, actionIndex) => {
+        state.planRows.push(normalizePlanRow(
+          "build_semantic_device_model",
+          "Dispositivi composti",
+          "manual_review_actions",
+          {
+            ...action,
+            section: action.section || "semantic_device_model",
+            review_reason: action.reason || ""
+          },
+          actionIndex,
+          semantic.path || ""
+        ));
+      });
+    }
+
+    function buildApplyRows() {
+      state.applyRows = [];
+      for (const [reportKey, reportName] of applyReportSpecs) {
+        const report = state.data?.reports?.[reportKey] || {};
+        const rows = report.data?.results || [];
+        rows.forEach((row, index) => {
+          state.applyRows.push(normalizeApplyRow(reportKey, reportName, row, index));
+        });
+      }
+    }
+
+    function buildHistoryRows() {
+      state.historyRows = [];
+      state.inventoryHistory = [];
+      state.historyPage = 0;
+      const timestamp = entry => {
+        const stamp = Date.parse(entry.generatedAt || reportTimestamp(entry));
+        return Number.isFinite(stamp) ? stamp : -Infinity;
+      };
+      const newestFirst = (a, b) => timestamp(b) - timestamp(a);
+      const reportNames = {
+        export_report: "Esportazione",
+        inventory: "Elenco dispositivi",
+        check_alexa_session: "Verifica sessione Alexa",
+        audit_alexa_to_ha: "Audit completo",
+        refresh_inventory: "Elenco dispositivi",
+        diff_inventory: "Differenze nei dispositivi Alexa",
+        build_post_discovery_drift: "Differenze dopo l'aggiornamento dispositivi",
+        build_attention_report: "Prossime azioni consigliate",
+        prune_reports: "Pulizia dei report",
+        list_rooms: "Stanze",
+        build_voice_ready_report: "Stato comandi vocali",
+        run_voice_ready_check: "Verifica comandi vocali",
+        audit_alexa_yaml: "Verifica dell'esposizione",
+        build_alexa_yaml_plan: "Piano di esposizione",
+        build_yaml_cleanup_plan: "Pulizia esposizione",
+        build_semantic_device_model: "Dispositivi composti",
+        build_master_feature_wizard: "Funzione principale",
+        build_master_feature_create_plan: "Crea funzione principale",
+        build_native_discovery_preview: "Anteprima compatibilità Alexa",
+        build_native_state_report_preview: "Stato compatibilità Alexa",
+        build_native_readiness_report: "Prontezza compatibilità Alexa",
+        build_native_directive_plan: "Comandi compatibilità Alexa",
+        build_native_handler_fixtures: "Dati di test compatibilità",
+        build_native_dispatch_dry_run: "Prova instradamento comandi",
+        build_semantic_yaml_plan: "Esposizione composti",
+        build_approved_yaml_plan: "Esposizione approvata",
+        build_room_sync_plan: "Allinea stanze",
+        build_room_membership_editor: "Dispositivi nella stanza",
+        build_room_assignment_editor: "Assegna stanze",
+        build_homeless_triage: "Analisi dispositivi senza stanza",
+        build_rename_advisor: "Rinomina",
+        build_policy_editor: "Regole di esclusione",
+        render_policy: "Anteprima regole",
+        build_approved_policy_plan: "Regole approvate",
+        apply_repair_plan: "Applicazione piano di correzione",
+        apply_policy: "Applicazione regole",
+        apply_alexa_yaml_plan: "Applicazione esposizione",
+        apply_autofix_plan: "Applicazione correzioni automatiche",
+        apply_ha_area_suggestions: "Aggiornamento stanze in Home Assistant",
+        rollback_apply_report: "Ripristino modifiche"
+      };
+      const reports = state.data?.reports || {};
+      for (const [reportKey, report] of Object.entries(reports)) {
+        // Preserve the per-type predecessor for comparisons before merging types.
+        const history = [...(report.history || [])].sort(newestFirst);
+        if (reportKey === "inventory") {
+          state.inventoryHistory = history
+            .filter(entry => entry.path)
+            .map(entry => ({
+              path: entry.path || "",
+              file: entry.file || "",
+              generatedAt: reportTimestamp(entry)
+            }));
+        }
+        history.forEach((entry, entryIndex) => {
+          state.historyRows.push({
+            reportKey,
+            reportName: reportNames[reportKey] || planNames[reportKey] || reportKey,
+            file: entry.file || "",
+            path: entry.path || "",
+            recoverable: Number.isInteger(entry.recoverable) ? entry.recoverable : 0,
+            previousPath: reportKey === "inventory" ? (history[entryIndex + 1]?.path || "") : "",
+            generatedAt: reportTimestamp(entry),
+            counts: entry.counts || {},
+            statusCounts: entry.status_counts || {}
+          });
+        });
+      }
+      state.historyRows.sort(newestFirst);
+    }
+
+    function normalizeRow(section, row) {
+      const endpoint = row.endpoint || row;
+      const isGroupRow = ["empty_groups", "meta_groups"].includes(section);
+      return {
+        section,
+        status: row.status || section,
+        room: row.group_name || row.desired_alexa_room || row.ha_area || (isGroupRow ? row.name || "" : ""),
+        name: isGroupRow ? "" : endpoint.name || row.member_name || row.name || "",
+        entity: endpoint.entity_id || row.entity_id || "",
+        manufacturer: row.manufacturer || endpoint.manufacturer || "",
+        reason: row.reason || "",
+        actions: row.suggested_actions || [],
+        raw: row
+      };
+    }
+
+    function normalizeDiffRow(section, row) {
+      const before = row.before || {};
+      const after = row.after || {};
+      const item = after.name || after.member_name || after.group_name || before.name || before.member_name || before.group_name ? after : row;
+      const name = after.name || after.member_name || after.group_name || before.name || before.member_name || before.group_name || row.member_name || row.group_name || row.endpoint_key || row.key || "";
+      let detail = "";
+      if (section.endsWith("_renamed")) {
+        detail = (before.name || "") + " -> " + (after.name || "");
+      } else if (section.endsWith("_changed")) {
+        detail = (row.changed_fields || []).join(", ");
+      } else if (section === "endpoint_room_changes") {
+        detail = (row.before_groups || []).join(", ") + " -> " + (row.after_groups || []).join(", ");
+      } else {
+        detail = row.group_name || row.member_name || row.name || "";
+      }
+      return {
+        area: "Diff",
+        category: "diff",
+        status: section,
+        name,
+        entity: item.entity_id || before.entity_id || after.entity_id || "",
+        manufacturer: item.manufacturer || before.manufacturer || after.manufacturer || "",
+        detail
+      };
+    }
+
+    function normalizeSyncHaToAlexaRow(row) {
+      const endpoint = row.endpoint || {};
+      const operations = (row.operations || [])
+        .map(op => (op.operation || "") + " " + (op.group_name || ""))
+        .filter(Boolean);
+      return {
+        direction: "HA->Alexa",
+        reportKey: "sync_rooms_from_ha_areas",
+        status: row.action || "skipped",
+        name: endpoint.name || row.entity_id || "",
+        entity: row.entity_id || endpoint.entity_id || "",
+        room: row.desired_group || row.ha_area || "",
+        current: (row.current_groups || []).join(", "),
+        detail: operations.length ? operations.join("; ") : row.reason || "",
+        hasOperation: operations.length > 0
+      };
+    }
+
+    function normalizeSyncAlexaToHaRow(row) {
+      const endpoint = row.endpoint || {};
+      const alexaGroups = row.alexa_groups || [];
+      const matchingAreas = row.matching_ha_areas || [];
+      return {
+        direction: "Alexa->HA",
+        reportKey: "suggest_ha_areas_from_alexa",
+        status: row.action || "skipped",
+        name: endpoint.name || row.entity_id || "",
+        entity: row.entity_id || endpoint.entity_id || "",
+        room: row.suggested_area || matchingAreas.join(", "),
+        current: alexaGroups.join(", "),
+        detail: row.reason || "",
+        hasOperation: ["suggest_set_area", "mismatch"].includes(row.action)
+      };
+    }
+
+    function normalizePlanRow(reportKey, planName, bucket, action, actionIndex, reportPath = "") {
+      const data = action.data || {};
+      const endpoint = action.source_endpoint || {};
+      const group = action.source_group || {};
+      const service = action.service || "";
+      const membershipAction = ["add_endpoint_to_group", "remove_endpoint_from_group"].includes(service);
+      const membershipDevice = endpoint.name || data.name || data.entity_id || endpoint.entity_id || data.endpoint_id || "Dispositivo non identificato";
+      const membershipRoom = data.group_name || group.name || data.group_id || "Stanza non specificata";
+      const isYamlPlanAction = yamlPlanServices.has(service);
+      const isPolicyPlanAction = policyPlanServices.has(service);
+      const runService = isYamlPlanAction ? "apply_alexa_yaml_plan" : isPolicyPlanAction ? "build_approved_policy_plan" : service;
+      const runData = isYamlPlanAction
+        ? {report_path: reportPath, max_actions: 1, actions: [action]}
+        : isPolicyPlanAction
+          ? {report_path: reportPath, approval_note: "panel_selected_policy_entries", entries: [data]}
+        : data;
+      return {
+        id: [reportKey, reportPath, bucket, actionIndex, service, data.entity_id || data.name || data.group_name || data.new_name || ""].join("|"),
+        reportKey,
+        actionIndex,
+        planName,
+        bucket,
+        service,
+        runService,
+        reportPath,
+        target: service === "rename_group" ? (data.expected_current_name || membershipRoom) + " → " + data.new_name
+          : service === "rename_endpoint" && data.expected_current_name ? data.expected_current_name + " → " + data.new_name
+          : membershipAction ? membershipDevice + (action.device_change && service === "remove_endpoint_from_group" ? " · da " : " → ") + membershipRoom
+          : data.group_name || data.new_name || data.name || endpoint.name || group.name || data.endpoint_id || data.group_id || "",
+        entity: data.entity_id || endpoint.entity_id || "",
+        risk: action.risk_level || "",
+        reason: action.blocked_reason || action.review_reason || action.reason || "",
+        queueable: dryRunServices.has(runService) && !proposalBlocked(bucket, action),
+        executeAllowed: executableServices.has(service) && !proposalBlocked(bucket, action),
+        data: runData,
+        actionData: data,
+        yamlPlanAction: isYamlPlanAction,
+        policyPlanAction: isPolicyPlanAction,
+        raw: action
+      };
+    }
+
+    function normalizeApplyRow(reportKey, reportName, row, index) {
+      const data = row.data || {};
+      const endpoint = row.source_endpoint || {};
+      const resultRows = row.result?.rows || [];
+      const resultErrors = resultRows
+        .flatMap(item => item.errors || [])
+        .filter(Boolean);
+      const errors = (row.errors || []).concat(resultErrors);
+      return {
+        id: [reportKey, index, row.service || "", data.entity_id || data.name || data.group_name || ""].join("|"),
+        reportKey,
+        reportName,
+        status: row.status || "",
+        service: row.service || "",
+        target: data.group_name || data.new_name || data.name || endpoint.name || data.endpoint_id || data.group_id || "",
+        entity: data.entity_id || endpoint.entity_id || "",
+        reason: row.reason || errors.join(", "),
+        ok: row.ok === true ? "ok" : row.status === "DRY_RUN" ? "dry-run" : "no",
+        raw: row
+      };
+    }
+
+    function rowsForFilter() {
+      if (state.filter === "all") return state.rows;
+      if (state.filter === "problems") {
+        return state.rows.filter(row => !["meta_groups", "ignored_homeless_endpoints", "allowed_external_endpoints_in_rooms"].includes(row.section));
+      }
+      return state.rows.filter(row => row.section === state.filter);
+    }
+
+    function insightRowsForFilter() {
+      if (state.insightFilter === "all") return state.insightRows;
+      if (state.insightFilter === "voice_command_checks") return state.insightRows.filter(row => row.category === "voice" && row.status === "voice_warning");
+      if (state.insightFilter === "needs_action") {
+        return state.insightRows.filter(row => !["preferred_voice_wrapper"].includes(row.status));
+      }
+      return state.insightRows.filter(row => row.category === state.insightFilter);
+    }
+
+    function syncRowsForFilter() {
+      if (state.syncFilter === "all") return state.syncRows;
+      if (state.syncFilter === "ha_to_alexa") return state.syncRows.filter(row => row.reportKey === "sync_rooms_from_ha_areas");
+      if (state.syncFilter === "alexa_to_ha") return state.syncRows.filter(row => row.reportKey === "suggest_ha_areas_from_alexa");
+      if (state.syncFilter === "planned") return state.syncRows.filter(row => row.hasOperation);
+      if (state.syncFilter === "ok") return state.syncRows.filter(row => row.status === "ok");
+      if (state.syncFilter === "skipped") return state.syncRows.filter(row => row.status === "skipped");
+      return state.syncRows.filter(row => !["ok", "skipped"].includes(row.status) || row.hasOperation);
+    }
+
+    function planRowsForFilter() {
+      const viewRows = planRowsForCurrentView();
+      if (state.planFilter === "linked") return viewRows.filter(row => state.linkedPlanIds?.includes(row.id));
+      if (state.planFilter === "all") return viewRows;
+      if (["build_room_sync_plan", "build_room_membership_editor", "build_room_assignment_editor", "audit_complex_devices", "build_homeless_triage", "build_rename_advisor", "build_voice_command_report", "build_semantic_device_model", "build_master_feature_wizard", "build_master_feature_create_plan", "build_policy_editor", "build_alexa_yaml_plan", "build_yaml_editor", "build_yaml_cleanup_plan", "build_semantic_yaml_plan", "build_approved_yaml_plan", "build_autofix_plan"].includes(state.planFilter)) {
+        return viewRows.filter(row => row.reportKey === state.planFilter);
+      }
+      return viewRows.filter(row => row.bucket === state.planFilter);
+    }
+
+    function planView(key) {
+      if (["build_room_sync_plan", "build_room_membership_editor", "build_room_assignment_editor",
+           "build_homeless_triage", "build_rename_advisor"].includes(key)) return "rooms";
+      if (key === "build_policy_editor" || String(key || "").includes("yaml")) return "yaml";
+      return "actions";
+    }
+
+    function planRowsForCurrentView() {
+      if (["rooms", "yaml"].includes(state.view)) return state.planRows.filter(row => planView(row.reportKey) === state.view);
+      if (state.view === "native") return [];
+      return state.planRows;
+    }
+
+    function renderAttentionBanner() {
+      const el = document.getElementById("attention-banner");
+      if (!el) return;
+      const canonical = canonicalAttention(state.data);
+      if (canonical) {
+        el.textContent = problemCount(canonical.totals.current)
+          + (canonical.complete ? "" : " · Analisi incompleta")
+          + " · " + resolveReportDate(canonical.report);
+        el.className = "attention-banner" + (canonical.totals.critical ? " bad" : canonical.totals.current || !canonical.complete ? " warn" : "");
+        return;
+      }
+      const summary = state.data && state.data.summary ? state.data.summary : {};
+      const reports = state.data && state.data.reports ? state.data.reports : {};
+      const msgs = [];
+      let severity = "";
+      if (String(summary.alexa_session_status || "").toLowerCase() === "error") {
+        msgs.push("Ultimo controllo della sessione Alexa fallito; verifica data ed esito nella panoramica");
+        severity = "bad";
+      }
+      const attn = summary.attention_counts || {};
+      const attnRows = Number(attn.rows || attn.actions || attn.quick_actions || attn.total || 0);
+      if (attnRows > 0) {
+        msgs.push(attnRows + " rilievi nei report (possono riferirsi allo stesso oggetto)");
+        if (severity !== "bad") severity = "warn";
+      }
+      let newest = 0;
+      for (const key of ["inventory", "audit_alexa_to_ha"]) {
+        const g = reports[key] && reports[key].generated_at;
+        const t = g ? Date.parse(g) : NaN;
+        if (!Number.isNaN(t) && t > newest) newest = t;
+      }
+      if (newest > 0) {
+        const ageH = (Date.now() - newest) / 3.6e6;
+        if (ageH > 24) {
+          msgs.push("Report inventario/audit obsoleto (" + Math.round(ageH) + "h)");
+          if (severity !== "bad") severity = "warn";
+        }
+      }
+      el.textContent = msgs.join("  •  ");
+      el.className = "attention-banner" + (severity ? " " + severity : "");
+    }
+
+    function renderLandingStatus() {
+      const el = document.getElementById("landing-status");
+      if (!el) return;
+      const summary = state.data && state.data.summary ? state.data.summary : {};
+      const reports = state.data && state.data.reports ? state.data.reports : {};
+      const chips = [];
+      const sess = String(summary.alexa_session_status || "").toLowerCase();
+      chips.push(sess === "ok" ? ["Sessione Alexa attiva", "ok"] : sess === "error" ? ["Sessione Alexa non valida", "bad"] : ["Sessione Alexa sconosciuta", ""]);
+      const metric = inventoryMetric(state.data);
+      chips.push([metric.tone === "ok" ? "Inventario aggiornato · " + metric.value : metric.label, metric.tone]);
+      const attn = summary.attention_counts || {};
+      const n = Number(attn.rows || attn.actions || attn.quick_actions || attn.total || 0);
+      if (reports.build_attention_report?.available && !reportHasFailure(reports.build_attention_report))
+        chips.push([n > 0 ? "Rilievi nei report: " + n : "Nessun rilievo nel report", n > 0 ? "warn" : "ok"]);
+      chips.push(["Ultimo report " + (summary.last_report_service || "—"), ""]);
+      el.innerHTML = "";
+      for (const [txt, cls] of chips) {
+        const c = document.createElement("span");
+        c.className = "lchip" + (cls ? " " + cls : "");
+        c.textContent = txt;
+        el.appendChild(c);
+      }
+    }
+
+    function canonicalAttention(data, now = Date.now()) {
+      const report = overviewReport(data, "build_attention_report");
+      const body = report.data || {};
+      if (!report.available || body.canonical !== true || Number(body.schema_version) !== 2) return null;
+      const rows = Array.isArray(body.findings) ? body.findings
+        : [...(Array.isArray(body.rows) ? body.rows : []), ...(Array.isArray(body.history) ? body.history : []), ...(Array.isArray(body.information) ? body.information : [])];
+      const unique = new Map();
+      for (const row of rows) {
+        if (!row || typeof row !== "object" || !["current", "history", "information"].includes(row.scope)) continue;
+        const object = row.object || {};
+        const key = row.id || [row.scope, object.entity_id || object.endpoint_id_masked || object.group_id_masked || object.key || object.name || object.room, row.cause].join("|");
+        if (!unique.has(key)) unique.set(key, row);
+      }
+      const findings = [...unique.values()];
+      const current = findings.filter(row => row.scope === "current");
+      let supplemental = 0;
+      const appendFailure = (key, cause, source, detail, service) => {
+        if (current.some(row => row.cause === cause || (row.category === "analysis"
+            && (Array.isArray(row.source_refs) ? row.source_refs : []).some(ref => ref?.report_key === key)
+            && (!service || row.object?.key === service || row.object?.name === service || row.failure_details?.service === service)))) return;
+        const finding = {id: "observed:" + key + ":" + (service || ""), scope: "current", category: "analysis",
+          severity: "critical", cause, status: "error", object: {name: service || readableActionName(key) || "Analisi"},
+          detail, observed_at: reportTimestamp(source),
+          source_refs: [{report_key: key, file: source.file, generated_at: reportTimestamp(source)}]};
+        current.push(finding); findings.push(finding); supplemental++;
+      };
+      const session = overviewReport(data, "check_alexa_session");
+      const sessionFailed = session.available && reportHasFailure(session);
+      if (sessionFailed) appendFailure("check_alexa_session", "alexa_session_error", session,
+        "L'ultimo controllo della sessione Alexa non è riuscito. Verifica l'esito e la data; non identifica dispositivi guasti.");
+      const runner = overviewReport(data, "run_voice_ready_check");
+      for (const row of Array.isArray(runner.data?.results) ? runner.data.results : []) {
+        if (!["error", "failed"].includes(String(row?.status || "").toLowerCase())) continue;
+        if (row.service === "check_alexa_session" && sessionFailed) continue;
+        appendFailure("run_voice_ready_check", "analysis_step_failed:" + row.service, runner,
+          "Un passaggio dell'analisi non è riuscito: le verifiche che dipendono da quel passaggio restano incomplete.", row.service);
+      }
+      const counts = report.counts || {};
+      const number = (value, fallback) => Number.isFinite(Number(value)) && value !== null && value !== "" && Number(value) >= 0 ? Number(value) : fallback;
+      const history = findings.filter(row => row.scope === "history"), information = findings.filter(row => row.scope === "information");
+      const totals = {
+        current: Math.max(number(counts.current_total, current.length - supplemental) + supplemental, current.length),
+        critical: Math.max(number(counts.critical, 0), current.filter(row => row.severity === "critical").length),
+        warnings: Math.max(number(counts.warnings, 0), current.filter(row => row.severity === "warning").length),
+        history: Math.max(number(counts.historical_total, history.length), history.length),
+        information: Math.max(number(counts.informational_total, information.length), information.length),
+        externalRoomless: number(counts.external_roomless, information.filter(row => row.category === "rooms").length),
+        actionableRoomless: number(counts.actionable_ha_roomless, 0)
+      };
+      const notices = [];
+      const inventory = overviewReport(data, "inventory");
+      if (inventory.reason || (inventory.available && (inventory.endpoints_complete === false || inventory.groups_complete === false
+          || reportHasFailure(inventory) || reportFreshness(inventory, now).kind !== "fresh"))) {
+        notices.push("Inventario incompleto o da aggiornare. Ripeti la lettura dei dispositivi.");
+      }
+      if (![counts.current_total, counts.historical_total, counts.informational_total].every(value => Number.isInteger(value) && value >= 0)) {
+        notices.push("I contatori del riepilogo non sono completi: verifica le fonti prima di concludere che non ci siano problemi.");
+      }
+      if (reportFreshness(report, now).kind !== "fresh") notices.push("Il riepilogo è da aggiornare: i conteggi descrivono il report datato, non una verifica attuale.");
+      if (body.complete !== true) notices.push("L'analisi non è completa. I problemi visibili non esauriscono le verifiche necessarie.");
+      if (Array.isArray(body.optional_unavailable_sources) && body.optional_unavailable_sources.length) {
+        notices.push("Controlli facoltativi non disponibili (" + body.optional_unavailable_sources.length + "). Le altre verifiche restano consultabili.");
+      }
+      for (const [key, label] of [["missing_sources", "Fonti mancanti"], ["stale_sources", "Fonti da aggiornare"], ["partial_sources", "Fonti parziali"]]) {
+        const values = Array.isArray(body[key]) ? body[key] : [];
+        if (values.length) notices.push(label + ": " + values.length + ". Consulta le fonti e rigenera l'analisi.");
+      }
+      const partial = (Array.isArray(report.truncated_sections) && report.truncated_sections.length > 0)
+        || totals.current > current.length || totals.history > history.length || totals.information > information.length;
+      if (partial) notices.push("Elenco parziale: il pannello mostra solo una parte dei dettagli. I contatori riportano il totale del riepilogo.");
+      if (!Array.isArray(body.findings) && !Array.isArray(body.rows)) notices.push("L'elenco dei problemi non è disponibile nel report.");
+      return {report, findings, current, history, information, totals, notices,
+        complete: body.complete === true && notices.length === 0, partial};
+    }
+
+    function canonicalCategoryCount(attention, category) {
+      const count = attention.report.counts?.current_by_category?.[category];
+      return Math.max(Number.isFinite(Number(count)) ? Number(count) : 0, attention.current.filter(row => row.category === category).length);
+    }
+
+    function canonicalSourceTarget(ref) {
+      const key = ref?.report_key || "";
+      const source = {reportKey: key, sourceRef: ref};
+      if (key === "audit_alexa_to_ha") return {...source, view: "rooms", reportId: "detail-room-audit", scope: "audit"};
+      if (/sync_rooms/.test(key)) return {...source, view: "rooms", reportId: "detail-room-sync", scope: "sync"};
+      if (/plan|editor|triage|advisor/.test(key) && !/native/.test(key)) return {...source, view: planView(key), reportId: "detail-plans", scope: "plan"};
+      const filter = /post_discovery|start_discovery/.test(key) ? "post_discovery"
+        : key === "check_alexa_session" ? "session" : /voice_command/.test(key) ? "voice_command_checks"
+        : /yaml/.test(key) ? "yaml" : /policy/.test(key) ? "policy" : /native/.test(key) ? "native" : "voice_ready";
+      return {...source, view: filter === "yaml" ? "yaml" : "inventory", reportId: "detail-insights", scope: "insight", insightFilter: filter};
+    }
+
+    function canonicalFindingText(finding) {
+      const causes = {
+        ha_entity_missing: "Entità non trovata in Home Assistant",
+        missing_ha_entity: "Entità non trovata in Home Assistant",
+        alexa_endpoint_missing: "Dispositivo non presente nell'inventario Alexa",
+        entity_config_missing: "Configurazione di esposizione mancante",
+        entity_config_orphans: "Configurazione di esposizione senza dispositivo",
+        ha_expected_endpoint_missing_from_alexa_room: "Destinatario atteso fuori dalla stanza Alexa",
+        ha_voice_target_unavailable: "Dispositivo indisponibile in Home Assistant",
+        ha_voice_target_state_unknown: "Stato Home Assistant da verificare",
+        ha_target_unavailable: "Dispositivo indisponibile in Home Assistant",
+        ha_target_unknown: "Stato Home Assistant da verificare",
+        ha_room_missing: "Dispositivo Home Assistant senza stanza Alexa",
+        external_room_policy_mismatch: "Dispositivo esterno in una stanza da verificare",
+        name_mismatch: "Nome diverso tra configurazione e Alexa",
+        display_category_mismatch: "Categoria diversa tra configurazione e Alexa",
+        entity_config_orphan: "Configurazione di esposizione senza dispositivo",
+        group_and_individual_light_targets_overlap: "Il comando coinvolge un gruppo luci e alcuni suoi componenti",
+        aggregate_light_paths_overlap: "Il piano comprende un gruppo luci e le sue stanze",
+        external_endpoint_in_voice_target: "La frase coinvolge dispositivi provenienti da altre integrazioni",
+        duplicate_endpoint_names: "Più dispositivi condividono lo stesso nome",
+        area_mismatch: "Stanza Alexa diversa dall'area Home Assistant",
+        ha_area_missing: "Area Home Assistant non assegnata",
+        homeless_endpoints: "Dispositivo Home Assistant senza stanza Alexa",
+        external_roomless: "Dispositivo esterno senza stanza",
+        external_homeless: "Dispositivo esterno senza stanza",
+        alexa_session_error: "Controllo della sessione Alexa non riuscito",
+        missing_report: "Una fonte dell'analisi non è disponibile",
+        stale_report: "Una fonte dell'analisi è da aggiornare",
+        partial_report: "Una fonte dell'analisi contiene dati parziali"
+      };
+      const cause = String(finding.cause || "");
+      const readable = causes[cause] || reasonDisplayNames[cause];
+      const titles = {voice: "Destinatari delle frasi da verificare", rooms: "Assegnazione della stanza da verificare",
+        exposure: "Esposizione del dispositivo da verificare", analysis: "Analisi da verificare", policy: "Regole da verificare"};
+      return {title: readable || titles[finding.category] || "Rilievo da verificare",
+        description: finding.detail || readable || "Esamina l'oggetto, le fonti e la proposta prima di scegliere un intervento."};
+    }
+
+    function canonicalResolveItem(finding, attention) {
+      const refs = (Array.isArray(finding.source_refs) ? finding.source_refs : []).filter(ref => ref && typeof ref === "object");
+      const object = finding.object || {}, text = canonicalFindingText(finding);
+      const source = refs[0] || {};
+      const phrases = (Array.isArray(finding.affected_phrases) ? finding.affected_phrases : [])
+        .map(row => row.phrase || [row.command, row.room].filter(Boolean).join(" · ")).filter(Boolean);
+      const observed = resolveReportDate({generated_at: finding.observed_at, file: source.file});
+      const isHistory = finding.scope === "history", isInformation = finding.scope === "information";
+      let item = {
+        ...canonicalSourceTarget(source), key: finding.id, findingIds: [finding.id], sourceObject: object, canonical: true,
+        group: isHistory ? "history" : isInformation ? "information" : ["voice", "rooms", "exposure"].includes(finding.category) ? finding.category : "advanced",
+        kind: "finding", status: finding.severity || "warning", title: text.title,
+        object: object.name || object.entity_id || object.room || "Verifica generale",
+        desc: text.description, action: "Esamina le fonti e le eventuali proposte. La lettura non applica modifiche.",
+        risk: {label: isHistory ? "STORICO" : isInformation ? "INFORMAZIONE" : "SOLA LETTURA", cls: "risk-ro"},
+        open: "Esamina questo rilievo", evidence: "Osservazione: " + observed + " · Riepilogo del " + resolveReportDate(attention.report),
+        focus: [["Oggetto", object.name || object.entity_id || object.room || "Verifica generale"],
+          ["Rilievo", text.description], ["Data dell'osservazione", observed],
+          ["Frasi coinvolte", phrases.join("; ") || "Nessuna frase specifica indicata"],
+          ["Fonti", refs.map(ref => (readableActionName(ref.report_key) || ref.report_key || "Report")
+            + " · " + resolveReportDate({generated_at: ref.generated_at, file: ref.file})).join("; ") || "Fonte non indicata"],
+          ["Limite", isHistory ? "Questo è l'esito datato di un tentativo; non dimostra un guasto attuale."
+            : isInformation ? "Questa informazione è separata dai problemi attuali che richiedono un intervento."
+            : "Il rilievo descrive dati osservati o frasi simulate. Non prova il funzionamento di un comando fisico."]],
+        sourceLinks: refs, linkedActions: Array.isArray(finding.actions) ? finding.actions : finding.action ? [finding.action] : [],
+        tech: resolveTech([["Causa", finding.cause], ["Identità del rilievo", finding.id],
+          ["Entità", object.entity_id], ["Stato originale", finding.status], ["Dettaglio originale", finding.detail],
+          ["File sorgenti", refs.map(ref => ref.file).filter(Boolean).join(", ")],
+          ["Errore registrato", finding.failure_details ? JSON.stringify(finding.failure_details) : ""],
+          ["Operazione originale", finding.operation_file]])
+      };
+      if (isHistory && /discovery|ricerca/.test(String(finding.cause || "").toLowerCase())) {
+        const attempt = refs.find(ref => ref.report_key === "start_discovery");
+        const drift = overviewReport(state.data, "build_post_discovery_drift");
+        const original = resolveDiscoveryItem({status: "discovery_failed", discovery_path: finding.operation_file || attempt?.file}, drift.available ? drift : attention.report);
+        item = {...original, ...item, title: "Ricerca dispositivi non riuscita: esito storico",
+          desc: original.desc, action: original.action, readService: original.readService, readLabel: original.readLabel,
+          focus: item.focus.concat([["Cosa fa il ricalcolo", "Rilegge i report salvati; non avvia una nuova ricerca in Alexa."]])};
+      }
+      return item;
+    }
+
+    function canonicalResolveGroups(attention) {
+      const groups = {voice: [], rooms: [], exposure: [], advanced: [], history: [], information: []};
+      for (const finding of attention.findings) {
+        const item = canonicalResolveItem(finding, attention);
+        groups[item.group].push(item);
+      }
+      for (const items of Object.values(groups)) items.sort((a, b) => priorityScore(a.status) - priorityScore(b.status));
+      return groups;
+    }
+
+    function guidedIdentity(obj, fallback) {
+      if (obj.entity_id) return "entity:" + String(obj.entity_id).toLowerCase();
+      if (obj.endpoint_id_masked) return "endpoint:" + obj.endpoint_id_masked;
+      if (obj.group_id_masked) return "group:" + obj.group_id_masked;
+      // A room label cannot establish that two findings describe the same room.
+      return obj.key ? "source:" + obj.key : "finding:" + fallback;
+    }
+
+    function canonicalGuidedItems(existing, attention, data) {
+      const objects = new Map(), endpoints = new Map();
+      for (const finding of attention.current) {
+        const obj = finding.object || {};
+        if (obj.entity_id && obj.endpoint_id_masked) {
+          const key = guidedIdentity(obj, finding.id);
+          if (!endpoints.has(key)) endpoints.set(key, new Set());
+          endpoints.get(key).add(obj.endpoint_id_masked);
+        }
+      }
+      for (const [index, finding] of attention.current.entries()) {
+        const obj = finding.object || {}, identity = guidedIdentity(obj, finding.id || index);
+        const ambiguous = endpoints.get(identity)?.size > 1;
+        const key = ambiguous ? identity + ":" + (obj.endpoint_id_masked || finding.id) : identity;
+        const text = canonicalFindingText(finding);
+        const legacy = ambiguous ? null : existing.get(key);
+        if (!objects.has(key)) objects.set(key, {id: key, object: obj.name || obj.entity_id || obj.room || text.title,
+          entity: obj.entity_id || "", group: finding.category, causes: [], plans: legacy?.plans || [],
+          reportKeys: legacy?.reportKeys || [], diagnosticSources: [], primaryRank: 99,
+          findingIds: [], sourceLinks: [], sourceObject: obj,
+          mask: obj.group_id_masked || obj.endpoint_id_masked || "",
+          view: finding.category === "rooms" ? "rooms" : finding.category === "exposure" ? "yaml" : "actions",
+          compatibility: ambiguous ? "Più dispositivi associati alla stessa entità. Verifica gli identificativi prima di procedere." : legacy?.compatibility || ""});
+        const item = objects.get(key), rank = guidedCause({reason: finding.cause}, text.title).rank;
+        if (finding.id && !item.findingIds.includes(finding.id)) item.findingIds.push(finding.id);
+        if (!item.causes.includes(text.description)) item.causes.push(text.description);
+        if (rank < item.primaryRank) {item.primaryRank = rank; item.primaryCause = text.title;}
+        for (const ref of Array.isArray(finding.source_refs) ? finding.source_refs : []) {
+          if (ref?.report_key && !item.sourceLinks.some(link => link.report_key === ref.report_key && link.file === ref.file)) {
+            item.sourceLinks.push(ref);
+          }
+          if (ref?.report_key && !item.diagnosticSources.includes(ref.report_key)) item.diagnosticSources.push(ref.report_key);
+        }
+      }
+      const names = new Map();
+      for (const item of objects.values()) names.set(item.object, (names.get(item.object) || 0) + 1);
+      for (const item of objects.values()) {
+        if (names.get(item.object) > 1) {
+          const suffix = item.mask || item.entity || item.findingIds[0] || item.id;
+          item.object += " · " + (item.id.startsWith("group:") ? "Gruppo " : "") + suffix;
+        }
+      }
+      return [...objects.values()].sort((a, b) => a.primaryRank - b.primaryRank || a.object.localeCompare(b.object, "it"));
+    }
+
+    function renderCanonicalResolveGroups(wrap, attention) {
+      const intro = guidedText("p", problemCount(attention.totals.current) + ". Apri i dettagli per controllare le proposte.", "resolve-intro");
+      wrap.appendChild(intro);
+      for (const notice of attention.notices) wrap.appendChild(guidedText("p", notice, "status warn"));
+      const groups = canonicalResolveGroups(attention);
+      const definitions = [...resolveGroupDefs,
+        {key: "history", title: "Storico delle operazioni", copy: "Tentativi datati separati dai problemi attuali. Un errore passato non dimostra un guasto presente."},
+        {key: "information", title: "Informazioni e funzioni non verificate", copy: "Dispositivi esterni senza stanza e altre informazioni da consultare. Non sono assegnazioni HA da correggere automaticamente."}];
+      for (const def of definitions) {
+        const items = groups[def.key], section = document.createElement("section"); section.className = "resolve-group";
+        section.append(guidedText("h2", def.title), guidedText("p", def.copy, "muted resolve-copy"));
+        const total = Math.max(items.length, def.key === "history" ? attention.totals.history : def.key === "information" ? attention.totals.information
+          : def.key === "advanced" ? canonicalCategoryCount(attention, "analysis") + canonicalCategoryCount(attention, "policy")
+          : canonicalCategoryCount(attention, def.key));
+        section.appendChild(guidedText("div", total + (def.key === "history" ? " esiti storici" : def.key === "information" ? " informazioni" : " problemi attuali")
+          + (total > items.length ? " · " + items.length + " dettagli disponibili" : ""), "resolve-count"));
+        if (!items.length) section.appendChild(guidedText("p", attention.complete
+          ? def.key === "history" ? "Nessun esito storico da esaminare." : def.key === "information" ? "Nessuna informazione aggiuntiva nel riepilogo."
+            : "Nessun problema attuale in questa sezione. Il funzionamento dei comandi reali resta da verificare."
+          : "Nessun dettaglio disponibile in questa sezione: considera i limiti dell'analisi indicati sopra.", "resolve-empty"));
+        const expanded = Boolean(state.resolveExpanded[def.key]);
+        for (const item of expanded ? items : items.slice(0, RESOLVE_GROUP_LIMIT)) section.appendChild(resolveRowNode(item));
+        if (items.length > RESOLVE_GROUP_LIMIT) {
+          const more = guidedText("button", expanded ? "Mostra meno" : "Mostra tutti (" + items.length + ")", "resolve-toggle");
+          more.addEventListener("click", () => {state.resolveExpanded[def.key] = !expanded; renderResolveGroups();});
+          section.appendChild(more);
+        }
+        wrap.appendChild(section);
+      }
+    }
+
+
+    function overviewReport(data, key) { return (data && data.reports && data.reports[key]) || {}; }
+    function overviewCounts(data, key) { return overviewReport(data, key).counts || {}; }
+    function overviewHasData(data) {
+      if (!data || !data.reports) return false;
+      return Object.keys(data.reports).some(k => data.reports[k] && data.reports[k].available);
+    }
+    function overviewYamlIssues(data) {
+      const canonical = canonicalAttention(data);
+      if (canonical) return canonicalCategoryCount(canonical, "exposure");
+      const c = overviewCounts(data, "audit_alexa_yaml");
+      return Number(c.entity_config_missing || 0) + Number(c.entity_config_orphans || 0) + Number(c.ha_entity_missing || 0) + Number(c.alexa_endpoint_missing || 0);
+    }
+    function overviewHomeless(data) {
+      const canonical = canonicalAttention(data);
+      return canonical ? canonical.totals.actionableRoomless : Number(overviewCounts(data, "audit_alexa_to_ha").homeless_endpoints || 0);
+    }
+    function overviewMismatch(data) { const c = overviewCounts(data, "audit_alexa_to_ha"); return Number(c.area_mismatch || c.ha_area_mismatches || 0); }
+    function overviewVoiceCritical(data) {
+      const canonical = canonicalAttention(data);
+      return canonical ? canonical.totals.critical : Number(overviewCounts(data, "build_voice_ready_report").critical || 0);
+    }
+    function overviewVoiceWarn(data) {
+      const canonical = canonicalAttention(data);
+      return canonical ? canonical.totals.warnings : Number(overviewCounts(data, "build_voice_ready_report").warnings || 0);
+    }
+    function overviewNativeWarn(data) { return Number(overviewCounts(data, "build_native_dispatch_dry_run").warnings || 0); }
+    function inventoryMetric(data, now = Date.now()) {
+      const report = overviewReport(data, "inventory");
+      if (!report.available) {
+        const prior = report.history?.length ? " · vedi storico" : "";
+        return {label: "Inventario non letto" + prior, value: "—", tone: "warn"};
+      }
+      const count = report.counts?.endpoints;
+      if (!Number.isSafeInteger(count) || count < 0 || !report.endpoints_complete || !report.groups_complete
+          || reportHasFailure(report)) {
+        return {label: "Inventario incompleto", value: "—", tone: "warn"};
+      }
+      const session = overviewReport(data, "check_alexa_session");
+      const failedSession = reportHasFailure(session) || ["ERROR", "FAILED"].includes(session.reason)
+        || String(data?.summary?.alexa_session_status || "").toLowerCase() === "error";
+      const sinceFailure = Date.parse(reportTimestamp(report)) - Date.parse(reportTimestamp(session));
+      if (reportFreshness(report, now).kind !== "fresh" || (failedSession && !(sinceFailure > 0))) {
+        return {label: "Inventario precedente · da aggiornare", value: count, tone: "warn"};
+      }
+      return {label: "Dispositivi nell’inventario", value: count, tone: "ok"};
+    }
+    function overviewTimestamp(data) {
+      return reportTimestamp(overviewReport(data, "build_voice_ready_report"))
+        || reportTimestamp(overviewReport(data, "audit_alexa_to_ha"))
+        || reportTimestamp(overviewReport(data, "build_attention_report"));
+    }
+    function overviewIssueCount(data) {
+      const canonical = canonicalAttention(data);
+      if (canonical) return canonical.totals.current;
+      return overviewVoiceCritical(data) + overviewVoiceWarn(data) + overviewHomeless(data) + overviewYamlIssues(data) + overviewMismatch(data) + overviewNativeWarn(data);
+    }
+    function problemCount(count) {
+      return count === 1 ? "1 problema attuale" : count + " problemi attuali";
+    }
+
+    function deriveOverviewStatus(data, now = Date.now()) {
+      const canonical = canonicalAttention(data, now);
+      if (canonical) {
+        const timestamp = reportTimestamp(canonical.report);
+        if (!canonical.complete) return {level: canonical.totals.critical ? "critico" : "stale",
+          title: "Analisi incompleta o da aggiornare", sentence: problemCount(canonical.totals.current)
+            + " nei dati disponibili. " + canonical.notices.join(" "), timestamp};
+        if (canonical.totals.current) return {level: canonical.totals.critical ? "critico" : "attenzione",
+          title: "Esamina i problemi attuali", sentence: problemCount(canonical.totals.current)
+            + ". Scegli un oggetto per leggere le cause e le frasi coinvolte.", timestamp};
+        return {level: "ok", title: "Nessun problema attuale nei dati analizzati",
+          sentence: "Storico e informazioni restano separati. Le capacità non verificate e il funzionamento dei comandi reali richiedono riscontri specifici.", timestamp};
+      }
+      if (!overviewHasData(data) && !data?.reports?.check_alexa_session?.reason && !data?.reports?.inventory?.reason) return {level: "stale", title: "Inizia da un'analisi recente", sentence: "Rileggi l'inventario e genera i report. Poi scegli un solo oggetto da esaminare.", timestamp: ""};
+      const ts = overviewTimestamp(data);
+      const session = functionalEvidence(data, "check_alexa_session", now);
+      if (session.kind === "failed") return {level: "critico", title: "Ultimo controllo della sessione fallito", sentence: "Controlla l'esito e la data sotto. L'errore della sessione non identifica dispositivi guasti.", timestamp: ts};
+      const audit = overviewReport(data, "audit_alexa_to_ha");
+      const inv = overviewReport(data, "inventory");
+      if (inv.endpoints_complete === false || inv.groups_complete === false || reportHasFailure(inv))
+        return {level: "stale", title: "Inventario incompleto", sentence: "Ripeti la lettura prima di modificare i dispositivi.", timestamp: ts};
+      if ([audit, inv].some(report => reportFreshness(report, now).kind !== "fresh")) return {level: "stale", title: "Aggiorna i dati prima di scegliere una modifica", sentence: "Inventario o analisi assenti, vecchi o senza data. Le proposte restano consultabili; occorre rigenerarle prima di procedere.", timestamp: ts};
+      if (overviewIssueCount(data) > 0) return {level: "attenzione", title: "Esamina un oggetto alla volta", sentence: "I report contengono rilievi da capire. Più righe possono riguardare lo stesso dispositivo o la stessa causa.", timestamp: ts};
+      return {level: "ok", title: "Analisi disponibile", sentence: "Nessun rilievo nei report consultati. Il funzionamento dei comandi reali resta da verificare separatamente.", timestamp: ts};
+    }
+    function buildOverviewRecommendations(data) {
+      const canonical = canonicalAttention(data);
+      if (canonical) return [
+        ["voice", "Esamina i destinatari delle frasi", "actions"], ["exposure", "Controlla l'esposizione", "yaml"],
+        ["rooms", "Controlla le assegnazioni delle stanze", "rooms"], ["analysis", "Completa le verifiche", "actions"],
+        ["policy", "Rivedi le regole", "actions"]
+      ].map(([category, title, view]) => ({title, count: canonicalCategoryCount(canonical, category),
+        explain: problemCount(canonicalCategoryCount(canonical, category)) + ".",
+        risk: "SOLA LETTURA", view})).filter(row => row.count);
+      const recs = [];
+      const vc = overviewVoiceCritical(data), vw = overviewVoiceWarn(data);
+      if (vc > 0) recs.push({ title: "Verifica i comandi vocali", explain: vc + " rilievi critici nel report; non sono un conteggio di dispositivi guasti.", count: vc, risk: "SOLA LETTURA", view: "actions" });
+      const yi = overviewYamlIssues(data);
+      if (yi > 0) recs.push({ title: "Controlla i dispositivi esposti ad Alexa", explain: yi + " configurazioni richiedono una verifica.", count: yi, risk: "ANTEPRIMA", view: "yaml" });
+      const hl = overviewHomeless(data);
+      if (hl > 0) recs.push({ title: "Assegna i dispositivi alle stanze", explain: hl + " dispositivi non risultano associati a una stanza.", count: hl, risk: "ANTEPRIMA", view: "rooms" });
+      const mm = overviewMismatch(data);
+      if (mm > 0) recs.push({ title: "Allinea le stanze di Alexa", explain: mm + " stanze non corrispondono alle aree di Home Assistant.", count: mm, risk: "ANTEPRIMA", view: "rooms" });
+      const nw = overviewNativeWarn(data);
+      if (nw > 0) recs.push({ title: "Verifica la compatibilita Alexa", explain: nw + " avvisi nella simulazione; il funzionamento reale non è verificato.", count: nw, risk: "SOLA LETTURA", view: "native" });
+      if (vc === 0 && vw > 0) recs.push({ title: "Verifica i comandi vocali", explain: vw + " avvisi nel report; alcuni possono riguardare lo stesso oggetto.", count: vw, risk: "SOLA LETTURA", view: "actions" });
+      return recs;
+    }
+    function buildOverviewMetrics(data) {
+      const canonical = canonicalAttention(data);
+      if (canonical) return [
+        {label: "Problemi attuali distinti", value: canonical.totals.current, tone: canonical.totals.critical ? "bad" : canonical.totals.current || !canonical.complete ? "warn" : "ok"},
+        {label: "Esiti nello storico", value: canonical.totals.history, tone: ""},
+        {label: "Esterni senza stanza · informazione", value: canonical.totals.externalRoomless, tone: ""},
+        inventoryMetric(data)
+      ];
+      const m = [];
+      if (overviewReport(data, "build_voice_ready_report").available === true) {
+        m.push({ label: "Rilievi critici nel report", value: overviewVoiceCritical(data), tone: overviewVoiceCritical(data) ? "bad" : "ok" });
+        m.push({ label: "Avvisi nel report", value: overviewVoiceWarn(data), tone: overviewVoiceWarn(data) ? "warn" : "ok" });
+      }
+      if (overviewHasData(data) || data?.summary?.alexa_session_counts || data?.reports?.inventory?.reason
+          || data?.reports?.check_alexa_session?.reason) m.push(inventoryMetric(data));
+      if (overviewReport(data, "audit_alexa_to_ha").available === true) m.push({ label: "Endpoint senza stanza", value: overviewHomeless(data), tone: overviewHomeless(data) ? "warn" : "ok" });
+      return m.slice(0, 4);
+    }
+    function overviewRiskClass(risk) { return risk === "MODIFICA" ? "risk-del" : risk === "ANTEPRIMA" ? "risk-dry" : "risk-ro"; }
+    function reportTimestamp(report) {
+      if (report?.generated_at) return report.generated_at;
+      const match = String(report?.file || "").match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:_\d+)?\.json$/);
+      return match ? match[1] + "-" + match[2] + "-" + match[3] + "T" + match[4] + ":" + match[5] + ":" + match[6] : "";
+    }
+
+    function reportFreshness(report, now = Date.now()) {
+      if (!report || !report.available) return {kind: "missing", label: "Nessuna osservazione"};
+      const stamp = Date.parse(reportTimestamp(report));
+      if (!Number.isFinite(stamp)) return {kind: "undated", label: "Data non disponibile"};
+      const age = now - stamp;
+      if (age > 24 * 3600000 || age < -300000) return {kind: "stale", label: "Osservazione da aggiornare"};
+      return {kind: "fresh", label: "Osservazione recente"};
+    }
+
+    function reportOutcome(report, key = "") {
+      if (!report?.available) return "unknown";
+      const obs = report.observation || {}, data = report.data || {}, counts = report.counts || {};
+      const list = value => Array.isArray(value) ? value : [];
+      const code = value => String(value || "").trim().toLowerCase().replace(/-/g, "_");
+      const status = code(obs.status || data.status);
+      const source = [...list(data.results), ...list(data.rows)];
+      const rows = source.flatMap(row => Array.isArray(row?.operations) ? row.operations : [row]);
+      const statuses = rows.map(row => code(row?.status));
+      const has = value => status === value || statuses.includes(value)
+        || Number(report.status_counts?.[value] || 0) > 0 || Number(report.status_counts?.[value.toUpperCase()] || 0) > 0;
+      const errors = value => Boolean(value?.error || value?.has_errors || list(value?.errors).length);
+      const workflow = key === "run_voice_ready_check";
+      const operation = executableServices.has(key) || key === "delete_group" || key === "sync_rooms_from_ha_areas"
+        || key === "prune_reports" || applyReportSpecs.some(([name]) => name === key);
+      const executed = obs.execute === true;
+      const dry = ["dry_run", "preview"];
+      const success = ["executed", "applied", "deleted", "ok", "success"];
+      const failed = ["error", "failed", "failure"].some(has) || Number(counts.errors) > 0 || Number(counts.failed) > 0
+        || errors(obs) || errors(data) || rows.some(errors);
+      const blocked = has("blocked") || Number(counts.blocked) > 0;
+      const skipped = has("skipped") || has("no_change") || Number(counts.skipped) > 0;
+      const unavailable = has("optional_unavailable") || Number(counts.optional_unavailable) > 0 || list(data.optional_unavailable_sources).length > 0;
+      const mixed = statuses.some(value => dry.includes(value) || success.includes(value))
+        || Number(counts.applied) > 0 || Number(counts.ok) > 0;
+      if (["blocked", "skipped", "no_change", "optional_unavailable"].includes(status)) {
+        return status === "blocked" ? "blocked" : status === "optional_unavailable" ? "unavailable" : "skipped";
+      }
+      if (has("partial") || has("partial_failure")) return "partial";
+      if (failed) return "failed";
+      if ((blocked || skipped || unavailable) && mixed) return "partial";
+      if (blocked) return "blocked";
+      if (skipped) return "skipped";
+      if (unavailable) return "unavailable";
+      if (data.complete === false) return "partial";
+      // Some services deliberately return ok=false for DRY_RUN. Only an
+      // explicit simulation is exempt, never an executed or unlabelled row.
+      if ((obs.ok === false && (executed || !dry.includes(status)))
+          || rows.some((row, i) => row?.ok === false && (executed || !dry.includes(statuses[i])))) return "failed";
+      if (["running", "pending", "unknown", "unverified"].includes(status)) return "unknown";
+      if (key === "start_discovery") {
+        if (executed && obs.ok === true && !dry.includes(status)) return "executed";
+        return obs.execute === false && status === "dry_run" ? "preview" : "unknown";
+      }
+      if (operation) {
+        if (report.truncated_sections?.some(section => ["results", "rows"].includes(section))) return "partial";
+        if (obs.execute == null || (executed && (obs.dry_run || dry.includes(status)))) return "unknown";
+        const actions = key === "prune_reports" ? rows.filter(row => code(row?.status) !== "keep") : rows;
+        if (!actions.length) return "unknown";
+        if (obs.matched != null && obs.matched !== actions.length) return "partial";
+        if (executableServices.has(key) && (actions.length !== 1 || obs.matched !== 1)) return "partial";
+        if (!executed) {
+          if (status && !dry.includes(status) && !(key === "apply_ha_area_suggestions" && status === "ok")) return "unknown";
+          return actions.every(row => dry.includes(code(row?.status))) ? "preview" : "unknown";
+        }
+        const confirmed = actions.every(row => row?.ok === true
+          && (success.includes(code(row.status)) || /^2\d\d$/.test(String(row.status))));
+        return confirmed && (!status || success.includes(status)) ? "executed" : "unknown";
+      }
+      if (workflow) {
+        if (status !== "ok" || !rows.length || counts.steps !== rows.length || counts.ok !== counts.steps
+            || statuses.some(value => value !== "ok")) return "unknown";
+        return "complete";
+      }
+      if (key === "check_alexa_session" || key === "diff_inventory") {
+        return ["ok", "success"].includes(status) || (!status && obs.ok === true) ? "complete" : "unknown";
+      }
+      if (executed) return obs.ok === true ? "executed" : "unknown";
+      if (obs.dry_run || dry.includes(status)) return "preview";
+      if (obs.execute === false) return "unknown";
+      if (["build_attention_report", "build_voice_ready_report"].includes(key) && data.complete === true) return "complete";
+      if (obs.ok === true || ["ok", "success", "ready", "complete"].includes(status)) return "complete";
+      return !status && Object.keys(counts).length > 0 ? "complete" : "unknown";
+    }
+
+    function reportHasFailure(report) {
+      return ["failed", "partial", "blocked", "skipped", "unavailable"].includes(reportOutcome(report));
+    }
+
+    function workflowSummary(report) {
+      const c = report.counts || {};
+      const n = value => Number.isInteger(value) && value >= 0 ? value : "—";
+      return "Servizi terminati " + n(c.completed) + "/" + n(c.steps) + ". Passaggi riusciti " + n(c.ok)
+        + ", errori " + n(c.errors) + ", bloccati " + n(c.blocked) + ", saltati " + n(c.skipped)
+        + ", facoltativi non disponibili " + n(c.optional_unavailable) + ".";
+    }
+
+    function outcomeNotice(report, outcome) {
+      const notes = {
+        blocked: ["Operazione bloccata", "Controlla i prerequisiti prima di riprovare."],
+        skipped: ["Operazione saltata", "Verifica quali condizioni hanno impedito il passaggio."],
+        unavailable: ["Funzione facoltativa non disponibile", "I controlli indipendenti restano consultabili."],
+        partial: ["Esito parziale", "Consulta le singole righe prima di ripetere l'operazione."],
+        failed: ["Ultimo tentativo fallito", "L'esito riguarda quel tentativo e non dimostra lo stato attuale dei dispositivi."],
+        unknown: ["Esito non verificato", "Controlla i report prima di procedere."]
+      };
+      if (!Object.hasOwn(notes, outcome)) return null;
+      const [label, fallback] = notes[outcome];
+      const reason = report?.observation?.reason;
+      return {kind: outcome, label, detail: reason && Object.hasOwn(reasonDisplayNames, reason) ? reasonDisplayNames[reason] : fallback};
+    }
+
+    function functionalEvidence(data, key, now = Date.now()) {
+      const report = overviewReport(data, key);
+      const age = reportFreshness(report, now);
+      const base = {key, timestamp: reportTimestamp(report), timestampSource: report.generated_at ? "Data nel report" : "Data dal nome del report", freshness: age.label, kind: age.kind};
+      if (!report.available && report.reason) {
+        const notice = outcomeNotice(null, {OPTIONAL_UNAVAILABLE:"unavailable", ERROR:"failed", FAILED:"failed", BLOCKED:"blocked", SKIPPED:"skipped"}[report.reason]);
+        if (notice) return {...base, ...notice};
+      }
+      if (!report.available) return {...base, label: "Non verificata", detail: "Nessun esito disponibile per questa funzione."};
+      if (key === "inventory" && (report.endpoints_complete === false || report.groups_complete === false))
+        return {...base, kind:"partial", label:"Inventario incompleto", detail:"Aggiorna l’elenco prima di procedere."};
+      const outcome = reportOutcome(report, key);
+      const notice = outcomeNotice(report, outcome);
+      if (notice && outcome !== "unknown") return {...base, ...notice};
+      if (age.kind !== "fresh") return {...base, label: "Da verificare di nuovo", detail: "Il report non è abbastanza recente per descrivere lo stato attuale."};
+      if (key === "start_discovery") {
+        return {...base, label: "Adozione non verificata", detail: outcome === "executed"
+          ? "Una richiesta inviata non prova che un dispositivo sia stato adottato. Serve un riscontro nell'inventario."
+          : outcome === "preview" ? "È disponibile solo un'anteprima. Nessuna ricerca avviata." : "L'ultimo report non documenta una ricerca riuscita."};
+      }
+      if (notice) return {...base, ...notice};
+      if (key.startsWith("build_native_")) return {...base, label: "Solo simulazione", detail: "La prova di compatibilità non verifica comandi reali sul dispositivo."};
+      if (key === "check_alexa_session") {
+        return {...base, label: "Sessione valida al controllo", detail: "Il controllo della sessione non verifica accensioni, colori o movimenti."};
+      }
+      if (outcome === "preview") return {...base, label: "Anteprima disponibile", detail: "Proposta generata. Nessuna modifica applicata."};
+      if (outcome === "executed") return {...base, label: "Applicazione registrata", detail: "Il report descrive l'operazione. Rileggi inventario e stato per verificarne l'effetto attuale."};
+      return {...base, label: key === "inventory" ? "Fotografia disponibile" : "Analisi disponibile", detail: "Report generato. Non è una prova che un comando reale al dispositivo funzioni."};
+    }
+
+    function guidedActionEffect(row) {
+      const d = row.actionData || row.data || {};
+      const object = readableAffectedObject({...row, target: "", name: row.name || d.name || row.raw?.source_endpoint?.name || row.raw?.source_group?.name || ""});
+      const room = d.group_name || row.raw?.source_group?.name || row.room || d.group_id || "stanza da identificare";
+      if (row.service === "add_endpoint_to_group") return "Aggiungerebbe «" + object + "» alla stanza «" + room + "». Le altre appartenenze restano invariate.";
+      if (row.service === "remove_endpoint_from_group") return "Rimuoverebbe «" + object + "» dalla stanza «" + room + "».";
+      if (["rename_endpoint", "rename_group"].includes(row.service)) return "Rinominerebbe «" + object + "» in «" + (d.new_name || "nome mancante") + "».";
+      if (row.service === "yaml_remove_include_entity") return "Rimuoverebbe «" + object + "» dall'elenco delle entità esposte nel file di configurazione. Non elimina l'entità da Home Assistant.";
+      if (row.service === "yaml_remove_entity_config") return "Rimuoverebbe la configurazione specifica di «" + object + "» dal file. Non elimina il dispositivo da Alexa né l'entità HA.";
+      if (row.service === "yaml_add_exclude_entity") return "Escluderebbe «" + object + "» dall'esposizione configurata. L'inventario Alexa va verificato separatamente.";
+      if (String(row.service).startsWith("yaml_")) return "Cambierebbe l'esposizione di «" + object + "» nel file di configurazione. L'adozione in Alexa richiede una verifica separata.";
+      if (row.service === "policy_add_ignore_entry") return "Proporrebbe di escludere «" + object + "» dalle verifiche tramite una regola. Non elimina il dispositivo da Alexa.";
+      if (row.service === "delete_endpoint") return "Solo servizio HA. Eliminerebbe «" + object + "» dal catalogo Alexa. ASM non può ripristinarlo.";
+      if (row.service === "delete_group") return "Solo anteprima. Il servizio HA eliminerebbe il gruppo «" + room + "» da Alexa. ASM non può ripristinarlo.";
+      if (row.service === "apply_ha_area_suggestions") return "Cambierebbe l'area assegnata in Home Assistant per «" + object + "».";
+      return "Proposta per «" + object + "»: " + (readableActionName(row.service) || "intervento da esaminare nei dettagli") + ".";
+    }
+
+    function guidedActionRequiresHa(row) {
+      const data = row.actionData || row.data || {};
+      return ["yaml_add_include_entity", "yaml_add_entity_config"].includes(row.service)
+        || (row.service === "add_endpoint_to_group" && Boolean(data.entity_id));
+    }
+
+    function guidedActionAvailability(row, data, now = Date.now()) {
+      const report = overviewReport(data, row.reportKey);
+      const age = reportFreshness(report, now);
+      if (age.kind !== "fresh") return {available: false, reason: "Aggiorna l'analisi: il piano è assente, vecchio o senza una data verificabile."};
+      if (row.bucket === "blocked_actions") return {available: false, reason: "Proposta bloccata: " + (readableReason(row.reason) || "risolvi il prerequisito nei dettagli.")};
+      if (!row.queueable) return {available: false, reason: "Nessuna applicazione disponibile dal pannello per questa proposta."};
+      if (reportHasFailure(report)) return {available: false, reason: "Il report contiene un errore: rigenera il piano prima di procedere."};
+      const planStamp = Date.parse(reportTimestamp(report));
+      const requiredSources = ["inventory", "audit_alexa_to_ha"];
+      if (String(row.service).startsWith("yaml_") || String(row.reportKey).includes("yaml") || row.yamlPlanAction) requiredSources.push("audit_alexa_yaml");
+      for (const key of requiredSources) {
+        const source = overviewReport(data, key);
+        if (reportFreshness(source, now).kind !== "fresh") return {available: false, reason: key === "audit_alexa_yaml"
+          ? "Serve un audit recente dell'esposizione YAML prima dell'anteprima."
+          : "Servono inventario e analisi recenti prima dell'anteprima."};
+        if (Date.parse(reportTimestamp(source)) > planStamp + 1000) return {available: false, reason: key === "audit_alexa_yaml"
+          ? "L'audit YAML è successivo al piano: rigenera la proposta."
+          : "I dati sono cambiati dopo il piano: rigenera la proposta."};
+      }
+      const entity = (row.actionData || row.data || {}).entity_id;
+      const yamlAudit = overviewReport(data, "audit_alexa_yaml");
+      const observation = (Array.isArray(yamlAudit.data?.rows) ? yamlAudit.data.rows : []).find(source => source.entity_id === entity);
+      if (guidedActionRequiresHa(row) && reportFreshness(yamlAudit, now).kind === "fresh" && observation?.issues?.includes("ha_entity_missing")) {
+        return {available: false, reason: "Questa proposta richiede un'entità HA esistente. Risolvi il riferimento mancante e rigenera l'analisi."};
+      }
+      return {available: true, reason: row.bucket === "manual_review_actions"
+        ? "Proposta da rivedere manualmente. L'anteprima non autorizza una modifica."
+        : "Proposta generata automaticamente. Prima controlla oggetto ed effetto nell'anteprima."};
+    }
+
+    function guidedCause(row, fallback) {
+      const raw = row.raw || {};
+      const text = [row.section, row.status, row.reason, row.detail, ...(raw.issues || [])].join(" ");
+      if (/ha_entity_missing|missing_ha_entity|entity_not_found_in_ha/.test(text)) return {label: "Entità non trovata in Home Assistant", rank: 0};
+      if (/alexa_endpoint_missing|missing_alexa_endpoint/.test(text)) return {label: "Dispositivo non presente nell'inventario Alexa", rank: 1};
+      if (/unsupported_domain_for_native_preview/.test(text)) return {label: "Dominio non supportato dall'anteprima nativa", rank: 2};
+      if (/ha_area_mismatch|area_mismatch/.test(text)) return {label: "Stanza diversa dall'area Home Assistant", rank: 2};
+      if (/homeless|no_room|roomless/.test(text)) return {label: "Dispositivo senza stanza Alexa", rank: 3};
+      if (/excluded|exclude/.test(text)) return {label: "Esposizione del dispositivo da rivedere", rank: 4};
+      return {label: fallback || "Proposta da rivedere", rank: 5};
+    }
+
+    function guidedProposalKey(row) {
+      const stable = value => {
+        if (Array.isArray(value)) return value.map(stable);
+        if (value && typeof value === "object") return Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]));
+        return value;
+      };
+      // Execution gates change approval state, not the proposed device effect.
+      // Keep every selector, group ID and precondition in the effective key.
+      const parameters = Object.fromEntries(Object.entries(row.actionData || row.data || {}).filter(([key]) => !["execute", "confirm"].includes(key)));
+      return JSON.stringify([row.service, stable(parameters)]);
+    }
+
+    function preferGuidedProposal(candidate, current, data) {
+      const stamp = row => Date.parse(reportTimestamp(overviewReport(data, row.reportKey))) || 0;
+      const difference = stamp(candidate) - stamp(current);
+      if (difference) return difference > 0;
+      const caution = {blocked_actions: 3, manual_review_actions: 2, safe_actions: 1};
+      const risk = (caution[candidate.bucket] || 0) - (caution[current.bucket] || 0);
+      if (risk) return risk > 0;
+      return String(candidate.reportKey).localeCompare(String(current.reportKey)) < 0;
+    }
+
+    function buildGuidedItems(source, data) {
+      const groups = new Map();
+      const entityPattern = /^[a-z_][a-z0-9_]*\.[a-z0-9_]+$/;
+      const add = (row, group, reportKey, fallback, plan) => {
+        const raw = row.raw || {};
+        const ep = raw.endpoint || raw.source_endpoint || {};
+        const d = row.actionData || row.data || {};
+        const groupSource = raw.source_group || {};
+        const entity = row.entity || ep.entity_id || d.entity_id;
+        const endpoint = ep.endpoint_id_masked || raw.endpoint_id_masked || ep.endpoint_id || ep.id || raw.endpoint_id || d.endpoint_id;
+        const groupIdentity = plan && row.service === "rename_group" ? groupSource.group_id_masked || raw.group_id_masked || groupSource.group_id || d.group_id : "";
+        if (!entityPattern.test(entity || "") && !endpoint && !groupIdentity) return;
+        const key = guidedIdentity({entity_id: entityPattern.test(entity || "") ? entity : "",
+          endpoint_id_masked: endpoint, group_id_masked: groupIdentity});
+        const object = readableAffectedObject({...row, target: "", name: row.name || ep.name || d.name || groupSource.name || ""});
+        if (object === "Dispositivo non identificato") return;
+        const cause = plan ? {label: "Proposta del piano da rivedere", rank: 5} : guidedCause(row, fallback);
+        const observedAt = plan ? -1 : Date.parse(reportTimestamp(overviewReport(data, reportKey))) || 0;
+        if (!groups.has(key)) groups.set(key, {id: key, object, entity: entity || "", group, causes: [], plans: [], reportKeys: [], diagnosticSources: [], primaryRank: 99, observationAt: -1, view: "rooms"});
+        const item = groups.get(key);
+        if (observedAt > item.observationAt) {
+          item.causes = []; item.diagnosticSources = []; item.primaryRank = 99; item.observationAt = observedAt;
+        }
+        // A room-membership observation does not disprove an explicit HA-state
+        // observation in the recent canonical YAML audit. Keep that dimension
+        // until a subsequent canonical audit observes the entity again.
+        const canonicalState = !plan && reportKey === "audit_alexa_yaml"
+          && reportFreshness(overviewReport(data, reportKey)).kind === "fresh";
+        const currentObservation = observedAt === item.observationAt || canonicalState;
+        if (currentObservation && cause.rank < item.primaryRank) {item.primaryRank = cause.rank; item.primaryCause = cause.label; item.group = group; item.view = group === "rooms" ? "rooms" : group === "exposure" ? "yaml" : "native";}
+        if (currentObservation && cause.label && !item.causes.includes(cause.label)) item.causes.push(cause.label);
+        if (currentObservation && !plan && !item.diagnosticSources.includes(reportKey)) item.diagnosticSources.push(reportKey);
+        if (!item.reportKeys.includes(reportKey)) item.reportKeys.push(reportKey);
+        if (plan) {
+          const identity = guidedProposalKey(plan);
+          const index = item.plans.findIndex(current => guidedProposalKey(current) === identity);
+          if (index < 0) item.plans.push(plan);
+          else if (preferGuidedProposal(plan, item.plans[index], data)) item.plans[index] = plan;
+        }
+      };
+      for (const row of source.rows || []) {
+        if (["meta_groups", "ignored_homeless_endpoints", "allowed_external_endpoints_in_rooms", "empty_groups"].includes(row.section)) continue;
+        add(row, "rooms", "audit_alexa_to_ha", auditProblemTitles[row.section] || "Stanza da verificare");
+      }
+      // Diagnose from the canonical audit, not older editors/rendered plans.
+      // Their generation date does not establish a fresh HA state observation.
+      const yamlAudit = overviewReport(data, "audit_alexa_yaml");
+      const canonicalRows = Array.isArray(yamlAudit.data?.rows) ? yamlAudit.data.rows : null;
+      if (canonicalRows) {
+        for (const raw of canonicalRows) {
+          if (!(raw.issues || []).length || !entityPattern.test(raw.entity_id || "")) continue;
+          add({entity: raw.entity_id, name: raw.yaml_name || raw.ha_name || raw.alexa_names?.[0] || raw.entity_id,
+            status: raw.status, raw}, "exposure", "audit_alexa_yaml", "Esposizione del dispositivo da rivedere");
+        }
+      } else {
+        // Compatibility for older panel-data payloads, limited to audit rows.
+        for (const row of source.insightRows || []) {
+          if (priorityStatusIsOk(row.status) || row.category !== "yaml" || row.area !== "YAML" || !entityPattern.test(row.entity || "")) continue;
+          add(row, "exposure", "audit_alexa_yaml", "Esposizione del dispositivo da rivedere");
+        }
+      }
+      for (const row of source.planRows || []) {
+        const key = String(row.reportKey || "");
+        if (key.startsWith("build_native_")) continue;
+        const group = key.includes("yaml") || key.includes("policy") ? "exposure" : key.includes("voice") || key.includes("rename") ? "voice" : "rooms";
+        add(row, group, row.reportKey, readableReason(row.reason) || "Proposta da rivedere", row);
+      }
+      const native = overviewReport(data, "build_native_discovery_preview");
+      for (const item of groups.values()) {
+        const nativeAt = Date.parse(reportTimestamp(native)) || 0;
+        const row = (Array.isArray(native.data?.rows) ? native.data.rows : []).find(row => row.entity_id === item.entity);
+        if (!row || nativeAt < item.observationAt || reportFreshness(native).kind !== "fresh") continue;
+        if ((row.warnings || []).includes("unsupported_domain_for_native_preview")) item.compatibility = "L'anteprima nativa non supporta questo dominio. Il supporto dello skill effettivo non è verificato da questa simulazione.";
+        else if ((row.warnings || []).includes("unsupported_binary_sensor_device_class")) item.compatibility = "L'anteprima nativa non supporta questa classe di sensore. È un limite della simulazione, non una verifica del dispositivo reale.";
+      }
+      const canonical = canonicalAttention(data);
+      if (canonical) return canonicalGuidedItems(groups, canonical, data);
+      return Array.from(groups.values()).sort((a, b) => a.primaryRank - b.primaryRank || a.object.localeCompare(b.object, "it"));
+    }
+
+    function guidedText(tag, text, className = "") {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      if (className) el.className = className;
+      return el;
+    }
+
+// Search all devices, including those which have no guided finding.
+    function guidedDevices(report, query) {
+      const inventory = deviceInventory();
+      if (inventory) return {inventory, matches: filterDevices(inventory.devices, query, false)};
+      // Old or incomplete reports are still useful for lookup, never for writes.
+      const endpoints = report.available && Array.isArray(report.data?.endpoints)
+        ? report.data.endpoints.filter(e => e?.name) : [];
+      const devices = indexDevices(endpoints, new Map(endpoints.map(e => [e.endpoint_id_masked, new Set()])));
+      return {inventory: null, matches: filterDevices(devices, query, false)};
+    }
+
+    function openGuidedDevice(device, query, revision) {
+      const inventory = deviceInventory();
+      if (!inventory || inventory.revision !== revision || queueBusy || state.deviceBusy
+          || state.renameBusy || state.selectedActions.size) {
+        setStatus("Elenco cambiato o coda in uso. Rivedi la coda e aggiorna la ricerca.", "bad");
+        return;
+      }
+      const index = filterDevices(inventory.devices, query, false).findIndex(e =>
+        !e.ambiguous && e.endpoint_id_masked === device.endpoint_id_masked);
+      if (index < 0) return;
+      setView("actions");
+      deviceField("search").value = query;
+      deviceField("duplicates").checked = false;
+      showDeviceEditor(true);
+      state.devicePage = Math.floor(index / DEVICE_PAGE_SIZE);
+      renderDeviceEditor();
+      deviceField("endpoint").value = device.endpoint_id_masked;
+      renderDeviceEditor();
+      deviceField("endpoint").focus({preventScroll:true});
+    }
+
+    // A report saved before a restart or account switch is history, not a live check.
     function homeConnection() {
       const setup = state.data?.setup || {};
       const prior = overviewReport(state.data, "check_alexa_session");
@@ -148,6 +3590,9 @@ PANEL_JS = (
         check.disabled = blocked;
         controls.appendChild(check);
       }
+      if (workspace.enabled && !workspace.devices && complete) {
+        controls.appendChild(homeButton("start-devices", "Esplora dispositivi", () => openWorkspaceView("devices")));
+      }
       const note = guidedText("details", "", "home-info");
       note.append(guidedText("summary", "Come vengono usati i dati"),
         guidedText("p", "Alexa Media Player dà accesso al catalogo Amazon. ASM salva nomi e assegnazioni nella cartella dei report di Home Assistant. Puoi cambiarla nelle opzioni di ASM."),
@@ -213,14 +3658,16 @@ PANEL_JS = (
         && !state.selectedActions.size && !queueBusy && !state.deviceBusy && !state.renameBusy;
     }
 
-    function closeDeviceCard() {
+    function closeDeviceCard(restore = true) {
       const opened = state.homeDevice;
       state.homeDevice = null;
       const panel = document.getElementById("device-card");
       panel.hidden = true;
       panel.replaceChildren();
       document.getElementById("home-content").hidden = false;
-      if (!opened) return;
+      if (!opened || !restore) return;
+      if (opened.roomOrigin) setView("rooms");
+      else if (workspace.enabled) renderWorkspace();
       const target = document.getElementById(opened.returnId) || document.getElementById("guided-search");
       target?.focus?.({preventScroll:true});
       if (typeof window !== "undefined") window.scrollTo({top:opened.scroll, behavior:"instant"});
@@ -232,7 +3679,7 @@ PANEL_JS = (
       if (!opened || !panel) return;
       panel.hidden = false;
       document.getElementById("home-content").hidden = true;
-      panel.replaceChildren(homeButton("device-back", "Torna ai risultati", closeDeviceCard));
+      panel.replaceChildren(homeButton("device-back", opened.roomOrigin ? "Torna alla stanza" : "Torna ai risultati", () => closeDeviceCard()));
       const device = detail?.device;
       if (!inventory || inventory.revision !== opened.revision || device?.endpoint_id_masked !== opened.id) {
         panel.appendChild(guidedText("h2", "L’elenco è cambiato. Torna ai risultati e scegli di nuovo il dispositivo."));
@@ -271,9 +3718,10 @@ PANEL_JS = (
       const haState = ha.status || (device.entity_id ? "unknown" : "unlinked");
       column("Home Assistant", [["Nome", ha.name], ["Tipo", [Object.hasOwn(haType, ha.domain) ? haType[ha.domain] : ha.domain, ha.device_class].filter(Boolean).join(" · ")],
         ["Area", ha.area || (haState === "found" ? "Non assegnata" : "")],
-        ["Stanza Alexa prevista", ha.desired_room !== ha.area ? ha.desired_room : ""],
+        ["Piano", device.ha_floor], ["Stanza Alexa prevista", ha.desired_room !== ha.area ? ha.desired_room : ""],
         ["Entità", device.entity_id], ["Collegamento", Object.hasOwn(status, haState) ? status[haState] : "Entità trovata"]]);
       panel.appendChild(comparison);
+      if (workspace.enabled) workspacePeers(panel, device, inventory);
       if (voices.length) panel.appendChild(guidedText("p", "L’appartenenza allo stesso gruppo non identifica quale Echo ha ricevuto un comando.", "muted"));
       const controls = {PowerController:"Accensione e spegnimento", BrightnessController:"Luminosità", ColorController:"Colore",
         ColorTemperatureController:"Temperatura del bianco", RangeController:"Regolazione intervallo", PercentageController:"Percentuale",
@@ -298,8 +3746,13 @@ PANEL_JS = (
         }, true));
         panel.appendChild(guidedText("p", "Nell’editor puoi preparare una modifica per la coda. L’area in Home Assistant resta invariata.", "muted"));
       }
+      if (workspace.enabled && (/^(light|switch)[.]/.test(device.entity_id || "") || (device.display_categories || []).includes("LIGHT"))) {
+        actions.appendChild(homeButton("device-light", "Prepara una luce composta", openLightPlan));
+      }
       if (cause) actions.appendChild(homeButton("device-findings", "Esamina i rilievi", () => {
-        closeDeviceCard();
+        closeDeviceCard(false);
+        workspace.devices = false;
+        if (workspace.enabled) renderWorkspace();
         state.guidedSelection = cause.id;
         state.guidedPreview = null;
         state.guidedShowAll = true;
@@ -310,6 +3763,7 @@ PANEL_JS = (
     }
 
     function clearDeviceFilters() {
+      resetWorkspaceFilters();
       state.deviceSearchOffset = 0;
       state.guidedSearch = "";
       state.deviceReviewOnly = false;
@@ -339,7 +3793,7 @@ PANEL_JS = (
       const {inventory, matches} = guidedDevices(report, query);
       const note = inventoryMessage();
       const findings = new Map(items.map(item => [item.id, item]));
-      const results = matches.map(d => homeDetails(d, inventory, findings));
+      const results = workspaceFilter(matches.map(d => homeDetails(d, inventory, findings)), inventory);
       const flagged = results.filter(r => r.warnings.length);
       const filtered = state.deviceReviewOnly ? flagged : results;
       const check = document.getElementById("device-review-only");
@@ -347,7 +3801,8 @@ PANEL_JS = (
       const count = document.getElementById("device-review-count");
       if (count) count.textContent = "(" + flagged.length + ")";
       const clear = document.getElementById("device-clear-filters");
-      if (clear) clear.disabled = !query && !state.deviceReviewOnly;
+      if (clear) clear.disabled = !query && !state.deviceReviewOnly
+        && !(workspace.enabled && workspace.devices && (workspace.source || workspace.type || workspace.duplicates));
       const size = 10;
       const offset = Math.min(state.deviceSearchOffset || 0, Math.max(0, Math.ceil(filtered.length / size) - 1) * size);
       const summary = guidedText("h2", (state.deviceReviewOnly ? "Da esaminare" : query ? "Risultati" : inventory ? "Tutti i dispositivi" : "Dati disponibili")
@@ -377,6 +3832,7 @@ PANEL_JS = (
             state.homeDevice = {id:device.endpoint_id_masked, returnId:row.id, revision:inventory.revision,
               scroll:typeof window === "undefined" ? 0 : window.scrollY};
             renderDeviceCard(detail, inventory);
+            if (workspace.enabled) renderWorkspace();
             document.getElementById("device-card-title")?.focus?.({preventScroll:true});
             document.getElementById("device-card").scrollIntoView({block:"start"});
           });
@@ -398,10 +3854,4949 @@ PANEL_JS = (
         pager.appendChild(guidedText("span", (offset + 1) + "–" + Math.min(filtered.length, offset + size) + " di " + filtered.length));
         box.appendChild(pager);
       }
-      if (state.homeDevice) renderDeviceCard(results.find(r => r.device.endpoint_id_masked === state.homeDevice.id), inventory);
+      if (state.homeDevice) {
+        const d = inventory?.devices.find(d => d.endpoint_id_masked === state.homeDevice.id);
+        renderDeviceCard(d && homeDetails(d, inventory, findings), inventory);
+      }
     }
 
 
+    // Store only the layout preference. Searches and device identifiers stay in memory.
+    const workspacePreference = "alexaSurfaceManager.workspace.v1";
+    const workspace = {enabled:false, devices:false, source:"", type:"", duplicates:false};
+    function workspacePage() {
+      if (state.view === "dashboard") return workspace.devices || state.homeDevice ? "devices" : "home";
+      return ({inventory:"devices", actions:"history", rooms:"rooms", history:"history"})[state.view] || "tools";
+    }
+
+    function openWorkspaceView(view) {
+      if (state.homeDevice) closeDeviceCard(false);
+      workspace.devices = view === "devices";
+      setView(workspace.devices || view === "home" ? "dashboard" : view);
+      window.scrollTo({top:0});
+      const focus = workspace.devices ? document.getElementById("guided-search")
+        : document.querySelector('#workspace-nav [aria-current="page"]');
+      if (workspace.enabled) focus?.focus({preventScroll:true});
+    }
+
+    function openWorkspaceDevice(mask, returnElement) {
+      const inventory = deviceInventory();
+      if (!inventory?.devices.some(e => e.endpoint_id_masked === mask)) {
+        setStatus("Il dispositivo non è più in elenco. Aggiorna il catalogo.", "bad");
+        return;
+      }
+      state.homeDevice = {id:mask, revision:inventory.revision, roomOrigin:true,
+        returnId:returnElement.id, scroll:window.scrollY};
+      setView("dashboard");
+      document.getElementById("device-card-title")?.focus({preventScroll:true});
+      document.getElementById("device-card").scrollIntoView({block:"start"});
+    }
+
+    function workspaceFilter(results, inventory) {
+      if (!workspace.enabled || !workspace.devices) return results;
+      const types = document.getElementById("workspace-type");
+      const values = [...new Set((inventory?.devices || results.map(r => r.device)).map(homeTypes))];
+      if (workspace.type && !values.includes(workspace.type)) values.push(workspace.type);
+      types.replaceChildren(new Option("Tutti i tipi",""), ...values.sort((a,b) => a.localeCompare(b,"it")).map(v => new Option(v,v)));
+      types.value = workspace.type;
+      document.getElementById("workspace-source").value = workspace.source;
+      document.getElementById("workspace-duplicates").checked = workspace.duplicates;
+      return results.filter(({device, type}) => (!workspace.type || type === workspace.type)
+        && (!workspace.source || (workspace.source === "ha") === !!device.entity_id)
+        && (!workspace.duplicates || device.duplicate));
+    }
+
+    function workspacePeers(panel, device, inventory) {
+      if (!device.duplicate) return;
+      const aliases = d => [d.name, d.endpoint_name, d.legacy_name].filter(Boolean).map(groupNameKey);
+      const names = new Set(aliases(device));
+      const peers = inventory.devices.filter(d => aliases(d).some(n => names.has(n)));
+      if (peers.length < 2) return;
+      const list = guidedText("div", "", "device-comparison");
+      panel.append(guidedText("h3", "Nome o alias in comune"),
+        guidedText("p", "Controlla tipo, stanza e origine. Due voci con lo stesso nome possono essere dispositivi diversi."), list);
+      for (const d of peers) {
+        const rooms = [...inventory.assignments.get(d.endpoint_id_masked)].map(g => g.name).join(", ");
+        const row = guidedText("section", "");
+        row.append(guidedText("strong", d.name + (d === device ? " · in esame" : "")),
+          guidedText("p", [homeTypes(d), rooms || "Senza stanza", d.manufacturer].filter(Boolean).join(" · ")),
+          guidedText("code", d.entity_id || "Senza riferimento HA"), guidedText("p", "ID Alexa mascherato · " + d.endpoint_id_masked, "muted"));
+        if (d !== device) {
+          const choose = guidedText("button", "Apri " + d.name);
+          choose.type = "button";
+          choose.addEventListener("click", () => {
+            if (inventory.revision !== deviceInventory()?.revision) return setStatus("Ripeti la lettura del catalogo.", "bad");
+            state.homeDevice.id = d.endpoint_id_masked;
+            renderGuidedWorklist();
+            document.getElementById("device-card-title")?.focus();
+          });
+          row.append(choose);
+        }
+        list.append(row);
+      }
+    }
+
+    function toolKey(entry) {
+      return entry.service + "/" + (entry.format || entry.preset || "");
+    }
+
+    function openWorkspaceTool(service, variant = "") {
+      const entry = toolCatalog.find(item => toolKey(item) === service + "/" + variant);
+      if (!entry) return setStatus("Strumento non disponibile.", "bad");
+      state.toolCategory = state.toolRisk = "all";
+      state.toolSearch = service;
+      document.getElementById("tool-search").value = service;
+      document.getElementById("workspace-directory").open = false;
+      openWorkspaceView("tools");
+      const card = [...document.querySelectorAll("#tool-cards .tool-card")].find(el => el.dataset.tool === toolKey(entry));
+      if (!card) return;
+      card.focus({preventScroll:true});
+      card.scrollIntoView({block:"center"});
+    }
+
+    function toolRequirement(entry) {
+      if (entry.availability) return entry.availability;
+      if (entry.format) return "Richiede l’ultimo confronto tra Alexa e Home Assistant.";
+      const needs = {
+        start_discovery:"Inserisci l’ID della skill e lo stage. La prova non avvia la ricerca.",
+        build_master_feature_create_plan:"Scegli alimentazione e lampadina. Il codice YAML va installato separatamente.",
+        build_approved_policy_plan:"Scegli le regole da includere nel piano.",
+        rollback_apply_report:"Scegli un report compatibile. Qui puoi simulare il ripristino.",
+        diff_inventory:"Servono due letture del catalogo.",
+        apply_ha_area_suggestions:"Prepara prima le proposte di area.",
+        apply_alexa_yaml_plan:"Prepara prima un piano di esposizione.",
+        apply_repair_plan:"Prepara prima il piano di correzione.",
+        apply_autofix_plan:"Prepara prima le correzioni selezionate."
+      };
+      return needs[entry.service] || entry.effect;
+    }
+
+    function renderWorkspaceIndex(entries) {
+      const host = document.getElementById("workspace-index");
+      if (!host || !workspace.enabled) return;
+      document.getElementById("tool-reset").hidden = !state.toolSearch && state.toolCategory === "all" && state.toolRisk === "all";
+      host.replaceChildren();
+      const routes = new Set(["Casa","Dispositivi","Stanze e gruppi","Attività","Strumenti", ...entries.map(e => e.route.split(" / ")[0])]);
+      for (const route of routes) {
+        const groupEntries = entries.filter(e => e.route.split(" / ")[0] === route);
+        if (!groupEntries.length) continue;
+        const group = guidedText("section","");
+        group.append(guidedText("h3", route));
+        for (const entry of groupEntries) {
+          const row = guidedText("button", entry.task);
+          row.type = "button";
+          row.dataset.tool = toolKey(entry);
+          row.append(guidedText("small",entry.availability ? "Percorso guidato o servizio HA" : entry.simulation ? "Simulazione" : entry.action));
+          row.addEventListener("click", () => openWorkspaceTool(entry.service, entry.format || entry.preset));
+          group.append(row);
+        }
+        host.append(group);
+      }
+      if (!entries.length) host.append(guidedText("p","Nessun comando con questi filtri."));
+    }
+
+    function renderWorkspace() {
+      const active = workspace.enabled, page = workspacePage();
+      const nav = document.getElementById("workspace-nav");
+      if (!nav) return;
+      nav.hidden = !active;
+      document.getElementById("workspace-toggle").textContent = active ? "Vista classica" : "Prova la nuova vista";
+      document.body.dataset.space = active ? page : "";
+      document.getElementById("mode-bar").hidden = active;
+      if (!active) document.getElementById("tool-reset").hidden = true;
+      for (const btn of nav.querySelectorAll("button")) {
+        if (btn.dataset.space === page) btn.setAttribute("aria-current","page");
+        else btn.removeAttribute("aria-current");
+      }
+      for (const id of ["workspace-device-tools","workspace-filters"]) {
+        document.getElementById(id).hidden = !active || !workspace.devices;
+      }
+      for (const id of ["workspace-directory","workspace-shortcuts"]) document.getElementById(id).hidden = !active;
+      if (state.view === "rooms") renderRoomStudio();
+      if (state.view === "history") renderActivityStudio();
+    }
+
+    function initWorkspace() {
+      try { workspace.enabled = localStorage.getItem(workspacePreference) === "guided"; } catch {}
+      document.getElementById("workspace-toggle").addEventListener("click", () => {
+        workspace.enabled = !workspace.enabled;
+        try { localStorage.setItem(workspacePreference, workspace.enabled ? "guided" : "classic"); } catch {}
+        if (!workspace.enabled) resetWorkspaceFilters();
+        openWorkspaceView("home");
+      });
+      for (const btn of document.querySelectorAll("button[data-space], button[data-jump]")) {
+        btn.addEventListener("click", () => openWorkspaceView(btn.dataset.space || btn.dataset.jump));
+      }
+      for (const btn of document.querySelectorAll("button[data-lookup]")) {
+        btn.addEventListener("click", () => openWorkspaceTool(btn.dataset.lookup));
+      }
+      document.getElementById("tool-reset").addEventListener("click", () => {
+        state.toolCategory = state.toolRisk = "all";
+        const search = document.getElementById("tool-search");
+        search.value = state.toolSearch = "";
+        renderToolControls();
+        renderToolCards();
+        search.focus();
+      });
+      document.getElementById("workspace-light").addEventListener("click", () => openLightPlan());
+      for (const key of ["type","source","duplicates"]) {
+        document.getElementById("workspace-" + key).addEventListener("change", event => {
+          workspace[key] = key === "duplicates" ? event.target.checked : event.target.value;
+          state.deviceSearchOffset = 0;
+          renderGuidedWorklist();
+        });
+      }
+    }
+
+    function resetWorkspaceFilters() {
+      workspace.type = workspace.source = "";
+      workspace.duplicates = false;
+    }
+
+    // The server classifies each endpoint with the same rules as the voice report.
+    const studioCommands = [
+      ["lights_power", "Alexa, spegni le luci", "Luce con comando di accensione e spegnimento"],
+      ["room_power", "Alexa, spegni la stanza", "Luce, presa, ventilatore o dispositivo esterno con comando di accensione e spegnimento"],
+      ["covers", "Alexa, alza le tapparelle", "Tapparella con regolazione della posizione o della modalità"],
+      ["color", "Alexa, metti le luci sul rosso", "Luce con regolazione del colore"],
+      ["color_temperature", "Alexa, metti le luci sul bianco caldo", "Luce con regolazione del bianco"]
+    ];
+    const studioSelection = {room:"", command:"lights_power", preview:false};
+
+    function studioScope(inventory, members, root) {
+      const groups = new Map(inventory.rooms.map(g => [g.group_id_masked, g]));
+      const devices = new Map(inventory.devices.map(d => [d.endpoint_id_masked, d]));
+      const byRoom = new Map(), rows = new Map(), speakers = new Map(), issues = new Set();
+      for (const m of members) {
+        if (!byRoom.has(m.group_id_masked)) byRoom.set(m.group_id_masked, []);
+        byRoom.get(m.group_id_masked).push(m);
+      }
+      const queue = [{group:root, path:[root]}], seen = new Set([root.group_id_masked]);
+      for (const {group, path} of queue) {
+        const key = group.group_id_masked, list = byRoom.get(key) || [];
+        const children = group.child_group_ids_masked || [];
+        if (group.children_incomplete || children.length !== (group.child_group_count ?? children.length)
+            || group.member_count !== list.length || new Set(list.map(m => m.member_id_masked)).size !== list.length) {
+          issues.add("Composizione incompleta per " + group.name + ".");
+        }
+        for (const id of children) {
+          const child = groups.get(id);
+          if (!child) issues.add("Manca un gruppo collegato a " + group.name + ".");
+          else if (seen.has(id)) issues.add("Più collegamenti a " + child.name + ". Ogni stanza è mostrata una sola volta.");
+          else {
+            seen.add(id);
+            queue.push({group:child, path:[...path, child]});
+          }
+        }
+        for (const m of list) {
+          const id = m.member_id_masked, device = devices.get(id);
+          const route = path.length === 1 ? "Diretto" : path.slice(1).map(g => g.name).join(" → ");
+          if (m.voice_enabled === true || device?.display_categories?.includes("ALEXA_VOICE_ENABLED")) {
+            if (!speakers.has(id)) speakers.set(id, {name:m.member_name || device?.name || "Assistente vocale", routes:[]});
+            speakers.get(id).routes.push(route);
+          }
+          if (!device && speakers.has(id)) continue;
+          if (!rows.has(id)) rows.set(id, {id, device, name:device?.name || m.member_name || "Membro senza nome", routes:[]});
+          rows.get(id).routes.push(route);
+          if (device?.ha_children_incomplete) issues.add("Composizione HA incompleta per " + device.name + ".");
+        }
+      }
+      const expected = new Set(queue.map(item => groupNameKey(item.group.name)));
+      const desired = device => device?.ha?.desired_room || device?.ha?.area || "";
+      const extra = [];
+      for (const device of inventory.devices) {
+        if (!rows.has(device.endpoint_id_masked) && expected.has(groupNameKey(desired(device)))) extra.push(device);
+      }
+      for (const row of rows.values()) {
+        const d = row.device;
+        const direct = [...(inventory.assignments.get(row.id) || [])];
+        row.rooms = direct.map(g => g.name);
+        row.expected = desired(d);
+        row.mismatch = !!row.expected && !direct.some(g => groupNameKey(g.name) === groupNameKey(row.expected));
+      }
+      return {rows:[...rows.values()], speakers:[...speakers.values()], issues:[...issues],
+        groups:queue.slice(1).map(item => item.group), extra};
+    }
+
+    function studioPredict(scope, command) {
+      const possible = [], excluded = [], unknown = [], through = new Map();
+      for (const row of scope.rows) {
+        const rules = row.device?.voice_commands;
+        if (!Array.isArray(rules)) unknown.push(row);
+        else if (!rules.includes(command)) excluded.push(row);
+        else {
+          possible.push(row);
+          for (const id of row.device.ha_children_masked || []) {
+            if (!through.has(id)) through.set(id, []);
+            through.get(id).push(row.name);
+          }
+        }
+      }
+      return {possible, excluded, unknown, through};
+    }
+
+    function renderRoomStudio() {
+      const host = document.getElementById("room-studio");
+      if (!host) return;
+      const inventory = deviceInventory();
+      host.replaceChildren(guidedText("h2", "Stanze e gruppi"));
+      if (!inventory || homeConnection().historical) {
+        studioSelection.preview = false;
+        host.append(guidedText("p", inventoryMessage() || "Per simulare i comandi serve il catalogo completo e aggiornato dell’account selezionato. Aggiorna l’elenco dalla pagina iniziale."));
+        host.append(homeButton("studio-home", "Vai alla lettura del catalogo", () => openWorkspaceView("home")));
+        return;
+      }
+      if (!inventory.rooms.length) {
+        host.append(guidedText("p", "Il catalogo Alexa non contiene stanze o gruppi."));
+        return;
+      }
+      const controls = guidedText("div", "", "studio-controls");
+      function select(id, label, options, value) {
+        const wrapper = guidedText("label", label), input = guidedText("select", "");
+        input.id = id;
+        for (const [key, name] of options) {
+          const option = guidedText("option", name);
+          option.value = key;
+          input.append(option);
+        }
+        input.value = options.some(([key]) => key === value) ? value : options[0][0];
+        wrapper.append(input);
+        controls.append(wrapper);
+        return input;
+      }
+      const rooms = select("studio-room", "Stanza o gruppo Alexa", inventory.rooms.map(g => [
+        g.group_id_masked, g.name + (inventory.roomCounts.get(groupNameKey(g.name)) > 1 ? " · " + g.group_id_masked.slice(-6) : "")
+      ]), studioSelection.room);
+      const commands = select("studio-command", "Comando da simulare", studioCommands, studioSelection.command);
+      const results = guidedText("div", "");
+      results.id = "studio-results";
+      results.setAttribute("aria-live", "polite");
+      function update(preview) {
+        if (deviceInventory() !== inventory || homeConnection().historical) return renderRoomStudio();
+        const root = inventory.rooms.find(g => g.group_id_masked === rooms.value);
+        if (!root) return;
+        const command = studioCommands.find(c => c[0] === commands.value);
+        Object.assign(studioSelection, {room:rooms.value, command:command[0], preview});
+        const scope = studioScope(inventory, editorInventoryReport().data.members, root);
+        const prediction = studioPredict(scope, command[0]);
+        const warn = text => guidedText("p", text, "studio-warning");
+        const small = text => guidedText("div", text, "studio-note");
+        results.replaceChildren();
+        const names = groups => groups.map(g => g.name).join(", ");
+        const parents = inventory.rooms.filter(g => g.child_group_ids_masked?.includes(rooms.value));
+        if (parents.length) results.append(small("Fa parte di " + names(parents)));
+        if (scope.groups.length) results.append(small("Stanze e gruppi inclusi · " + names(scope.groups)));
+        results.append(guidedText("p", "Echo e assistenti vocali · " + (scope.speakers.map(s =>
+          s.name + " (" + s.routes.join(", ") + ")").join(" · ") || "Nessuno identificato nel catalogo")));
+        if (inventory.roomCounts.get(groupNameKey(root.name)) > 1) results.append(warn("Ci sono gruppi omonimi. Il confronto con le aree HA può essere ambiguo."));
+        for (const issue of scope.issues) results.append(warn(issue));
+        if (preview) {
+          results.append(guidedText("h3", command[1]), small("Criterio · " + command[2]));
+          if (scope.issues.length || prediction.unknown.length) results.append(warn("Stima parziale. Alcuni collegamenti o dati dei dispositivi non sono verificabili."));
+        }
+        let buttonIndex = 0;
+        function section(title, rows) {
+          results.append(guidedText("h3", title + " · " + rows.length));
+          for (const row of rows) {
+            const d = row.device, ha = d?.ha || {}, line = guidedText("div", "", "studio-line");
+            const detail = guidedText("div", "");
+            detail.append(guidedText("strong", row.name), small(d ? homeTypes(d) : "Fuori dall’elenco dei dispositivi"));
+            if (row.routes.length) detail.append(small("Percorso · " + row.routes.join(" / ")));
+            if (row.rooms.length > 1 || !row.routes.length) detail.append(small("Stanze Alexa · " + (row.rooms.join(", ") || "Nessuna")));
+            if (ha.domain) detail.append(small(["HA", ha.name || d.entity_id || row.name, ha.area || "Senza area", d.ha_floor, ha.domain].filter(Boolean).join(" · ")));
+            if (row.mismatch) detail.append(warn("Stanza prevista dall’area HA · " + row.expected));
+            if (["missing", "unknown", "unavailable"].includes(ha.status)) detail.append(warn("Disponibilità in HA da verificare."));
+            if (d?.duplicate) detail.append(warn("Nome o alias condiviso con un altro dispositivo."));
+            const via = preview && prediction.through.get(d?.ha_id_masked);
+            if (via) detail.append(warn("Raggiungibile anche tramite il gruppo HA " + via.join(", ") + "."));
+            if (row.routes.length > 1 || (via && prediction.possible.includes(row))) detail.append(warn("Più percorsi possibili. Questo non prova un comando doppio."));
+            if (d?.capabilities?.length) {
+              const info = guidedText("details", "");
+              info.append(guidedText("summary", "Capacità Alexa"), small(d.capabilities.join(", ")));
+              detail.append(info);
+            }
+            line.append(detail);
+            if (d) {
+              const open = homeButton("studio-device-" + buttonIndex++, "Scheda", () => openWorkspaceDevice(d.endpoint_id_masked, open));
+              open.setAttribute("aria-label", "Apri scheda di " + d.name);
+              line.append(open);
+            }
+            results.append(line);
+          }
+        }
+        if (preview) {
+          section("Possibili destinatari", prediction.possible);
+          section("Esclusi come destinatari diretti per tipo o capacità", prediction.excluded);
+          if (prediction.unknown.length) section("Dati insufficienti", prediction.unknown);
+        } else section("Dispositivi nella stanza e nei gruppi inclusi", scope.rows);
+        if (scope.extra.length) section("Attesi dall’area HA ma assenti tra i membri Alexa", scope.extra.map(d => ({
+          device:d, name:d.name, routes:[], rooms:[...inventory.assignments.get(d.endpoint_id_masked)].map(g => g.name)
+        })));
+      }
+      rooms.addEventListener("change", () => update(false));
+      commands.addEventListener("change", () => update(false));
+      controls.append(homeButton("studio-simulate", "Simula", () => update(true), true));
+      host.append(controls, guidedText("p", "La simulazione usa il catalogo salvato. Nessun comando viene inviato. Solo una prova con l’Echo può confermare come Alexa interpreta la frase.", "studio-note"), results);
+      update(studioSelection.preview && studioSelection.room === rooms.value);
+    }
+
+    function activityCounts(key, counts = {}) {
+      const diff = {
+        endpoints_added:"Dispositivi aggiunti", endpoints_removed:"Dispositivi rimossi",
+        endpoints_renamed:"Dispositivi rinominati", endpoints_changed:"Dispositivi modificati",
+        groups_added:"Gruppi aggiunti", groups_removed:"Gruppi rimossi", groups_renamed:"Gruppi rinominati",
+        groups_changed:"Gruppi modificati", memberships_added:"Assegnazioni aggiunte",
+        memberships_removed:"Assegnazioni rimosse", endpoint_room_changes:"Cambi di stanza"
+      };
+      const labels = key === "diff_inventory" ? diff : {
+        endpoints:"Dispositivi", groups:"Gruppi", safe_actions:"Proposte sicure", manual_review_actions:"Da rivedere",
+        blocked_actions:"Proposte bloccate", applied:"Applicate", skipped:"Saltate", failed:"Fallite", errors:"Errori"
+      };
+      if (key === "diff_inventory" && Object.keys(diff).every(name => counts[name] === 0)) return "Nessuna differenza rilevata.";
+      return Object.entries(labels).filter(([name]) => Number.isInteger(counts[name]) && counts[name] > 0)
+        .map(([name,label]) => label + " " + counts[name]).join(" · ");
+    }
+
+    // Only the latest payload of each type carries full evidence. Older history
+    // rows contain counters, never enough to infer a successful write.
+    function activityEvents() {
+      const events = [];
+      const queue = state.lastQueueResult;
+      if (queue) {
+        const moves = queue.moves || [];
+        const linked = new Set(moves.flatMap(move => [move.addId, move.removeId]));
+        const rows = (queue.results || []).filter(row => !linked.has(row.action?.id));
+        const items = [...rows, ...moves];
+        const unresolved = items.filter(item => !item.ok || item.skipped || item.outcome === "unknown").length;
+        const needsReview = !items.length || unresolved > 0;
+        const detail = [
+          ...moves.map(describeQueueMove),
+          ...rows.map(row => {
+            const action = row.action || {};
+            const name = readableActionName(action.service) || "Operazione";
+            const result = row.ok && !row.skipped && row.outcome !== "unknown"
+              ? (queue.execute ? "con riscontro" : "anteprima verificata")
+              : row.skipped ? "saltata" : "da verificare";
+            return [name, action.target, result].filter(Boolean).join(" · ");
+          })
+        ];
+        events.push({
+          title: queue.execute ? "Ultima esecuzione della coda" : "Ultima anteprima della coda",
+          when: queue.generated_at, category: needsReview ? "review" : queue.execute ? "changes" : "preview",
+          label: needsReview ? "Da verificare" : queue.execute ? "Con riscontro" : "Simulazione",
+          detail: (items.length - unresolved) + " su " + items.length + " con riscontro. "
+            + (needsReview ? "Controlla i risultati prima di riprovare." : queue.execute
+              ? "Aggiorna l’elenco per controllare lo stato attuale." : "Nessuna modifica applicata."),
+          lines: detail
+        });
+      }
+      const sources = rollbackCandidates();
+      for (const [key, report] of Object.entries(state.data?.reports || {})) {
+        const row = state.historyRows.find(entry => entry.reportKey === key);
+        const title = (row && row.reportName !== key && row.reportName)
+          || readableActionName(key) || (key === "inventory" ? "Elenco dispositivi" : "Report");
+        const when = reportTimestamp(report);
+        if (!report.available && !["ERROR", "FAILED", "BLOCKED", "SKIPPED", "OPTIONAL_UNAVAILABLE"].includes(report.reason)) continue;
+        const outcome = reportOutcome(report, key);
+        const evidence = functionalEvidence(state.data, key);
+        const event = {title, when, label: evidence.label, detail: evidence.detail, category: "reports",
+          summary: report.available ? activityCounts(key, report.counts || {}) : ""};
+        if (!report.available || outcomeNotice(report, outcome) || evidence.kind !== "fresh") {
+          event.category = "review";
+        } else if (outcome === "preview" || key.startsWith("build_native_")) {
+          event.category = "preview";
+        } else if (outcome === "executed" && key !== "start_discovery") {
+          event.category = "changes";
+        }
+        const source = sources.find(item => item.reportKey === key && item.path === report.path && item.file === report.file);
+        if (source && report.available) event.source = source;
+        events.push(event);
+      }
+      const time = entry => Number.isFinite(Date.parse(entry.when)) ? Date.parse(entry.when) : -Infinity;
+      return events.sort((a, b) => time(b) - time(a));
+    }
+
+    function activityFocus(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      for (let parent = el.closest?.("details"); parent; parent = parent.parentElement?.closest("details")) parent.open = true;
+      el.scrollIntoView({block:"center"});
+      if (el.tabIndex < 0) el.tabIndex = -1;
+      el.focus?.({preventScroll:true});
+    }
+
+    function renderActivityStudio() {
+      const host = document.getElementById("activity-studio");
+      if (!host) return;
+      const button = (label, onClick) => {
+        const btn = guidedText("button", label);
+        btn.type = "button";
+        btn.addEventListener("click", onClick);
+        return btn;
+      };
+      const recover = source => {
+        if (source && rollbackCandidates().includes(source)) {
+          const select = document.getElementById("rollback-report");
+          select.value = source.path;
+          document.getElementById("rollback-status").textContent = "";
+          document.getElementById("rollback-preview").disabled = !select.value;
+        }
+        activityFocus("rollback-report");
+      };
+      const events = activityEvents();
+      const pane = document.createElement("div");
+      const heading = guidedText("div", "", "activity-actions");
+      const filter = document.createElement("select");
+      filter.setAttribute("aria-label", "Filtra le attività");
+      for (const [value, label] of [["all","Tutte"], ["review","Da verificare"], ["changes","Modifiche"], ["preview","Simulazioni"], ["reports","Report"]]) {
+        const option = guidedText("option", label + " (" + (value === "all" ? events.length : events.filter(event => event.category === value).length) + ")");
+        option.value = value;
+        filter.appendChild(option);
+      }
+      filter.value = state.activityFilter || "all";
+      heading.append(guidedText("h2", "Ultime attività"), filter);
+      pane.append(heading, guidedText("p", "Ultimo esito per funzione e ultima coda di questa sessione. Le versioni precedenti sono nello storico.", "muted"));
+      const draft = state.selectedActions.size, held = state.heldSelections.length;
+      const actions = guidedText("div", "", "activity-actions");
+      if (draft || held || state.lastQueueResult) {
+        actions.append(button("Rivedi la coda", openQueueReview), guidedText("span", "In bozza · " + draft + (held ? " · In sospeso " + held : "")));
+      }
+      actions.append(button("Vai allo storico", () => activityFocus("history-summary")));
+      const feed = document.createElement("ol");
+      const count = guidedText("p", "", "muted");
+      count.setAttribute("role", "status");
+      const more = button("Mostra tutte", () => {
+        expanded = !expanded;
+        draw();
+      });
+      let expanded = false;
+      function draw() {
+        feed.replaceChildren();
+        const matches = events.filter(event => filter.value === "all" || event.category === filter.value);
+        const visible = expanded ? matches : matches.slice(0, 5);
+        more.hidden = matches.length <= 5;
+        more.textContent = expanded ? "Mostra meno" : "Mostra tutte";
+        count.textContent = !events.length ? "Ancora nessuna attività. Aggiorna l’elenco dispositivi da Casa."
+          : !matches.length ? "Nessuna attività con questo filtro." : visible.length + " di " + matches.length + " attività";
+        for (const event of visible) {
+          const li = document.createElement("li");
+          li.dataset.category = event.category;
+          const time = Number.isFinite(Date.parse(event.when)) ? formatShortDate(event.when) : "Data non disponibile";
+          li.append(guidedText("small", time + " · " + event.label), guidedText("strong", event.title));
+          if (event.summary) li.appendChild(guidedText("div", event.summary));
+          li.appendChild(guidedText("div", event.detail, "muted"));
+          if (event.lines?.length) {
+            const details = document.createElement("details");
+            details.appendChild(guidedText("summary", "Risultati della coda"));
+            for (const line of event.lines) details.appendChild(guidedText("p", line));
+            li.appendChild(details);
+          }
+          if (event.source) li.appendChild(button("Prepara il ripristino · " + event.source.recoverable, () => recover(event.source)));
+          feed.appendChild(li);
+        }
+      }
+      filter.addEventListener("change", () => {
+        state.activityFilter = filter.value;
+        expanded = false;
+        draw();
+      });
+      draw();
+      pane.append(actions, count, feed, more);
+
+      const aside = document.createElement("aside");
+      const group = (title, hint, ...controls) => {
+        const row = guidedText("div", "", "activity-actions");
+        row.append(...controls);
+        aside.append(guidedText("h3", title), guidedText("p", hint, "muted"), row);
+      };
+      const tool = (label, service, variant = "") => button(label, () => openWorkspaceTool(service, variant));
+      const compare = button("Scegli le versioni", () => activityFocus("history-diff-before"));
+      compare.disabled = state.inventoryHistory.length < 2;
+      const restore = button("Scegli il report", () => recover());
+      restore.disabled = !rollbackCandidates().length;
+      group("Confronta ed esporta", (compare.disabled ? "Servono due elenchi dispositivi per il confronto. " : "Confronta due elenchi dispositivi. ")
+        + "L’esportazione crea un file locale con l’ultimo confronto tra Alexa e Home Assistant.",
+        compare, tool("Esporta CSV", "export_report", "csv"), tool("Esporta Markdown", "export_report", "markdown"));
+      group("Piani di correzione", "Prepara un piano locale o simula le modifiche. Per applicarle serve una conferma separata.",
+        tool("Prepara le correzioni", "build_repair_plan"), tool("Simula il piano", "apply_repair_plan"),
+        tool("Raggruppa le correzioni", "build_autofix_plan"), tool("Simula la selezione", "apply_autofix_plan"));
+      group("Recupero e pulizia", (restore.disabled ? "Nessun report recuperabile. " : "Puoi simulare il ripristino di correzioni o aree. ")
+        + "L’anteprima di pulizia elenca i report senza eliminarli.",
+        restore, tool("Anteprima pulizia", "prune_reports"));
+      host.replaceChildren(pane, aside);
+    }
+
+    function renderRoomRead() {
+      const box = document.getElementById("room-read-list");
+      if (!box) return;
+      box.replaceChildren();
+      const report = overviewReport(state.data, "list_rooms");
+      const groups = report.data?.groups;
+      if (report.available && !reportHasFailure(report) && Array.isArray(groups)) {
+        const total = report.counts?.groups;
+        box.appendChild(guidedText("p", "Stanze e gruppi mostrati · " + groups.length
+          + (Number.isInteger(total) ? " di " + total : "") + " · " + reportFreshness(report).label));
+        const list = document.createElement("ul");
+        for (const group of groups) {
+          const counts = [Number.isInteger(group.member_count) ? "membri " + group.member_count : "",
+            Number.isInteger(group.child_group_count) ? "sottogruppi " + group.child_group_count : ""];
+          list.appendChild(guidedText("li", [group.name || "Senza nome", ...counts].filter(Boolean).join(" · ")));
+        }
+        box.appendChild(list);
+        if (report.truncated_sections?.includes("groups")) box.appendChild(guidedText("p", "Elenco parziale. Consulta il report completo per le altre stanze."));
+      } else {
+        box.appendChild(guidedText("p", "Elenco stanze non letto. Il controllo salva un report senza modificare i gruppi."));
+      }
+      const button = guidedText("button", "Aggiorna stanze e gruppi");
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try { await runAction("list_rooms"); }
+        catch (err) { setStatus(String(err), "bad"); }
+        finally { button.disabled = false; }
+      });
+      box.appendChild(button);
+    }
+
+    function renderGuidedWorklist() {
+      const allItems = buildGuidedItems(state, state.data);
+      renderGuidedDevices(allItems);
+      const wrap = document.getElementById("overview-recs");
+      if (!wrap) return;
+      wrap.replaceChildren();
+      const search = String(state.guidedSearch || "").trim().toLocaleLowerCase("it");
+      const items = allItems.filter(item => item.id === state.guidedSelection || !search || [item.object, item.entity, ...item.causes].join(" ").toLocaleLowerCase("it").includes(search));
+      wrap.hidden = !items.length && !search;
+      wrap.appendChild(guidedText("h2", "Rilievi e proposte"));
+      if (items.length) wrap.appendChild(guidedText("p", items.length === 1
+        ? "Un risultato. Selezionalo per leggere cause e proposte."
+        : items.length + " risultati. Seleziona un oggetto per leggere cause e proposte.", "muted"));
+      if (!items.length) {
+        wrap.appendChild(guidedText("p", search ? "Nessun rilievo corrisponde alla ricerca." : overviewHasData(state.data)
+          ? "Nessun rilievo per singolo oggetto disponibile. I report generali e le funzioni non verificate sono indicati sotto; questo non prova che tutti i comandi funzionino."
+          : "Aggiorna l'analisi per ottenere i primi rilievi."));
+        return;
+      }
+      const layout = document.createElement("div"); layout.className = "guided-worklist";
+      const list = document.createElement("div"); list.className = "guided-object-list";
+      const visible = state.guidedShowAll ? items : items.slice(0, 8);
+      for (const item of visible) {
+        const b = document.createElement("button"); b.className = "guided-object";
+        b.setAttribute("aria-pressed", String(item.id === state.guidedSelection));
+        b.append(guidedText("strong", item.object), guidedText("span", item.primaryCause || "Proposta da rivedere"));
+        b.addEventListener("click", () => {
+          state.guidedSelection = item.id; state.guidedPreview = null; renderGuidedWorklist();
+          if (typeof window !== "undefined" && window.innerWidth <= 760) {
+            wrap.querySelector(".guided-object-detail")?.scrollIntoView({block: "start"});
+          }
+        });
+        list.appendChild(b);
+      }
+      if (items.length > 8) {
+        const more = guidedText("button", state.guidedShowAll ? "Mostra i primi 8 oggetti" : "Mostra altri oggetti");
+        more.addEventListener("click", () => {state.guidedShowAll = !state.guidedShowAll; renderGuidedWorklist();}); list.appendChild(more);
+      }
+      const detail = document.createElement("article"); detail.className = "guided-object-detail";
+      const selected = items.find(item => item.id === state.guidedSelection);
+      if (!selected) detail.append(guidedText("h3", "3 · Leggi cosa cambierebbe"), guidedText("p", "Scegli un oggetto nell'elenco. Qui vedrai il rilievo, la proposta, l'effetto e i prerequisiti."));
+      else {
+        detail.append(guidedText("h3", "3 · " + selected.object), guidedText("p", selected.causes.join(" · ")));
+        if (selected.compatibility) detail.appendChild(guidedText("p", selected.compatibility, "muted"));
+        const sourceNames = {audit_alexa_to_ha: "Audit corrente dispositivi e stanze", audit_alexa_yaml: "Audit corrente esposizione"};
+        const stamps = selected.diagnosticSources.map(key => {
+          const report = overviewReport(state.data, key);
+          const timestamp = reportTimestamp(report);
+          return (sourceNames[key] || "Analisi corrente") + ": " + (timestamp ? formatShortDate(timestamp) : "data non disponibile") + " · " + reportFreshness(report).label;
+        });
+        detail.appendChild(guidedText("p", stamps.length ? stamps.join("; ") : "Nessun audit corrente disponibile per questo oggetto. Una proposta non descrive da sola lo stato attuale.", "muted"));
+        if (!selected.plans.length) detail.appendChild(guidedText("p", "Nessuna modifica disponibile per questo rilievo. Il report descrive un problema; non contiene un'azione applicabile."));
+        for (const row of selected.plans) {
+          const action = document.createElement("div"); action.className = "guided-proposal";
+          const availability = selected.primaryRank === 0 && guidedActionRequiresHa(row)
+            ? {available: false, reason: "Prima risolvi l'entità mancante in Home Assistant e rigenera l'analisi."}
+            : guidedActionAvailability(row, state.data);
+          action.append(guidedText("h4", readableActionName(row.service) || "Proposta da esaminare"), guidedText("p", guidedActionEffect(row)), guidedText("p", availability.reason, "muted"));
+          const proposalReport = overviewReport(state.data, row.reportKey);
+          const proposalDate = reportTimestamp(proposalReport);
+          action.appendChild(guidedText("p", "Fonte della proposta: " + (row.planName || "piano") + " · " + (proposalDate ? formatShortDate(proposalDate) : "data non disponibile"), "muted"));
+          const preview = guidedText("button", "Vedi anteprima per «" + selected.object + "»");
+          preview.disabled = !availability.available;
+          preview.addEventListener("click", async () => {
+            if (queueBusy) return;
+            preview.disabled = true;
+            try {
+              const entry = queuePayload(row);
+              if (JSON.stringify(currentQueueRows().get(entry.selection)) !== JSON.stringify(entry)) throw new Error("Proposta assente o ambigua. Rigenera il piano.");
+              queuePreviews.delete(entry.selection);
+              const result = await runAction(entry.service, entry.data, {planKey: entry.executeAllowed ? entry.planKey : null});
+              const verified = row.executeAllowed ? rememberPreview(entry, result) : result.operation_ok === true;
+              state.guidedPreview = {id: row.id, verified, at: Date.now()};
+              if (typeof scheduleQueueExpiry === "function") scheduleQueueExpiry();
+              renderGuidedWorklist();
+            } catch (err) {setStatus(String(err), "bad"); preview.disabled = false;}
+          });
+          action.appendChild(preview);
+          const verified = state.guidedPreview?.id === row.id && state.guidedPreview.verified && (!row.executeAllowed || validQueuePreview(queuePayload(row))) && Date.now() - state.guidedPreview.at < 300000;
+          if (state.guidedPreview?.id === row.id) action.appendChild(guidedText("p", verified
+            ? "Anteprima osservata nel report. Nessuna modifica applicata."
+            : "La richiesta è terminata, ma l'esito dell'anteprima non è verificato. Rivedi i report prima di procedere."));
+          const entry = queuePayload(row);
+          const draft = Array.from(state.selectedActions.values());
+          const other = draft.filter(a => a.id !== entry.id);
+          const ready = availability.available && verified && row.executeAllowed;
+          if (ready && other.length) {
+            action.appendChild(guidedText("p", "Hai già in coda altre proposte."));
+            const list = document.createElement("ul");
+            for (const a of other) list.appendChild(guidedText("li", queueReviewLabel(a)));
+            action.appendChild(list);
+            const review = guidedText("button", "Rivedi la coda esistente");
+            review.addEventListener("click", () => openQueueReview());
+            action.appendChild(review);
+          }
+          const separate = other.length && !state.selectedActions.has(entry.id);
+          const linked = ready && separate && guidedQueueLinked(entry, other);
+          const scope = (label, alone) => {
+            const button = guidedText("button", label);
+            button.disabled = !ready;
+            button.addEventListener("click", () => {
+              if (ready && prepareGuidedQueue(entry, draft, alone)) openQueueReview();
+            });
+            action.appendChild(button);
+          };
+          if (!other.length || !ready) scope("4 · Rivedi la conferma per «" + selected.object + "»", false);
+          else if (!state.heldSelections.length) {
+            if (separate && !linked && !entry.deviceChange)
+              scope("Rivedi solo «" + selected.object + "» e conserva la bozza", true);
+            if (separate && !entry.deviceChange && other.every(a => a.executeAllowed && !a.deviceChange))
+              scope("Rivedi insieme tutte le " + (other.length + 1) + " proposte", false);
+          }
+          action.appendChild(guidedText("p", row.executeAllowed
+            ? "La conferma è disponibile solo dopo un'anteprima con esito osservato. Aprire la conferma non applica la modifica."
+            : "Applicazione non disponibile in questo percorso: la proposta richiede la revisione nei dettagli.", "muted"));
+          detail.appendChild(action);
+        }
+        const open = guidedText("button", "Apri i dettagli di " + selected.object, "link-button");
+        open.addEventListener("click", () => {
+          if (selected.plans.length) openResolveItem(proposalTarget(selected.plans, selected.findingIds, selected.sourceLinks));
+          else if (selected.sourceLinks?.length) openResolveItem({...canonicalSourceTarget(selected.sourceLinks[0]),
+            findingIds: selected.findingIds, sourceObject: selected.sourceObject || {entity_id: selected.entity}});
+          else setView(selected.view);
+        });
+        detail.appendChild(open);
+      }
+      layout.append(list, detail); wrap.appendChild(layout);
+    }
+
+    function latestEvidenceKey(data, keys) {
+      return keys.filter(key => overviewReport(data, key).available).sort((a, b) =>
+        (Date.parse(reportTimestamp(overviewReport(data, b))) || 0) - (Date.parse(reportTimestamp(overviewReport(data, a))) || 0)
+      )[0] || keys[0];
+    }
+
+    function renderFunctionalEvidence() {
+      const wrap = document.getElementById("functional-evidence");
+      if (!wrap) return;
+      wrap.replaceChildren();
+      wrap.append(guidedText("h2", "Cosa è stato osservato"), guidedText("p", "Gli esiti provengono dagli ultimi report disponibili. Un'analisi completata o un test locale passato non dimostrano che un comando Alexa funzioni dal vivo.", "muted"));
+      const list = document.createElement("div"); list.className = "functional-evidence-list";
+      for (const [key, title] of [["check_alexa_session", "Accesso alla sessione Alexa"], ["inventory", "Lettura dei dispositivi Alexa"], ["audit_alexa_to_ha", "Confronto stanze Alexa / Home Assistant"], ["sync_rooms_from_ha_areas", "Modifica appartenenza alle stanze"], ["apply_alexa_yaml_plan", "Modifica esposizione nella configurazione"], ["start_discovery", "Discovery privata Amazon"], ["build_native_dispatch_dry_run", "Compatibilità dei comandi (simulazione)"]]) {
+        const observedKey = key === "sync_rooms_from_ha_areas"
+          ? latestEvidenceKey(state.data, [key, "add_endpoint_to_group", "remove_endpoint_from_group"])
+          : key;
+        const evidence = functionalEvidence(state.data, observedKey);
+        const row = document.createElement("article"); row.className = "functional-evidence-row " + evidence.kind;
+        const name = document.createElement("div"); name.append(guidedText("strong", title), guidedText("small", evidence.timestamp ? formatShortDate(evidence.timestamp) + " · " + evidence.timestampSource + " · " + evidence.freshness : "Nessuna data disponibile"));
+        const result = document.createElement("div"); result.append(guidedText("strong", evidence.label), guidedText("p", evidence.detail));
+        row.append(name, result); list.appendChild(row);
+      }
+      wrap.appendChild(list);
+    }
+
+    function renderOverview() {
+      const heroEl = document.getElementById("overview-hero");
+      const recsEl = document.getElementById("overview-recs");
+      const metEl = document.getElementById("overview-metrics");
+      if (!heroEl || !recsEl || !metEl) return;
+      heroEl.replaceChildren(); recsEl.replaceChildren(); metEl.replaceChildren();
+      renderHomeStart();
+      const st = deriveOverviewStatus(state.data);
+      const hero = document.createElement("div");
+      hero.className = "overview-hero " + st.level;
+      const badge = document.createElement("span");
+      badge.className = "overview-badge " + st.level;
+      badge.textContent = "Analisi completa";
+      const h = document.createElement("h2"); h.className = "overview-title"; h.textContent = st.title;
+      const p = document.createElement("p"); p.className = "overview-sentence"; p.textContent = st.sentence;
+      const meta = document.createElement("div"); meta.className = "overview-meta";
+      meta.textContent = st.timestamp ? ("Ultima analisi: " + formatShortDate(st.timestamp)) : "Nessuna analisi recente";
+      const actions = document.createElement("div"); actions.className = "overview-hero-actions";
+      const refresh = document.createElement("button"); refresh.className = "primary"; refresh.textContent = "Aggiorna analisi · 35 passaggi";
+      refresh.addEventListener("click", () => runAction("run_voice_ready_check").catch(err => setStatus(String(err), "bad")));
+      const seeAll = document.createElement("button"); seeAll.className = "link-button"; seeAll.textContent = "Apri i report e le proposte";
+      seeAll.addEventListener("click", () => setMode("risolvi"));
+      actions.append(refresh, seeAll);
+      hero.append(badge, h, p, meta, actions);
+      heroEl.appendChild(hero);
+      renderGuidedWorklist();
+      renderFunctionalEvidence();
+      for (const mt of buildOverviewMetrics(state.data)) {
+        const tile = document.createElement("div"); tile.className = "overview-metric " + (mt.tone || "ok");
+        const l = document.createElement("div"); l.className = "label"; l.textContent = mt.label;
+        const v = document.createElement("div"); v.className = "value"; v.textContent = String(mt.value);
+        tile.append(l, v); metEl.appendChild(tile);
+      }
+    }
+
+    function render() {
+      renderAttentionBanner();
+      document.querySelector(".quick-actions").hidden = state.view !== "tools";
+      renderOverview();
+      renderRoomRead();
+      renderLandingStatus();
+      renderModeBar();
+      renderViewTabs();
+      renderVoiceReadyOverview();
+      renderDashboardFocus();
+      renderMasterDetail();
+      renderResolveGroups();
+      renderMetrics();
+      renderToolControls();
+      renderToolCards();
+      renderFilters();
+      renderRows();
+      renderInsightSummary();
+      renderInsightFilters();
+      renderInsightRows();
+      renderSyncSummary();
+      renderSyncFilters();
+      renderSyncRows();
+      renderPlanSummary();
+      renderPlanFilters();
+      renderGroupRename();
+      renderDeviceEditor();
+      renderActionQueue();
+      renderPlanRows();
+      renderApplySummary();
+      renderApplyRows();
+      renderHistorySummary();
+      renderHistoryActions();
+      renderHistoryDiffControls();
+      renderHistoryRows();
+      renderDetailCounts();
+      annotateTables();
+      applyViewVisibility();
+      renderWorkspace();
+      { const _dash = state.view === "dashboard"; const _hide = ["#attention-banner", ".quick-actions", ".section-nav"]; for (const _s of _hide) { const _el = document.querySelector(_s); if (_el) _el.classList.toggle("view-hidden", _dash); } }
+    }
+
+    function renderMasterDetail() {
+      const wrap = document.getElementById("workbench");
+      if (!wrap) return;
+      wrap.replaceChildren();
+      const config = masterDetailConfig(state.view);
+      if (!config) return;
+      const items = masterDetailItems(state.view);
+      const master = document.createElement("div");
+      master.className = "workbench-master";
+      const title = document.createElement("h2");
+      title.className = "workbench-title";
+      title.textContent = config.title;
+      const copy = document.createElement("p");
+      copy.className = "workbench-copy";
+      copy.textContent = config.copy;
+      const count = document.createElement("div");
+      count.className = "workbench-count";
+      const countValue = document.createElement("strong");
+      countValue.textContent = String(items.length);
+      const countLabel = document.createElement("span");
+      countLabel.className = "muted";
+      countLabel.textContent = items.length === 1 ? "problema attivo" : "problemi attivi";
+      count.append(countValue, countLabel);
+      const hint = document.createElement("div");
+      hint.className = "muted";
+      hint.textContent = items.length > MASTER_DETAIL_LIMIT
+        ? "Mostro i " + MASTER_DETAIL_LIMIT + " piu urgenti. I report completi sono sotto."
+        : "Apri una riga solo quando serve il dettaglio.";
+      master.append(title, copy, count, hint);
+
+      const list = document.createElement("div");
+      list.className = "priority-list";
+      const visibleItems = items.slice(0, MASTER_DETAIL_LIMIT);
+      if (!visibleItems.length) {
+        const empty = document.createElement("div");
+        empty.className = "workbench-empty";
+        empty.textContent = config.empty;
+        list.appendChild(empty);
+      }
+      visibleItems.forEach((item, index) => list.appendChild(priorityItem(item, index)));
+      wrap.append(master, list);
+    }
+
+    function masterDetailConfig(view) {
+      const configs = {
+        rooms: {
+          title: "Stanze da sistemare",
+          copy: "Prima mismatch e gruppi incoerenti, poi assegnazioni e sync.",
+          empty: "Nessuna anomalia prioritaria nelle stanze."
+        },
+        yaml: {
+          title: "YAML da revisionare",
+          copy: "Configurazione HAASKA e azioni ordinate per rischio.",
+          empty: "Nessuna anomalia YAML prioritaria."
+        },
+        native: {
+          title: "Compatibilità Alexa",
+          copy: "Errori e mapping incompleti prima delle righe diagnostiche.",
+          empty: "Nessun blocco prioritario nella compatibilità Alexa."
+        },
+        actions: {
+          title: "Coda decisionale",
+          copy: "Azioni bloccate e review prima delle operazioni sicure.",
+          empty: "Nessuna azione in attesa."
+        }
+      };
+      return configs[view] || null;
+    }
+
+    function masterDetailItems(view) {
+      let items = [];
+      if (view === "rooms") {
+        items = state.rows
+          .filter(row => !["meta_groups", "ignored_homeless_endpoints", "allowed_external_endpoints_in_rooms"].includes(row.section))
+          .map(row => ({
+            status: row.status,
+            title: row.name || row.room || sectionNames[row.section] || row.section,
+            meta: [sectionNames[row.section] || row.section, row.room].filter(Boolean).join(" - "),
+            detail: row.reason || "Verifica appartenenza alla stanza Alexa.",
+            entity: row.entity,
+            reportId: "detail-room-audit",
+            scope: "audit"
+          }))
+          .concat(state.syncRows
+            .filter(row => !["ok", "skipped"].includes(row.status) || row.hasOperation)
+            .map(row => ({
+              status: row.status,
+              title: row.name || row.entity,
+              meta: [row.direction, row.room].filter(Boolean).join(" - "),
+              detail: row.detail || "Verifica sincronizzazione ambiente.",
+              entity: row.entity,
+              reportId: "detail-room-sync",
+              scope: "sync"
+            })))
+          .concat(planRowsForCurrentView().map(planPriorityItem));
+      } else if (view === "yaml") {
+        items = state.insightRows
+          .filter(row => row.category === "yaml" && !priorityStatusIsOk(row.status))
+          .map(row => ({
+            status: row.status,
+            title: row.name || row.entity || row.area,
+            meta: [row.area, row.manufacturer].filter(Boolean).join(" - "),
+            detail: row.detail || "Verifica configurazione Alexa YAML.",
+            entity: row.entity,
+            reportId: "detail-insights",
+            scope: "insight"
+          }))
+          .concat(planRowsForCurrentView().map(planPriorityItem));
+      } else if (view === "native") {
+        items = state.insightRows
+          .filter(row => row.category === "native" && !priorityStatusIsOk(row.status))
+          .map(row => ({
+            status: row.status,
+            title: row.name || row.entity || row.area,
+            meta: [row.area, row.manufacturer].filter(Boolean).join(" - "),
+            detail: row.detail || "Verifica mapping o handler nativo.",
+            entity: row.entity,
+            reportId: "detail-insights",
+            scope: "insight"
+          }));
+      } else if (view === "actions") {
+        items = state.applyRows
+          .filter(row => row.status === "ERROR" || row.ok === "no")
+          .map(row => ({
+            status: row.status || "ERROR",
+            title: row.target || row.entity || row.service,
+            meta: [row.reportName, row.service].filter(Boolean).join(" - "),
+            detail: row.reason || "Operazione non completata.",
+            entity: row.entity,
+            reportId: "detail-apply",
+            scope: "apply"
+          }))
+          .concat(state.planRows.map(planPriorityItem));
+      }
+      const seen = new Set();
+      return items
+        .filter(item => {
+          const key = [item.reportId, item.title, item.entity, item.detail].join("|");
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .sort((left, right) => priorityScore(left.status) - priorityScore(right.status));
+    }
+
+    function planPriorityItem(row) {
+      return {
+        status: bucketNames[row.bucket] || row.bucket,
+        title: row.target || row.entity || row.service,
+        meta: [row.planName, row.service].filter(Boolean).join(" - "),
+        detail: row.reason || "Azione in attesa di revisione.",
+        entity: row.entity,
+        planIds: [row.id], reportKey: row.reportKey,
+        reportId: "detail-plans",
+        scope: "plan"
+      };
+    }
+
+    function priorityStatusIsOk(status) {
+      const normalized = String(status || "").toLowerCase();
+      return ["ok", "ready", "pass", "implemented", "resolved", "supported", "not_applicable", "preferred_voice_wrapper"].includes(normalized);
+    }
+
+    function priorityScore(status) {
+      const value = String(status || "").toLowerCase();
+      if (/(critical|error|fail|blocked|blocc|missing|mismatch|invalid|orphan|conflict|duplicate)/.test(value)) return 0;
+      if (/(warning|warn|review|homeless|unknown|todo)/.test(value)) return 1;
+      if (/(manual|action|planned|safe)/.test(value)) return 2;
+      return 3;
+    }
+
+    function priorityItem(item, index) {
+      const detail = document.createElement("details");
+      detail.className = "priority-item";
+      const summary = document.createElement("summary");
+      const rank = document.createElement("span");
+      rank.className = "priority-rank";
+      rank.textContent = String(index + 1).padStart(2, "0");
+      const heading = document.createElement("span");
+      heading.className = "priority-heading";
+      const title = document.createElement("span");
+      title.className = "priority-title";
+      title.textContent = item.title || "Elemento senza nome";
+      const meta = document.createElement("span");
+      meta.className = "priority-meta";
+      meta.textContent = item.meta || "Dettaglio diagnostico";
+      heading.append(title, meta);
+      const tag = document.createElement("span");
+      tag.className = "tag " + tagClass(item.status);
+      tag.textContent = item.status || "review";
+      summary.append(rank, heading, tag);
+      const body = document.createElement("div");
+      body.className = "priority-body";
+      const description = document.createElement("div");
+      description.className = "priority-detail";
+      description.textContent = item.detail || "Nessun dettaglio aggiuntivo.";
+      body.appendChild(description);
+      if (item.entity) {
+        const entity = document.createElement("code");
+        entity.className = "priority-entity";
+        entity.textContent = item.entity;
+        body.appendChild(entity);
+      }
+      const open = document.createElement("button");
+      open.textContent = "Apri report completo";
+      open.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        openReportDetail(item.reportId, item.scope, item.insightFilter, item);
+      });
+      body.appendChild(open);
+      detail.append(summary, body);
+      return detail;
+    }
+
+    function proposalTarget(rows, findingIds = [], sourceLinks = []) {
+      const views = new Set(rows.map(row => planView(row.reportKey)));
+      const planIds = [...new Set(rows.map(row => row.id).filter(Boolean))];
+      const plans = new Set(rows.map(row => row.reportKey));
+      const refs = sourceLinks.filter(ref => plans.has(ref.report_key));
+      return {view: views.size === 1 ? [...views][0] : "actions", reportId: "detail-plans", scope: "plan",
+        planIds, findingIds, sourceLinks: refs.length ? refs : sourceLinks};
+    }
+
+    function linkedPlanRows(item) {
+      // Canonical findings may embed actions from several reports. Match
+      // the complete payload, never just a display name or service.
+      const key = value => JSON.stringify(value, (_, obj) => obj && typeof obj === "object" && !Array.isArray(obj)
+        ? Object.fromEntries(Object.keys(obj).sort().map(k => [k, obj[k]])) : obj);
+      const refs = new Set((item.sourceLinks || []).map(ref => ref.report_key));
+      return state.planRows.filter(row => (item.linkedActions || []).some(action => {
+        if (!action || !row.id || !action.service || row.service !== action.service) return false;
+        if (action.id && row.raw?.id) return action.id === row.raw.id && (!refs.size || refs.has(row.reportKey));
+        const data = action.data;
+        return data && Object.keys(data).length > 0 && key(data) === key(row.actionData)
+          && (!action.report_key || action.report_key === row.reportKey);
+      }));
+    }
+
+    function openReportDetail(reportId, scope, insightFilter, target = {}) {
+      if (scope === "audit") state.filter = "problems";
+      if (scope === "sync") state.syncFilter = "needs_action";
+      if (scope === "insight") state.insightFilter = insightFilter || (state.view === "native" ? "native" : state.view === "yaml" ? "yaml" : "needs_action");
+      if (scope === "plan") {
+        state.linkedPlanIds = target.planIds || [];
+        state.planFilter = target.planIds ? "linked" : target.reportKey || "all";
+        state.linkedFindingIds = target.findingIds || [];
+        if (target.planIds) for (const row of planRowsForFilter()) state.planGroupExpanded[resolveGroupForPlanRow(row)] = true;
+      }
+      const entity = target.sourceObject?.entity_id;
+      const rows = scope === "audit" ? rowsForFilter() : scope === "sync" ? syncRowsForFilter()
+        : scope === "insight" ? insightRowsForFilter() : [];
+      const rowIndex = entity ? rows.findIndex(row => row.entity === entity) : -1;
+      if (scope === "insight" && rowIndex >= RESOLVE_GROUP_LIMIT) state.advExpanded.insights = true;
+      render();
+      const report = document.getElementById(reportId);
+      if (!report) return;
+      report.open = true;
+      requestAnimationFrame(() => {
+        const tableId = {audit: "rows", sync: "sync-rows", insight: "insight-rows"}[scope];
+        const focus = rowIndex >= 0 ? document.getElementById(tableId)?.children[rowIndex] : null;
+        if (focus) {focus.tabIndex = -1; focus.focus?.({preventScroll: true});}
+        (focus || report).scrollIntoView({behavior: "smooth", block: focus ? "center" : "start"});
+      });
+    }
+
+    function openResolveItem(item) {
+      const refs = item.sourceRef ? [item.sourceRef] : item.sourceLinks || [];
+      const changed = refs.find(ref => {
+        const report = overviewReport(state.data, ref.report_key);
+        return ref.file && (String(ref.file).split(/[\\/]/).pop() !== report.file
+          || (ref.generated_at && report.generated_at && ref.generated_at !== report.generated_at));
+      });
+      if (changed) {
+        const latest = overviewReport(state.data, changed.report_key);
+        if (!latest.available || !latest.file) {
+          if (state.view === "dashboard") setView("actions");
+          setStatus("La fonte indicata non è disponibile. Aggiorna l'analisi prima di procedere.", "bad");
+          return;
+        }
+        if (!window.confirm("Il report originale non è più quello corrente. Aprire l'ultima versione disponibile? Le righe potrebbero essere diverse.")) return;
+      }
+      if (item.view && item.view !== state.view) setView(item.view);
+      openReportDetail(item.reportId, item.scope, item.insightFilter, item);
+    }
+
+    function techDetailsList(pairs) {
+      const list = document.createElement("dl");
+      list.className = "tech-details-list";
+      for (const [label, value] of pairs) {
+        const dt = document.createElement("dt");
+        dt.textContent = label;
+        const dd = document.createElement("dd");
+        const code = document.createElement("code");
+        code.textContent = String(value);
+        dd.appendChild(code);
+        list.append(dt, dd);
+      }
+      return list;
+    }
+
+    function resolveFocusedDetail(item) {
+      const detail = document.createElement("details");
+      detail.className = "resolve-focused";
+      detail.open = state.resolveFocusedKey === item.key;
+      const summary = document.createElement("summary");
+      summary.textContent = "Esito e prossimi passi";
+      detail.appendChild(summary);
+      const list = document.createElement("dl");
+      list.className = "tech-details-list";
+      for (const [label, value] of item.focus || [["Esito", item.desc], ["Data", item.evidence], ["Prossimo passo", item.action]]) {
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const description = document.createElement("dd");
+        description.textContent = value;
+        list.append(term, description);
+      }
+      detail.appendChild(list);
+      const technical = document.createElement("button");
+      technical.textContent = "Apri report tecnico";
+      technical.addEventListener("click", () => openResolveItem(item));
+      detail.appendChild(technical);
+      for (const ref of item.sourceLinks || []) {
+        const source = document.createElement("button");
+        source.textContent = "Apri fonte: " + (readableActionName(ref.report_key) || ref.report_key || "report")
+          + " · " + resolveReportDate({generated_at: ref.generated_at, file: ref.file});
+        source.addEventListener("click", () => openResolveItem({...canonicalSourceTarget(ref),
+          findingIds: item.findingIds, sourceObject: item.sourceObject}));
+        detail.appendChild(source);
+      }
+      if (item.linkedActions?.length) {
+        const proposal = document.createElement("button");
+        proposal.textContent = "Apri le proposte collegate";
+        proposal.addEventListener("click", () => openResolveItem(proposalTarget(linkedPlanRows(item), item.findingIds, item.sourceLinks)));
+        detail.appendChild(proposal);
+      }
+      return detail;
+    }
+
+    function resolveRowNode(item) {
+      const row = document.createElement("div");
+      row.className = "resolve-row";
+      const head = document.createElement("div");
+      head.className = "resolve-row-head";
+      const title = document.createElement("h3");
+      title.className = "resolve-row-title";
+      title.textContent = item.title;
+      const badge = document.createElement("span");
+      badge.className = "risk-badge " + item.risk.cls;
+      badge.textContent = item.risk.label;
+      head.append(title, badge);
+      const object = document.createElement("div");
+      object.className = "resolve-row-object";
+      object.textContent = item.object;
+      const desc = document.createElement("p");
+      desc.className = "resolve-row-desc";
+      desc.textContent = item.desc;
+      const action = document.createElement("p");
+      action.className = "resolve-row-action";
+      action.textContent = "Consigliato: " + item.action;
+      const controls = document.createElement("div");
+      controls.className = "resolve-row-controls";
+      const openBtn = document.createElement("button");
+      openBtn.className = "primary";
+      openBtn.textContent = item.open;
+      const focused = item.kind ? resolveFocusedDetail(item) : null;
+      openBtn.addEventListener("click", () => {
+        if (!focused) {openResolveItem(item); return;}
+        state.resolveFocusedKey = item.key;
+        focused.open = true;
+        focused.scrollIntoView({behavior: "smooth", block: "nearest"});
+      });
+      controls.appendChild(openBtn);
+      // This extra control is deliberately restricted to the local report
+      // comparison; it cannot invoke discovery, device control or mutation.
+      if (item.readService === "build_post_discovery_drift") {
+        const recalc = document.createElement("button");
+        recalc.textContent = item.readLabel;
+        recalc.addEventListener("click", async () => {
+          recalc.disabled = true;
+          state.resolveFocusedKey = item.key;
+          try {
+            await runAction("build_post_discovery_drift", {});
+            if (focused) focused.open = true;
+          } catch (err) {
+            setStatus("Ricalcolo non riuscito: consulta l'esito dell'analisi.", "bad");
+          } finally {
+            recalc.disabled = false;
+          }
+        });
+        controls.appendChild(recalc);
+      }
+      row.append(head, object, desc);
+      if (item.evidence) {
+        const evidence = document.createElement("p");
+        evidence.className = "muted";
+        evidence.textContent = item.evidence;
+        row.appendChild(evidence);
+      }
+      row.append(action, controls);
+      if (focused) row.appendChild(focused);
+      if (item.tech && item.tech.length) {
+        const tech = document.createElement("details");
+        tech.className = "tech-details";
+        const summary = document.createElement("summary");
+        summary.textContent = "Dettagli tecnici";
+        tech.appendChild(summary);
+        tech.appendChild(techDetailsList(item.tech));
+        row.appendChild(tech);
+      }
+      return row;
+    }
+
+    function renderResolveGroups() {
+      const wrap = document.getElementById("resolve-groups");
+      if (!wrap) return;
+      wrap.replaceChildren();
+      if (state.mode !== "risolvi") return;
+      const canonical = canonicalAttention(state.data);
+      if (canonical) {renderCanonicalResolveGroups(wrap, canonical); return;}
+      const intro = document.createElement("p");
+      intro.className = "resolve-intro";
+      intro.textContent = "Prima verrà mostrata un'anteprima. Nessuna modifica sarà applicata finché non confermi esplicitamente.";
+      wrap.appendChild(intro);
+      if (!state.data) {
+        const unavailable = document.createElement("div");
+        unavailable.className = "resolve-empty";
+        unavailable.textContent = "Dati non disponibili al momento. Riprova tra poco.";
+        wrap.appendChild(unavailable);
+        return;
+      }
+      const groups = buildResolveGroupItems(state);
+      for (const def of resolveGroupDefs) {
+        const items = groups[def.key] || [];
+        const card = document.createElement("section");
+        card.className = "resolve-group";
+        const title = document.createElement("h2");
+        title.textContent = def.title;
+        const copy = document.createElement("p");
+        copy.className = "muted resolve-copy";
+        copy.textContent = def.copy;
+        const count = document.createElement("div");
+        count.className = "resolve-count";
+        if (def.key === "voice") {
+          const phrases = items.filter(item => item.kind === "simulation").length;
+          const operations = items.filter(item => item.kind === "operation").length;
+          const proposals = items.length - phrases - operations;
+          const voiceReport = state.data?.reports?.build_voice_command_report;
+          const voiceAvailable = voiceReport?.available && Array.isArray(voiceReport?.data?.rows);
+          const incomplete = voiceAvailable && (Number(voiceReport.counts?.rows_with_warnings || 0) > phrases
+            || Number(voiceReport.counts?.rows || 0) > voiceReport.data.rows.length);
+          const phraseCount = !voiceAvailable ? "Frasi non ancora verificate"
+            : (incomplete ? "Dati parziali: " : reportFreshness(voiceReport).kind !== "fresh" ? "Nel report da aggiornare: " : "")
+              + phrases + (phrases === 1 ? " frase simulata da verificare" : " frasi simulate da verificare");
+          count.textContent = phraseCount
+            + " · " + operations + (operations === 1 ? " esito operativo da esaminare" : " esiti operativi da esaminare")
+            + (proposals ? " · " + proposals + (proposals === 1 ? " proposta da rivedere" : " proposte da rivedere") : "");
+        } else {
+          count.textContent = items.length === 1 ? "1 verifica da esaminare" : items.length + " verifiche da esaminare";
+        }
+        card.append(title, copy, count);
+        if (def.key === "voice") {
+          const explanation = document.createElement("p");
+          explanation.className = "muted";
+          explanation.textContent = "Le simulazioni tecniche, i riepiloghi e le proprietà dei dispositivi restano negli strumenti avanzati; non sono conteggiati come guasti.";
+          card.appendChild(explanation);
+          for (const notice of resolveVoiceNotices(state.data?.reports)) {
+            const message = document.createElement("p");
+            message.className = "status warn";
+            message.textContent = notice;
+            card.appendChild(message);
+          }
+        }
+        if (!items.length) {
+          const empty = document.createElement("div");
+          empty.className = "resolve-empty";
+          empty.textContent = def.key === "voice"
+            ? (resolveVoiceNotices(state.data?.reports).length ? "Esamina i limiti dell'analisi indicati sopra." : "Nessun avviso nelle frasi analizzate. Il controllo non sostituisce una prova vocale reale.")
+            : resolveGroupMissingMessage(def.key, state.data?.reports) || "Non risultano problemi in questa sezione.";
+          card.appendChild(empty);
+        } else {
+          const expanded = Boolean(state.resolveExpanded[def.key]);
+          const visible = expanded ? items : items.slice(0, RESOLVE_GROUP_LIMIT);
+          visible.forEach(item => card.appendChild(resolveRowNode(item)));
+          if (items.length > RESOLVE_GROUP_LIMIT) {
+            const toggle = document.createElement("button");
+            toggle.className = "resolve-toggle";
+            toggle.textContent = expanded ? "Mostra meno" : "Mostra tutti (" + items.length + ")";
+            toggle.addEventListener("click", () => {
+              state.resolveExpanded[def.key] = !expanded;
+              renderResolveGroups();
+            });
+            card.appendChild(toggle);
+          }
+        }
+        wrap.appendChild(card);
+      }
+    }
+
+    function renderDetailCounts() {
+      const insightCount = state.view === "native"
+        ? state.insightRows.filter(row => row.category === "native").length
+        : state.view === "yaml"
+          ? state.insightRows.filter(row => row.category === "yaml").length
+          : state.insightRows.length;
+      const counts = {
+        "detail-room-audit-count": rowsForProblemsCount(),
+        "detail-insights-count": insightCount,
+        "detail-room-sync-count": syncRowsForNeedsCount(),
+        "detail-plans-count": planRowsForCurrentView().length,
+        "detail-apply-count": state.applyRows.length
+      };
+      for (const [id, count] of Object.entries(counts)) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = count + (count === 1 ? " riga" : " righe");
+      }
+    }
+
+    function viewCount(view) {
+      if (view === "dashboard") return null;
+      if (view === "actions") return state.planRows.length;
+      if (view === "rooms") return state.syncRows.length + state.rows.length;
+      if (view === "yaml") return state.insightRows.filter(row => row.category === "yaml").length + state.planRows.filter(row => String(row.reportKey || "").includes("yaml")).length;
+      if (view === "native") return state.insightRows.filter(row => row.category === "native").length;
+      if (view === "inventory") return state.insightRows.length;
+      if (view === "history") return state.historyRows.length;
+      if (view === "tools") return toolCatalog.length;
+      return state.rows.length + state.insightRows.length + state.syncRows.length + state.planRows.length + state.applyRows.length + state.historyRows.length;
+    }
+
+    function setView(view) {
+      if (state.view !== view && document.getElementById("status")) setStatus("");
+      if (state.homeDevice && view !== "dashboard") closeDeviceCard(false);
+      state.view = view;
+      state.mode = modeOfView(view);
+      if (view === "rooms") {
+        requestEditorInventory();
+        state.insightFilter = "rooms";
+        state.syncFilter = "needs_action";
+        state.filter = "problems";
+      } else if (view === "yaml") {
+        state.insightFilter = "yaml";
+        state.planFilter = "build_yaml_editor";
+      } else if (view === "native") {
+        state.insightFilter = "native";
+        state.planFilter = "all";
+      } else if (view === "inventory") {
+        state.insightFilter = "needs_action";
+      } else if (view === "actions") {
+        state.planFilter = "manual_review_actions";
+      }
+      render();
+    }
+
+    function setMode(mode) {
+      setView(defaultViewForMode(mode));
+    }
+
+    function renderModeBar() {
+      const wrap = document.getElementById("mode-bar");
+      if (!wrap) return;
+      wrap.replaceChildren();
+      for (const m of viewModes) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.mode = m[0];
+        button.textContent = m[1];
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-selected", String(state.mode === m[0]));
+        if (state.mode === m[0]) button.className = "primary";
+        button.addEventListener("click", () => {setMode(m[0]); window.scrollTo({top: 0});});
+        wrap.appendChild(button);
+      }
+    }
+
+    function renderViewTabs() {
+      const wrap = document.getElementById("view-tabs");
+      wrap.replaceChildren();
+      const modeViews = (viewModes.find(m => m[0] === state.mode) || [null, null, []])[2];
+      for (const [key, label] of viewTabs) {
+        if (!modeViews.includes(key)) continue;
+        const button = document.createElement("button");
+        const count = viewCount(key);
+        const labelEl = document.createElement("span");
+        labelEl.textContent = label;
+        button.appendChild(labelEl);
+        if (count) {
+          const countEl = document.createElement("span");
+          countEl.className = "tab-count";
+          countEl.textContent = String(count);
+          button.appendChild(countEl);
+        }
+        if (count) button.title = count + " righe nei report; possono riferirsi allo stesso oggetto";
+        if (state.view === key) button.className = "primary";
+        button.addEventListener("click", () => setView(key));
+        wrap.appendChild(button);
+      }
+    }
+
+    function applyViewVisibility() {
+      document.querySelectorAll("[data-views]").forEach(section => {
+        const views = String(section.dataset.views || "").split(/\s+/).filter(Boolean);
+        const visible = views.includes(state.view) || (state.view === "all" && views.includes("all"));
+        section.classList.toggle("view-hidden", !visible);
+      });
+    }
+
+    function metricTile(label, value, cls, rawKey) {
+      const item = document.createElement("div");
+      item.className = "metric " + cls;
+      if (rawKey) item.title = rawKey;
+      const labelEl = document.createElement("div");
+      labelEl.className = "label";
+      labelEl.textContent = label;
+      const valueEl = document.createElement("div");
+      valueEl.className = "value";
+      valueEl.textContent = value;
+      item.append(labelEl, valueEl);
+      return item;
+    }
+
+    function renderMetrics() {
+      const report = state.data?.reports?.audit_alexa_to_ha;
+      const counts = report?.counts || {};
+      const wrap = document.getElementById("metrics");
+      wrap.replaceChildren();
+      wrap.classList.toggle("metrics-stacked", !report || state.view !== "dashboard");
+      if (!report) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "I dati tecnici non sono disponibili. Aggiorna l'analisi.";
+        wrap.appendChild(empty);
+        document.getElementById("audit-file").textContent = "";
+        return;
+      }
+      if (state.view === "dashboard") {
+        const metrics = [
+          ["Alexa OK", counts.ok ?? 0, "ok"],
+          ["Mismatch", counts.area_mismatch ?? 0, counts.area_mismatch ? "bad" : "ok"],
+          ["Senza area", counts.ha_area_missing ?? 0, counts.ha_area_missing ? "warn" : "ok"],
+          ["Gruppi vuoti", counts.empty_groups ?? 0, counts.empty_groups ? "warn" : "ok"]
+        ];
+        for (const [label, value, cls] of metrics) wrap.appendChild(metricTile(label, value, cls));
+      } else {
+        const primary = [
+          ["Dispositivi allineati", counts.ok ?? 0, "ok", "ok"],
+          ["Stanza non allineata", counts.area_mismatch ?? 0, counts.area_mismatch ? "bad" : "ok", "area_mismatch"],
+          ["Senza area", counts.ha_area_missing ?? 0, counts.ha_area_missing ? "warn" : "ok", "ha_area_missing"],
+          ["HA senza stanza", overviewHomeless(state.data), overviewHomeless(state.data) ? "warn" : "ok", "homeless_endpoints"],
+          ["Gruppi vuoti", counts.empty_groups ?? 0, counts.empty_groups ? "warn" : "ok", "empty_groups"]
+        ];
+        const technical = [
+          ["Dispositivi esterni nelle stanze", counts.external_endpoints_in_rooms ?? 0, counts.external_endpoints_in_rooms ? "warn" : "ok", "external_endpoints_in_rooms"],
+          ["Esterni OK", counts.allowed_external_endpoints_in_rooms ?? 0, "ok", "allowed_external_endpoints_in_rooms"],
+          ["Ignorati dalle verifiche", counts.ignored_homeless_endpoints ?? 0, "ok", "ignored_homeless_endpoints"]
+        ];
+        const grid = document.createElement("div");
+        grid.className = "metrics-grid";
+        for (const [label, value, cls, rawKey] of primary) grid.appendChild(metricTile(label, value, cls, rawKey));
+        wrap.appendChild(grid);
+        const tech = document.createElement("details");
+        tech.className = "metrics-tech";
+        tech.open = state.metricsTechOpen;
+        tech.addEventListener("toggle", () => { state.metricsTechOpen = tech.open; });
+        const summary = document.createElement("summary");
+        summary.textContent = "Mostra metriche tecniche";
+        const techGrid = document.createElement("div");
+        techGrid.className = "metrics-grid";
+        for (const [label, value, cls, rawKey] of technical) techGrid.appendChild(metricTile(label, value, cls, rawKey));
+        tech.append(summary, techGrid);
+        wrap.appendChild(tech);
+      }
+      document.getElementById("audit-file").textContent = report.file ? report.file + " - " + (report.path || "") : "";
+    }
+
+    function renderDashboardFocus() {
+      const wrap = document.getElementById("dashboard-focus");
+      if (!wrap) return;
+      wrap.replaceChildren();
+      const auditCounts = state.data?.reports?.audit_alexa_to_ha?.counts || {};
+      const yamlCounts = state.data?.reports?.audit_alexa_yaml?.counts || {};
+      const nativeCounts = state.data?.reports?.build_native_dispatch_dry_run?.counts || {};
+      const voiceCounts = state.data?.reports?.build_voice_ready_report?.counts || {};
+      const attentionCounts = state.data?.reports?.build_attention_report?.counts || {};
+      const roomIssues =
+        Number(auditCounts.homeless_endpoints || 0) +
+        Number(auditCounts.empty_groups || 0) +
+        Number(auditCounts.ha_area_mismatches || auditCounts.area_mismatch || 0) +
+        Number(auditCounts.ha_area_missing || 0);
+      const yamlIssues = [
+        "entity_config_missing",
+        "entity_config_orphans",
+        "ha_entity_missing",
+        "alexa_endpoint_missing",
+        "name_mismatches",
+        "display_category_mismatches",
+        "duplicate_include_entities",
+        "excluded_included_entities"
+      ].reduce((total, key) => total + Number(yamlCounts[key] || 0), 0);
+      const nativeIssues =
+        Number(nativeCounts.errors || 0) +
+        Number(nativeCounts.payload_errors || 0) +
+        Number(nativeCounts.unresolved_ha_data_fields || 0);
+      const voiceIssues = Number(voiceCounts.critical || 0) + Number(voiceCounts.warnings || 0);
+      const cards = [
+        {
+          title: "Comandi vocali",
+          value: voiceIssues,
+          state: voiceIssues ? (Number(voiceCounts.critical || 0) ? "critico" : "avviso") : "ok",
+          tone: Number(voiceCounts.critical || 0) ? "bad" : voiceIssues ? "warn" : "ok",
+          detail: "Critiche " + Number(voiceCounts.critical || 0) + ", avvisi " + Number(voiceCounts.warnings || 0) + ", azioni " + Number(attentionCounts.quick_actions || 0),
+          view: "actions",
+          service: "run_voice_ready_check",
+          actionLabel: "Verifica"
+        },
+        {
+          title: "Stanze e gruppi",
+          value: roomIssues,
+          state: roomIssues ? "da ordinare" : "ok",
+          tone: roomIssues ? "warn" : "ok",
+          detail: "Senza stanza " + Number(auditCounts.homeless_endpoints || 0) + ", gruppi vuoti " + Number(auditCounts.empty_groups || 0) + ", non allineati " + Number(auditCounts.ha_area_mismatches || auditCounts.area_mismatch || 0),
+          view: "rooms",
+          service: "build_room_assignment_editor",
+          actionLabel: "Editor"
+        },
+        {
+          title: "Dispositivi esposti ad Alexa",
+          value: yamlIssues,
+          state: yamlIssues ? "da verificare" : "ok",
+          tone: yamlIssues ? "warn" : "ok",
+          detail: "Config mancanti/orfane, nomi e categorie esposte ad Alexa",
+          view: "yaml",
+          service: "audit_alexa_yaml",
+          actionLabel: "Audit"
+        },
+        {
+          title: "Compatibilità Alexa",
+          value: nativeIssues,
+          state: nativeIssues ? "avviso" : "pronto",
+          tone: nativeIssues ? "warn" : "ok",
+          detail: "Instradamenti " + Number(nativeCounts.dispatch_rows || 0) + ", pronti " + Number(nativeCounts.ready || 0) + ", non risolti " + Number(nativeCounts.unresolved_ha_data_fields || 0),
+          view: "native",
+          service: "build_native_dispatch_dry_run",
+          actionLabel: "Anteprima"
+        }
+      ];
+      for (const card of cards) {
+        const item = document.createElement("article");
+        item.className = "workflow-card " + card.tone;
+        const head = document.createElement("div");
+        head.className = "workflow-card-head";
+        const title = document.createElement("h2");
+        title.className = "workflow-card-title";
+        title.textContent = card.title;
+        const stateEl = document.createElement("div");
+        stateEl.className = "workflow-card-state";
+        stateEl.textContent = card.state;
+        head.append(title, stateEl);
+        const value = document.createElement("div");
+        value.className = "workflow-card-value";
+        value.textContent = String(card.value);
+        const detail = document.createElement("div");
+        detail.className = "workflow-card-detail";
+        detail.textContent = card.detail;
+        const actions = document.createElement("div");
+        actions.className = "workflow-card-actions";
+        const openButton = document.createElement("button");
+        openButton.className = "primary";
+        openButton.textContent = "Apri";
+        openButton.addEventListener("click", () => setView(card.view));
+        const runButton = document.createElement("button");
+        runButton.textContent = card.actionLabel;
+        runButton.addEventListener("click", () => runAction(card.service).catch(err => setStatus(String(err), "bad")));
+        actions.append(openButton, runButton);
+        item.append(head, value, detail, actions);
+        wrap.appendChild(item);
+      }
+    }
+
+    function renderVoiceReadyOverview() {
+      const wrap = document.getElementById("voice-ready-overview");
+      wrap.replaceChildren();
+      const compact = state.view === "dashboard";
+      wrap.className = compact ? "voice-overview dashboard-mode" : "voice-overview";
+      const report = state.data?.reports?.build_voice_ready_report || {};
+      const runner = state.data?.reports?.run_voice_ready_check || {};
+      const attention = state.data?.reports?.build_attention_report || {};
+      const counts = report.counts || {};
+      const attentionCounts = attention.counts || {};
+      const canonical = canonicalAttention(state.data);
+      const critical = canonical ? canonical.totals.critical : Number(counts.critical || 0);
+      const warnings = canonical ? canonical.totals.warnings : Number(counts.warnings || 0);
+      const ready = Number(counts.ready_actions || 0);
+      const quickActions = Number(attentionCounts.quick_actions || 0);
+      const needsReview = (canonical ? !canonical.complete : !report.available || reportHasFailure(report))
+        || (runner.available && reportOutcome(runner, "run_voice_ready_check") !== "complete");
+      const status = critical ? "bad" : warnings || needsReview ? "warn" : "ok";
+      const statusText = needsReview ? "ANALISI DA COMPLETARE" : canonical ? canonical.totals.current ? "PROBLEMI ATTUALI" : "NESSUN PROBLEMA ATTUALE"
+        : critical ? "CRITICO" : warnings ? "AVVISO" : "OK";
+
+      const head = document.createElement("div");
+      head.className = "voice-overview-head";
+      const titleWrap = document.createElement("div");
+      const title = document.createElement("h2");
+      title.className = "voice-title";
+      title.textContent = "Stato comandi vocali";
+      const file = document.createElement("div");
+      file.className = "voice-file";
+      const fileParts = [];
+      if (report.file) fileParts.push(report.file);
+      if (runner.file) fileParts.push("check: " + runner.file);
+      if (attention.file) fileParts.push("next: " + attention.file);
+      const generatedAt = report.generated_at || runner.generated_at || attention.generated_at || "";
+      file.textContent = compact
+        ? (generatedAt ? "Aggiornato " + formatShortDate(generatedAt) : "Report da aggiornare")
+        : (fileParts.join(" | ") || "Nessun report disponibile");
+      titleWrap.append(title, file);
+      const stateEl = document.createElement("div");
+      stateEl.className = "voice-state " + status;
+      stateEl.textContent = statusText;
+      const actionWrap = document.createElement("div");
+      actionWrap.className = "voice-actions";
+      const runButton = document.createElement("button");
+      runButton.textContent = "Analisi completa · 35 passaggi";
+      runButton.addEventListener("click", () => runAction("run_voice_ready_check").catch(err => setStatus(String(err), "bad")));
+      actionWrap.append(stateEl, runButton);
+      head.append(titleWrap, actionWrap);
+      wrap.appendChild(head);
+      if (runner.available) wrap.appendChild(guidedText("p", workflowSummary(runner), "muted"));
+
+      const grid = document.createElement("div");
+      grid.className = "voice-overview-grid";
+      const statRows = compact
+        ? [
+            ["Critiche", critical, critical ? "bad" : "ok"],
+            ["Avvisi", warnings, warnings ? "warn" : "ok"],
+            ["Azioni", quickActions, quickActions ? "warn" : "ok"],
+            ["Pronte", ready, "ok"],
+            ["HA senza stanza", overviewHomeless(state.data), overviewHomeless(state.data) ? "warn" : "ok"],
+            ["Doppioni", state.data?.reports?.list_rooms?.counts?.duplicate_group_names ?? 0, (state.data?.reports?.list_rooms?.counts?.duplicate_group_names ?? 0) ? "bad" : "ok"]
+          ]
+        : [
+            ["Critiche", critical, critical ? "bad" : "ok"],
+            ["Avvisi", warnings, warnings ? "warn" : "ok"],
+            ["Pronte", ready, "ok"],
+            ["Prossime", quickActions, quickActions ? "warn" : "ok"],
+            ["Passaggi riusciti", runner.counts?.ok ?? "—", needsReview ? "warn" : "ok"]
+          ];
+      for (const [label, value, cls] of statRows) {
+        const item = document.createElement("div");
+        item.className = "voice-stat " + cls;
+        const labelEl = document.createElement("div");
+        labelEl.className = "label";
+        labelEl.textContent = label;
+        const valueEl = document.createElement("div");
+        valueEl.className = "value";
+        valueEl.textContent = value;
+        item.append(labelEl, valueEl);
+        grid.appendChild(item);
+      }
+      wrap.appendChild(grid);
+
+      if (!compact) {
+        const focus = document.createElement("div");
+        focus.className = "voice-focus";
+        const severityRank = {critical: 0, warning: 1, ready: 2, ok: 3};
+        const rows = (canonical ? canonical.current : report.data?.rows || [])
+          .filter(row => canonical || Number(row.count || 0) > 0)
+          .sort((left, right) => (severityRank[left.severity] ?? 9) - (severityRank[right.severity] ?? 9))
+          .slice(0, 5);
+        if (!rows.length) {
+          const empty = document.createElement("div");
+          empty.className = "muted";
+          empty.textContent = canonical ? canonical.complete
+            ? "Nessun problema attuale nei dati analizzati. Il funzionamento dei comandi reali resta da verificare."
+            : "L'analisi è incompleta o parziale: consulta i limiti e le fonti in Risolvi."
+            : report.available === false ? "Esegui la verifica comandi vocali" : "Nessuna anomalia nel report corrente";
+          focus.appendChild(empty);
+        }
+        for (const row of rows) {
+          const item = document.createElement("div");
+          item.className = "voice-focus-row";
+          const statusTag = document.createElement("span");
+          statusTag.className = "tag " + tagClass(row.severity || row.status);
+          statusTag.textContent = canonical ? canonicalFindingText(row).title : row.status || row.severity || "";
+          const detail = document.createElement("div");
+          detail.className = "detail";
+          detail.textContent = canonical ? [row.object?.name || row.object?.entity_id, canonicalFindingText(row).description].filter(Boolean).join(" · ")
+            : [row.source, row.detail].filter(Boolean).join(" - ");
+          const count = document.createElement("div");
+          count.className = "count";
+          count.textContent = String(canonical ? 1 : row.count ?? 0);
+          item.append(statusTag, detail, count);
+          focus.appendChild(item);
+        }
+        wrap.appendChild(focus);
+      }
+
+      const runnableServices = new Set([
+        "check_alexa_session",
+        "run_voice_ready_check",
+        "audit_alexa_to_ha",
+        "build_post_discovery_drift",
+        "diff_inventory",
+        "build_yaml_cleanup_plan",
+        "build_alexa_yaml_plan",
+        "build_yaml_editor",
+        "apply_alexa_yaml_plan",
+        "build_room_sync_plan",
+        "build_room_membership_editor",
+        "build_room_assignment_editor",
+        "build_homeless_triage",
+        "list_rooms",
+        "validate_policy",
+        "build_policy_editor",
+        "build_approved_policy_plan",
+        "validate_semantic_policy",
+        "build_semantic_device_model",
+        "build_master_feature_wizard",
+        "build_master_feature_create_plan",
+        "build_native_discovery_preview",
+        "build_native_state_report_preview",
+        "build_native_readiness_report",
+        "build_native_directive_plan",
+        "build_native_handler_fixtures",
+        "build_native_dispatch_dry_run",
+        "build_voice_command_report"
+      ]);
+      const nextActions = (attention.data?.quick_actions || [])
+        .filter(action => action.service && runnableServices.has(action.service))
+        .slice(0, 3);
+      const nextWrap = document.createElement("div");
+      nextWrap.className = "voice-next";
+      const nextTitle = document.createElement("div");
+      nextTitle.className = "voice-next-title";
+      nextTitle.textContent = compact ? "Prossime mosse" : "Prossime azioni";
+      const nextButtons = document.createElement("div");
+      nextButtons.className = "voice-next-actions";
+      if (!nextActions.length) {
+        const empty = document.createElement("div");
+        empty.className = "muted";
+        empty.textContent = attention.available === false ? "Esegui la verifica comandi vocali" : "Nessuna azione rapida eseguibile";
+        nextButtons.appendChild(empty);
+      }
+      for (const action of nextActions) {
+        const button = document.createElement("button");
+        button.textContent = action.label || action.service;
+        button.title = [action.service, action.first_status].filter(Boolean).join(" - ");
+        button.addEventListener("click", () => runAction(action.service).catch(err => setStatus(String(err), "bad")));
+        nextButtons.appendChild(button);
+      }
+      nextWrap.append(nextTitle, nextButtons);
+      wrap.appendChild(nextWrap);
+    }
+
+    function renderInsightSummary() {
+      const diffCounts = state.data?.reports?.diff_inventory?.counts || {};
+      const postDiscoveryCounts = state.data?.reports?.build_post_discovery_drift?.counts || {};
+      const voiceReadyCounts = state.data?.reports?.build_voice_ready_report?.counts || {};
+      const roomCounts = state.data?.reports?.list_rooms?.counts || {};
+      const complexCounts = state.data?.reports?.audit_complex_devices?.counts || {};
+      const voiceCounts = state.data?.reports?.build_voice_surface_report?.counts || {};
+      const voiceCommandCounts = state.data?.reports?.build_voice_command_report?.counts || {};
+      const homelessCounts = state.data?.reports?.build_homeless_triage?.counts || {};
+      const renameCounts = state.data?.reports?.build_rename_advisor?.counts || {};
+      const policyEditorCounts = state.data?.reports?.build_policy_editor?.counts || {};
+      const yamlCounts = state.data?.reports?.audit_alexa_yaml?.counts || {};
+      const yamlEditorCounts = state.data?.reports?.build_yaml_editor?.counts || {};
+      const yamlPlanCounts = state.data?.reports?.build_alexa_yaml_plan?.counts || {};
+      const yamlCleanupPlanCounts = state.data?.reports?.build_yaml_cleanup_plan?.counts || {};
+      const semanticPolicyCounts = state.data?.reports?.validate_semantic_policy?.counts || {};
+      const masterWizardCounts = state.data?.reports?.build_master_feature_wizard?.counts || {};
+      const masterCreateCounts = state.data?.reports?.build_master_feature_create_plan?.counts || {};
+      const nativePreviewCounts = state.data?.reports?.build_native_discovery_preview?.counts || {};
+      const nativeStateCounts = state.data?.reports?.build_native_state_report_preview?.counts || {};
+      const nativeReadinessCounts = state.data?.reports?.build_native_readiness_report?.counts || {};
+      const nativeDirectiveCounts = state.data?.reports?.build_native_directive_plan?.counts || {};
+      const nativeFixtureCounts = state.data?.reports?.build_native_handler_fixtures?.counts || {};
+      const nativeDispatchCounts = state.data?.reports?.build_native_dispatch_dry_run?.counts || {};
+      const semanticYamlPlanCounts = state.data?.reports?.build_semantic_yaml_plan?.counts || {};
+      const approvedYamlPlanCounts = state.data?.reports?.build_approved_yaml_plan?.counts || {};
+      const diffTotal = Object.values(diffCounts).reduce((acc, value) => acc + (Number(value) || 0), 0);
+      const metrics = [
+        ["Critici", voiceReadyCounts.critical ?? 0, voiceReadyCounts.critical ? "bad" : "ok"],
+        ["Avvisi", voiceReadyCounts.warnings ?? 0, voiceReadyCounts.warnings ? "warn" : "ok"],
+        ["Azioni pronte", voiceReadyCounts.ready_actions, "ok"],
+        ["Diff", diffTotal, diffTotal ? "warn" : "ok"],
+        ["Post discovery", (postDiscoveryCounts.drift_total ?? 0) + (postDiscoveryCounts.needs_diff_after_discovery ?? 0) + (postDiscoveryCounts.discovery_failed ?? 0), (postDiscoveryCounts.drift_total || postDiscoveryCounts.needs_diff_after_discovery || postDiscoveryCounts.discovery_failed) ? "warn" : "ok"],
+        ["Gruppi vuoti", roomCounts.empty_groups ?? 0, roomCounts.empty_groups ? "warn" : "ok"],
+        ["Stanze duplicate", roomCounts.duplicate_group_names ?? 0, roomCounts.duplicate_group_names ? "bad" : "ok"],
+        ["Doppioni logici", complexCounts.duplicate_logical_devices ?? 0, complexCounts.duplicate_logical_devices ? "warn" : "ok"],
+        ["Color esterni", complexCounts.external_color_capable_lights ?? 0, complexCounts.external_color_capable_lights ? "warn" : "ok"],
+        ["Stanze", voiceCounts.rooms ?? 0, "ok"],
+        ["Avvisi", voiceCommandCounts.rows_with_warnings ?? 0, voiceCommandCounts.rows_with_warnings ? "warn" : "ok"],
+        ["Azioni senza stanza", homelessCounts.suggested_actions ?? 0, homelessCounts.suggested_actions ? "warn" : "ok"],
+        ["Rename", renameCounts.endpoint_rows ?? 0, renameCounts.endpoint_rows ? "warn" : "ok"],
+      ];
+      const policyMetrics = [
+        ["Modifiche alle regole", (policyEditorCounts.stale_entries ?? 0) + (policyEditorCounts.suggested_new_entries ?? 0) + (policyEditorCounts.invalid_values ?? 0), (policyEditorCounts.invalid_values || policyEditorCounts.stale_entries || policyEditorCounts.suggested_new_entries) ? "warn" : "ok"],
+        ["Sem policy", (semanticPolicyCounts.errors ?? 0) + (semanticPolicyCounts.warnings ?? 0), semanticPolicyCounts.errors ? "bad" : semanticPolicyCounts.warnings ? "warn" : "ok"],
+        ["Master wiz", masterWizardCounts.devices ?? 0, (masterWizardCounts.needs_fix || masterWizardCounts.review || masterWizardCounts.next_actions) ? "warn" : "ok"],
+        ["Create master", masterCreateCounts.ready ?? 0, (masterCreateCounts.blocked || masterCreateCounts.warnings || masterCreateCounts.suggested_actions) ? "warn" : "ok"],
+      ];
+      const nativeMetrics = [
+        ["Dispositivi simulati", nativePreviewCounts.endpoints, (nativePreviewCounts.blocked || nativePreviewCounts.review || nativePreviewCounts.warnings) ? "warn" : "ok"],
+        ["Stati simulati pronti", nativeStateCounts.ready, (nativeStateCounts.error || nativeStateCounts.warning) ? "warn" : "ok"],
+        ["Dispositivi pronti nella simulazione", nativeReadinessCounts.ready, (nativeReadinessCounts.blocked || nativeReadinessCounts.review || nativeReadinessCounts.warnings) ? "warn" : "ok"],
+        ["Gestori da implementare", nativeReadinessCounts.directive_handlers_todo, nativeReadinessCounts.directive_handlers_todo ? "warn" : "ok"],
+        ["Gestori previsti", nativeDirectiveCounts.handlers, nativeDirectiveCounts.needs_manual_mapping ? "warn" : "ok"],
+        ["Dati di test", nativeFixtureCounts.fixtures, nativeFixtureCounts.skipped ? "warn" : "ok"],
+        ["Instradamenti simulati pronti", nativeDispatchCounts.ready, (nativeDispatchCounts.errors || nativeDispatchCounts.warnings) ? "warn" : "ok"],
+        ["Payload · errori nei dati del comando", nativeDispatchCounts.payload_errors, nativeDispatchCounts.payload_errors ? "warn" : "ok"],
+        ["Dati HA risolti", nativeDispatchCounts.resolved_ha_data_fields, nativeDispatchCounts.unresolved_ha_data_fields ? "warn" : "ok"],
+        ["Contesto · proprietà dello stato", nativeDispatchCounts.state_context_properties, nativeDispatchCounts.placeholder_context_properties ? "warn" : "ok"]
+      ];
+      const yamlMetrics = [
+        ["YAML warn", yamlCounts.warnings ?? 0, yamlCounts.warnings ? "warn" : "ok"],
+        ["YAML edit", (yamlEditorCounts.needs_edit ?? 0) + (yamlEditorCounts.missing_ha_entity ?? 0) + (yamlEditorCounts.config_orphan ?? 0), (yamlEditorCounts.needs_edit || yamlEditorCounts.missing_ha_entity || yamlEditorCounts.config_orphan) ? "warn" : "ok"],
+        ["YAML plan", yamlPlanCounts.actions ?? 0, yamlPlanCounts.actions ? "warn" : "ok"],
+        ["YAML cleanup", yamlCleanupPlanCounts.actions ?? 0, yamlCleanupPlanCounts.actions ? "warn" : "ok"],
+        ["Sem YAML", semanticYamlPlanCounts.actions ?? 0, semanticYamlPlanCounts.actions ? "warn" : "ok"],
+        ["Approved YAML", approvedYamlPlanCounts.actions ?? 0, approvedYamlPlanCounts.actions ? "warn" : "ok"]
+      ];
+      const visibleMetrics = state.view === "native" ? nativeMetrics
+        : state.view === "yaml" ? [...policyMetrics, ...yamlMetrics]
+        : [...metrics, ...policyMetrics, ...nativeMetrics, ...yamlMetrics];
+      const wrap = document.getElementById("insight-summary");
+      wrap.replaceChildren();
+      for (const [label, value, cls] of visibleMetrics) {
+        if (Number.isSafeInteger(value) && value >= 0) wrap.appendChild(metricTile(label, value, cls));
+      }
+      if (!wrap.children.length) wrap.appendChild(guidedText("p", "Nessun dato di compatibilità disponibile. Aggiorna l’analisi.", "muted"));
+      const diff = state.data?.reports?.diff_inventory || {};
+      const postDiscovery = state.data?.reports?.build_post_discovery_drift || {};
+      const voiceReady = state.data?.reports?.build_voice_ready_report || {};
+      const voiceRunner = state.data?.reports?.run_voice_ready_check || {};
+      const rooms = state.data?.reports?.list_rooms || {};
+      const complex = state.data?.reports?.audit_complex_devices || {};
+      const semantic = state.data?.reports?.build_semantic_device_model || {};
+      const masterWizard = state.data?.reports?.build_master_feature_wizard || {};
+      const masterCreate = state.data?.reports?.build_master_feature_create_plan || {};
+      const nativePreview = state.data?.reports?.build_native_discovery_preview || {};
+      const nativeState = state.data?.reports?.build_native_state_report_preview || {};
+      const nativeReadiness = state.data?.reports?.build_native_readiness_report || {};
+      const nativeDirectives = state.data?.reports?.build_native_directive_plan || {};
+      const nativeFixtures = state.data?.reports?.build_native_handler_fixtures || {};
+      const nativeDispatch = state.data?.reports?.build_native_dispatch_dry_run || {};
+      const voice = state.data?.reports?.build_voice_surface_report || {};
+      const voiceCommands = state.data?.reports?.build_voice_command_report || {};
+      const homeless = state.data?.reports?.build_homeless_triage || {};
+      const rename = state.data?.reports?.build_rename_advisor || {};
+      const policyEditor = state.data?.reports?.build_policy_editor || {};
+      const approvedPolicyPlan = state.data?.reports?.build_approved_policy_plan || {};
+      const semanticPolicy = state.data?.reports?.validate_semantic_policy || {};
+      const semanticPolicyRender = state.data?.reports?.render_semantic_policy || {};
+      const yaml = state.data?.reports?.audit_alexa_yaml || {};
+      const yamlEditor = state.data?.reports?.build_yaml_editor || {};
+      const yamlPlan = state.data?.reports?.build_alexa_yaml_plan || {};
+      const yamlCleanupPlan = state.data?.reports?.build_yaml_cleanup_plan || {};
+      const semanticYamlPlan = state.data?.reports?.build_semantic_yaml_plan || {};
+      const approvedYamlPlan = state.data?.reports?.build_approved_yaml_plan || {};
+      const files = [];
+      if (voiceReady.file) files.push("Voice ready: " + voiceReady.file);
+      if (voiceRunner.file) files.push("Voice check: " + voiceRunner.file);
+      if (diff.file) files.push("Diff: " + diff.file);
+      if (postDiscovery.file) files.push("Post-discovery: " + postDiscovery.file);
+      if (rooms.file) files.push("Stanze: " + rooms.file);
+      if (complex.file) files.push("Policy: " + complex.file);
+      if (semantic.file) files.push("Semantic: " + semantic.file);
+      if (masterWizard.file) files.push("Master wizard: " + masterWizard.file);
+      if (masterCreate.file) files.push("Create master: " + masterCreate.file);
+      if (nativePreview.file) files.push("Native: " + nativePreview.file);
+      if (nativeState.file) files.push("Native state: " + nativeState.file);
+      if (nativeReadiness.file) files.push("Native readiness: " + nativeReadiness.file);
+      if (nativeDirectives.file) files.push("Native directives: " + nativeDirectives.file);
+      if (nativeFixtures.file) files.push("Native fixtures: " + nativeFixtures.file);
+      if (nativeDispatch.file) files.push("Native dispatch: " + nativeDispatch.file);
+      if (voice.file) files.push("Voice: " + voice.file);
+      if (voiceCommands.file) files.push("Voice commands: " + voiceCommands.file);
+      if (homeless.file) files.push("Homeless: " + homeless.file);
+      if (rename.file) files.push("Rename: " + rename.file);
+      if (policyEditor.file) files.push("Policy editor: " + policyEditor.file);
+      if (approvedPolicyPlan.file) files.push("Approved policy: " + approvedPolicyPlan.file);
+      if (semanticPolicy.file) files.push("Semantic policy: " + semanticPolicy.file);
+      if (semanticPolicyRender.file) files.push("Semantic policy YAML: " + semanticPolicyRender.file);
+      if (yaml.file) files.push("YAML: " + yaml.file);
+      if (yamlEditor.file) files.push("YAML editor: " + yamlEditor.file);
+      if (yamlPlan.file) files.push("YAML plan: " + yamlPlan.file);
+      if (yamlCleanupPlan.file) files.push("YAML cleanup: " + yamlCleanupPlan.file);
+      if (semanticYamlPlan.file) files.push("Semantic YAML: " + semanticYamlPlan.file);
+      if (approvedYamlPlan.file) files.push("Approved YAML: " + approvedYamlPlan.file);
+      document.getElementById("insight-file").textContent = files.join(" | ");
+    }
+
+    function renderSyncSummary() {
+      const counts = {
+        needs: syncRowsForNeedsCount(),
+        operations: state.syncRows.filter(row => row.hasOperation).length,
+        haToAlexa: state.syncRows.filter(row => row.reportKey === "sync_rooms_from_ha_areas").length,
+        alexaToHa: state.syncRows.filter(row => row.reportKey === "suggest_ha_areas_from_alexa").length,
+        ok: state.syncRows.filter(row => row.status === "ok").length
+      };
+      const metrics = [
+        ["Da guardare", counts.needs, counts.needs ? "warn" : "ok"],
+        ["Operazioni", counts.operations, counts.operations ? "warn" : "ok"],
+        ["HA->Alexa", counts.haToAlexa, "ok"],
+        ["Alexa->HA", counts.alexaToHa, "ok"],
+        ["OK", counts.ok, "ok"]
+      ];
+      const wrap = document.getElementById("sync-summary");
+      wrap.replaceChildren();
+      for (const [label, value, cls] of metrics) {
+        const item = document.createElement("div");
+        item.className = "metric " + cls;
+        const labelEl = document.createElement("div");
+        labelEl.className = "label";
+        labelEl.textContent = label;
+        const valueEl = document.createElement("div");
+        valueEl.className = "value";
+        valueEl.textContent = value;
+        item.append(labelEl, valueEl);
+        wrap.appendChild(item);
+      }
+      const sync = state.data?.reports?.sync_rooms_from_ha_areas || {};
+      const suggest = state.data?.reports?.suggest_ha_areas_from_alexa || {};
+      const files = [];
+      if (sync.file) files.push("HA->Alexa: " + sync.file);
+      if (suggest.file) files.push("Alexa->HA: " + suggest.file);
+      document.getElementById("sync-file").textContent = files.join(" | ");
+    }
+
+    function renderPlanSummary() {
+      const rows = planRowsForCurrentView();
+      const counts = {
+        total: rows.length,
+        safe_actions: rows.filter(row => row.bucket === "safe_actions").length,
+        manual_review_actions: rows.filter(row => row.bucket === "manual_review_actions").length,
+        blocked_actions: rows.filter(row => row.bucket === "blocked_actions").length,
+        queued: rows.filter(row => state.selectedActions.has(row.id)).length
+      };
+      const metrics = [
+        ["Totale", counts.total, counts.total ? "warn" : "ok"],
+        ["Proposte automatiche", counts.safe_actions, "ok"],
+        ["Da verificare", counts.manual_review_actions, counts.manual_review_actions ? "warn" : "ok"],
+        ["Bloccate", counts.blocked_actions, counts.blocked_actions ? "bad" : "ok"],
+        ["In coda", counts.queued, counts.queued ? "warn" : "ok"]
+      ];
+      const wrap = document.getElementById("plan-summary");
+      wrap.replaceChildren();
+      for (const [label, value, cls] of metrics) {
+        const item = document.createElement("div");
+        item.className = "metric " + cls;
+        const labelEl = document.createElement("div");
+        labelEl.className = "label";
+        labelEl.textContent = label;
+        const valueEl = document.createElement("div");
+        valueEl.className = "value";
+        valueEl.textContent = value;
+        item.append(labelEl, valueEl);
+        wrap.appendChild(item);
+      }
+      const room = state.data?.reports?.build_room_sync_plan || {};
+      const membership = state.data?.reports?.build_room_membership_editor || {};
+      const assignment = state.data?.reports?.build_room_assignment_editor || {};
+      const policy = state.data?.reports?.audit_complex_devices || {};
+      const policyEditor = state.data?.reports?.build_policy_editor || {};
+      const homeless = state.data?.reports?.build_homeless_triage || {};
+      const rename = state.data?.reports?.build_rename_advisor || {};
+      const voiceCommands = state.data?.reports?.build_voice_command_report || {};
+      const masterWizard = state.data?.reports?.build_master_feature_wizard || {};
+      const masterCreate = state.data?.reports?.build_master_feature_create_plan || {};
+      const yamlEditor = state.data?.reports?.build_yaml_editor || {};
+      const yamlCleanup = state.data?.reports?.build_yaml_cleanup_plan || {};
+      const semanticYaml = state.data?.reports?.build_semantic_yaml_plan || {};
+      const approvedYaml = state.data?.reports?.build_approved_yaml_plan || {};
+      const autofix = state.data?.reports?.build_autofix_plan || {};
+      const files = [];
+      if (room.file) files.push("Room: " + room.file);
+      if (membership.file) files.push("Membership: " + membership.file);
+      if (assignment.file) files.push("Assignment: " + assignment.file);
+      if (policy.file) files.push("Policy: " + policy.file);
+      if (policyEditor.file) files.push("Policy editor: " + policyEditor.file);
+      if (homeless.file) files.push("Homeless: " + homeless.file);
+      if (rename.file) files.push("Rename: " + rename.file);
+      if (voiceCommands.file) files.push("Voice commands: " + voiceCommands.file);
+      if (masterWizard.file) files.push("Master wizard: " + masterWizard.file);
+      if (masterCreate.file) files.push("Create master: " + masterCreate.file);
+      if (yamlEditor.file) files.push("YAML editor: " + yamlEditor.file);
+      if (yamlCleanup.file) files.push("YAML cleanup: " + yamlCleanup.file);
+      if (semanticYaml.file) files.push("Semantic YAML: " + semanticYaml.file);
+      if (approvedYaml.file) files.push("Approved YAML: " + approvedYaml.file);
+      if (autofix.file) files.push("Autofix: " + autofix.file);
+      document.getElementById("plan-file").textContent = files.join(" | ");
+    }
+
+    function renderApplySummary() {
+      const inventoryDiffs = applyReportSpecs.reduce((acc, [reportKey]) => {
+        const counts = state.data?.reports?.[reportKey]?.data?.inventory_change?.diff?.counts || {};
+        return acc + Object.values(counts).reduce((inner, value) => inner + (Number(value) || 0), 0);
+      }, 0);
+      const counts = {
+        total: state.applyRows.length,
+        dryRun: state.applyRows.filter(row => row.status === "DRY_RUN").length,
+        executed: state.applyRows.filter(row => row.status === "EXECUTED").length,
+        skipped: state.applyRows.filter(row => row.status === "SKIPPED").length,
+        errors: state.applyRows.filter(row => row.status === "ERROR" || row.ok === "no").length,
+        inventoryDiffs
+      };
+      const metrics = [
+        ["Risultati", counts.total, counts.total ? "warn" : "ok"],
+        ["Anteprima", counts.dryRun, counts.dryRun ? "warn" : "ok"],
+        ["Applica", counts.executed, counts.executed ? "warn" : "ok"],
+        ["Saltate", counts.skipped, counts.skipped ? "warn" : "ok"],
+        ["Errori", counts.errors, counts.errors ? "bad" : "ok"],
+        ["Diff inv.", counts.inventoryDiffs, counts.inventoryDiffs ? "warn" : "ok"]
+      ];
+      const wrap = document.getElementById("apply-summary");
+      wrap.replaceChildren();
+      for (const [label, value, cls] of metrics) {
+        const item = document.createElement("div");
+        item.className = "metric " + cls;
+        const labelEl = document.createElement("div");
+        labelEl.className = "label";
+        labelEl.textContent = label;
+        const valueEl = document.createElement("div");
+        valueEl.className = "value";
+        valueEl.textContent = value;
+        item.append(labelEl, valueEl);
+        wrap.appendChild(item);
+      }
+      const files = [];
+      for (const [reportKey, reportName] of applyReportSpecs) {
+        const report = state.data?.reports?.[reportKey] || {};
+        if (report.file) files.push(reportName + ": " + report.file);
+      }
+      document.getElementById("apply-file").textContent = files.join(" | ");
+      const hashes = [];
+      for (const [reportKey, reportName] of applyReportSpecs) {
+        const h = state.data?.reports?.[reportKey]?.data?.recommended_expected_source_hash;
+        if (h) hashes.push(reportName + ": " + h);
+      }
+      const hashEl = document.getElementById("apply-source-hash");
+      if (hashEl) {
+        hashEl.textContent = hashes.length
+          ? "Impronta per il servizio Home Assistant (expected_source_hash) · " + hashes.join("  |  ")
+          : "";
+      }
+    }
+
+    function renderHistorySummary() {
+      const uniqueReports = new Set(state.historyRows.map(row => row.reportKey));
+      const metrics = [
+        ["Tipi di report", uniqueReports.size, uniqueReports.size ? "ok" : "warn"],
+        ["Versioni caricate · fino a 8 per tipo", state.historyRows.length, state.historyRows.length ? "ok" : "warn"],
+        ["Elenchi dispositivi", (state.data?.reports?.inventory?.history || []).length, "ok"],
+        ["Comandi vocali", (state.data?.reports?.build_voice_ready_report?.history || []).length, "ok"],
+        ["Prossime azioni", (state.data?.reports?.build_attention_report?.history || []).length, "ok"],
+        ["Esposizione", (state.data?.reports?.audit_alexa_yaml?.history || []).length, "ok"]
+      ];
+      const wrap = document.getElementById("history-summary");
+      wrap.replaceChildren();
+      for (const [label, value, cls] of metrics) {
+        const item = document.createElement("div");
+        item.className = "metric " + cls;
+        const labelEl = document.createElement("div");
+        labelEl.className = "label";
+        labelEl.textContent = label;
+        const valueEl = document.createElement("div");
+        valueEl.className = "value";
+        valueEl.textContent = value;
+        item.append(labelEl, valueEl);
+        wrap.appendChild(item);
+      }
+    }
+
+    function renderHistoryDiffControls() {
+      const beforeSelect = document.getElementById("history-diff-before");
+      const afterSelect = document.getElementById("history-diff-after");
+      beforeSelect.replaceChildren();
+      afterSelect.replaceChildren();
+      const snapshots = state.inventoryHistory;
+      for (const snapshot of snapshots) {
+        beforeSelect.appendChild(inventorySnapshotOption(snapshot));
+        afterSelect.appendChild(inventorySnapshotOption(snapshot));
+      }
+      if (snapshots.length >= 2) {
+        afterSelect.value = snapshots[0].path;
+        beforeSelect.value = snapshots[1].path;
+      }
+      document.getElementById("history-diff-status").textContent = snapshots.length >= 2
+        ? ""
+        : "Servono almeno due snapshot inventory";
+    }
+
+    function rollbackCandidates() {
+      return state.historyRows.filter(row => ["apply_repair_plan", "apply_ha_area_suggestions"].includes(row.reportKey)
+        && row.file && row.path && row.recoverable > 0);
+    }
+
+    function renderHistoryActions() {
+      const last = overviewReport(state.data, "export_report");
+      const artifact = document.getElementById("export-artifact");
+      if (artifact) artifact.textContent = last.available && last.data?.artifact_name && !reportHasFailure(last)
+        ? "Ultima esportazione · " + last.data.artifact_name : "";
+      const select = document.getElementById("rollback-report");
+      const preview = document.getElementById("rollback-preview");
+      if (!select || !preview) return;
+      const previous = select.value;
+      const choices = rollbackCandidates();
+      const empty = document.createElement("option");
+      empty.value = "";
+      empty.textContent = choices.length ? "Scegli un report" : "Nessun report con operazioni recuperabili";
+      select.replaceChildren(empty);
+      for (const row of choices) {
+        const option = document.createElement("option");
+        option.value = row.path;
+        option.textContent = row.reportName + " · " + row.file + " · recuperabili " + row.recoverable;
+        select.appendChild(option);
+      }
+      select.disabled = !choices.length;
+      select.value = choices.some(row => row.path === previous) ? previous : "";
+      if (previous && !select.value) document.getElementById("rollback-status").textContent = "";
+      preview.disabled = !select.value;
+    }
+
+    async function previewRollback() {
+      const status = document.getElementById("rollback-status");
+      const path = document.getElementById("rollback-report").value;
+      const source = rollbackCandidates().find(row => row.path === path);
+      if (!source) {
+        status.textContent = "Scegli un report con operazioni recuperabili.";
+        return;
+      }
+      const result = await runAction("rollback_apply_report", {report_path: path});
+      status.textContent = source.file + " · " + result.message;
+      if (!result.observed) return;
+      const rows = overviewReport(state.data, "rollback_apply_report").data?.results;
+      for (const row of Array.isArray(rows) ? rows : []) {
+        if (row?.status !== "DRY_RUN" || !row.service || row.service.startsWith("delete_")
+            || row.errors?.length || row.error) continue;
+        const data = row.data || {};
+        const subject = data.entity_id || data.name || data.endpoint_id || data.group_name || data.group_id;
+        const target = data.new_name || data.group_name || data.area_id;
+        const details = [readableActionName(row.service) || row.service, subject, target].filter(Boolean).join(" · ");
+        status.appendChild(guidedText("p", details));
+      }
+    }
+
+    function inventorySnapshotOption(snapshot) {
+      const option = document.createElement("option");
+      option.value = snapshot.path;
+      option.textContent = [snapshot.generatedAt, snapshot.file].filter(Boolean).join(" - ");
+      return option;
+    }
+
+    function formatAge(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      const minutes = Math.round((Date.now() - date.getTime()) / 60000);
+      if (minutes < 0) return "";
+      if (minutes < 60) return minutes + " min fa";
+      const hours = Math.round(minutes / 60);
+      if (hours < 48) return hours + " ore fa";
+      return Math.round(hours / 24) + " giorni fa";
+    }
+
+    function renderHistoryRows() {
+      const body = document.getElementById("history-rows");
+      body.replaceChildren();
+      if (!state.historyRows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.className = "muted";
+        td.textContent = "Non sono ancora disponibili report.";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+      const rows = state.historyRows;
+      const size = 25;
+      const page = Math.min(state.historyPage, Math.ceil(rows.length / size) - 1);
+      const start = page * size;
+      const visible = state.historyExpanded ? rows.slice(start, start + size) : rows.slice(0, RESOLVE_GROUP_LIMIT);
+      for (const row of visible) {
+        const tr = document.createElement("tr");
+        const generated = [formatShortDate(row.generatedAt), formatAge(row.generatedAt)].filter(Boolean).join(" · ");
+        const actionTd = historyActionCell(row);
+        tr.append(
+          cell(row.reportName),
+          cell(generated),
+          cell(formatCounts(row.counts, row.statusCounts)),
+          actionTd
+        );
+        body.appendChild(tr);
+        body.appendChild(techDetailsRow(actionTd, [
+          ["File", row.file],
+          ["Percorso", row.path],
+          ["Report interno", row.reportKey]
+        ], 4));
+      }
+      if (rows.length > RESOLVE_GROUP_LIMIT) {
+        const tr = document.createElement("tr");
+        tr.className = "plan-group-toggle";
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        const showPage = (expanded, index) => {
+          state.historyExpanded = expanded;
+          state.historyPage = index;
+          renderHistoryRows();
+          annotateTables();
+          body.firstElementChild?.scrollIntoView?.({block:"start"});
+        };
+        const control = (label, expanded, index, disabled = false) => {
+          const button = guidedText("button", label);
+          button.type = "button";
+          button.disabled = disabled;
+          button.addEventListener("click", () => showPage(expanded, index));
+          td.appendChild(button);
+        };
+        if (state.historyExpanded && rows.length > size) {
+          control("Precedenti", true, page - 1, page === 0);
+          const range = guidedText("span", " " + (start + 1) + "–" + (start + visible.length) + " di " + rows.length + " ");
+          range.setAttribute("role", "status");
+          td.appendChild(range);
+          control("Successivi", true, page + 1, start + visible.length >= rows.length);
+        }
+        control(state.historyExpanded ? "Mostra meno" : rows.length > size
+          ? "Sfoglia tutti (" + rows.length + ")" : "Mostra tutti (" + rows.length + ")", !state.historyExpanded, 0);
+        tr.appendChild(td);
+        body.appendChild(tr);
+      }
+    }
+
+    function annotateTables() {
+      document.querySelectorAll(".table-wrap table").forEach(table => {
+        const headers = Array.from(table.querySelectorAll("thead th")).map(th => th.textContent.trim());
+        table.querySelectorAll("tbody tr").forEach(row => {
+          Array.from(row.children).forEach((cellEl, index) => {
+            if (headers[index]) cellEl.dataset.label = headers[index];
+          });
+        });
+      });
+    }
+
+    function renderFilters() {
+      const wrap = document.getElementById("filters");
+      wrap.replaceChildren();
+      for (const [key, label] of sections) {
+        const button = document.createElement("button");
+        const count = key === "all" ? state.rows.length : key === "problems" ? rowsForProblemsCount() : state.rows.filter(row => row.section === key).length;
+        button.textContent = label + " (" + count + ")";
+        if (state.filter === key) button.className = "primary";
+        button.addEventListener("click", () => {
+          state.filter = key;
+          render();
+        });
+        wrap.appendChild(button);
+      }
+    }
+
+    function renderInsightFilters() {
+      const wrap = document.getElementById("insight-filters");
+      wrap.replaceChildren();
+      for (const [key, label] of insightFilters) {
+        const button = document.createElement("button");
+        const count = key === "all"
+          ? state.insightRows.length
+          : key === "needs_action"
+            ? insightRowsForNeedsCount()
+            : key === "voice_command_checks"
+              ? state.insightRows.filter(row => row.category === "voice" && row.status === "voice_warning").length
+              : state.insightRows.filter(row => row.category === key).length;
+        button.textContent = label + " (" + count + ")";
+        if (state.insightFilter === key) button.className = "primary";
+        button.addEventListener("click", () => {
+          state.insightFilter = key;
+          render();
+        });
+        wrap.appendChild(button);
+      }
+    }
+
+    function renderPlanFilters() {
+      const wrap = document.getElementById("plan-filters");
+      wrap.replaceChildren();
+      const viewRows = planRowsForCurrentView();
+      if (state.planFilter === "linked") {
+        const linked = guidedText("span", "Proposte collegate (" + planRowsForFilter().length + "). Usa Tutto per togliere il filtro.", "muted");
+        linked.title = (state.linkedFindingIds || []).join(", ");
+        wrap.appendChild(linked);
+      }
+      for (const [key, label] of planFilters) {
+        const button = document.createElement("button");
+        const count = key === "all" ? viewRows.length : ["build_room_sync_plan", "build_room_membership_editor", "build_room_assignment_editor", "audit_complex_devices", "build_homeless_triage", "build_rename_advisor", "build_voice_command_report", "build_semantic_device_model", "build_master_feature_wizard", "build_master_feature_create_plan", "build_policy_editor", "build_alexa_yaml_plan", "build_yaml_editor", "build_yaml_cleanup_plan", "build_semantic_yaml_plan", "build_approved_yaml_plan", "build_autofix_plan"].includes(key) ? viewRows.filter(row => row.reportKey === key).length : viewRows.filter(row => row.bucket === key).length;
+        if (["rooms", "yaml"].includes(state.view) && key !== "all" && count === 0) continue;
+        button.textContent = label + " (" + count + ")";
+        if (state.planFilter === key) button.className = "primary";
+        button.addEventListener("click", () => {
+          state.planFilter = key;
+          render();
+        });
+        wrap.appendChild(button);
+      }
+    }
+
+    function renderSyncFilters() {
+      const wrap = document.getElementById("sync-filters");
+      wrap.replaceChildren();
+      for (const [key, label] of syncFilters) {
+        const button = document.createElement("button");
+        const count =
+          key === "all" ? state.syncRows.length :
+          key === "ha_to_alexa" ? state.syncRows.filter(row => row.reportKey === "sync_rooms_from_ha_areas").length :
+          key === "alexa_to_ha" ? state.syncRows.filter(row => row.reportKey === "suggest_ha_areas_from_alexa").length :
+          key === "planned" ? state.syncRows.filter(row => row.hasOperation).length :
+          key === "ok" ? state.syncRows.filter(row => row.status === "ok").length :
+          key === "skipped" ? state.syncRows.filter(row => row.status === "skipped").length :
+          syncRowsForNeedsCount();
+        button.textContent = label + " (" + count + ")";
+        if (state.syncFilter === key) button.className = "primary";
+        button.addEventListener("click", () => {
+          state.syncFilter = key;
+          render();
+        });
+        wrap.appendChild(button);
+      }
+    }
+
+    function rowsForProblemsCount() {
+      return state.rows.filter(row => !["meta_groups", "ignored_homeless_endpoints"].includes(row.section)).length;
+    }
+
+    function insightRowsForNeedsCount() {
+      return state.insightRows.filter(row => !["preferred_voice_wrapper"].includes(row.status)).length;
+    }
+
+    function syncRowsForNeedsCount() {
+      return state.syncRows.filter(row => !["ok", "skipped"].includes(row.status) || row.hasOperation).length;
+    }
+
+    function advancedVisibleRows(rows, key) {
+      if (state.mode !== "avanzati" || rows.length <= RESOLVE_GROUP_LIMIT) return rows;
+      return state.advExpanded[key] ? rows : rows.slice(0, RESOLVE_GROUP_LIMIT);
+    }
+
+    function appendAdvancedToggle(body, rows, key, colSpan, rerender) {
+      if (state.mode !== "avanzati" || rows.length <= RESOLVE_GROUP_LIMIT) return;
+      const tr = document.createElement("tr");
+      tr.className = "plan-group-toggle";
+      const td = document.createElement("td");
+      td.colSpan = colSpan;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = state.advExpanded[key] ? "Mostra meno" : "Mostra tutti (" + rows.length + ")";
+      button.addEventListener("click", () => {
+        state.advExpanded[key] = !state.advExpanded[key];
+        rerender();
+        annotateTables();
+      });
+      td.appendChild(button);
+      tr.appendChild(td);
+      body.appendChild(tr);
+    }
+
+    function renderRows() {
+      const body = document.getElementById("rows");
+      body.replaceChildren();
+      const rows = rowsForFilter();
+      if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 8;
+        td.className = "muted";
+        td.textContent = "Nessuna riga";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+      advancedVisibleRows(rows, "audit").forEach((row, index) => {
+        const tr = document.createElement("tr");
+        tr.append(
+          cell(sectionNames[row.section] || row.section),
+          tagCell(row.status),
+          cell(row.room),
+          cell(row.name),
+          codeCell(row.entity),
+          cell(row.manufacturer),
+          cell(readableReason(row.reason)),
+          actionCell(row, index)
+        );
+        body.appendChild(tr);
+      });
+      appendAdvancedToggle(body, rows, "audit", 8, renderRows);
+    }
+
+    function renderInsightRows() {
+      const body = document.getElementById("insight-rows");
+      body.replaceChildren();
+      const rows = insightRowsForFilter();
+      if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 6;
+        td.className = "muted";
+        td.textContent = "Nessuna riga";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+      advancedVisibleRows(rows, "insights").forEach(row => {
+        const tr = document.createElement("tr");
+        tr.append(
+          cell(row.area),
+          tagCell(row.status),
+          cell(row.name),
+          codeCell(row.entity),
+          cell(row.manufacturer),
+          cell(row.detail)
+        );
+        body.appendChild(tr);
+      });
+      appendAdvancedToggle(body, rows, "insights", 6, renderInsightRows);
+    }
+
+    function renderSyncRows() {
+      const body = document.getElementById("sync-rows");
+      body.replaceChildren();
+      const rows = syncRowsForFilter();
+      if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.className = "muted";
+        td.textContent = "Nessuna riga";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+      advancedVisibleRows(rows, "sync").forEach(row => {
+        const tr = document.createElement("tr");
+        tr.append(
+          cell(row.direction),
+          tagCell(row.status),
+          cell(row.name),
+          codeCell(row.entity),
+          cell(row.room),
+          cell(row.current),
+          cell(row.detail)
+        );
+        body.appendChild(tr);
+      });
+      appendAdvancedToggle(body, rows, "sync", 7, renderSyncRows);
+    }
+
+    function renderPlanRows() {
+      const body = document.getElementById("plan-rows");
+      body.replaceChildren();
+      const rows = planRowsForFilter();
+      const groups = groupedPlanRows(rows);
+      refreshQueueSelectionControls(groups);
+      if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 8;
+        td.className = "muted";
+        td.textContent = state.planFilter === "linked" ? "Le proposte collegate non sono più presenti nei piani disponibili. Aggiorna l'analisi." : "Non risultano azioni in questa sezione.";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+      for (const {def, groupRows, expanded, visible} of groups) {
+        const headTr = document.createElement("tr");
+        headTr.className = "plan-group-heading";
+        const headTd = document.createElement("td");
+        headTd.colSpan = 8;
+        headTd.textContent = def.title + " — " + groupRows.length + (groupRows.length === 1 ? " azione" : " azioni");
+        headTr.appendChild(headTd);
+        body.appendChild(headTr);
+        visible.forEach(row => appendPlanRow(body, row));
+        if (groupRows.length > RESOLVE_GROUP_LIMIT) {
+          const moreTr = document.createElement("tr");
+          moreTr.className = "plan-group-toggle";
+          const moreTd = document.createElement("td");
+          moreTd.colSpan = 8;
+          const button = document.createElement("button");
+          button.textContent = expanded ? "Mostra meno" : "Mostra tutti (" + groupRows.length + ")";
+          button.addEventListener("click", () => {
+            state.planGroupExpanded[def.key] = !expanded;
+            renderPlanRows();
+          });
+          moreTd.appendChild(button);
+          moreTr.appendChild(moreTd);
+          body.appendChild(moreTr);
+        }
+      }
+    }
+
+    function groupedPlanRows(rows) {
+      const grouped = {voice: [], rooms: [], exposure: [], advanced: []};
+      rows.forEach(row => grouped[resolveGroupForPlanRow(row)].push(row));
+      return resolveGroupDefs.filter(def => grouped[def.key].length).map(def => {
+        const groupRows = grouped[def.key];
+        const expanded = Boolean(state.planGroupExpanded[def.key]);
+        const visible = expanded ? groupRows : groupRows.slice(0, RESOLVE_GROUP_LIMIT);
+        return {def, groupRows, expanded, visible};
+      });
+    }
+
+    function queueSelectionLocked() {
+      return !!(queueBusy || state.heldSelections?.length
+        || Array.from(state.selectedActions.values()).some(a => a.deviceChange));
+    }
+
+    function selectablePlanRows(groups, all) {
+      return groups.flatMap(group => all ? group.groupRows : group.visible)
+        .filter(row => row.queueable && !row.raw?.device_change);
+    }
+
+    function refreshQueueSelectionControls(groups) {
+      if (typeof document === "undefined") return;
+      const button = document.getElementById("queue-select-visible");
+      const filtered = document.getElementById("queue-select-filtered");
+      if (!button || !filtered) return;
+      groups ??= groupedPlanRows(planRowsForFilter());
+      const shown = selectablePlanRows(groups, false).length;
+      const total = selectablePlanRows(groups, true).length;
+      const locked = queueSelectionLocked();
+      button.textContent = !shown ? "Nessuna proposta selezionabile"
+        : shown === 1 ? "Seleziona la proposta mostrata" : "Seleziona le " + shown + " mostrate";
+      button.disabled = locked || !shown;
+      filtered.hidden = button.hidden || total <= shown;
+      filtered.textContent = "Seleziona tutte le " + total + " filtrate";
+      filtered.disabled = locked;
+      for (const input of document.querySelectorAll?.("#plan-rows input[type=checkbox]") || []) {
+        input.disabled = locked;
+      }
+    }
+
+    function selectPlanRows(all) {
+      if (queueSelectionLocked()) return;
+      const rows = selectablePlanRows(groupedPlanRows(planRowsForFilter()), all);
+      const current = currentQueueRows();
+      const entries = rows.map(queuePayload);
+      if (!entries.length || entries.some(entry =>
+          JSON.stringify(current.get(entry.selection)) !== JSON.stringify(entry))) {
+        setStatus("Una proposta non è più valida o è ambigua. Rivedi il piano prima di selezionare.", "bad");
+        return;
+      }
+      document.getElementById("queue-confirm").value = "";
+      for (const entry of entries) state.selectedActions.set(entry.id, entry);
+      persistQueueState();
+      render();
+    }
+
+    function appendPlanRow(body, row) {
+      const tr = document.createElement("tr");
+      const techPairs = resolveTech([
+        ["ID proposta", row.id],
+        ["ID rilievi", state.planFilter === "linked" ? (state.linkedFindingIds || []).join(", ") : ""],
+        ["Servizio", row.service],
+        ["Servizio eseguito", row.runService !== row.service ? row.runService : ""],
+        ["Piano", row.reportKey],
+        ["Categoria interna", row.bucket],
+        ["Entità", row.entity],
+        ["Report", row.reportPath],
+        ["Rischio interno", row.risk],
+        ["Motivo interno", row.reason]
+      ]);
+      const actionTd = planActionCell(row);
+      tr.append(
+        queueCell(row),
+        cell(row.planName),
+        cell(readableActionName(row.service) || "Operazione tecnica (vedi dettagli)"),
+        cell(readableAffectedObject(row)),
+        riskBadgeCell(readableRisk(row)),
+        tagCell(bucketNames[row.bucket] || row.bucket),
+        cell(["delete_endpoint", "delete_group"].includes(row.service) ? guidedActionEffect(row) : readableReason(row.reason)),
+        actionTd
+      );
+      body.appendChild(tr);
+      body.appendChild(techDetailsRow(actionTd, techPairs, 8));
+    }
+
+    function riskBadgeCell(risk) {
+      const td = document.createElement("td");
+      const span = document.createElement("span");
+      span.className = "risk-badge " + risk.cls;
+      span.textContent = risk.label;
+      td.appendChild(span);
+      return td;
+    }
+
+    function techDetailsRow(actionTd, pairs, colSpan) {
+      const techTr = document.createElement("tr");
+      techTr.className = "tech-row hidden";
+      const techTd = document.createElement("td");
+      techTd.colSpan = colSpan;
+      techTd.appendChild(techDetailsList(pairs));
+      techTr.appendChild(techTd);
+      const toggle = document.createElement("button");
+      toggle.className = "tech-toggle";
+      toggle.textContent = "Dettagli tecnici";
+      toggle.addEventListener("click", () => techTr.classList.toggle("hidden"));
+      actionTd.appendChild(toggle);
+      return techTr;
+    }
+
+    function renderApplyRows() {
+      const body = document.getElementById("apply-rows");
+      body.replaceChildren();
+      if (!state.applyRows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 7;
+        td.className = "muted";
+        td.textContent = "Nessun report apply/rollback";
+        tr.appendChild(td);
+        body.appendChild(tr);
+        return;
+      }
+      advancedVisibleRows(state.applyRows, "apply").forEach(row => {
+        const tr = document.createElement("tr");
+        const techPairs = resolveTech([
+          ["Servizio", row.service],
+          ["Report interno", row.reportKey],
+          ["Stato interno", row.status],
+          ["Entità", row.entity],
+          ["Motivo interno", row.reason]
+        ]);
+        const actionTd = document.createElement("td");
+        tr.append(
+          cell(row.reportName),
+          tagCell(row.status),
+          cell(readableActionName(row.service) || "Operazione tecnica (vedi dettagli)"),
+          cell(readableAffectedObject(row)),
+          cell(readableReason(row.reason)),
+          tagCell(row.ok),
+          actionTd
+        );
+        body.appendChild(tr);
+        body.appendChild(techDetailsRow(actionTd, techPairs, 7));
+      });
+      appendAdvancedToggle(body, state.applyRows, "apply", 7, renderApplyRows);
+    }
+
+    function queueCell(row) {
+      const td = document.createElement("td");
+      td.className = "checkbox-cell";
+      if (!row.queueable || row.raw?.device_change) {
+        td.textContent = "";
+        return td;
+      }
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = state.selectedActions.has(row.id);
+      input.disabled = queueSelectionLocked();
+      input.setAttribute("aria-label", "In coda · " + readableAffectedObject(row));
+      input.addEventListener("change", () => {
+        if (queueSelectionLocked()) {
+          input.checked = state.selectedActions.has(row.id);
+          return;
+        }
+        document.getElementById("queue-confirm").value = "";
+        if (input.checked) {
+          state.selectedActions.set(row.id, queuePayload(row));
+        } else {
+          state.selectedActions.delete(row.id);
+        }
+        persistQueueState();
+        renderActionQueue();
+        renderPlanSummary();
+        renderGuidedWorklist();
+      });
+      td.appendChild(input);
+      return td;
+    }
+
+    function proposalBlocked(bucket, action) {
+      return bucket === "blocked_actions" || !!action.blocked || !!action.blocked_reason
+        || action.risk_level === "blocked" || action.execute_allowed === false
+        || ["blocked", "disabled", "revoked"].includes(String(action.status || "").toLowerCase());
+    }
+
+    function queuePayload(row) {
+      const report = overviewReport(state.data, row.reportKey);
+      const planKey = {report_key: row.reportKey, file: report.file, revision: report.revision};
+      return {
+        planKey,
+        ...(row.raw?.device_change ? {deviceChange:row.raw.device_change} : {}),
+        selection: [row.reportKey, report.revision, row.bucket, row.actionIndex].join(":"),
+        id: row.id,
+        plan: row.planName,
+        bucket: row.bucket,
+        service: row.runService || row.service,
+        action_service: row.service,
+        target: row.target,
+        entity: row.entity,
+        executeAllowed: row.executeAllowed,
+        stale: false,
+        data: row.data || {}
+      };
+    }
+
+    function approvalStateFromActions(actions) {
+      const yamlActions = actions.filter(action =>
+        action.service === "apply_alexa_yaml_plan" &&
+        Array.isArray(action.data?.actions) &&
+        action.data.actions.length
+      );
+      const policyActions = actions.filter(action =>
+        action.service === "build_approved_policy_plan" &&
+        Array.isArray(action.data?.entries) &&
+        action.data.entries.length
+      );
+      const reportPaths = Array.from(new Set(yamlActions.map(action => action.data?.report_path || "").filter(Boolean)));
+      const policyReportPaths = Array.from(new Set(policyActions.map(action => action.data?.report_path || "").filter(Boolean)));
+      const stale = actions.filter(action => action.stale);
+      const nonYaml = actions.filter(action => !yamlActions.includes(action));
+      const nonPolicy = actions.filter(action => !policyActions.includes(action));
+      const bucketCounts = yamlActions.reduce((acc, action) => {
+        acc[action.bucket] = (acc[action.bucket] || 0) + 1;
+        return acc;
+      }, {});
+      const serviceCounts = yamlActions.reduce((acc, action) => {
+        const actionService = action.action_service || (action.data?.actions || [])[0]?.service || "";
+        acc[actionService] = (acc[actionService] || 0) + 1;
+        return acc;
+      }, {});
+      const ready = yamlActions.length > 0 && reportPaths.length === 1 && stale.length === 0;
+      const policyReady = policyActions.length > 0 && policyReportPaths.length === 1 && stale.length === 0;
+      return {actions, yamlActions, policyActions, reportPaths, policyReportPaths, stale, nonYaml, nonPolicy, bucketCounts, serviceCounts, ready, policyReady};
+    }
+
+    function approvalItem(label, value, cls = "") {
+      const item = document.createElement("div");
+      item.className = "approval-item " + cls;
+      const labelEl = document.createElement("div");
+      labelEl.className = "label";
+      labelEl.textContent = label;
+      const valueEl = document.createElement("div");
+      valueEl.className = "value";
+      valueEl.textContent = value;
+      item.append(labelEl, valueEl);
+      return item;
+    }
+
+    function renderApprovalWizard(approval) {
+      const wrap = document.getElementById("queue-approval-wizard");
+      wrap.replaceChildren();
+      if (!approval.yamlActions.length && !approval.policyActions.length) {
+        wrap.classList.add("hidden");
+        return;
+      }
+      wrap.classList.remove("hidden");
+      const reportLabel = approval.reportPaths.length === 1
+        ? approval.reportPaths[0].split("/").pop()
+        : approval.reportPaths.length ? approval.reportPaths.length + " report" : "nessuno";
+      const policyReportLabel = approval.policyReportPaths.length === 1
+        ? approval.policyReportPaths[0].split("/").pop()
+        : approval.policyReportPaths.length ? approval.policyReportPaths.length + " report" : "nessuno";
+      const bucketLabel = Object.entries(approval.bucketCounts)
+        .map(([key, value]) => bucketNames[key] + ":" + value)
+        .join(" ");
+      const serviceLabel = Object.entries(approval.serviceCounts)
+        .map(([key, value]) => key.replace("yaml_", "") + ":" + value)
+        .join(" ");
+      wrap.append(
+        approvalItem("YAML approvabili", String(approval.yamlActions.length), approval.yamlActions.length ? "ok" : ""),
+        approvalItem("Report sorgente", reportLabel, approval.yamlActions.length ? (approval.reportPaths.length === 1 ? "ok" : "bad") : ""),
+        approvalItem("Policy approvabili", String(approval.policyActions.length), approval.policyActions.length ? "ok" : ""),
+        approvalItem("Policy report", policyReportLabel, approval.policyActions.length ? (approval.policyReportPaths.length === 1 ? "ok" : "bad") : ""),
+        approvalItem("Bucket", bucketLabel || "-", "warn"),
+        approvalItem("Servizi YAML", serviceLabel || "-", "warn"),
+        approvalItem("Non YAML", String(approval.nonYaml.length), approval.nonYaml.length ? "warn" : "ok"),
+        approvalItem("Non policy", String(approval.nonPolicy.length), approval.nonPolicy.length ? "warn" : "ok"),
+        approvalItem("Stale", String(approval.stale.length), approval.stale.length ? "bad" : "ok")
+      );
+    }
+
+    function yamlActionEffect(service) {
+      const effects = {
+        yaml_add_entity_config: "aggiunge metadata entity_config",
+        yaml_add_exclude_entity: "aggiunge a filter.exclude_entities",
+        yaml_add_include_entity: "aggiunge a filter.include_entities",
+        yaml_remove_entity_config: "rimuove metadata entity_config",
+        yaml_remove_include_entity: "rimuove da filter.include_entities"
+      };
+      return effects[service] || "azione YAML";
+    }
+
+    function renderApprovalDetails(approval) {
+      const wrap = document.getElementById("queue-approval-details");
+      wrap.replaceChildren();
+      if (!approval.yamlActions.length && !approval.policyActions.length) {
+        wrap.classList.add("hidden");
+        return;
+      }
+      wrap.classList.remove("hidden");
+      const table = document.createElement("table");
+      table.className = "approval-detail-table";
+      const thead = document.createElement("thead");
+      const head = document.createElement("tr");
+      ["Bucket", "Azione", "Entità", "Motivo", "Effetto"].forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        head.appendChild(th);
+      });
+      thead.appendChild(head);
+      const tbody = document.createElement("tbody");
+      approval.yamlActions.forEach(action => {
+        const rawAction = (action.data?.actions || [])[0] || {};
+        const rawData = rawAction.data || {};
+        const tr = document.createElement("tr");
+        tr.append(
+          tagCell(bucketNames[action.bucket] || action.bucket),
+          codeCell(rawAction.service || action.action_service || ""),
+          codeCell(rawData.entity_id || action.entity || ""),
+          cell(rawAction.review_reason || rawAction.reason || action.target || ""),
+          cell(yamlActionEffect(rawAction.service || action.action_service || ""))
+        );
+        tbody.appendChild(tr);
+      });
+      approval.policyActions.forEach(action => {
+        const rawEntry = (action.data?.entries || [])[0] || {};
+        const tr = document.createElement("tr");
+        tr.append(
+          tagCell(bucketNames[action.bucket] || action.bucket),
+          codeCell(action.action_service || "policy_add_ignore_entry"),
+          codeCell(rawEntry.value || action.entity || ""),
+          cell(rawEntry.reason || action.target || ""),
+          cell("aggiunge " + (rawEntry.canonical_key || rawEntry.key || "entry") + " in ignore.yaml")
+        );
+        tbody.appendChild(tr);
+      });
+      table.append(thead, tbody);
+      wrap.appendChild(table);
+    }
+
+function groupNameKey(name) {
+      return String(name || "").normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
+    }
+
+    function usableGroupInventory(report) {
+      const groups = report?.data?.groups;
+      return report?.groups_complete === true && reportFreshness(report).kind === "fresh" && !reportHasFailure(report)
+        && Array.isArray(groups) && groups.length === report.counts?.groups
+        && groups.every(g => g?.group_id_masked && groupNameKey(g.name))
+        && new Set(groups.map(g => g.group_id_masked)).size === groups.length;
+    }
+
+    // Operator proposals use the same report revision and preview as the plan table.
+    const deviceField = name => document.getElementById("device-" + name);
+    const deviceErrors = {
+      device_change_invalid: "Controlla il nome e le stanze selezionate.",
+      device_inventory_incomplete: "Elenco incompleto o scaduto. Premi Aggiorna elenco prima di procedere.",
+      device_selection_changed: "Selezione cambiata o ambigua. Aggiorna l’elenco e scegli di nuovo.",
+      device_name_collision: "Nome già in uso. Scegli un nome diverso da quelli dei dispositivi e delle stanze.",
+      device_membership_changed: "Le stanze del dispositivo sono cambiate. Aggiorna l’elenco prima di riprovare.",
+      device_destination_unverified: "Nuova stanza non confermata. Controlla entrambe le stanze prima di riprovare."
+    };
+
+    // The full inventory is shared by the device browser, editors and queue verification.
+    const inventorySections = ["endpoints", "groups", "members"];
+    const DEVICE_PAGE_SIZE = 50;
+    const editorPages = new WeakMap();
+    const editorIndexes = new WeakMap();
+
+    function needsInventoryPages(report) {
+      return inventorySections.some(k => report.counts?.[k] > report.max_panel_rows);
+    }
+
+    function editorInventoryReport() {
+      const report = overviewReport(state.data, "inventory");
+      if (!needsInventoryPages(report)) return report;
+      const full = editorPages.get(report)?.data;
+      // Even if only memberships were clipped, never authorize from a partial snapshot.
+      return full ? {...report, data:full} : {...report, groups_complete:false, endpoints_complete:false};
+    }
+
+    function validInventoryLists(data) {
+      const mask = value => typeof value === "string" && /^sha1:[0-9a-f]{12}$/.test(value);
+      const devices = new Set(), rooms = new Map();
+      for (const e of data.endpoints) {
+        if (!mask(e?.endpoint_id_masked) || devices.has(e.endpoint_id_masked)) return false;
+        devices.add(e.endpoint_id_masked);
+      }
+      for (const g of data.groups) {
+        if (!mask(g?.group_id_masked) || rooms.has(g.group_id_masked) || !groupNameKey(g.name)) return false;
+        rooms.set(g.group_id_masked, new Set());
+      }
+      for (const m of data.members) {
+        const members = rooms.get(m?.group_id_masked);
+        if (!members || !mask(m.member_id_masked) || members.has(m.member_id_masked)) return false;
+        members.add(m.member_id_masked);
+      }
+      return data.groups.every(g => g.member_count === rooms.get(g.group_id_masked).size);
+    }
+
+    async function readInventoryPages(report) {
+      const {file, revision, counts, max_panel_rows:width} = report;
+      const data = {endpoints:[], groups:[], members:[]};
+      if (!file || !/^[0-9a-f]{64}$/.test(revision) || width !== 250 ||
+          !inventorySections.every(k => Number.isSafeInteger(counts?.[k]) && counts[k] >= 0)) return null;
+      const total = Math.max(...inventorySections.map(k => counts[k]));
+      for (let offset = 0; offset < total; offset += width) {
+        if (overviewReport(state.data, "inventory") !== report) return null;
+        const page = offset / width;
+        const response = await authFetch("/api/alexa_surface_manager/panel-data?inventory_page=" + page
+          + "&revision=" + encodeURIComponent(revision) + "&file=" + encodeURIComponent(file));
+        if (!response.ok) return null;
+        const chunk = await readJson(response);
+        if (chunk?.file !== file || chunk.revision !== revision || chunk.page !== page || chunk.page_size !== width) return null;
+        for (const k of inventorySections) {
+          const rows = chunk.data?.[k];
+          if (chunk.counts?.[k] !== counts[k] || !Array.isArray(rows)
+              || rows.length !== Math.max(0, Math.min(width, counts[k] - offset))) return null;
+          data[k].push(...rows);
+        }
+      }
+      return validInventoryLists(data) && reportFreshness(report).kind === "fresh" ? data : null;
+    }
+
+    function ensureInventoryPages(previous) {
+      const report = overviewReport(state.data, "inventory");
+      if (!needsInventoryPages(report) || !report.groups_complete || !report.endpoints_complete
+          || reportFreshness(report).kind !== "fresh" || reportHasFailure(report)) return;
+      if (editorPages.has(report)) return editorPages.get(report).pending;
+      // After a new server read the same Alexa snapshot can have different HA metadata.
+      const saved = state.data?.setup ? null : editorPages.get(previous);
+      if (saved?.data && previous.file === report.file && previous.revision === report.revision &&
+          inventorySections.every(k => previous.counts[k] === report.counts?.[k])) {
+        editorPages.set(report, saved);
+        return;
+      }
+      const entry = {};
+      editorPages.set(report, entry);
+      entry.pending = readInventoryPages(report).catch(() => null).then(data => {
+        entry.data = data;
+        entry.pending = null;
+      });
+      return entry.pending;
+    }
+
+    function requestEditorInventory() {
+      state.catalogRequested = true;
+      ensureInventoryPages()?.then(() => {
+        renderDeviceEditor();
+        renderGroupRename();
+        if (state.view === "rooms") renderRoomStudio();
+      });
+    }
+
+    function inventoryMessage() {
+      const entry = editorPages.get(overviewReport(state.data, "inventory"));
+      if (entry?.pending) return "Carico tutte le pagine dell’elenco…";
+      return entry && !entry.data ? "L’elenco è cambiato o è incompleto. Aggiornalo prima di procedere." : "";
+    }
+
+    function searchKey(text) {
+      return groupNameKey(text).normalize("NFKD").replace(/\p{M}/gu, "").replace(/[._\s-]+/g, " ").trim();
+    }
+
+    function matchesSearch(text, query) {
+      return query.split(" ").every(word => text.includes(word));
+    }
+
+    function countNames(rows) {
+      const counts = new Map();
+      for (const row of rows) {
+        const key = groupNameKey(row.name);
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      return counts;
+    }
+
+    // Human names can coincide even when the exact write selector is unique.
+    // Count each alias once per device, including selectors without either qualifier.
+    function indexDevices(endpoints, assignments) {
+      const names = new Map(), selectors = new Map();
+      const selector = (name, manufacturer, entity) => JSON.stringify([name, manufacturer || "", entity || ""]);
+      const aliases = e => [e.name, e.endpoint_name, e.legacy_name].filter(Boolean);
+      for (const e of endpoints) {
+        for (const key of new Set(aliases(e).map(groupNameKey))) names.set(key, (names.get(key) || 0) + 1);
+        for (const name of new Set(aliases(e))) {
+          for (const maker of new Set(["",e.manufacturer || ""])) {
+            for (const id of new Set(["",e.entity_id || ""])) {
+              const key = selector(name, maker, id);
+              selectors.set(key, (selectors.get(key) || 0) + 1);
+            }
+          }
+        }
+      }
+      return endpoints.filter(e => groupNameKey(e.name)).map(e => {
+        const rooms = Array.from(assignments.get(e.endpoint_id_masked), g => g.name).join(", ");
+        const sharedName = aliases(e).find(n => names.get(groupNameKey(n)) > 1);
+        const duplicate = !!sharedName;
+        const sharedAlias = duplicate && groupNameKey(sharedName) !== groupNameKey(e.name) ? sharedName : "";
+        const ambiguous = selectors.get(selector(e.name, e.manufacturer, e.entity_id)) !== 1;
+        const details = [e.entity_id, e.manufacturer, rooms || "senza stanza"].filter(Boolean);
+        const label = duplicate ? [e.name, sharedAlias && "alias " + sharedAlias, ...details,
+          ambiguous ? "selezione ambigua" : ""].filter(Boolean).join(" · ") : e.name;
+        return {...e, label, duplicate, ambiguous, sharedAlias, search:searchKey([...aliases(e), ...details, e.ha?.name, e.ha?.area, e.ha?.desired_room, e.ha?.domain, typeof homeTypes === "function" ? homeTypes(e) : ""].join(" "))};
+      });
+    }
+
+    function filterDevices(devices, text, duplicates) {
+      const raw = groupNameKey(text), query = searchKey(text);
+      const exactId = raw.includes(".") && devices.some(e => groupNameKey(e.entity_id) === raw);
+      return devices.filter(e => (!duplicates || e.duplicate) &&
+        (exactId ? groupNameKey(e.entity_id) === raw : matchesSearch(e.search,query)));
+    }
+
+    function deviceInventory() {
+      const report = editorInventoryReport();
+      if (!usableGroupInventory(report) || report.endpoints_complete !== true || !report.revision) return null;
+      const cached = editorIndexes.get(report.data);
+      if (cached?.revision === report.revision) return cached;
+      const {endpoints, groups, members} = report.data;
+      if (!Array.isArray(endpoints) || !Array.isArray(members) || endpoints.length !== report.counts.endpoints
+          || members.length !== report.counts.members || endpoints.some(e => !e?.endpoint_id_masked)
+          || new Set(endpoints.map(e => e.endpoint_id_masked)).size !== endpoints.length
+          || members.some(m => !m?.group_id_masked || !m.member_id_masked)) return null;
+      const byName = (a,b) => String(a.name).localeCompare(String(b.name), "it", {numeric:true});
+      const rooms = new Map(groups.map(g => [g.group_id_masked, g]));
+      const assignments = new Map(endpoints.map(e => [e.endpoint_id_masked, new Set()]));
+      for (const m of members) {
+        const room = rooms.get(m.group_id_masked);
+        if (!room) return null;
+        assignments.get(m.member_id_masked)?.add(room);
+      }
+      const index = {revision:report.revision, devices:indexDevices(endpoints, assignments).sort(byName),
+        rooms:[...rooms.values()].sort(byName), roomCounts:countNames(groups), assignments};
+      editorIndexes.set(report.data, index);
+      return index;
+    }
+
+    function describeDeviceChange(change) {
+      const name = change.endpoint.name;
+      switch (change.operation) {
+        case "rename": return "Rinomina su Alexa · " + name + " → " + change.new_name;
+        case "add": return "Aggiungi " + name + " a " + change.destination.name + ". Le altre stanze restano invariate.";
+        case "move": return "Sposta " + name + " · " + change.source.name + " → " + change.destination.name
+          + "\nASM verifica la nuova stanza prima di rimuovere il dispositivo da quella di partenza.";
+        case "remove": return "Rimuovi " + name + " da " + change.source.name + ". Il dispositivo resta su Alexa.";
+      }
+    }
+
+    function deviceHint(text, bad = false) {
+      const hint = deviceField("hint");
+      hint.textContent = text;
+      hint.className = bad ? "status bad" : "muted";
+    }
+
+    function deviceProposal(inv) {
+      const select = deviceField("endpoint");
+      const endpoint = inv?.devices.find(e => e.endpoint_id_masked === select.value);
+      if (!endpoint || endpoint.ambiguous || select.dataset.revision !== inv.revision) return null;
+      const operation = deviceField("operation").value;
+      const change = {operation, endpoint:{name:endpoint.name, endpoint_id_masked:endpoint.endpoint_id_masked}};
+      if (operation === "rename") {
+        const name = deviceField("name").value;
+        const key = groupNameKey(name);
+        if (!key || name.trim() !== name || /[\u0000-\u001f\u007f]/.test(name)) {
+          deviceHint("Scrivi il nuovo nome senza spazi iniziali o finali.");
+          return null;
+        }
+        if (inv.rooms.some(g => groupNameKey(g.name) === key)
+            || inv.devices.some(e => groupNameKey(e.name) === key || (e !== endpoint &&
+              [e.legacy_name, e.endpoint_name].some(alias => groupNameKey(alias) === key)))) {
+          deviceHint(deviceErrors.device_name_collision, true);
+          return null;
+        }
+        change.new_name = name;
+      } else {
+        for (const key of ["source","destination"]) {
+          if (key === "source" ? operation === "add" : operation === "remove") continue;
+          const room = inv.rooms.find(g => g.group_id_masked === deviceField(key).value);
+          if (!room || inv.roomCounts.get(groupNameKey(room.name)) !== 1 || inv.assignments.get(select.value).has(room) !== (key === "source")) {
+            deviceHint(key === "source" ? "Scegli da quale stanza rimuovere il dispositivo." : "Scegli la stanza di destinazione.");
+            return null;
+          }
+          change[key] = {name:room.name, group_id_masked:room.group_id_masked};
+        }
+      }
+      return change;
+    }
+
+    function renderDeviceEditor() {
+      const editor = deviceField("editor");
+      if (!editor || editor.hidden !== false) return;
+      const inv = deviceInventory();
+      const search = deviceField("search"), select = deviceField("endpoint"), op = deviceField("operation");
+      const blocked = state.deviceBusy || queueBusy || !!state.selectedActions.size;
+      const query = groupNameKey(search.value), duplicates = deviceField("duplicates");
+      const revision = inv?.revision || "";
+      const changed = select.dataset.revision !== revision;
+      const filter = JSON.stringify([query, duplicates.checked]);
+      if (changed || select.dataset.search !== filter) state.devicePage = 0;
+      const devices = inv?.devices || [];
+      const results = filterDevices(devices, query, duplicates.checked);
+      const size = DEVICE_PAGE_SIZE;
+      const page = Math.max(0, Math.min(state.devicePage || 0, Math.ceil(results.length / size) - 1));
+      const start = page * size, end = Math.min(results.length, start + size);
+      state.devicePage = page;
+      duplicates.disabled = !!blocked || !inv;
+      deviceField("duplicate-count").textContent = inv ? "(" + devices.filter(e => e.duplicate).length + ")" : "";
+      deviceField("count").textContent = !inv ? "" : results.length
+        ? (start + 1) + "–" + end + " di " + results.length + (results.length === 1 ? " dispositivo" : " dispositivi")
+        : "Nessun risultato";
+      deviceField("pager").hidden = results.length <= size;
+      deviceField("prev").disabled = !!blocked || !start;
+      deviceField("next").disabled = !!blocked || end === results.length;
+      const visible = results.slice(start,end);
+      if (changed || select.dataset.search !== filter || select.dataset.page !== String(page)) {
+        const current = changed ? "" : select.value;
+        Object.assign(select.dataset, {revision, search:filter, page:String(page)});
+        select.replaceChildren(new Option("Scegli un dispositivo", ""));
+        for (const e of visible) {
+          const option = new Option(e.label, e.endpoint_id_masked);
+          option.disabled = e.ambiguous;
+          select.add(option);
+          if (option.value === current && !option.disabled) select.value = current;
+        }
+      }
+      const endpoint = visible.find(e => !e.ambiguous && e.endpoint_id_masked === select.value);
+      const info = deviceField("duplicate-info");
+      info.hidden = !inv || !(duplicates.checked || endpoint?.duplicate || (query && visible.some(e => e.duplicate)));
+      info.textContent = (endpoint?.sharedAlias ? "Alias condiviso · " + endpoint.sharedAlias + ". " : "")
+        + "Più dispositivi condividono un nome o un alias. Controlla entità, produttore e stanza prima di rinominare."
+        + (visible.some(e => e.ambiguous) ? " Le voci disabilitate sono ambigue. Distingui prima i nomi nell’app Alexa, poi aggiorna l’elenco." : "");
+      const reset = changed || select.dataset.active !== select.value;
+      select.dataset.active = select.value;
+      deviceField("refresh").disabled = !!state.deviceBusy || queueBusy;
+      deviceField("submit").disabled = true;
+      deviceField("queue").hidden = !state.selectedActions.size;
+      search.disabled = !!blocked || !inv;
+      select.disabled = !!blocked || select.options.length < 2;
+      const current = deviceField("current");
+      current.hidden = deviceField("options").hidden = !endpoint;
+      if (reset) {
+        deviceField("name").value = "";
+        op.value = "rename";
+      }
+      const roomSearch = deviceField("room-search");
+      if (reset || roomSearch.dataset.op !== op.value) roomSearch.value = "";
+      roomSearch.dataset.op = op.value;
+      roomSearch.parentElement.hidden = op.value === "rename";
+      roomSearch.disabled = !!blocked || !endpoint || roomSearch.parentElement.hidden;
+      deviceField("room-label").textContent = op.value === "remove" ? "Cerca stanza di partenza" : "Cerca destinazione";
+      const assigned = inv?.assignments.get(select.value);
+      if (endpoint) {
+        const source = inv.rooms.filter(g => assigned.has(g));
+        const destination = inv.rooms.filter(g => !assigned.has(g));
+        current.textContent = [endpoint.name, endpoint.entity_id, endpoint.manufacturer].filter(Boolean).join(" · ")
+          + "\n" + (source.length ? "Stanze attuali · " + source.map(g => g.name).join(", ") : "Nessuna stanza assegnata");
+        for (const [field, groups] of [["source",source],["destination",destination]]) {
+          const control = deviceField(field);
+          const filterRooms = field === (op.value === "remove" ? "source" : "destination");
+          const roomQuery = filterRooms ? searchKey(roomSearch.value) : "";
+          if (reset || control.dataset.search !== roomQuery) {
+            const previous = reset ? "" : control.value;
+            control.dataset.search = roomQuery;
+            control.replaceChildren(new Option("Scegli una stanza",""));
+            for (const g of groups) {
+              if (!matchesSearch(searchKey(g.name), roomQuery)) continue;
+              const duplicate = inv.roomCounts.get(groupNameKey(g.name)) > 1;
+              const option = new Option(g.name + (duplicate ? " (nome duplicato)" : ""),g.group_id_masked);
+              option.disabled = duplicate;
+              control.add(option);
+              if (!duplicate && option.value === previous) control.value = previous;
+            }
+            if (field === "source" && groups.length === 1 && control.options[1] && !control.options[1].disabled) control.selectedIndex = 1;
+            if (roomQuery && control.options.length === 1) control.options[0].text = "Nessuna stanza trovata";
+          }
+        }
+        for (const option of op.options) {
+          option.disabled = (["move","remove"].includes(option.value) && !source.length)
+            || (["move","add"].includes(option.value) && !destination.length);
+        }
+      }
+      op.disabled = !!blocked || !endpoint;
+      for (const [field, show] of [["name",["rename"]],["source",["remove","move"]],["destination",["move","add"]]]) {
+        const el = deviceField(field);
+        el.parentElement.hidden = !show.includes(op.value);
+        el.disabled = !!blocked || !endpoint || el.parentElement.hidden;
+      }
+      if (state.deviceBusy || queueBusy) return deviceHint("Verifica in corso…");
+      if (state.selectedActions.size) return deviceHint("Rivedi o svuota la coda prima di preparare un’altra modifica.");
+      if (!inv) return deviceHint(inventoryMessage() || deviceErrors.device_inventory_incomplete);
+      if (!endpoint) return deviceHint(select.options.length > 1 ? "Scegli un dispositivo per vedere le stanze e le operazioni disponibili."
+        : duplicates.checked ? "Nessun nome duplicato tra i risultati." : query ? "Nessun dispositivo trovato. Prova con un altro nome." : "Nessun dispositivo disponibile.");
+      const change = deviceProposal(inv);
+      if (change) {
+        deviceHint(describeDeviceChange(change) + "\nLa preparazione non modifica Alexa.");
+        deviceField("submit").disabled = false;
+      }
+    }
+
+    function showDeviceEditor(open) {
+      const editor = deviceField("editor");
+      editor.hidden = !open;
+      document.getElementById("open-device-editor").setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      requestEditorInventory();
+      renderDeviceEditor();
+      editor.scrollIntoView({block:"start"});
+      (deviceField("search").disabled ? deviceField("refresh") : deviceField("search")).focus({preventScroll:true});
+    }
+
+    async function deviceRequest(change) {
+      if (queueBusy || state.deviceBusy || (change && state.selectedActions.size)) return;
+      state.deviceBusy = true;
+      renderDeviceEditor();
+      let error;
+      try {
+        const key = !change ? "refresh_inventory" : change.operation === "rename" ? "build_rename_advisor" : "build_room_membership_editor";
+        const result = await runAction(key, {}, {deviceChange:change});
+        if (!result.observed || result.operation_ok !== true) throw new Error(result.error || "device_inventory_incomplete");
+        if (!change) {
+          if (!deviceInventory()) throw new Error("device_inventory_incomplete");
+          return;
+        }
+        const rows = [...currentQueueRows().values()].filter(a => a.planKey.report_key === key
+          && a.planKey.revision === result.report_revision && a.executeAllowed && a.deviceChange);
+        if (!deviceActionsMatch(rows, change) || state.selectedActions.size || queueBusy) throw new Error("device_selection_changed");
+        for (const action of rows) {
+          queuePreviews.delete(action.selection);
+          state.selectedActions.set(action.id, action);
+        }
+        state.queueWarning = "";
+        state.lastQueueResult = null;
+        document.getElementById("queue-confirm").value = "";
+        persistQueueState();
+        showDeviceEditor(false);
+        openDeviceReview();
+      } catch (e) {
+        error = deviceErrors[e.message] || "Preparazione non riuscita. Aggiorna l’elenco e verifica la selezione.";
+      } finally {
+        state.deviceBusy = false;
+        renderDeviceEditor();
+        if (error) deviceHint(error, true);
+      }
+    }
+
+    function deviceActionsMatch(rows, change) {
+      const {operation,endpoint,source,destination,new_name} = change;
+      const expected = [];
+      if (new_name) expected.push(["rename_endpoint",new_name]);
+      if (destination) expected.push(["add_endpoint_to_group",destination.name]);
+      if (source) expected.push(["remove_endpoint_from_group",source.name]);
+      return rows.length === (operation === "move" ? 2 : 1) && rows.length === expected.length
+        && rows.every(a => {
+          const c = a.deviceChange;
+          return c?.operation === operation && c.endpoint.endpoint_id_masked === endpoint.endpoint_id_masked
+            && c.endpoint.name === endpoint.name && a.data.name === endpoint.name && c.new_name === new_name
+            && c.source?.group_id_masked === source?.group_id_masked && c.source?.name === source?.name
+            && c.destination?.group_id_masked === destination?.group_id_masked && c.destination?.name === destination?.name;
+        })
+        && expected.every(([service,target]) => rows.some(a => a.service === service
+          && (service === "rename_endpoint" ? a.data.new_name === target && a.data.expected_current_name === endpoint.name : a.data.group_name === target)));
+    }
+
+    function openDeviceReview() {
+      openQueueReview();
+      document.getElementById("execute-controls").open = false;
+      document.getElementById("queue-dry-run").focus({preventScroll:true});
+      deviceField("result").scrollIntoView({block:"center"});
+    }
+
+    function renderDeviceReview(actions) {
+      const el = deviceField("review");
+      if (!el) return;
+      const last = state.lastQueueResult;
+      const completed = !actions.length && last?.execute && last.results.some(r => r.action.deviceChange);
+      const action = completed ? last.results[0].action : actions.find(a => a.deviceChange);
+      const change = action?.deviceChange;
+      deviceField("result").hidden = !change;
+      if (!change) return;
+      let text = describeDeviceChange(change);
+      const failed = last?.results?.find(r => !r.ok && r.action.deviceChange && (completed || actions.some(a => a.id === r.action.id)));
+      const invalid = !completed && !deviceActionsMatch(actions, change);
+      el.className = failed || invalid ? "bad" : completed ? "verified" : "";
+      const prompt = invalid ? "Selezione incompleta o mista. Svuota la coda e prepara di nuovo la modifica."
+        : failed ? (deviceErrors[failed.error] || (completed ? "Esito non verificato. Aggiorna l’elenco e controlla le stanze e il nome prima di riprovare."
+          : "Anteprima non riuscita. Svuota la coda e aggiorna l’elenco."))
+        : completed ? "Verificato su Alexa"
+        : actions.every(validQueuePreview) ? "Anteprima verificata. Apri i controlli, scrivi EXECUTE e conferma."
+        : "Premi Anteprima coda per verificare la modifica. Puoi ancora svuotare la coda.";
+      if (completed && !failed) {
+        const name = change.endpoint.name;
+        if (change.operation === "rename") text = "Nome aggiornato · " + name + " → " + change.new_name;
+        if (change.operation === "add") text = name + " ora fa parte di " + change.destination.name + ".";
+        if (change.operation === "move") text = name + " ora è in " + change.destination.name + " e non è più in " + change.source.name + ".";
+        if (change.operation === "remove") text = name + " non è più in " + change.source.name + " e resta su Alexa.";
+      }
+      const identity = [action.data?.entity_id, action.data?.manufacturer].filter(Boolean).join(" · ");
+      if (identity) text += "\n" + identity;
+      el.textContent = (completed ? prompt + "\n" : "") + text + (completed ? "" : "\n" + prompt);
+    }
+
+    async function verifyDeviceChange(change) {
+      const refresh = await runAction("refresh_inventory");
+      const inv = deviceInventory();
+      if (!inv || !refresh.observed || refresh.operation_ok !== true || inv.revision !== refresh.report_revision) return false;
+      const id = change.endpoint.endpoint_id_masked;
+      const endpoint = inv.devices.find(e => e.endpoint_id_masked === id);
+      if (!endpoint || endpoint.name !== (change.new_name || change.endpoint.name)) return false;
+      for (const key of ["source","destination"]) {
+        const expected = change[key];
+        if (!expected) continue;
+        const room = inv.rooms.find(g => g.group_id_masked === expected.group_id_masked);
+        if (!room || room.name !== expected.name || inv.assignments.get(id).has(room) !== (key === "destination")) return false;
+      }
+      return true;
+    }
+
+    function groupRenameHint(text, bad = false) {
+      const hint = document.getElementById("group-rename-hint");
+      hint.textContent = text;
+      hint.className = bad ? "status bad" : "muted";
+    }
+
+    function renderGroupRename() {
+      const select = document.getElementById("group-rename-source");
+      if (!select) return;
+      const inventory = editorInventoryReport();
+      const ready = usableGroupInventory(inventory);
+      const groups = ready ? inventory.data.groups : [];
+      const field = document.getElementById("group-rename-name");
+      const submit = document.getElementById("group-rename-submit");
+      const stamp = ready ? inventory.revision : "";
+      const filter = document.getElementById("group-rename-search");
+      filter.parentElement.hidden = groups.length <= 50;
+      if (filter.parentElement.hidden) filter.value = "";
+      const query = searchKey(filter.value);
+      if (select.dataset.revision !== stamp || select.dataset.search !== query) {
+        const previous = select.dataset.revision === stamp ? select.value : "";
+        select.dataset.revision = stamp;
+        select.dataset.search = query;
+        select.replaceChildren(new Option(groups.length ? "Scegli un gruppo" : "Nessun gruppo disponibile", ""));
+        const names = countNames(groups);
+        for (const group of groups) {
+          if (!matchesSearch(searchKey(group.name), query)) continue;
+          const duplicate = names.get(groupNameKey(group.name)) > 1;
+          const option = new Option(group.name + (duplicate ? " (nome duplicato)" : ""), group.group_id_masked);
+          option.disabled = duplicate;
+          select.add(option);
+          if (!duplicate && option.value === previous) select.value = previous;
+        }
+        if (!select.value) field.value = "";
+        if (query && select.options.length === 1) select.options[0].text = "Nessun gruppo trovato";
+      }
+      const busy = state.renameBusy || state.selectedActions.size > 0;
+      filter.disabled = !!busy || filter.parentElement.hidden;
+      select.disabled = field.disabled = submit.disabled = !!busy || select.options.length < 2;
+      document.getElementById("group-rename-refresh").disabled = !!state.renameBusy;
+      groupRenameHint(state.selectedActions.size ? "Hai già azioni in coda. Controllale o svuota la coda prima di preparare una rinomina."
+        : !ready ? inventoryMessage() || "Premi Aggiorna gruppi per leggere l’elenco da Alexa."
+        : !groups.length ? "Alexa non ha restituito gruppi."
+        : "Prima controllerai la proposta in coda. Alexa riceverà la modifica solo dopo la tua conferma.");
+    }
+
+    function groupRenameError(code) {
+      return ({
+        invalid_group_rename: "Scegli un nome diverso e senza spazi alle estremità.",
+        group_name_taken: "Questo nome è già usato da un altro gruppo Alexa.",
+        group_selection_changed: "Il gruppo è cambiato o il nome è ambiguo. Aggiorna i gruppi e controlla la selezione.",
+        group_inventory_incomplete: "Elenco incompleto. Aggiorna i gruppi prima di riprovare."
+      })[code] || "Proposta non verificata. Aggiorna i gruppi e controlla i nomi.";
+    }
+
+    async function prepareGroupRename(event) {
+      event.preventDefault();
+      if (state.renameBusy || queueBusy || state.selectedActions.size) return;
+      const inventory = editorInventoryReport();
+      const select = document.getElementById("group-rename-source");
+      const newName = document.getElementById("group-rename-name").value;
+      const group = inventory.data?.groups?.find(g => g.group_id_masked === select.value);
+      if (!usableGroupInventory(inventory) || !group || inventory.revision !== select.dataset.revision)
+        return groupRenameHint(groupRenameError("group_selection_changed"), true);
+      if (!newName.trim() || newName.trim() !== newName || groupNameKey(newName) === groupNameKey(group.name))
+        return groupRenameHint(groupRenameError("invalid_group_rename"), true);
+      if (inventory.data.groups.some(g => groupNameKey(g.name) === groupNameKey(newName)))
+        return groupRenameHint(groupRenameError("group_name_taken"), true);
+      const proposal = {group_id_masked: group.group_id_masked, name: group.name, new_name: newName};
+      state.renameBusy = true;
+      renderGroupRename();
+      groupRenameHint("Controllo il gruppo e la disponibilità del nome su Alexa…");
+      let failure;
+      try {
+        const result = await runAction("build_rename_advisor", {}, {groupRename: proposal});
+        if (!result.observed || result.operation_ok !== true) throw new Error(result.error);
+        const matches = [...currentQueueRows().values()].filter(a =>
+          a.planKey.report_key === "build_rename_advisor" && a.planKey.revision === result.report_revision
+          && a.service === "rename_group" && a.executeAllowed && a.data.group_name === group.name
+          && a.data.expected_current_name === group.name && a.data.new_name === newName);
+        if (matches.length !== 1 || state.selectedActions.size || queueBusy) throw new Error("proposal_changed");
+        const [action] = matches;
+        queuePreviews.delete(action.selection);
+        state.selectedActions.set(action.id, action);
+        state.lastQueueResult = null;
+        state.queueWarning = "";
+        persistQueueState();
+        document.getElementById("queue-confirm").value = "";
+        openQueueReview();
+        document.getElementById("execute-controls").open = false;
+        document.getElementById("queue-dry-run").focus();
+        document.getElementById("group-rename-review").scrollIntoView({block:"center"});
+      } catch (error) {
+        failure = groupRenameError(error.message);
+      } finally {
+        state.renameBusy = false;
+        renderGroupRename();
+        if (failure) groupRenameHint(failure, true);
+      }
+    }
+
+    async function refreshRenameGroups() {
+      if (state.renameBusy || queueBusy) return;
+      state.renameBusy = true;
+      renderGroupRename();
+      groupRenameHint("Leggo i gruppi da Alexa…");
+      let success = false;
+      try {
+        const result = await runAction("refresh_inventory");
+        success = result.observed && result.operation_ok === true && usableGroupInventory(editorInventoryReport());
+      } finally {
+        state.renameBusy = false;
+        renderGroupRename();
+        if (!success) groupRenameHint(groupRenameError("group_inventory_incomplete"), true);
+      }
+    }
+
+    function renderRenameReview(actions) {
+      const el = document.getElementById("group-rename-review");
+      if (!el) return;
+      const selected = actions.filter(a => a.service === "rename_group");
+      const last = state.lastQueueResult;
+      const completed = last?.execute ? last.results.filter(r => r.action.service === "rename_group") : [];
+      const lines = selected.map(a => {
+        const failed = !last?.execute && last?.results?.some(r => r.action.id === a.id && !r.ok);
+        const hint = validQueuePreview(a) ? "Anteprima verificata. Apri i controlli, scrivi EXECUTE e conferma."
+          : failed ? "Anteprima non riuscita. Svuota la coda, aggiorna i gruppi e controlla i nomi."
+          : "Premi Anteprima coda per verificare la proposta.";
+        return "Rinomina su Alexa · " + a.target + "\n" + hint;
+      });
+      if (!selected.length) for (const row of completed) {
+        lines.push((row.ok ? "Rinomina verificata su Alexa · " : "Rinomina non verificata · ") + row.action.target
+          + (row.ok ? "" : "\nAggiorna i gruppi e verifica il nome prima di riprovare."));
+      }
+      el.hidden = !lines.length;
+      el.textContent = lines.join("\n");
+    }
+
+    async function verifyRenamedGroup(action, result) {
+      const report = overviewReport(state.data, "rename_group");
+      const row = report.data?.rows?.[0], expected = action.data;
+      if (!result.observed || result.outcome !== "executed" || report.revision !== result.report_revision
+          || !row?.group?.group_id_masked || row.group.name !== expected.expected_current_name
+          || row.new_name !== expected.new_name || row.response_name !== expected.new_name) return false;
+      const refresh = await runAction("refresh_inventory");
+      const snapshot = editorInventoryReport();
+      if (!refresh.observed || refresh.operation_ok !== true || !usableGroupInventory(snapshot)) return false;
+      const groups = snapshot.data.groups;
+      const matches = groups.filter(g => groupNameKey(g.name) === groupNameKey(expected.new_name));
+      return matches.length === 1 && matches[0].name === expected.new_name
+        && matches[0].group_id_masked === row.group.group_id_masked
+        && !groups.some(g => groupNameKey(g.name) === groupNameKey(row.group.name));
+    }
+
+    function renderActionQueue() {
+      const actions = Array.from(state.selectedActions.values());
+      renderRenameReview(actions);
+      renderDeviceReview(actions);
+      const direct = actions.some(a => a.deviceChange) || (!actions.length && state.lastQueueResult?.execute && state.lastQueueResult.results.some(r => r.action.deviceChange));
+      const selectVisible = document.getElementById("queue-select-visible");
+      if (selectVisible) {
+        selectVisible.hidden = !!direct;
+        refreshQueueSelectionControls();
+      }
+      const queueStatus = document.getElementById("queue-status");
+      const preview = document.getElementById("queue-preview");
+      const approval = approvalStateFromActions(actions);
+      const approveButton = document.getElementById("queue-build-approved-yaml-plan");
+      const approvePolicyButton = document.getElementById("queue-build-approved-policy-plan");
+      const eligible = actions.filter(a => a.executeAllowed);
+      const valid = eligible.map(validQueuePreview).filter(Boolean);
+      const expired = eligible.some(a => queuePreviews.has(a.selection) && !validQueuePreview(a));
+      const stale = actions.some(a => a.stale);
+      const ready = eligible.length && valid.length === eligible.length && !stale;
+      let info = actions.length === 1 ? "1 azione in coda" : actions.length + " azioni in coda";
+      if (eligible.length) {
+        if (expired) info += ". Anteprima scaduta. Ripeti Anteprima coda.";
+        else if (!ready) info += ". Esegui Anteprima coda prima di confermare.";
+        else {
+          const until = new Date(Math.min(...valid.map(previewDeadline))).toLocaleTimeString("it-IT");
+          info += ". Anteprima valida fino alle " + until + ".";
+        }
+      } else if (approval.yamlActions.length || approval.policyActions.length) {
+        info += ". Prepara il piano per Home Assistant. Nessuna modifica diretta su Alexa.";
+      } else info += ". Solo anteprima.";
+      queueStatus.textContent = actions.length ? info : state.queueWarning || "Coda vuota";
+      if (state.heldSelections?.length) queueStatus.textContent += " Bozza precedente in pausa. Svuota la coda corrente per riprenderla.";
+      queueStatus.className = "status " + (stale || expired ? "bad" : actions.length ? "warn" : "");
+      const controls = document.getElementById("execute-controls");
+      const field = document.getElementById("queue-confirm");
+      controls.hidden = !eligible.length;
+      field.disabled = !ready || queueBusy;
+      if (!ready) {
+        field.value = "";
+        controls.open = false;
+      }
+      document.getElementById("queue-execute").disabled = field.disabled;
+      const repeat = document.getElementById("queue-dry-run");
+      repeat.disabled = !actions.length || queueBusy;
+      repeat.textContent = expired ? "Ripeti anteprima coda" : "Anteprima coda";
+      scheduleQueueExpiry();
+      renderQueueMoves();
+      approveButton.hidden = !approval.yamlActions.length;
+      approvePolicyButton.hidden = !approval.policyActions.length;
+      approveButton.disabled = !approval.ready;
+      approvePolicyButton.disabled = !approval.policyReady;
+      renderApprovalWizard(approval);
+      renderApprovalDetails(approval);
+      const payload = {
+        selected_actions: actions,
+        approval_preview: {
+          ready: approval.ready,
+          policy_ready: approval.policyReady,
+          yaml_actions: approval.yamlActions.length,
+          policy_actions: approval.policyActions.length,
+          report_paths: approval.reportPaths,
+          policy_report_paths: approval.policyReportPaths,
+          stale: approval.stale.length,
+          non_yaml: approval.nonYaml.length,
+          non_policy: approval.nonPolicy.length,
+          bucket_counts: approval.bucketCounts,
+          service_counts: approval.serviceCounts
+        },
+        last_result: state.lastQueueResult
+      };
+      preview.value = JSON.stringify(payload, null, 2);
+    }
+
+    function queueExecuteSummary(actions) {
+      const executable = actions.filter(action => !action.stale && action.executeAllowed);
+      const skipped = actions.length - executable.length;
+      return {
+        executable,
+        skipped,
+        text: (executable.length === 1 ? "1 azione eseguibile" : executable.length + " azioni eseguibili") + (skipped ? ", " + skipped + " escluse" : "")
+      };
+    }
+
+    function queueReviewLabel(action) {
+      return [readableActionName(action.service) || action.service, action.target,
+        action.entity || action.data?.name || action.data?.expected_current_name]
+        .filter(Boolean).join(" - ");
+    }
+
+    function confirmQueueExecute(actions) {
+      const summary = queueExecuteSummary(actions);
+      if (!summary.executable.length) {
+        setStatus("Nessuna azione eseguibile dal pannello", "bad");
+        return Promise.resolve(false);
+      }
+      const dialog = document.getElementById("queue-execute-dialog");
+      const summaryText = document.getElementById("queue-execute-summary");
+      const list = document.getElementById("queue-execute-list");
+      const confirmButton = document.getElementById("queue-execute-confirm");
+      const cancelButton = document.getElementById("queue-execute-cancel");
+      if (!dialog || typeof dialog.showModal !== "function" || !summaryText || !list || !confirmButton || !cancelButton) {
+        return Promise.reject(new Error("Impossibile mostrare tutte le modifiche. Apri il pannello in un browser aggiornato."));
+      }
+      summaryText.textContent = summary.text + ". Controlla tutte le modifiche prima di confermare.";
+      list.replaceChildren();
+      for (const action of summary.executable) list.appendChild(guidedText("li", queueReviewLabel(action)));
+      list.scrollTop = 0;
+      return new Promise(resolve => {
+        let settled = false;
+        const cleanup = result => {
+          if (settled) return;
+          settled = true;
+          confirmButton.removeEventListener("click", onConfirm);
+          cancelButton.removeEventListener("click", onCancel);
+          dialog.removeEventListener("cancel", onCancel);
+          dialog.removeEventListener("close", onClose);
+          if (dialog.open) dialog.close(result ? "confirm" : "cancel");
+          resolve(result);
+        };
+        const onConfirm = () => cleanup(true);
+        const onCancel = event => {
+          if (event?.preventDefault) event.preventDefault();
+          cleanup(false);
+        };
+        const onClose = () => { if (!dialog.open) cleanup(false); };
+        confirmButton.addEventListener("click", onConfirm, {once: true});
+        cancelButton.addEventListener("click", onCancel, {once: true});
+        dialog.addEventListener("cancel", onCancel, {once: true});
+        dialog.addEventListener("close", onClose, {once: true});
+        dialog.showModal();
+        cancelButton.focus();
+      });
+    }
+
+    const queuePreviews = new Map();
+    let pendingSelections = [];
+    let queueBusy = false;
+
+    // Never isolate one half of a move, including unresolved endpoint aliases.
+    function guidedQueueLinked(entry, other) {
+      const peer = {add_endpoint_to_group:"remove_endpoint_from_group",
+        remove_endpoint_from_group:"add_endpoint_to_group"}[entry.service];
+      return !!peer && other.some(a => a.service === peer && queueEndpointRelation(entry, a) !== false);
+    }
+
+    function prepareGuidedQueue(entry, draft, alone) {
+      if (queueBusy || state.deviceBusy || state.renameBusy) return false;
+      const current = currentQueueRows();
+      const previous = Array.from(state.selectedActions.values());
+      const other = previous.filter(a => a.id !== entry.id);
+      if (!entry.executeAllowed || !validQueuePreview(entry)
+          || JSON.stringify(previous) !== JSON.stringify(draft)
+          || JSON.stringify(current.get(entry.selection)) !== JSON.stringify(entry)
+          || (other.length && (state.heldSelections.length || entry.deviceChange
+            || state.selectedActions.has(entry.id) || (alone && guidedQueueLinked(entry, other))
+            || (!alone && other.some(a => !a.executeAllowed || a.deviceChange))))) {
+        renderGuidedWorklist();
+        setStatus("Selezione cambiata o anteprima scaduta. Rivedi la proposta e la coda.", "bad");
+        return false;
+      }
+      if (alone && other.length) {
+        state.heldSelections = other.map(a => a.selection);
+        for (const key of state.heldSelections) queuePreviews.delete(key);
+        state.selectedActions = new Map();
+      }
+      state.selectedActions.set(entry.id, entry);
+      document.getElementById("queue-confirm").value = "";
+      persistQueueState();
+      return true;
+    }
+
+    function restoreHeldSelections() {
+      if (!state.heldSelections.length || state.selectedActions.size) return;
+      pendingSelections = state.heldSelections;
+      state.heldSelections = [];
+      queuePreviews.clear();
+      const control = document.getElementById("queue-confirm");
+      if (control) control.value = "";
+      reconcileQueueWithPlanRows();
+    }
+
+    function loadQueueState() {
+      state.heldSelections = [];
+      state.selectedActions = new Map();
+      state.lastQueueResult = null;
+      pendingSelections = [];
+      queuePreviews.clear();
+      try {
+        localStorage.removeItem(QUEUE_RESULT_STORAGE_KEY);
+        const raw = localStorage.getItem(QUEUE_STORAGE_KEY);
+        localStorage.removeItem(QUEUE_STORAGE_KEY);
+        const saved = raw ? JSON.parse(raw) : [];
+        // Never migrate v1 payloads, permissions or results from the browser.
+        if (Array.isArray(saved) && saved.every(item => typeof item === "string")) pendingSelections = saved;
+      } catch (_) { /* Private browsing or invalid storage. */ }
+    }
+
+    function persistQueueState() {
+      try {
+        const ids = state.heldSelections.length ? state.heldSelections
+          : Array.from(state.selectedActions.values(), item => item.selection);
+        localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(ids));
+        localStorage.removeItem(QUEUE_RESULT_STORAGE_KEY);
+      } catch (_) { /* Selections stay in memory. */ }
+    }
+
+    function currentQueueRows() {
+      const rows = new Map(), duplicates = new Set(), keys = new Map();
+      for (const row of state.planRows || []) {
+        const action = queuePayload(row), key = action.selection;
+        const signature = JSON.stringify([row.reportKey, row.service, row.data], (k,v) =>
+          v && typeof v === "object" && !Array.isArray(v)
+            ? Object.fromEntries(Object.keys(v).sort().map(key => [key, v[key]])) : v);
+        if (keys.has(signature)) {duplicates.add(keys.get(signature)); duplicates.add(key);}
+        keys.set(signature, key);
+        if (rows.has(key)) duplicates.add(key);
+        const report = overviewReport(state.data, row.reportKey);
+        if (row.queueable && !proposalBlocked(row.bucket, row.raw || {})
+            && report.file && /^[a-f0-9]{64}$/.test(report.revision || "")
+            && reportFreshness(report).kind === "fresh" && !reportHasFailure(report)) {
+          rows.set(key, action);
+        }
+      }
+      for (const key of duplicates) rows.delete(key);
+      return rows;
+    }
+
+    function reconcileQueueWithPlanRows() {
+      const rows = currentQueueRows();
+      const ids = pendingSelections.length ? pendingSelections : Array.from(state.selectedActions.values(), item => item.selection);
+      pendingSelections = [];
+      const next = new Map();
+      for (const key of ids) {
+        const action = rows.get(key);
+        if (action) next.set(action.id, action);
+      }
+      // Never silently turn a move into a standalone removal.
+      if (next.size !== ids.length) {
+        next.clear();
+        queuePreviews.clear();
+        state.queueWarning = "Selezione cambiata o scaduta. Rivedi il piano e seleziona di nuovo le proposte.";
+      }
+      state.selectedActions = next;
+      if (!next.size && state.heldSelections.length) return restoreHeldSelections();
+      for (const [key, preview] of queuePreviews) {
+        if (JSON.stringify(rows.get(key)) !== preview.fingerprint) queuePreviews.delete(key);
+      }
+      persistQueueState();
+    }
+
+    function rememberPreview(action, result) {
+      queuePreviews.delete(action.selection);
+      if (result?.operation_ok === true && result.observed && result.outcome === "preview" && result.preview_token
+          && JSON.stringify(currentQueueRows().get(action.selection)) === JSON.stringify(action)) {
+        queuePreviews.set(action.selection, {
+          token: result.preview_token, at: result.requestedAt ?? Date.now(), fingerprint: JSON.stringify(action),
+          planTime: Date.parse(reportTimestamp(overviewReport(state.data, action.planKey.report_key)))
+        });
+        return !!validQueuePreview(action);
+      }
+      return false;
+    }
+
+    function previewDeadline(preview) {
+      // A preview cannot outlive its source proposal.
+      return Math.min(preview.at + 300000, Number.isFinite(preview.planTime)
+        ? preview.planTime + 24 * 3600000 : Infinity);
+    }
+
+    function validQueuePreview(action) {
+      const preview = queuePreviews.get(action.selection);
+      const now = Date.now();
+      return preview?.token && preview.fingerprint === JSON.stringify(action)
+        && now >= preview.at && now < previewDeadline(preview) ? preview : null;
+    }
+
+    let queueExpiryTimer;
+    function scheduleQueueExpiry() {
+      clearTimeout(queueExpiryTimer);
+      const deadlines = Array.from(queuePreviews.values()).filter(p => p.token).map(previewDeadline);
+      if (state.guidedPreview?.verified) deadlines.push(state.guidedPreview.at + 300000);
+      if (!deadlines.length) return;
+      const wait = Math.max(0, Math.min(...deadlines) - Date.now());
+      queueExpiryTimer = setTimeout(refreshQueueExpiry, wait);
+      queueExpiryTimer?.unref?.();
+    }
+
+    function refreshQueueExpiry() {
+      const now = Date.now();
+      const expired = new Set();
+      for (const [key, preview] of queuePreviews) {
+        if (preview.token && (now < preview.at || now >= previewDeadline(preview))) {
+          preview.token = "";
+          expired.add(key);
+        }
+      }
+      const guided = state.guidedPreview;
+      if (guided?.verified && (now < guided.at || now - guided.at >= 300000
+          || state.planRows.some(row => row.id === guided.id && expired.has(queuePayload(row).selection)))) {
+        guided.verified = false;
+        renderGuidedWorklist();
+      }
+      if ([...state.selectedActions.values()].some(action => expired.has(action.selection))) {
+        const dialog = document.getElementById("queue-execute-dialog");
+        if (dialog?.open) dialog.close("cancel");
+        renderActionQueue();
+      } else {
+        scheduleQueueExpiry();
+      }
+    }
+
+    function queueMatches(selected, execute) {
+      const rows = currentQueueRows();
+      return selected.length === state.selectedActions.size && selected.every(action =>
+        !action.stale && JSON.stringify(action) === JSON.stringify(rows.get(action.selection))
+        && JSON.stringify(action) === JSON.stringify(state.selectedActions.get(action.id))
+        && (!execute || !action.executeAllowed || validQueuePreview(action)));
+    }
+
+    function openQueueReview() {
+      setView("actions");
+      document.getElementById("detail-plans").open = true;
+      renderActionQueue();
+      const field = document.getElementById("queue-confirm");
+      const controls = document.getElementById("execute-controls");
+      controls.open = !field.disabled && !controls.hidden;
+      const next = controls.open ? field : ["queue-build-approved-yaml-plan", "queue-build-approved-policy-plan",
+        "queue-dry-run", "queue-status"].map(id => document.getElementById(id)).find(el => !el.hidden && !el.disabled);
+      next?.scrollIntoView({block: "center"});
+      next?.focus({preventScroll: true});
+    }
+
+    function cell(value) {
+      const td = document.createElement("td");
+      td.textContent = value || "";
+      return td;
+    }
+
+    function codeCell(value) {
+      const td = document.createElement("td");
+      const code = document.createElement("code");
+      code.textContent = value || "";
+      td.appendChild(code);
+      return td;
+    }
+
+    function tagCell(value) {
+      const td = document.createElement("td");
+      const span = document.createElement("span");
+      span.className = "tag " + tagClass(value);
+      span.textContent = readableStatus(value);
+      td.appendChild(span);
+      return td;
+    }
+
+    function tagClass(value) {
+      if (["ok", "Safe", "low", "external_endpoint_allowed", "not_applicable", "ready"].includes(value)) return "ok";
+      if (["DRY_RUN", "dry-run"].includes(value)) return "warn";
+      if (["EXECUTED"].includes(value)) return "ok";
+      if (["ERROR", "no", "area_mismatch", "ha_entity_missing", "Bloccata", "high", "critical", "mismatch", "conflict_wrong_groups", "duplicate_group"].includes(value)) return "bad";
+      return "warn";
+    }
+
+    function formatCounts(counts, statusCounts = {}) {
+      const pairs = Object.entries(counts || {})
+        .filter(([, value]) => value !== null && value !== undefined && value !== 0 && value !== "")
+        .slice(0, 5)
+        .map(([key, value]) => key + "=" + value);
+      const statusPairs = Object.entries(statusCounts || {})
+        .filter(([, value]) => value !== null && value !== undefined && value !== 0 && value !== "")
+        .slice(0, 3)
+        .map(([key, value]) => key + "=" + value);
+      return pairs.concat(statusPairs).join(", ");
+    }
+
+    function formatShortDate(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value);
+      return date.toLocaleString(undefined, {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function historyActionCell(row) {
+      const td = document.createElement("td");
+      if (row.reportKey !== "inventory" || !row.path || !row.previousPath) {
+        td.className = "muted";
+        td.textContent = "";
+        return td;
+      }
+      const button = document.createElement("button");
+      button.textContent = "Confronta con la precedente";
+      button.addEventListener("click", () => runAction("diff_inventory", {before_path: row.previousPath, after_path: row.path}));
+      td.appendChild(button);
+      return td;
+    }
+
+    function runSelectedInventoryDiff() {
+      const beforePath = document.getElementById("history-diff-before").value;
+      const afterPath = document.getElementById("history-diff-after").value;
+      const status = document.getElementById("history-diff-status");
+      status.className = "status";
+      if (!beforePath || !afterPath) {
+        status.textContent = "Seleziona due snapshot inventory";
+        status.className = "status bad";
+        return;
+      }
+      if (beforePath === afterPath) {
+        status.textContent = "Gli snapshot devono essere diversi";
+        status.className = "status bad";
+        return;
+      }
+      status.textContent = "Diff inventory in corso...";
+      return runAction("diff_inventory", {before_path: beforePath, after_path: afterPath})
+        .then(payload => {
+          const compared = payload?.operation_ok === true && payload?.outcome === "complete";
+          status.textContent = compared ? "Confronto generato" : payload?.message || "Confronto non verificato.";
+          status.className = compared ? "status ok" : "status bad";
+        })
+        .catch(err => {
+          status.textContent = String(err);
+          status.className = "status bad";
+        });
+    }
+
+    function actionCell(row, index) {
+      const td = document.createElement("td");
+      if (!row.actions.length) {
+        td.textContent = "";
+        return td;
+      }
+      const action = row.actions[0];
+      if (!dryRunServices.has(action.service)) {
+        td.textContent = action.service === "delete_endpoint" ? "Solo servizio HA. Eliminazione non reversibile." : "Non gestita";
+        td.className = "muted";
+        return td;
+      }
+      const button = document.createElement("button");
+      button.textContent = action.service === "delete_group" ? "Solo anteprima eliminazione" : "Anteprima";
+      button.dataset.index = String(index);
+      button.addEventListener("click", () => runAction(action.service, action.data || {}));
+      td.appendChild(button);
+      return td;
+    }
+
+    function planActionCell(row) {
+      const td = document.createElement("td");
+      const runService = row.runService || row.service;
+      if (!row.queueable || !dryRunServices.has(runService) || row.bucket === "blocked_actions") {
+        td.textContent = row.bucket === "blocked_actions" ? "" : runService === "delete_endpoint" ? "Solo servizio HA" : "Non gestita";
+        td.className = "muted";
+        return td;
+      }
+      const button = document.createElement("button");
+      button.textContent = row.yamlPlanAction ? "Anteprima esposizione" : row.policyPlanAction ? "Anteprima regole" : "Anteprima";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const action = queuePayload(row);
+          if (!currentQueueRows().has(action.selection)) {
+            setStatus("Proposta assente, ambigua o scaduta. Rigenera il piano.", "bad");
+            return;
+          }
+          queuePreviews.delete(action.selection);
+          const result = await runAction(runService, action.data, {planKey: action.executeAllowed ? action.planKey : null});
+          if (action.executeAllowed) rememberPreview(action, result);
+          renderActionQueue();
+        } catch (error) {setStatus(String(error), "bad");}
+        finally {button.disabled = false;}
+      });
+      td.appendChild(button);
+      return td;
+    }
+
+    function lightPlanError(data) {
+      const match = (key, pattern) => typeof data?.[key] === "string" && pattern.test(data[key]);
+      if (!match("master_entity", /^light\.[a-z0-9_]+$/)) return "Scegli un ID per la nuova luce nel dominio light.";
+      if (!match("power_entity", /^(switch|light)\.[a-z0-9_]+$/)) return "Inserisci l’ID del relè di alimentazione (switch o light).";
+      if (!match("feature_entity", /^light\.[a-z0-9_]+$/)) return "Inserisci l’ID della lampadina smart (light).";
+      if (new Set([data.master_entity, data.power_entity, data.feature_entity]).size < 3) return "Usa tre ID diversi per evitare che la luce comandi se stessa.";
+      return "";
+    }
+
+    function lightPlanSuggestions(reports) {
+      const ids = new Set();
+      for (const [source, section] of [["inventory", "endpoints"], ["audit_alexa_yaml", "rows"],
+        ["build_semantic_device_model", "rows"], ["audit_alexa_to_ha", "rows"]]) {
+        const report = reports?.[source];
+        if (!report?.available || !Array.isArray(report.data?.[section])) continue;
+        for (const row of report.data[section]) {
+          const features = Array.isArray(row?.feature_entities) ? row.feature_entities : [];
+          for (const id of [row?.entity_id, row?.endpoint?.entity_id, row?.power_entity, row?.feature_entity, ...features]) {
+            if (typeof id === "string" && /^(switch|light)\.[a-z0-9_]+$/.test(id)) ids.add(id);
+          }
+        }
+      }
+      return [...ids].sort();
+    }
+
+    function lightPlanCapabilities(bulb) {
+      const modes = new Set(Array.isArray(bulb?.color_modes) ? bulb.color_modes : []);
+      const declared = [...modes].some(mode => mode && mode !== "unknown");
+      const detected = {
+        brightness: [...modes].some(mode => mode && !["onoff", "unknown"].includes(mode)),
+        color_temperature: modes.has("color_temp"),
+        color: ["hs", "rgb", "rgbw", "rgbww", "xy"].some(mode => modes.has(mode))
+      };
+      return Object.entries(detected).map(([key, enabled]) => ({
+        key, enabled, label: {brightness:"Luminosità", color_temperature:"Temperatura del bianco", color:"Colore"}[key],
+        status: !declared || bulb?.available === false ? "Da verificare" : enabled ? "Rilevata" : "Non dichiarata"
+      }));
+    }
+
+    function lightPlanWarnings(data, relay, bulb, master, matter, selected) {
+      const warnings = [];
+      const parts = [relay, bulb].filter(Boolean);
+      for (const part of parts) {
+        if (part.available === false) warnings.push(part.entity_id + " non è disponibile. Verifica l’alimentazione.");
+        if (part.manual) warnings.push(part.entity_id + " non compare nell’elenco HA. Controlla l’ID.");
+      }
+      if (relay?.area && bulb?.area && relay.area !== bulb.area) warnings.push("Le aree HA sono diverse. Verifica che il relè alimenti proprio questa lampadina.");
+      if (master) warnings.push("Questo ID è già in uso in HA. Scegline uno libero per una nuova luce.");
+      if (matter && bulb?.platform && bulb.platform !== "matter") warnings.push("La lampadina usa " + bulb.platform + ". Per Matter serve una lampadina registrata da Matter.");
+      if (!matter && Array.isArray(data?.light_candidates?.scripts)) {
+        const features = selected.length ? selected : lightPlanCapabilities(bulb).filter(f => f.enabled).map(f => f.key);
+        const suffix = {brightness:["set_level"], color_temperature:["set_temperature"], color:["set_hs","set_rgb"]};
+        const scripts = {
+          on:"script.matter_shelly_master_on", off:"script.matter_shelly_master_off",
+          set_level:"script.matter_shelly_master_set_level", set_temperature:"script.matter_shelly_master_set_temperature",
+          set_hs:"script.matter_shelly_master_set_hs", set_rgb:"script.matter_shelly_master_set_rgb"
+        };
+        const missing = ["on","off",...features.flatMap(key => suffix[key] || [])]
+          .filter(key => !data.light_candidates.scripts.includes(scripts[key]));
+        if (missing.length) warnings.push("Script non trovati in HA — " + missing.join(", ") + ". Puoi comunque preparare il codice.");
+      }
+      const inventory = data?.reports?.inventory;
+      const endpoints = inventory?.available && inventory.data?.endpoints;
+      const exposed = parts.filter(part => Array.isArray(endpoints) && endpoints.some(row =>
+        row?.entity_id === part.entity_id || row?.endpoint?.entity_id === part.entity_id));
+      if (exposed.length) warnings.push("Già nel catalogo Alexa secondo l’ultimo inventario — " + exposed.map(p => p.entity_id).join(", ") + ". Rischio di comandi duplicati.");
+      else if (!Array.isArray(endpoints)) warnings.push("Inventario Alexa assente. Controlla l’esposizione dei componenti prima di procedere.");
+      return warnings;
+    }
+
+    function openLightPlan() {
+      const selectedId = state.homeDevice?.id;
+      const dialog = document.createElement("dialog");
+      dialog.id = "light-plan";
+      dialog.className = "execute-dialog";
+      dialog.setAttribute("aria-labelledby", "light-plan-title");
+      if (typeof dialog.showModal !== "function") {
+        setStatus("Questo browser non supporta la finestra della luce composta. Nessuna richiesta inviata.", "bad");
+        return;
+      }
+      // Only static markup. Entity IDs, diagnostics and snippets are assigned
+      // below through DOM properties, never interpolated into this template.
+      dialog.innerHTML = `
+        <h2 id="light-plan-title">Prepara il codice per una luce composta</h2>
+        <p>Unisci il relè e la lampadina in una sola luce per Alexa. L’anteprima prepara tre frammenti YAML e lascia invariati configurazione e dispositivi.</p>
+        <form autocomplete="off">
+          <h3>1 · Abbina le due entità</h3>
+          <p class="muted">Scegli dall’elenco HA o digita gli ID. Il relè deve alimentare la lampadina selezionata.</p>
+          <div class="light-fields">
+            <label class="field">Relè di alimentazione<select id="light-power-select"></select></label>
+            <label class="field">Lampadina smart<select id="light-feature-select"></select></label>
+          </div>
+          <div class="light-fields">
+            <label class="field">ID relè<input name="power_entity" type="text" list="light-relays" required placeholder="switch.…" spellcheck="false"></label>
+            <label class="field">ID lampadina<input name="feature_entity" type="text" list="light-bulbs" required placeholder="light.…" spellcheck="false"></label>
+          </div>
+          <datalist id="light-relays"></datalist><datalist id="light-bulbs"></datalist>
+          <h3>2 · Controlla le funzioni</h3>
+          <p id="light-integration"></p>
+          <div id="light-capabilities" aria-live="polite"></div>
+            <label class="field">Tipo di template<select name="template">
+              <option value="scripts">Standard con script HA</option>
+              <option value="matter">Matter con verifica dei comandi</option>
+            </select></label>
+          <p class="muted" id="light-requirements"></p>
+          <details>
+            <summary>Scegli manualmente le funzioni della lampadina</summary>
+            <fieldset>
+              <legend>Seleziona tutte le funzioni da includere oppure lascia vuoto per il rilevamento automatico</legend>
+              <label><input type="checkbox" value="brightness">Luminosità</label>
+              <label><input type="checkbox" value="color_temperature">Temperatura del bianco</label>
+              <label><input type="checkbox" value="color">Colore</label>
+            </fieldset>
+          </details>
+          <h3>3 · Definisci la luce per Alexa</h3>
+          <div class="light-fields">
+            <label class="field">ID della nuova luce<input name="master_entity" type="text" required placeholder="light.…" spellcheck="false"></label>
+            <label class="field">Nome per Alexa (facoltativo)<input name="name" type="text" placeholder="Lampada studio"></label>
+            <label class="field">Area HA (facoltativa)<input name="area" type="text" placeholder="Studio"></label>
+          </div>
+          <p>Esponi ad Alexa soltanto la luce composta. Se esponi anche il relè o la lampadina, Alexa può ricevere comandi ambigui.</p>
+          <ul id="light-warnings" aria-live="polite"></ul>
+          <div class="toolbar">
+            <button type="button" id="light-close">Chiudi</button>
+            <button type="submit" class="primary">Genera anteprima YAML</button>
+          </div>
+        </form>
+        <div class="light-result" tabindex="-1" aria-live="polite"></div>`;
+      const find = selector => dialog.querySelector(selector);
+      const form = find("form"), output = find(".light-result"), submit = find("button[type=submit]");
+      const control = key => form.elements.namedItem(key);
+      const matter = () => control("template").value === "matter";
+      const candidates = state.data?.light_candidates;
+      const devices = new Map();
+      for (const list of [candidates?.switches, candidates?.lights]) {
+        if (!Array.isArray(list)) continue;
+        for (const row of list) {
+          if (/^(light|switch)\.[a-z0-9_]+$/.test(row?.entity_id)) devices.set(row.entity_id, row);
+        }
+      }
+      const selections = [["power_entity", "#light-power-select"], ["feature_entity", "#light-feature-select"]];
+      for (const [key, selector] of selections) {
+        const select = find(selector);
+        const rows = [...devices.values()].filter(row => key === "power_entity" || row.entity_id.startsWith("light."));
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = rows.length ? "Scegli o inserisci l’ID" : "Elenco vuoto · inserisci l’ID";
+        select.append(placeholder);
+        select.disabled = !rows.length;
+        for (const row of rows) {
+          const option = document.createElement("option");
+          option.value = row.entity_id;
+          option.textContent = [row.name, row.area, row.entity_id, row.available === false ? "non disponibile" : ""].filter(Boolean).join(" · ");
+          select.append(option);
+        }
+        select.addEventListener("input", () => {control(key).value = select.value;});
+      }
+      const component = key => {
+        const id = control(key).value.trim();
+        return id ? devices.get(id) || {entity_id:id, manual:true} : null;
+      };
+      let previousBulb = "";
+      const updateRequirements = () => {
+        const relay = component("power_entity"), bulb = component("feature_entity");
+        for (const [key, selector] of selections) {
+          const id = control(key).value.trim();
+          find(selector).value = devices.has(id) ? id : "";
+        }
+        if ((bulb?.entity_id || "") !== previousBulb) {
+          previousBulb = bulb?.entity_id || "";
+          control("template").value = bulb?.platform === "matter" ? "matter" : "scripts";
+          for (const field of form.querySelectorAll("input[type=checkbox]")) field.checked = false;
+        }
+        find("#light-integration").textContent = bulb
+          ? "Integrazione della lampadina · " + (bulb.platform || "da verificare")
+          : "Seleziona la lampadina per leggere le funzioni dichiarate in HA.";
+        const features = lightPlanCapabilities(bulb);
+        find("#light-capabilities").replaceChildren(...features.map(feature => {
+          const tile = document.createElement("div"), status = document.createElement("strong");
+          tile.textContent = feature.label;
+          status.textContent = feature.status;
+          status.className = feature.status === "Rilevata" ? "ok" : "muted";
+          tile.append(status);
+          return tile;
+        }));
+        find("#light-requirements").textContent = matter()
+          ? "Richiede una lampadina registrata da Matter, ASM attivo e una sola relazione tra questi tre ID nella policy semantica."
+          : "Richiede gli script HA con prefisso matter_shelly_master_ per accensione, spegnimento e funzioni scelte. Il piano non crea gli script.";
+        const selected = [...form.querySelectorAll("input[type=checkbox]:checked")].map(field => field.value);
+        const master = devices.get(control("master_entity").value.trim());
+        const warnings = lightPlanWarnings(state.data, relay, bulb, master, matter(), selected);
+        const doubts = features.filter(f => selected.includes(f.key) && f.status !== "Rilevata");
+        if (doubts.length) warnings.push("Funzioni selezionate da verificare — " + doubts.map(f => f.label).join(", "));
+        find("#light-warnings").replaceChildren(...warnings.map(text => {
+          const item = document.createElement("li");
+          item.textContent = text;
+          return item;
+        }));
+      };
+      const currentDevice = selectedId && deviceInventory()?.devices.find(d => d.endpoint_id_masked === selectedId);
+      if (currentDevice && devices.has(currentDevice.entity_id)) {
+        control(currentDevice.entity_id.startsWith("switch.") ? "power_entity" : "feature_entity").value = currentDevice.entity_id;
+      }
+      updateRequirements();
+      for (const id of new Set([...devices.keys(), ...lightPlanSuggestions(state.data?.reports)])) {
+        const option = document.createElement("option");
+        option.value = id;
+        find("#light-relays").append(option);
+        if (id.startsWith("light.")) find("#light-bulbs").append(option.cloneNode());
+      }
+      find("#light-close").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("close", () => dialog.remove(), {once: true});
+      let generation = 0;
+      form.addEventListener("input", () => {
+        generation++;
+        output.replaceChildren();
+        updateRequirements();
+      });
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        const data = {verified_matter: matter(), supported_features: []};
+        for (const key of ["master_entity", "power_entity", "feature_entity", "name", "area"]) {
+          const value = control(key).value.trim();
+          if (value) data[key] = value;
+        }
+        for (const field of form.querySelectorAll("input[type=checkbox]:checked")) data.supported_features.push(field.value);
+        const error = lightPlanError(data);
+        if (error) {
+          output.textContent = error;
+          output.focus();
+          return;
+        }
+        const current = ++generation;
+        submit.disabled = true;
+        output.textContent = "Verifica delle entità in corso…";
+        try {
+          const result = await runAction("build_master_feature_create_plan", data);
+          if (!dialog.open || current !== generation) return;
+          const report = state.data?.reports?.build_master_feature_create_plan;
+          const row = report?.data?.rows?.[0];
+          const matches = result.observed && report?.file === result.report_file
+            && (!result.report_revision || report?.revision === result.report_revision)
+            && ["power_entity", "feature_entity", "master_entity", "verified_matter"].every(key => row?.[key] === data[key]);
+          if (matches) renderLightPlan(output, row, result.operation_ok === true);
+          else output.textContent = result.observed ? "L’anteprima non corrisponde alla richiesta. Rigenerala." : result.message || "Nessun nuovo piano verificato.";
+        } catch (error) {
+          if (current === generation) output.textContent = "Anteprima non disponibile. " + String(error);
+        } finally {
+          submit.disabled = false;
+          if (dialog.open && current === generation) output.focus();
+        }
+      });
+      document.body.append(dialog);
+      dialog.showModal();
+    }
+
+    function renderLightPlan(output, row, confirmed) {
+      output.replaceChildren();
+      const line = (text, type = "") => {
+        const el = document.createElement("p");
+        el.className = type;
+        el.textContent = text;
+        output.append(el);
+      };
+      const labels = {brightness: "luminosità", color_temperature: "temperatura del bianco", color: "colore"};
+      const features = values => (values || []).map(value => labels[value] || value).join(", ");
+      line("Funzioni rilevate da HA — " + (features(row.inferred_supported_features) || "nessuna funzione aggiuntiva rilevata"));
+      const complete = ["package_yaml","semantic_policy_yaml","alexa_yaml"].every(key =>
+        typeof row.snippets?.[key] === "string" && row.snippets[key].trim());
+      if (!confirmed || row.status !== "ready" || !complete) {
+        const messages = {verified_matter_requires_matter_feature: "La lampadina non risulta registrata da Matter. Verifica l’ID o scegli il template standard."};
+        const reason = (row.errors || []).map(error => messages[error] || error).join(" ");
+        line("Piano bloccato. " + (reason || (complete ? "Esito non confermato." : "Mancano uno o più frammenti YAML.")), "bad");
+        return;
+      }
+      line("Template " + (row.verified_matter ? "Matter" : "standard") + " per " + row.name
+        + " — accensione e spegnimento" + (features(row.supported_features) ? ", " + features(row.supported_features) : "") + ".");
+      const missing = (row.supported_features || []).filter(key => !row.inferred_supported_features?.includes(key));
+      if (missing.length) line("Da verificare sulla lampadina prima dell’uso — " + features(missing), "warn");
+      for (const warning of row.warnings || []) {
+        if (warning.endsWith("_not_currently_in_state_machine")) {
+          const id = warning.slice(0, -"_not_currently_in_state_machine".length);
+          if (id !== row.master_entity) line("HA non trova " + id + ". Verifica l’ID prima di installare il template.", "warn");
+        } else if (warning !== "supported_features_not_detected") line(warning, "warn");
+      }
+      if (row.master_exists) line("L’ID della nuova luce è già in uso. Verifica il template esistente prima di modificarlo.", "warn");
+      if (row.required_scripts?.length) line("Script HA necessari — " + row.required_scripts.join(", "));
+      line("Esponi ad Alexa soltanto " + row.master_entity + ". Integra manualmente i tre frammenti nei file indicati. Convalida la configurazione prima di ricaricare HA.");
+      for (const [key, title, path] of [["package_yaml", "Luce composta", row.package_path],
+        ["semantic_policy_yaml", "Relazione tra le entità", row.semantic_policy_path],
+        ["alexa_yaml", "Esposizione ad Alexa", row.yaml_path]]) {
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        summary.textContent = path ? title + " · " + path : title;
+        const code = document.createElement("textarea");
+        code.readOnly = true;
+        code.setAttribute("aria-label", title);
+        code.value = row.snippets[key] || "";
+        details.append(summary, code);
+        output.append(details);
+      }
+    }
+
+    function openPolicySelection() {
+      openResolveItem(canonicalSourceTarget({report_key:"build_policy_editor"}));
+      const available = state.planRows.some(row => row.reportKey === "build_policy_editor" && row.queueable);
+      const selected = approvalStateFromActions(Array.from(state.selectedActions.values())).policyReady;
+      setStatus(selected ? "Verifica la selezione e usa «Prepara il piano delle regole»."
+        : available ? "Seleziona le regole da includere, poi usa «Prepara il piano delle regole»."
+        : "Nessuna proposta disponibile. Genera «Rivedi le regole di esclusione» dopo l’analisi.");
+    }
+
+
+    async function runAction(service, data = {}, options = {}) {
+      if (service === "build_master_feature_create_plan" && lightPlanError(data)) {
+        openLightPlan();
+        return {ok:false, observed:false, outcome:"blocked", operation_ok:false};
+      }
+      if (service === "build_approved_policy_plan" && (!Array.isArray(data?.entries) || !data.entries.length)) {
+        openPolicySelection();
+        return {ok:false, observed:false, outcome:"blocked", operation_ok:false};
+      }
+      if (service === "rollback_apply_report" && !rollbackCandidates().some(row => row.path === data?.report_path)) {
+        setView("history");
+        const select = document.getElementById("rollback-report");
+        select?.scrollIntoView({block: "center"});
+        select?.focus?.({preventScroll: true});
+        setStatus("Scegli un report di origine per simulare il ripristino.");
+        return {ok: false, observed: false, outcome: "blocked", operation_ok: false};
+      }
+      // Both the catalogue and the expert menu lead to the same form.
+      if (service === "start_discovery" && !String(data?.skill_id || "").trim()) {
+        setView("tools");
+        const form = document.getElementById("discovery-form");
+        if (form) form.open = true;
+        const field = document.getElementById("discovery-skill-id");
+        field?.scrollIntoView({block: "center"});
+        field?.focus?.({preventScroll: true});
+        setStatus("Inserisci lo Skill ID per simulare la ricerca. Nessuna richiesta inviata.");
+        return {ok: false, observed: false, outcome: "blocked", operation_ok: false};
+      }
+      setStatus((options.execute ? "Invio modifica: " : "Invio richiesta: ") + (readableActionName(service) || service) + "…");
+      const last = dryRunServices.has(service) ? document.getElementById("last-plan-result") : null;
+      if (last) last.textContent = "Esito in attesa di verifica.";
+      const reportKey = service === "refresh_inventory" ? "inventory" : service;
+      const before = overviewReport(state.data, reportKey);
+      const requestedAt = Date.now();
+      const body = {service, data};
+      if (options.groupRename) body.group_rename = options.groupRename;
+      if (options.deviceChange) body.device_change = options.deviceChange;
+      if (options.planKey) body.plan_key = options.planKey;
+      if (options.previewToken) body.preview_token = options.previewToken;
+      if (options.execute) {body.execute = true; body.confirm_execute = options.confirmExecute || "";}
+      // A failed refresh never authorizes continued use of the previous snapshot.
+      const invalidateInventory = () => {
+        if (service !== "refresh_inventory" || !state.data?.reports
+            || state.data.reports.inventory !== before) return;
+        state.data.reports.inventory = {available:false, reason:"ERROR", history:before.history || []};
+        render();
+      };
+      let response, payload;
+      try {
+        response = await authFetch("/api/alexa_surface_manager/action", {
+          method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+        });
+        payload = await readJson(response);
+      } catch (error) {
+        invalidateInventory();
+        throw error;
+      }
+      if (!response.ok || !payload.ok) {
+        invalidateInventory();
+        const message = response.status === 401 || response.status === 403
+          ? "Accedi di nuovo a Home Assistant con un account amministratore."
+          : service === "refresh_inventory"
+          ? "Inventario non letto. Verifica la sessione Alexa e ripeti la lettura."
+          : response.status === 409
+          ? "Richiesta bloccata. Controlla i dati, aggiorna il piano e ripeti l’anteprima."
+          : payload.error || "Richiesta fallita";
+        if (last) last.textContent = message;
+        setStatus(message, "bad");
+        return {...payload, operation_ok: false, observed: false, outcome: "failed", message};
+      }
+      if (options.reload !== false) {
+        try { await loadData(); }
+        catch (error) { invalidateInventory(); throw error; }
+      }
+      const report = overviewReport(state.data, reportKey);
+      const observed = Boolean(options.reload !== false && report.available && payload.report_file
+        && payload.report_file === report.file && (payload.report_revision || "") === (report.revision || "")
+        && (before.file !== report.file || (payload.report_revision && before.revision !== report.revision)));
+      let outcome = observed ? reportOutcome(report, reportKey) : "unknown";
+      if (service === "export_report" && outcome === "complete"
+          && (!report.data?.artifact_name || report.data.format !== data.format)) outcome = "unknown";
+      if ((options.execute && ["preview", "complete"].includes(outcome))
+          || (!options.execute && outcome === "executed")) outcome = "unknown";
+      const notice = outcomeNotice(observed ? report : null, outcome);
+      const historical = observed && service === "build_post_discovery_drift" && Number(report.counts?.discovery_failed) > 0
+        && ["unknown", "complete"].includes(outcome) && report.observation?.status === "critical";
+      if (historical) outcome = "unknown";
+      let message = historical ? "Ricalcolo completato. L'ultimo tentativo di ricerca resta fallito. Nessuna nuova ricerca è stata eseguita."
+        : notice ? notice.label + ". " + notice.detail
+        : outcome === "preview" ? "Anteprima generata. Nessuna modifica applicata."
+        : outcome === "executed" ? "Applicazione registrata. Rileggi l'inventario per verificarne l'effetto."
+        : "Report generato. Consulta i risultati dell'analisi.";
+      if (observed && service === "run_voice_ready_check") message += " " + workflowSummary(report);
+      if (service === "export_report" && outcome === "complete") message = "Esportazione generata · " + report.data.artifact_name;
+      if (last) last.textContent = (readableActionName(service) || service) + " · " + message;
+      if (service === "list_rooms" && observed && outcome === "complete") {
+        setView("rooms");
+        const box = document.getElementById("room-read-results");
+        if (box) {
+          box.open = true;
+          box.scrollIntoView({block:"start"});
+        }
+      }
+      const operation_ok = outcome === "unknown" ? null : !notice;
+      setStatus(message, operation_ok === false ? "bad" : "");
+      return {...payload, observed, outcome, operation_ok, message, requestedAt};
+    }
+
+    async function buildApprovedYamlPlanFromQueue() {
+      const actions = Array.from(state.selectedActions.values());
+      const approval = approvalStateFromActions(actions);
+      if (!approval.yamlActions.length) {
+        setStatus("Seleziona almeno una azione YAML", "bad");
+        return;
+      }
+      if (approval.stale.length) {
+        setStatus("Rimuovi azioni stale dalla coda", "bad");
+        return;
+      }
+      if (approval.reportPaths.length !== 1) {
+        setStatus("Seleziona azioni YAML dallo stesso report", "bad");
+        return;
+      }
+      const approvedActions = approval.yamlActions.flatMap(action =>
+        (action.data.actions || []).map(rawAction => ({
+          ...rawAction,
+          source_bucket: action.bucket,
+          approval_context: {
+            plan: action.plan,
+            target: action.target,
+            entity: action.entity
+          }
+        }))
+      );
+      await runAction("build_approved_yaml_plan", {
+        report_path: approval.reportPaths[0],
+        approval_note: "panel_queue_selected_yaml_actions",
+        actions: approvedActions
+      });
+    }
+
+    async function buildApprovedPolicyPlanFromQueue() {
+      const actions = Array.from(state.selectedActions.values());
+      const approval = approvalStateFromActions(actions);
+      if (!approval.policyActions.length) {
+        setStatus("Seleziona almeno una regola", "bad");
+        return;
+      }
+      if (approval.stale.length) {
+        setStatus("Rimuovi azioni stale dalla coda", "bad");
+        return;
+      }
+      if (approval.policyReportPaths.length !== 1) {
+        setStatus("Seleziona regole dello stesso report", "bad");
+        return;
+      }
+      const approvedEntries = approval.policyActions.flatMap(action =>
+        (action.data.entries || []).map(entry => ({
+          ...entry,
+          source_bucket: action.bucket,
+          approval_context: {
+            plan: action.plan,
+            target: action.target,
+            entity: action.entity
+          }
+        }))
+      );
+      await runAction("build_approved_policy_plan", {
+        report_path: approval.policyReportPaths[0],
+        approval_note: "panel_queue_selected_policy_entries",
+        entries: approvedEntries
+      });
+    }
+
+    function queueEndpointRelation(left, right) {
+      const a = left.data || {}, b = right.data || {};
+      const entityA = a.entity_id || left.entity, entityB = b.entity_id || right.entity;
+      if (entityA && entityB) return entityA === entityB;
+      if (a.endpoint_id && b.endpoint_id) return a.endpoint_id === b.endpoint_id;
+      if (a.name && b.name) {
+        if (a.manufacturer && b.manufacturer && a.manufacturer !== b.manufacturer) return false;
+        // Different aliases can still identify the same endpoint in the backend.
+        return a.name === b.name ? true : null;
+      }
+      return null;
+    }
+
+    function queueMembershipDependencies(actions) {
+      const additions = actions.filter(action => action.service === "add_endpoint_to_group");
+      const dependencies = new Map();
+      for (const action of actions) {
+        if (action.service !== "remove_endpoint_from_group") continue;
+        const paired = additions.filter(add => queueEndpointRelation(action, add) === true);
+        const uncertain = additions.some(add => queueEndpointRelation(action, add) === null);
+        if (paired.length > 1) dependencies.set(action.id, {additions: paired, blocked: "multiple_target_additions"});
+        else if (paired.length === 1) dependencies.set(action.id, {additions: paired, blocked: ""});
+        else if (uncertain) dependencies.set(action.id, {additions: [], blocked: "endpoint_dependency_uncertain"});
+      }
+      return dependencies;
+    }
+
+    function orderQueueDependencies(actions, dependencies) {
+      const ordered = [], visited = new Set();
+      const append = action => {
+        if (visited.has(action.id)) return;
+        const dependency = dependencies.get(action.id);
+        if (dependency && !dependency.blocked) dependency.additions.forEach(append);
+        visited.add(action.id);
+        ordered.push(action);
+      };
+      actions.forEach(append);
+      return ordered;
+    }
+
+    function queueReportIdentity(report) {
+      return report?.available ? [report.path || "", report.file || "", report.generated_at || ""].join("|") : "";
+    }
+
+    function queuePublicEndpointMatches(endpoint, data) {
+      if (!endpoint || data.endpoint_id || (!data.entity_id && !data.name)) return false;
+      if (data.entity_id && endpoint.entity_id !== data.entity_id) return false;
+      if (data.name && ![endpoint.name, endpoint.endpoint_name, endpoint.legacy_name].includes(data.name)) return false;
+      return !data.manufacturer || endpoint.manufacturer === data.manufacturer;
+    }
+
+    function queueObservedAddition(action, previousReport, report, result) {
+      const fail = reason => ({ok: false, reason});
+      if (!result?.ok || !result.observed || result.operation_ok !== true || result.outcome !== "executed") return fail("target_group_add_failed_or_uncertain");
+      if (!report?.available || queueReportIdentity(report) === queueReportIdentity(previousReport)
+          || reportFreshness(report).kind !== "fresh") return fail("target_group_add_result_not_fresh");
+      if (report.observation?.execute !== true || reportHasFailure(report)) return fail("target_group_add_failed_or_uncertain");
+      const rows = report.data?.rows;
+      if (!Array.isArray(rows) || rows.length !== 1) return fail("target_group_add_result_ambiguous");
+      const row = rows[0], data = action.data || {};
+      if (!row || row.operation !== "ADD" || row.ok !== true || (row.errors || []).length) return fail("target_group_add_failed_or_uncertain");
+      const endpoint = row.endpoint || {}, group = row.group || {};
+      if (data.endpoint_id || data.group_id || (!data.entity_id && !data.name) || !data.group_name) return fail("target_group_add_selector_unverifiable");
+      if (!queuePublicEndpointMatches(endpoint, data) || group.name !== data.group_name) return fail("target_group_add_selector_mismatch");
+      if (!endpoint.endpoint_id_masked || !group.group_id_masked) return fail("target_group_add_identity_missing");
+      return {ok: true, endpointMask: endpoint.endpoint_id_masked, groupMask: group.group_id_masked,
+        entity: endpoint.entity_id || "", groupName: group.name};
+    }
+
+    async function verifyQueuedTargetMembership(addition, removal) {
+      if (!addition?.ok) return {ok: false, reason: addition?.reason || "target_group_add_failed_or_uncertain"};
+      const data = removal.data || {};
+      if (data.endpoint_id || data.group_id || !data.group_name || (!data.entity_id && !data.name)) return {ok: false, reason: "source_group_selector_unverifiable"};
+      if (String(data.group_name).toLowerCase() === String(addition.groupName).toLowerCase()) return {ok: false, reason: "target_group_is_removal_target"};
+      const previous = editorInventoryReport();
+      let response;
+      try {
+        response = await runAction("refresh_inventory", {}, {reload: true});
+      } catch (_) {
+        return {ok: false, reason: "target_membership_inventory_failed"};
+      }
+      const inventory = editorInventoryReport();
+      if (!response?.ok || !response.observed || response.operation_ok !== true || !inventory.available
+          || (response.report_revision && inventory.revision !== response.report_revision)
+          || queueReportIdentity(inventory) === queueReportIdentity(previous)
+          || reportFreshness(inventory).kind !== "fresh" || reportHasFailure(inventory)) {
+        return {ok: false, reason: "target_membership_inventory_not_fresh"};
+      }
+      // Panel data is capped. A truncated or uncounted snapshot cannot prove
+      // uniqueness of an endpoint/group, so preserve the previous membership.
+      for (const key of ["endpoints", "groups", "members"]) {
+        if (!Array.isArray(inventory.data?.[key]) || !Number.isInteger(inventory.counts?.[key])
+            || inventory.data[key].length !== inventory.counts[key]) {
+          return {ok: false, reason: "target_membership_inventory_incomplete"};
+        }
+      }
+      if (!deviceInventory()) return {ok:false, reason:"device_inventory_incomplete"};
+      const endpoints = inventory.data.endpoints.filter(endpoint => endpoint?.endpoint_id_masked === addition.endpointMask);
+      const groups = inventory.data.groups.filter(group => group?.group_id_masked === addition.groupMask);
+      if (endpoints.length !== 1 || groups.length !== 1) return {ok: false, reason: "target_membership_identity_not_unique"};
+      if (addition.entity && endpoints[0].entity_id !== addition.entity) return {ok: false, reason: "target_membership_endpoint_changed"};
+      if (groups[0].name !== addition.groupName) return {ok:false, reason:"target_membership_group_changed"};
+      // Match every REMOVE selector, including optional qualifiers, just as the
+      // backend does. An ADD for one endpoint cannot authorize a broad REMOVE.
+      const removalEndpoints = inventory.data.endpoints.filter(endpoint => queuePublicEndpointMatches(endpoint, data));
+      if (removalEndpoints.length !== 1 || removalEndpoints[0].endpoint_id_masked !== addition.endpointMask) {
+        return {ok: false, reason: "source_endpoint_selector_not_unique_or_mismatched"};
+      }
+      const sourceGroups = inventory.data.groups.filter(group => group?.name === data.group_name);
+      if (sourceGroups.length !== 1 || !sourceGroups[0].group_id_masked) return {ok: false, reason: "source_group_selector_not_unique"};
+      const requested = removal.deviceChange;
+      if (requested && ((requested.source && sourceGroups[0].group_id_masked !== requested.source.group_id_masked)
+          || (requested.destination && addition.groupMask !== requested.destination.group_id_masked)
+          || (requested.endpoint && addition.endpointMask !== requested.endpoint.endpoint_id_masked))) {
+        return {ok:false, reason:"device_selection_changed"};
+      }
+      if (sourceGroups[0].group_id_masked === addition.groupMask) return {ok: false, reason: "target_group_is_removal_target"};
+      if (String(groups[0].name || "").toLowerCase() === String(data.group_name).toLowerCase()) return {ok: false, reason: "target_group_is_removal_target"};
+      const present = inventory.data.members.some(member => member?.member_id_masked === addition.endpointMask
+        && member?.group_id_masked === addition.groupMask);
+      const sourceMask = sourceGroups[0].group_id_masked;
+      return present ? {ok: true, sourceMask} : {ok: false, sourceMask, reason: "target_group_membership_not_verified"};
+    }
+
+    // A move is one user decision. Keep the two service receipts for diagnostics,
+    // but verify both memberships on a fresh inventory before reporting success.
+    async function observeQueueMoves(moves) {
+      const previous = editorInventoryReport();
+      const refresh = await runAction("refresh_inventory");
+      const inventory = editorInventoryReport();
+      const index = deviceInventory();
+      if (!refresh?.ok || !refresh.observed || refresh.operation_ok !== true || !index
+          || index.revision !== refresh.report_revision || queueReportIdentity(inventory) === queueReportIdentity(previous)) return;
+      for (const move of moves) {
+        const {endpointMask, sourceMask, groupMask} = move;
+        const assigned = index.assignments.get(endpointMask);
+        const source = index.rooms.find(g => g.group_id_masked === sourceMask);
+        const target = index.rooms.find(g => g.group_id_masked === groupMask);
+        if (!assigned || !source || !target || source === target || source.name !== move.from || target.name !== move.to) continue;
+        if (move.entity && !index.devices.some(e => e.endpoint_id_masked === endpointMask && e.entity_id === move.entity)) continue;
+        const complete = [source, target].every(g => Number.isInteger(g.member_count)
+          && inventory.data.members.filter(m => m.group_id_masked === g.group_id_masked).length === g.member_count);
+        if (!complete) continue;
+        move.membership = assigned.has(target) ? (assigned.has(source) ? "both" : "destination")
+          : assigned.has(source) ? "source" : "neither";
+      }
+    }
+
+    function describeQueueMove(move) {
+      const detail = move.membership === "destination" ? "Stato attuale verificato. Il dispositivo è nella destinazione e non nella stanza di partenza."
+        : move.membership === "both" ? "Il dispositivo risulta ancora in entrambe le stanze."
+        : move.membership === "source" ? "Il dispositivo risulta soltanto nella stanza di partenza."
+        : move.membership === "neither" ? "Il dispositivo non risulta in nessuna delle due stanze."
+        : move.skipped ? "Destinazione non verificata. ASM non ha inviato la rimozione dalla stanza di partenza."
+        : "Controlla entrambe le stanze prima di riprovare.";
+      return move.label + " · " + move.from + " → " + move.to + " · "
+        + (move.ok ? "Spostamento verificato." : "Esito iniziale incerto. " + detail);
+    }
+
+    function renderQueueMoves() {
+      const result = document.getElementById("queue-move-result");
+      const check = document.getElementById("queue-check-rooms");
+      if (!result || !check) return;
+      const moves = state.lastQueueResult?.moves || [];
+      result.hidden = !moves.length;
+      result.textContent = moves.map(describeQueueMove).join(" • ");
+      const pending = moves.filter(m => !m.ok && m.membership !== "destination");
+      result.className = "status " + (pending.length ? "warn" : "");
+      check.hidden = !pending.some(m => m.sourceMask && m.groupMask && m.endpointMask);
+      check.disabled = queueBusy || !!state.checkingMoves;
+    }
+
+    async function recheckQueueMoves() {
+      const last = state.lastQueueResult;
+      if (queueBusy || state.checkingMoves || !last?.moves?.length) return;
+      state.checkingMoves = true;
+      renderQueueMoves();
+      try {
+        const pending = last.moves.filter(move => !move.ok);
+        for (const move of pending) delete move.membership;
+        state.catalogRequested = true;
+        await observeQueueMoves(pending);
+        if (state.lastQueueResult !== last) return;
+        const complete = pending.every(move => move.membership);
+        setStatus(complete ? "Stanze rilette. Nessuna modifica inviata." : "Rilettura incompleta. Verifica l’inventario.", complete ? "" : "bad");
+      } catch (_) {
+        setStatus("Rilettura non riuscita. Nessuna modifica inviata.", "bad");
+      } finally {
+        state.checkingMoves = false;
+        renderQueueMoves();
+      }
+    }
+
+    async function runQueuedActions(execute = false) {
+      if (queueBusy) return;
+      queueBusy = true;
+      try {
+        if (typeof refreshQueueSelectionControls === "function") refreshQueueSelectionControls();
+        await runReviewedQueue(execute);
+      } finally {
+        queueBusy = false;
+        if (deviceField("editor")) renderDeviceEditor();
+        if (execute) document.getElementById("queue-confirm").value = "";
+        if (typeof refreshQueueSelectionControls === "function") refreshQueueSelectionControls();
+        if (document.getElementById("queue-status")?.classList) renderActionQueue();
+      }
+    }
+
+    async function runReviewedQueue(execute) {
+      const selected = JSON.parse(JSON.stringify(Array.from(state.selectedActions.values())));
+      const abort = () => {
+        state.lastQueueResult = {execute, results: selected.map(action =>
+          ({action, ok: false, skipped: true, error: "plan_or_preview_invalid"}))};
+        setStatus("Piano o anteprima non validi. Controlla la selezione e ripeti Anteprima coda.", "bad");
+      };
+      if (!selected.length) {
+        setStatus("Coda vuota", "bad");
+        return;
+      }
+      const confirm = document.getElementById("queue-confirm").value.trim();
+      if (execute && confirm !== "EXECUTE") {
+        setStatus("Per eseguire scrivi EXECUTE nel campo conferma", "bad");
+        return;
+      }
+      const deviceChange = selected.find(a => a.deviceChange)?.deviceChange;
+      if (deviceChange && !deviceActionsMatch(selected, deviceChange)) return abort();
+      if (!queueMatches(selected, execute)) return abort();
+      if (execute && !(await confirmQueueExecute(selected))) {
+        setStatus("Execute coda annullato", "warn");
+        return;
+      }
+      if (!queueMatches(selected, execute) || (execute && document.getElementById("queue-confirm").value.trim() !== "EXECUTE")) return abort();
+      const dependencies = execute ? queueMembershipDependencies(selected) : new Map();
+      const actions = execute ? orderQueueDependencies(selected, dependencies) : selected;
+      const guardedAdditions = new Set([...dependencies.values()].flatMap(dependency => dependency.additions.map(action => action.id)));
+      const additionResults = new Map(), moves = [];
+      const results = [];
+      for (const action of actions) {
+        if (action.stale) {
+          results.push({ok: false, skipped: true, error: "stale_action_not_in_current_plan", action});
+          continue;
+        }
+        if (execute && !action.executeAllowed) {
+          results.push({ok: false, skipped: true, error: "not_executable_from_panel", action});
+          continue;
+        }
+        const dependency = dependencies.get(action.id);
+        if (dependency) {
+          const verified = dependency.blocked ? {ok: false, reason: dependency.blocked}
+            : await verifyQueuedTargetMembership(additionResults.get(dependency.additions[0].id), action);
+          if (!dependency.blocked) {
+            const add = dependency.additions[0];
+            const observed = additionResults.get(add.id);
+            moves.push({addId:add.id, removeId:action.id, label:action.data.name || action.data.entity_id || "Dispositivo",
+              from:action.data.group_name, to:add.data.group_name, entity:observed?.entity,
+              endpointMask:observed?.endpointMask, groupMask:observed?.groupMask,
+              sourceMask:verified.sourceMask || action.deviceChange?.source?.group_id_masked});
+          }
+          if (!verified.ok) {
+            results.push({ok: false, skipped: true, error: verified.reason, action});
+            continue;
+          }
+        }
+        const observeAddition = execute && guardedAdditions.has(action.id);
+        const previous = observeAddition ? overviewReport(state.data, "add_endpoint_to_group") : null;
+        try {
+          const preview = validQueuePreview(action);
+          if (!queueMatches(selected, false)
+              || (execute && !preview)) {
+            results.push({ok: false, skipped: true, error: "plan_or_preview_invalid", action});
+            continue;
+          }
+          queuePreviews.delete(action.selection);
+          const result = await runAction(action.service, action.data, {
+            execute, confirmExecute: confirm, reload: true,
+            planKey: action.executeAllowed ? action.planKey : null,
+            previewToken: execute ? preview.token : undefined
+          });
+          const confirmed = result?.observed && result.operation_ok === true;
+          let ok = !!confirmed, error = "";
+          if (execute) {
+            ok = ok && result.outcome === "executed";
+            if (ok && action.service === "rename_group") {
+              try { ok = await verifyRenamedGroup(action, result); } catch (_) { ok = false; }
+              if (!ok) error = "group_rename_unverified";
+            }
+          }
+          else if (action.executeAllowed) ok = rememberPreview(action, result);
+          if (observeAddition) {
+            const observation = queueObservedAddition(action, previous, overviewReport(state.data, "add_endpoint_to_group"), result);
+            additionResults.set(action.id, observation);
+            ok = observation.ok;
+            error = observation.reason;
+          }
+          const outcome = ok ? result.outcome : result.operation_ok === false ? result.outcome : "unknown";
+          const message = error === "group_rename_unverified" ? "Verifica il nuovo nome nell’inventario prima di riprovare." : result.message;
+          results.push({ok, observed: !!result.observed, outcome, error:error || result.error, action, message});
+        } catch (err) {
+          if (observeAddition) additionResults.set(action.id, {ok: false, reason: "target_group_add_failed_or_uncertain"});
+          results.push({ok: false, action, outcome:"unknown", error: String(err)});
+        }
+      }
+      if (execute && deviceChange) {
+        let verified = false;
+        try { verified = await verifyDeviceChange(deviceChange); } catch (_) { /* Missing evidence. */ }
+        if (!verified) for (const row of results) {
+          if (row.ok) Object.assign(row, {ok:false, outcome:"unknown", error:"device_result_unverified"});
+        }
+        if (verified) for (const move of moves) move.membership = "destination";
+        document.getElementById("execute-controls").open = false;
+      }
+      const receipts = new Map(results.map(row => [row.action.id, row]));
+      const pairedIds = new Set(moves.flatMap(move => [move.addId, move.removeId]));
+      if (!deviceChange && moves.some(move => !receipts.get(move.removeId)?.skipped)) {
+        try { await observeQueueMoves(moves); } catch (_) { /* Missing evidence. */ }
+      }
+      for (const move of moves) {
+        const removal = receipts.get(move.removeId);
+        move.skipped = !!removal?.skipped;
+        move.ok = !!(receipts.get(move.addId)?.ok && removal?.ok && move.membership === "destination");
+        if (!move.ok) {
+          move.outcome = "unknown";
+          if (removal?.ok) Object.assign(removal, {ok:false, outcome:"unknown", error:"move_result_unverified"});
+        }
+      }
+      if (execute) {
+        // Retire attempted mutations and their dependent removals together.
+        // Never allow a partial move to be replayed as a standalone REMOVE.
+        for (const row of results) {
+          const action = row.action;
+          if (!action.executeAllowed) continue;
+          if (state.selectedActions.get(action.id)?.selection === action.selection) state.selectedActions.delete(action.id);
+          queuePreviews.delete(action.selection);
+        }
+        if (!state.selectedActions.size && typeof restoreHeldSelections === "function") restoreHeldSelections();
+      }
+      state.lastQueueResult = {execute, generated_at: new Date().toISOString(), results, moves};
+      persistQueueState();
+      await loadData();
+      const decisions = [...results.filter(row => !pairedIds.has(row.action.id)), ...moves];
+      const count = test => decisions.filter(test).length;
+      const uncertain = count(row => row.outcome === "unknown");
+      const skipped = count(row => row.outcome !== "unknown" && (row.skipped || ["skipped","blocked","unavailable"].includes(row.outcome)));
+      const confirmed = count(row => row.ok);
+      const failed = decisions.length - confirmed - skipped - uncertain;
+      setStatus((execute ? "Modifiche con riscontro " : "Anteprime verificate ") + confirmed
+        + " · Incerte " + uncertain + " · Bloccate o saltate " + skipped + " · Fallite o parziali " + failed
+        + (uncertain ? ". Controlla i report prima di riprovare." : ""), failed || uncertain || skipped ? "bad" : "");
+    }
+
+    document.querySelectorAll("[data-open-expert]").forEach(button => {
+      button.addEventListener("click", () => {
+        setView("tools");
+        document.getElementById("tool-search")?.focus();
+      });
+    });
+
+    document.querySelectorAll("[data-view]").forEach(button => {
+      button.addEventListener("click", () => {
+        const target = button.dataset.view;
+        if (target) { setView(target); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      });
+    });
+
+    document.querySelectorAll("[data-open-proposals]").forEach(button => {
+      button.addEventListener("click", () => openResolveItem({view: "actions", reportId: "detail-plans", scope: "plan"}));
+    });
+    document.querySelectorAll("[data-open-results]").forEach(button => {
+      button.addEventListener("click", () => openResolveItem({view: "actions", reportId: "detail-apply", scope: "apply"}));
+    });
+    document.getElementById("rollback-report").addEventListener("change", event => {
+      document.getElementById("rollback-status").textContent = "";
+      document.getElementById("rollback-preview").disabled = !event.target.value;
+    });
+    document.getElementById("rollback-preview").addEventListener("click", () => previewRollback().catch(err => setStatus(String(err), "bad")));
+
+    document.querySelectorAll("button[data-service]").forEach(button => {
+      button.addEventListener("click", () => {
+        const service = button.dataset.service;
+        const data = servicePayloadFor(service, button.dataset.preset, button.dataset.format);
+        runAction(service, data).catch(err => setStatus(String(err), "bad"));
+      });
+    });
+    document.getElementById("device-clear-filters").addEventListener("click", clearDeviceFilters);
+    document.getElementById("device-review-only").addEventListener("change", event => {
+      state.deviceReviewOnly = event.target.checked;
+      state.deviceSearchOffset = 0;
+      renderGuidedWorklist();
+    });
+    initWorkspace();
+    const guidedSearchInput = document.getElementById("guided-search");
+    if (guidedSearchInput) guidedSearchInput.addEventListener("input", () => {
+      state.guidedSelection = ""; state.deviceSearchOffset = 0; state.guidedSearch = guidedSearchInput.value; state.guidedShowAll = false; renderGuidedWorklist();
+    });
+    const toolSearchInput = document.getElementById("tool-search");
+    if (toolSearchInput) {
+      toolSearchInput.addEventListener("input", () => {
+        state.toolSearch = toolSearchInput.value;
+        renderToolControls();
+        renderToolCards();
+      });
+    }
+    document.getElementById("reload").addEventListener("click", () => loadData().catch(err => setStatus(String(err), "bad")));
+    document.getElementById("history-diff-selected").addEventListener("click", runSelectedInventoryDiff);
+    document.getElementById("queue-select-visible").addEventListener("click", () => selectPlanRows(false));
+    document.getElementById("queue-select-filtered").addEventListener("click", () => selectPlanRows(true));
+    document.getElementById("open-device-editor").addEventListener("click", () => showDeviceEditor(deviceField("editor").hidden));
+    deviceField("form").addEventListener("input", renderDeviceEditor);
+    for (const [button, step] of [["prev",-1],["next",1]]) {
+      deviceField(button).addEventListener("click", () => {
+        state.devicePage += step;
+        renderDeviceEditor();
+      });
+    }
+    deviceField("form").addEventListener("submit", event => {
+      event.preventDefault();
+      const change = deviceProposal(deviceInventory());
+      if (change) deviceRequest(change);
+      else renderDeviceEditor();
+    });
+    deviceField("refresh").addEventListener("click", () => deviceRequest(null));
+    deviceField("queue").addEventListener("click", openQueueReview);
+    deviceField("return").addEventListener("click", () => {
+      setView("actions");
+      showDeviceEditor(true);
+    });
+    document.getElementById("open-group-rename").addEventListener("click", () => {
+      setView("rooms");
+      document.getElementById("group-rename").scrollIntoView({block:"start"});
+      const select = document.getElementById("group-rename-source");
+      (select.disabled ? document.getElementById("group-rename-refresh") : select).focus({preventScroll:true});
+    });
+    document.getElementById("group-rename-form").addEventListener("submit", prepareGroupRename);
+    document.getElementById("group-rename-form").addEventListener("input", renderGroupRename);
+    document.getElementById("group-rename-refresh").addEventListener("click", () => refreshRenameGroups().catch(() => setStatus("Lettura dei gruppi non riuscita.", "bad")));
+    document.getElementById("queue-clear").addEventListener("click", () => {
+      if (queueBusy) return;
+      const editing = Array.from(state.selectedActions.values()).some(a => a.deviceChange);
+      document.getElementById("queue-confirm").value = "";
+      document.getElementById("execute-controls").open = false;
+      state.selectedActions.clear();
+      queuePreviews.clear();
+      state.queueWarning = "";
+      state.lastQueueResult = null;
+      restoreHeldSelections();
+      persistQueueState();
+      render();
+      if (editing) showDeviceEditor(true);
+    });
+    document.getElementById("queue-build-approved-yaml-plan").addEventListener("click", () => buildApprovedYamlPlanFromQueue().catch(err => setStatus(String(err), "bad")));
+    document.getElementById("queue-build-approved-policy-plan").addEventListener("click", () => buildApprovedPolicyPlanFromQueue().catch(err => setStatus(String(err), "bad")));
+    document.getElementById("queue-dry-run").addEventListener("click", () => runQueuedActions(false).catch(err => setStatus(String(err), "bad")));
+    document.getElementById("queue-execute").addEventListener("click", () => runQueuedActions(true).catch(err => setStatus(String(err), "bad")));
+    document.getElementById("discovery-dry-run").addEventListener("click", () => {
+      const skillId = document.getElementById("discovery-skill-id").value.trim();
+      if (!skillId) {
+        setStatus("Inserisci lo Skill ID per simulare la ricerca.", "bad");
+        return;
+      }
+      const data = {
+        skill_id: skillId,
+        skill_stage: document.getElementById("discovery-skill-stage").value || "LIVE",
+        pams_partner_id: document.getElementById("discovery-pams-partner-id").value.trim()
+      };
+      runAction("start_discovery", data).catch(err => setStatus(String(err), "bad"));
+    });
+    document.addEventListener("visibilitychange", refreshQueueExpiry);
+    window.addEventListener("pageshow", refreshQueueExpiry);
+    document.getElementById("queue-check-rooms").addEventListener("click", recheckQueueMoves);
+    document.querySelectorAll("[data-open-queue]").forEach(button => button.addEventListener("click", openQueueReview));
+    loadQueueState();
+    loadData().catch(err => setStatus(String(err), "bad"));
 """
-    '    function renderRoomRead() {\n      const box = document.getElementById("room-read-list");\n      if (!box) return;\n      box.replaceChildren();\n      const report = overviewReport(state.data, "list_rooms");\n      const groups = report.data?.groups;\n      if (report.available && !reportHasFailure(report) && Array.isArray(groups)) {\n        const total = report.counts?.groups;\n        box.appendChild(guidedText("p", "Stanze e gruppi mostrati · " + groups.length\n          + (Number.isInteger(total) ? " di " + total : "") + " · " + reportFreshness(report).label));\n        const list = document.createElement("ul");\n        for (const group of groups) {\n          const counts = [Number.isInteger(group.member_count) ? "membri " + group.member_count : "",\n            Number.isInteger(group.child_group_count) ? "sottogruppi " + group.child_group_count : ""];\n          list.appendChild(guidedText("li", [group.name || "Senza nome", ...counts].filter(Boolean).join(" · ")));\n        }\n        box.appendChild(list);\n        if (report.truncated_sections?.includes("groups")) box.appendChild(guidedText("p", "Elenco parziale. Consulta il report completo per le altre stanze."));\n      } else {\n        box.appendChild(guidedText("p", "Elenco stanze non letto. Il controllo salva un report senza modificare i gruppi."));\n      }\n      const button = guidedText("button", "Aggiorna stanze e gruppi");\n      button.addEventListener("click", async () => {\n        button.disabled = true;\n        try { await runAction("list_rooms"); }\n        catch (err) { setStatus(String(err), "bad"); }\n        finally { button.disabled = false; }\n      });\n      box.appendChild(button);\n    }\n\n    function renderGuidedWorklist() {\n      const allItems = buildGuidedItems(state, state.data);\n      renderGuidedDevices(allItems);\n      const wrap = document.getElementById("overview-recs");\n      if (!wrap) return;\n      wrap.replaceChildren();\n      const search = String(state.guidedSearch || "").trim().toLocaleLowerCase("it");\n      const items = allItems.filter(item => item.id === state.guidedSelection || !search || [item.object, item.entity, ...item.causes].join(" ").toLocaleLowerCase("it").includes(search));\n      wrap.hidden = !items.length && !search;\n      wrap.appendChild(guidedText("h2", "Rilievi e proposte"));\n      if (items.length) wrap.appendChild(guidedText("p", items.length === 1\n        ? "Un risultato. Selezionalo per leggere cause e proposte."\n        : items.length + " risultati. Seleziona un oggetto per leggere cause e proposte.", "muted"));\n      if (!items.length) {\n        wrap.appendChild(guidedText("p", search ? "Nessun rilievo corrisponde alla ricerca." : overviewHasData(state.data)\n          ? "Nessun rilievo per singolo oggetto disponibile. I report generali e le funzioni non verificate sono indicati sotto; questo non prova che tutti i comandi funzionino."\n          : "Aggiorna l\'analisi per ottenere i primi rilievi."));\n        return;\n      }\n      const layout = document.createElement("div"); layout.className = "guided-worklist";\n      const list = document.createElement("div"); list.className = "guided-object-list";\n      const visible = state.guidedShowAll ? items : items.slice(0, 8);\n      for (const item of visible) {\n        const b = document.createElement("button"); b.className = "guided-object";\n        b.setAttribute("aria-pressed", String(item.id === state.guidedSelection));\n        b.append(guidedText("strong", item.object), guidedText("span", item.primaryCause || "Proposta da rivedere"));\n        b.addEventListener("click", () => {\n          state.guidedSelection = item.id; state.guidedPreview = null; renderGuidedWorklist();\n          if (typeof window !== "undefined" && window.innerWidth <= 760) {\n            wrap.querySelector(".guided-object-detail")?.scrollIntoView({block: "start"});\n          }\n        });\n        list.appendChild(b);\n      }\n      if (items.length > 8) {\n        const more = guidedText("button", state.guidedShowAll ? "Mostra i primi 8 oggetti" : "Mostra altri oggetti");\n        more.addEventListener("click", () => {state.guidedShowAll = !state.guidedShowAll; renderGuidedWorklist();}); list.appendChild(more);\n      }\n      const detail = document.createElement("article"); detail.className = "guided-object-detail";\n      const selected = items.find(item => item.id === state.guidedSelection);\n      if (!selected) detail.append(guidedText("h3", "3 · Leggi cosa cambierebbe"), guidedText("p", "Scegli un oggetto nell\'elenco. Qui vedrai il rilievo, la proposta, l\'effetto e i prerequisiti."));\n      else {\n        detail.append(guidedText("h3", "3 · " + selected.object), guidedText("p", selected.causes.join(" · ")));\n        if (selected.compatibility) detail.appendChild(guidedText("p", selected.compatibility, "muted"));\n        const sourceNames = {audit_alexa_to_ha: "Audit corrente dispositivi e stanze", audit_alexa_yaml: "Audit corrente esposizione"};\n        const stamps = selected.diagnosticSources.map(key => {\n          const report = overviewReport(state.data, key);\n          const timestamp = reportTimestamp(report);\n          return (sourceNames[key] || "Analisi corrente") + ": " + (timestamp ? formatShortDate(timestamp) : "data non disponibile") + " · " + reportFreshness(report).label;\n        });\n        detail.appendChild(guidedText("p", stamps.length ? stamps.join("; ") : "Nessun audit corrente disponibile per questo oggetto. Una proposta non descrive da sola lo stato attuale.", "muted"));\n        if (!selected.plans.length) detail.appendChild(guidedText("p", "Nessuna modifica disponibile per questo rilievo. Il report descrive un problema; non contiene un\'azione applicabile."));\n        for (const row of selected.plans) {\n          const action = document.createElement("div"); action.className = "guided-proposal";\n          const availability = selected.primaryRank === 0 && guidedActionRequiresHa(row)\n            ? {available: false, reason: "Prima risolvi l\'entità mancante in Home Assistant e rigenera l\'analisi."}\n            : guidedActionAvailability(row, state.data);\n          action.append(guidedText("h4", readableActionName(row.service) || "Proposta da esaminare"), guidedText("p", guidedActionEffect(row)), guidedText("p", availability.reason, "muted"));\n          const proposalReport = overviewReport(state.data, row.reportKey);\n          const proposalDate = reportTimestamp(proposalReport);\n          action.appendChild(guidedText("p", "Fonte della proposta: " + (row.planName || "piano") + " · " + (proposalDate ? formatShortDate(proposalDate) : "data non disponibile"), "muted"));\n          const preview = guidedText("button", "Vedi anteprima per «" + selected.object + "»");\n          preview.disabled = !availability.available;\n          preview.addEventListener("click", async () => {\n            if (queueBusy) return;\n            preview.disabled = true;\n            try {\n              const entry = queuePayload(row);\n              if (JSON.stringify(currentQueueRows().get(entry.selection)) !== JSON.stringify(entry)) throw new Error("Proposta assente o ambigua. Rigenera il piano.");\n              queuePreviews.delete(entry.selection);\n              const result = await runAction(entry.service, entry.data, {planKey: entry.executeAllowed ? entry.planKey : null});\n              const verified = row.executeAllowed ? rememberPreview(entry, result) : result.operation_ok === true;\n              state.guidedPreview = {id: row.id, verified, at: Date.now()};\n              if (typeof scheduleQueueExpiry === "function") scheduleQueueExpiry();\n              renderGuidedWorklist();\n            } catch (err) {setStatus(String(err), "bad"); preview.disabled = false;}\n          });\n          action.appendChild(preview);\n          const verified = state.guidedPreview?.id === row.id && state.guidedPreview.verified && (!row.executeAllowed || validQueuePreview(queuePayload(row))) && Date.now() - state.guidedPreview.at < 300000;\n          if (state.guidedPreview?.id === row.id) action.appendChild(guidedText("p", verified\n            ? "Anteprima osservata nel report. Nessuna modifica applicata."\n            : "La richiesta è terminata, ma l\'esito dell\'anteprima non è verificato. Rivedi i report prima di procedere."));\n          const entry = queuePayload(row);\n          const draft = Array.from(state.selectedActions.values());\n          const other = draft.filter(a => a.id !== entry.id);\n          const ready = availability.available && verified && row.executeAllowed;\n          if (ready && other.length) {\n            action.appendChild(guidedText("p", "Hai già in coda altre proposte."));\n            const list = document.createElement("ul");\n            for (const a of other) list.appendChild(guidedText("li", queueReviewLabel(a)));\n            action.appendChild(list);\n            const review = guidedText("button", "Rivedi la coda esistente");\n            review.addEventListener("click", () => openQueueReview());\n            action.appendChild(review);\n          }\n          const separate = other.length && !state.selectedActions.has(entry.id);\n          const linked = ready && separate && guidedQueueLinked(entry, other);\n          const scope = (label, alone) => {\n            const button = guidedText("button", label);\n            button.disabled = !ready;\n            button.addEventListener("click", () => {\n              if (ready && prepareGuidedQueue(entry, draft, alone)) openQueueReview();\n            });\n            action.appendChild(button);\n          };\n          if (!other.length || !ready) scope("4 · Rivedi la conferma per «" + selected.object + "»", false);\n          else if (!state.heldSelections.length) {\n            if (separate && !linked && !entry.deviceChange)\n              scope("Rivedi solo «" + selected.object + "» e conserva la bozza", true);\n            if (separate && !entry.deviceChange && other.every(a => a.executeAllowed && !a.deviceChange))\n              scope("Rivedi insieme tutte le " + (other.length + 1) + " proposte", false);\n          }\n          action.appendChild(guidedText("p", row.executeAllowed\n            ? "La conferma è disponibile solo dopo un\'anteprima con esito osservato. Aprire la conferma non applica la modifica."\n            : "Applicazione non disponibile in questo percorso: la proposta richiede la revisione nei dettagli.", "muted"));\n          detail.appendChild(action);\n        }\n        const open = guidedText("button", "Apri i dettagli di " + selected.object, "link-button");\n        open.addEventListener("click", () => {\n          if (selected.plans.length) openResolveItem(proposalTarget(selected.plans, selected.findingIds, selected.sourceLinks));\n          else if (selected.sourceLinks?.length) openResolveItem({...canonicalSourceTarget(selected.sourceLinks[0]),\n            findingIds: selected.findingIds, sourceObject: selected.sourceObject || {entity_id: selected.entity}});\n          else setView(selected.view);\n        });\n        detail.appendChild(open);\n      }\n      layout.append(list, detail); wrap.appendChild(layout);\n    }\n\n    function latestEvidenceKey(data, keys) {\n      return keys.filter(key => overviewReport(data, key).available).sort((a, b) =>\n        (Date.parse(reportTimestamp(overviewReport(data, b))) || 0) - (Date.parse(reportTimestamp(overviewReport(data, a))) || 0)\n      )[0] || keys[0];\n    }\n\n    function renderFunctionalEvidence() {\n      const wrap = document.getElementById("functional-evidence");\n      if (!wrap) return;\n      wrap.replaceChildren();\n      wrap.append(guidedText("h2", "Cosa è stato osservato"), guidedText("p", "Gli esiti provengono dagli ultimi report disponibili. Un\'analisi completata o un test locale passato non dimostrano che un comando Alexa funzioni dal vivo.", "muted"));\n      const list = document.createElement("div"); list.className = "functional-evidence-list";\n      for (const [key, title] of [["check_alexa_session", "Accesso alla sessione Alexa"], ["inventory", "Lettura dei dispositivi Alexa"], ["audit_alexa_to_ha", "Confronto stanze Alexa / Home Assistant"], ["sync_rooms_from_ha_areas", "Modifica appartenenza alle stanze"], ["apply_alexa_yaml_plan", "Modifica esposizione nella configurazione"], ["start_discovery", "Discovery privata Amazon"], ["build_native_dispatch_dry_run", "Compatibilità dei comandi (simulazione)"]]) {\n        const observedKey = key === "sync_rooms_from_ha_areas"\n          ? latestEvidenceKey(state.data, [key, "add_endpoint_to_group", "remove_endpoint_from_group"])\n          : key;\n        const evidence = functionalEvidence(state.data, observedKey);\n        const row = document.createElement("article"); row.className = "functional-evidence-row " + evidence.kind;\n        const name = document.createElement("div"); name.append(guidedText("strong", title), guidedText("small", evidence.timestamp ? formatShortDate(evidence.timestamp) + " · " + evidence.timestampSource + " · " + evidence.freshness : "Nessuna data disponibile"));\n        const result = document.createElement("div"); result.append(guidedText("strong", evidence.label), guidedText("p", evidence.detail));\n        row.append(name, result); list.appendChild(row);\n      }\n      wrap.appendChild(list);\n    }\n\n    function renderOverview() {\n      const heroEl = document.getElementById("overview-hero");\n      const recsEl = document.getElementById("overview-recs");\n      const metEl = document.getElementById("overview-metrics");\n      if (!heroEl || !recsEl || !metEl) return;\n      heroEl.replaceChildren(); recsEl.replaceChildren(); metEl.replaceChildren();\n      renderHomeStart();\n      const st = deriveOverviewStatus(state.data);\n      const hero = document.createElement("div");\n      hero.className = "overview-hero " + st.level;\n      const badge = document.createElement("span");\n      badge.className = "overview-badge " + st.level;\n      badge.textContent = "Analisi completa";\n      const h = document.createElement("h2"); h.className = "overview-title"; h.textContent = st.title;\n      const p = document.createElement("p"); p.className = "overview-sentence"; p.textContent = st.sentence;\n      const meta = document.createElement("div"); meta.className = "overview-meta";\n      meta.textContent = st.timestamp ? ("Ultima analisi: " + formatShortDate(st.timestamp)) : "Nessuna analisi recente";\n      const actions = document.createElement("div"); actions.className = "overview-hero-actions";\n      const refresh = document.createElement("button"); refresh.className = "primary"; refresh.textContent = "Aggiorna analisi · 35 passaggi";\n      refresh.addEventListener("click", () => runAction("run_voice_ready_check").catch(err => setStatus(String(err), "bad")));\n      const seeAll = document.createElement("button"); seeAll.className = "link-button"; seeAll.textContent = "Apri i report e le proposte";\n      seeAll.addEventListener("click", () => setMode("risolvi"));\n      actions.append(refresh, seeAll);\n      hero.append(badge, h, p, meta, actions);\n      heroEl.appendChild(hero);\n      renderGuidedWorklist();\n      renderFunctionalEvidence();\n      for (const mt of buildOverviewMetrics(state.data)) {\n        const tile = document.createElement("div"); tile.className = "overview-metric " + (mt.tone || "ok");\n        const l = document.createElement("div"); l.className = "label"; l.textContent = mt.label;\n        const v = document.createElement("div"); v.className = "value"; v.textContent = String(mt.value);\n        tile.append(l, v); metEl.appendChild(tile);\n      }\n    }\n\n    function render() {\n      renderAttentionBanner();\n      document.querySelector(".quick-actions").hidden = state.view !== "tools";\n      renderOverview();\n      renderRoomRead();\n      renderLandingStatus();\n      renderModeBar();\n      renderViewTabs();\n      renderVoiceReadyOverview();\n      renderDashboardFocus();\n      renderMasterDetail();\n      renderResolveGroups();\n      renderMetrics();\n      renderToolControls();\n      renderToolCards();\n      renderFilters();\n      renderRows();\n      renderInsightSummary();\n      renderInsightFilters();\n      renderInsightRows();\n      renderSyncSummary();\n      renderSyncFilters();\n      renderSyncRows();\n      renderPlanSummary();\n      renderPlanFilters();\n      renderGroupRename();\n      renderDeviceEditor();\n      renderActionQueue();\n      renderPlanRows();\n      renderApplySummary();\n      renderApplyRows();\n      renderHistorySummary();\n      renderHistoryActions();\n      renderHistoryDiffControls();\n      renderHistoryRows();\n      renderDetailCounts();\n      annotateTables();\n      applyViewVisibility();\n      { const _dash = state.view === "dashboard"; const _hide = ["#attention-banner", ".quick-actions", ".section-nav"]; for (const _s of _hide) { const _el = document.querySelector(_s); if (_el) _el.classList.toggle("view-hidden", _dash); } }\n    }\n\n    function renderMasterDetail() {\n      const wrap = document.getElementById("workbench");\n      if (!wrap) return;\n      wrap.replaceChildren();\n      const config = masterDetailConfig(state.view);\n      if (!config) return;\n      const items = masterDetailItems(state.view);\n      const master = document.createElement("div");\n      master.className = "workbench-master";\n      const title = document.createElement("h2");\n      title.className = "workbench-title";\n      title.textContent = config.title;\n      const copy = document.createElement("p");\n      copy.className = "workbench-copy";\n      copy.textContent = config.copy;\n      const count = document.createElement("div");\n      count.className = "workbench-count";\n      const countValue = document.createElement("strong");\n      countValue.textContent = String(items.length);\n      const countLabel = document.createElement("span");\n      countLabel.className = "muted";\n      countLabel.textContent = items.length === 1 ? "problema attivo" : "problemi attivi";\n      count.append(countValue, countLabel);\n      const hint = document.createElement("div");\n      hint.className = "muted";\n      hint.textContent = items.length > MASTER_DETAIL_LIMIT\n        ? "Mostro i " + MASTER_DETAIL_LIMIT + " piu urgenti. I report completi sono sotto."\n        : "Apri una riga solo quando serve il dettaglio.";\n      master.append(title, copy, count, hint);\n\n      const list = document.createElement("div");\n      list.className = "priority-list";\n      const visibleItems = items.slice(0, MASTER_DETAIL_LIMIT);\n      if (!visibleItems.length) {\n        const empty = document.createElement("div");\n        empty.className = "workbench-empty";\n        empty.textContent = config.empty;\n        list.appendChild(empty);\n      }\n      visibleItems.forEach((item, index) => list.appendChild(priorityItem(item, index)));\n      wrap.append(master, list);\n    }\n\n    function masterDetailConfig(view) {\n      const configs = {\n        rooms: {\n          title: "Stanze da sistemare",\n          copy: "Prima mismatch e gruppi incoerenti, poi assegnazioni e sync.",\n          empty: "Nessuna anomalia prioritaria nelle stanze."\n        },\n        yaml: {\n          title: "YAML da revisionare",\n          copy: "Configurazione HAASKA e azioni ordinate per rischio.",\n          empty: "Nessuna anomalia YAML prioritaria."\n        },\n        native: {\n          title: "Compatibilità Alexa",\n          copy: "Errori e mapping incompleti prima delle righe diagnostiche.",\n          empty: "Nessun blocco prioritario nella compatibilità Alexa."\n        },\n        actions: {\n          title: "Coda decisionale",\n          copy: "Azioni bloccate e review prima delle operazioni sicure.",\n          empty: "Nessuna azione in attesa."\n        }\n      };\n      return configs[view] || null;\n    }\n\n    function masterDetailItems(view) {\n      let items = [];\n      if (view === "rooms") {\n        items = state.rows\n          .filter(row => !["meta_groups", "ignored_homeless_endpoints", "allowed_external_endpoints_in_rooms"].includes(row.section))\n          .map(row => ({\n            status: row.status,\n            title: row.name || row.room || sectionNames[row.section] || row.section,\n            meta: [sectionNames[row.section] || row.section, row.room].filter(Boolean).join(" - "),\n            detail: row.reason || "Verifica appartenenza alla stanza Alexa.",\n            entity: row.entity,\n            reportId: "detail-room-audit",\n            scope: "audit"\n          }))\n          .concat(state.syncRows\n            .filter(row => !["ok", "skipped"].includes(row.status) || row.hasOperation)\n            .map(row => ({\n              status: row.status,\n              title: row.name || row.entity,\n              meta: [row.direction, row.room].filter(Boolean).join(" - "),\n              detail: row.detail || "Verifica sincronizzazione ambiente.",\n              entity: row.entity,\n              reportId: "detail-room-sync",\n              scope: "sync"\n            })))\n          .concat(planRowsForCurrentView().map(planPriorityItem));\n      } else if (view === "yaml") {\n        items = state.insightRows\n          .filter(row => row.category === "yaml" && !priorityStatusIsOk(row.status))\n          .map(row => ({\n            status: row.status,\n            title: row.name || row.entity || row.area,\n            meta: [row.area, row.manufacturer].filter(Boolean).join(" - "),\n            detail: row.detail || "Verifica configurazione Alexa YAML.",\n            entity: row.entity,\n            reportId: "detail-insights",\n            scope: "insight"\n          }))\n          .concat(planRowsForCurrentView().map(planPriorityItem));\n      } else if (view === "native") {\n        items = state.insightRows\n          .filter(row => row.category === "native" && !priorityStatusIsOk(row.status))\n          .map(row => ({\n            status: row.status,\n            title: row.name || row.entity || row.area,\n            meta: [row.area, row.manufacturer].filter(Boolean).join(" - "),\n            detail: row.detail || "Verifica mapping o handler nativo.",\n            entity: row.entity,\n            reportId: "detail-insights",\n            scope: "insight"\n          }));\n      } else if (view === "actions") {\n        items = state.applyRows\n          .filter(row => row.status === "ERROR" || row.ok === "no")\n          .map(row => ({\n            status: row.status || "ERROR",\n            title: row.target || row.entity || row.service,\n            meta: [row.reportName, row.service].filter(Boolean).join(" - "),\n            detail: row.reason || "Operazione non completata.",\n            entity: row.entity,\n            reportId: "detail-apply",\n            scope: "apply"\n          }))\n          .concat(state.planRows.map(planPriorityItem));\n      }\n      const seen = new Set();\n      return items\n        .filter(item => {\n          const key = [item.reportId, item.title, item.entity, item.detail].join("|");\n          if (seen.has(key)) return false;\n          seen.add(key);\n          return true;\n        })\n        .sort((left, right) => priorityScore(left.status) - priorityScore(right.status));\n    }\n\n    function planPriorityItem(row) {\n      return {\n        status: bucketNames[row.bucket] || row.bucket,\n        title: row.target || row.entity || row.service,\n        meta: [row.planName, row.service].filter(Boolean).join(" - "),\n        detail: row.reason || "Azione in attesa di revisione.",\n        entity: row.entity,\n        planIds: [row.id], reportKey: row.reportKey,\n        reportId: "detail-plans",\n        scope: "plan"\n      };\n    }\n\n    function priorityStatusIsOk(status) {\n      const normalized = String(status || "").toLowerCase();\n      return ["ok", "ready", "pass", "implemented", "resolved", "supported", "not_applicable", "preferred_voice_wrapper"].includes(normalized);\n    }\n\n    function priorityScore(status) {\n      const value = String(status || "").toLowerCase();\n      if (/(critical|error|fail|blocked|blocc|missing|mismatch|invalid|orphan|conflict|duplicate)/.test(value)) return 0;\n      if (/(warning|warn|review|homeless|unknown|todo)/.test(value)) return 1;\n      if (/(manual|action|planned|safe)/.test(value)) return 2;\n      return 3;\n    }\n\n    function priorityItem(item, index) {\n      const detail = document.createElement("details");\n      detail.className = "priority-item";\n      const summary = document.createElement("summary");\n      const rank = document.createElement("span");\n      rank.className = "priority-rank";\n      rank.textContent = String(index + 1).padStart(2, "0");\n      const heading = document.createElement("span");\n      heading.className = "priority-heading";\n      const title = document.createElement("span");\n      title.className = "priority-title";\n      title.textContent = item.title || "Elemento senza nome";\n      const meta = document.createElement("span");\n      meta.className = "priority-meta";\n      meta.textContent = item.meta || "Dettaglio diagnostico";\n      heading.append(title, meta);\n      const tag = document.createElement("span");\n      tag.className = "tag " + tagClass(item.status);\n      tag.textContent = item.status || "review";\n      summary.append(rank, heading, tag);\n      const body = document.createElement("div");\n      body.className = "priority-body";\n      const description = document.createElement("div");\n      description.className = "priority-detail";\n      description.textContent = item.detail || "Nessun dettaglio aggiuntivo.";\n      body.appendChild(description);\n      if (item.entity) {\n        const entity = document.createElement("code");\n        entity.className = "priority-entity";\n        entity.textContent = item.entity;\n        body.appendChild(entity);\n      }\n      const open = document.createElement("button");\n      open.textContent = "Apri report completo";\n      open.addEventListener("click", event => {\n        event.preventDefault();\n        event.stopPropagation();\n        openReportDetail(item.reportId, item.scope, item.insightFilter, item);\n      });\n      body.appendChild(open);\n      detail.append(summary, body);\n      return detail;\n    }\n\n    function proposalTarget(rows, findingIds = [], sourceLinks = []) {\n      const views = new Set(rows.map(row => planView(row.reportKey)));\n      const planIds = [...new Set(rows.map(row => row.id).filter(Boolean))];\n      const plans = new Set(rows.map(row => row.reportKey));\n      const refs = sourceLinks.filter(ref => plans.has(ref.report_key));\n      return {view: views.size === 1 ? [...views][0] : "actions", reportId: "detail-plans", scope: "plan",\n        planIds, findingIds, sourceLinks: refs.length ? refs : sourceLinks};\n    }\n\n    function linkedPlanRows(item) {\n      // Canonical findings may embed actions from several reports. Match\n      // the complete payload, never just a display name or service.\n      const key = value => JSON.stringify(value, (_, obj) => obj && typeof obj === "object" && !Array.isArray(obj)\n        ? Object.fromEntries(Object.keys(obj).sort().map(k => [k, obj[k]])) : obj);\n      const refs = new Set((item.sourceLinks || []).map(ref => ref.report_key));\n      return state.planRows.filter(row => (item.linkedActions || []).some(action => {\n        if (!action || !row.id || !action.service || row.service !== action.service) return false;\n        if (action.id && row.raw?.id) return action.id === row.raw.id && (!refs.size || refs.has(row.reportKey));\n        const data = action.data;\n        return data && Object.keys(data).length > 0 && key(data) === key(row.actionData)\n          && (!action.report_key || action.report_key === row.reportKey);\n      }));\n    }\n\n    function openReportDetail(reportId, scope, insightFilter, target = {}) {\n      if (scope === "audit") state.filter = "problems";\n      if (scope === "sync") state.syncFilter = "needs_action";\n      if (scope === "insight") state.insightFilter = insightFilter || (state.view === "native" ? "native" : state.view === "yaml" ? "yaml" : "needs_action");\n      if (scope === "plan") {\n        state.linkedPlanIds = target.planIds || [];\n        state.planFilter = target.planIds ? "linked" : target.reportKey || "all";\n        state.linkedFindingIds = target.findingIds || [];\n        if (target.planIds) for (const row of planRowsForFilter()) state.planGroupExpanded[resolveGroupForPlanRow(row)] = true;\n      }\n      const entity = target.sourceObject?.entity_id;\n      const rows = scope === "audit" ? rowsForFilter() : scope === "sync" ? syncRowsForFilter()\n        : scope === "insight" ? insightRowsForFilter() : [];\n      const rowIndex = entity ? rows.findIndex(row => row.entity === entity) : -1;\n      if (scope === "insight" && rowIndex >= RESOLVE_GROUP_LIMIT) state.advExpanded.insights = true;\n      render();\n      const report = document.getElementById(reportId);\n      if (!report) return;\n      report.open = true;\n      requestAnimationFrame(() => {\n        const tableId = {audit: "rows", sync: "sync-rows", insight: "insight-rows"}[scope];\n        const focus = rowIndex >= 0 ? document.getElementById(tableId)?.children[rowIndex] : null;\n        if (focus) {focus.tabIndex = -1; focus.focus?.({preventScroll: true});}\n        (focus || report).scrollIntoView({behavior: "smooth", block: focus ? "center" : "start"});\n      });\n    }\n\n    function openResolveItem(item) {\n      const refs = item.sourceRef ? [item.sourceRef] : item.sourceLinks || [];\n      const changed = refs.find(ref => {\n        const report = overviewReport(state.data, ref.report_key);\n        return ref.file && (String(ref.file).split(/[\\\\/]/).pop() !== report.file\n          || (ref.generated_at && report.generated_at && ref.generated_at !== report.generated_at));\n      });\n      if (changed) {\n        const latest = overviewReport(state.data, changed.report_key);\n        if (!latest.available || !latest.file) {\n          if (state.view === "dashboard") setView("actions");\n          setStatus("La fonte indicata non è disponibile. Aggiorna l\'analisi prima di procedere.", "bad");\n          return;\n        }\n        if (!window.confirm("Il report originale non è più quello corrente. Aprire l\'ultima versione disponibile? Le righe potrebbero essere diverse.")) return;\n      }\n      if (item.view && item.view !== state.view) setView(item.view);\n      openReportDetail(item.reportId, item.scope, item.insightFilter, item);\n    }\n\n    function techDetailsList(pairs) {\n      const list = document.createElement("dl");\n      list.className = "tech-details-list";\n      for (const [label, value] of pairs) {\n        const dt = document.createElement("dt");\n        dt.textContent = label;\n        const dd = document.createElement("dd");\n        const code = document.createElement("code");\n        code.textContent = String(value);\n        dd.appendChild(code);\n        list.append(dt, dd);\n      }\n      return list;\n    }\n\n    function resolveFocusedDetail(item) {\n      const detail = document.createElement("details");\n      detail.className = "resolve-focused";\n      detail.open = state.resolveFocusedKey === item.key;\n      const summary = document.createElement("summary");\n      summary.textContent = "Esito e prossimi passi";\n      detail.appendChild(summary);\n      const list = document.createElement("dl");\n      list.className = "tech-details-list";\n      for (const [label, value] of item.focus || [["Esito", item.desc], ["Data", item.evidence], ["Prossimo passo", item.action]]) {\n        const term = document.createElement("dt");\n        term.textContent = label;\n        const description = document.createElement("dd");\n        description.textContent = value;\n        list.append(term, description);\n      }\n      detail.appendChild(list);\n      const technical = document.createElement("button");\n      technical.textContent = "Apri report tecnico";\n      technical.addEventListener("click", () => openResolveItem(item));\n      detail.appendChild(technical);\n      for (const ref of item.sourceLinks || []) {\n        const source = document.createElement("button");\n        source.textContent = "Apri fonte: " + (readableActionName(ref.report_key) || ref.report_key || "report")\n          + " · " + resolveReportDate({generated_at: ref.generated_at, file: ref.file});\n        source.addEventListener("click", () => openResolveItem({...canonicalSourceTarget(ref),\n          findingIds: item.findingIds, sourceObject: item.sourceObject}));\n        detail.appendChild(source);\n      }\n      if (item.linkedActions?.length) {\n        const proposal = document.createElement("button");\n        proposal.textContent = "Apri le proposte collegate";\n        proposal.addEventListener("click", () => openResolveItem(proposalTarget(linkedPlanRows(item), item.findingIds, item.sourceLinks)));\n        detail.appendChild(proposal);\n      }\n      return detail;\n    }\n\n    function resolveRowNode(item) {\n      const row = document.createElement("div");\n      row.className = "resolve-row";\n      const head = document.createElement("div");\n      head.className = "resolve-row-head";\n      const title = document.createElement("h3");\n      title.className = "resolve-row-title";\n      title.textContent = item.title;\n      const badge = document.createElement("span");\n      badge.className = "risk-badge " + item.risk.cls;\n      badge.textContent = item.risk.label;\n      head.append(title, badge);\n      const object = document.createElement("div");\n      object.className = "resolve-row-object";\n      object.textContent = item.object;\n      const desc = document.createElement("p");\n      desc.className = "resolve-row-desc";\n      desc.textContent = item.desc;\n      const action = document.createElement("p");\n      action.className = "resolve-row-action";\n      action.textContent = "Consigliato: " + item.action;\n      const controls = document.createElement("div");\n      controls.className = "resolve-row-controls";\n      const openBtn = document.createElement("button");\n      openBtn.className = "primary";\n      openBtn.textContent = item.open;\n      const focused = item.kind ? resolveFocusedDetail(item) : null;\n      openBtn.addEventListener("click", () => {\n        if (!focused) {openResolveItem(item); return;}\n        state.resolveFocusedKey = item.key;\n        focused.open = true;\n        focused.scrollIntoView({behavior: "smooth", block: "nearest"});\n      });\n      controls.appendChild(openBtn);\n      // This extra control is deliberately restricted to the local report\n      // comparison; it cannot invoke discovery, device control or mutation.\n      if (item.readService === "build_post_discovery_drift") {\n        const recalc = document.createElement("button");\n        recalc.textContent = item.readLabel;\n        recalc.addEventListener("click", async () => {\n          recalc.disabled = true;\n          state.resolveFocusedKey = item.key;\n          try {\n            await runAction("build_post_discovery_drift", {});\n            if (focused) focused.open = true;\n          } catch (err) {\n            setStatus("Ricalcolo non riuscito: consulta l\'esito dell\'analisi.", "bad");\n          } finally {\n            recalc.disabled = false;\n          }\n        });\n        controls.appendChild(recalc);\n      }\n      row.append(head, object, desc);\n      if (item.evidence) {\n        const evidence = document.createElement("p");\n        evidence.className = "muted";\n        evidence.textContent = item.evidence;\n        row.appendChild(evidence);\n      }\n      row.append(action, controls);\n      if (focused) row.appendChild(focused);\n      if (item.tech && item.tech.length) {\n        const tech = document.createElement("details");\n        tech.className = "tech-details";\n        const summary = document.createElement("summary");\n        summary.textContent = "Dettagli tecnici";\n        tech.appendChild(summary);\n        tech.appendChild(techDetailsList(item.tech));\n        row.appendChild(tech);\n      }\n      return row;\n    }\n\n    function renderResolveGroups() {\n      const wrap = document.getElementById("resolve-groups");\n      if (!wrap) return;\n      wrap.replaceChildren();\n      if (state.mode !== "risolvi") return;\n      const canonical = canonicalAttention(state.data);\n      if (canonical) {renderCanonicalResolveGroups(wrap, canonical); return;}\n      const intro = document.createElement("p");\n      intro.className = "resolve-intro";\n      intro.textContent = "Prima verrà mostrata un\'anteprima. Nessuna modifica sarà applicata finché non confermi esplicitamente.";\n      wrap.appendChild(intro);\n      if (!state.data) {\n        const unavailable = document.createElement("div");\n        unavailable.className = "resolve-empty";\n        unavailable.textContent = "Dati non disponibili al momento. Riprova tra poco.";\n        wrap.appendChild(unavailable);\n        return;\n      }\n      const groups = buildResolveGroupItems(state);\n      for (const def of resolveGroupDefs) {\n        const items = groups[def.key] || [];\n        const card = document.createElement("section");\n        card.className = "resolve-group";\n        const title = document.createElement("h2");\n        title.textContent = def.title;\n        const copy = document.createElement("p");\n        copy.className = "muted resolve-copy";\n        copy.textContent = def.copy;\n        const count = document.createElement("div");\n        count.className = "resolve-count";\n        if (def.key === "voice") {\n          const phrases = items.filter(item => item.kind === "simulation").length;\n          const operations = items.filter(item => item.kind === "operation").length;\n          const proposals = items.length - phrases - operations;\n          const voiceReport = state.data?.reports?.build_voice_command_report;\n          const voiceAvailable = voiceReport?.available && Array.isArray(voiceReport?.data?.rows);\n          const incomplete = voiceAvailable && (Number(voiceReport.counts?.rows_with_warnings || 0) > phrases\n            || Number(voiceReport.counts?.rows || 0) > voiceReport.data.rows.length);\n          const phraseCount = !voiceAvailable ? "Frasi non ancora verificate"\n            : (incomplete ? "Dati parziali: " : reportFreshness(voiceReport).kind !== "fresh" ? "Nel report da aggiornare: " : "")\n              + phrases + (phrases === 1 ? " frase simulata da verificare" : " frasi simulate da verificare");\n          count.textContent = phraseCount\n            + " · " + operations + (operations === 1 ? " esito operativo da esaminare" : " esiti operativi da esaminare")\n            + (proposals ? " · " + proposals + (proposals === 1 ? " proposta da rivedere" : " proposte da rivedere") : "");\n        } else {\n          count.textContent = items.length === 1 ? "1 verifica da esaminare" : items.length + " verifiche da esaminare";\n        }\n        card.append(title, copy, count);\n        if (def.key === "voice") {\n          const explanation = document.createElement("p");\n          explanation.className = "muted";\n          explanation.textContent = "Le simulazioni tecniche, i riepiloghi e le proprietà dei dispositivi restano negli strumenti avanzati; non sono conteggiati come guasti.";\n          card.appendChild(explanation);\n          for (const notice of resolveVoiceNotices(state.data?.reports)) {\n            const message = document.createElement("p");\n            message.className = "status warn";\n            message.textContent = notice;\n            card.appendChild(message);\n          }\n        }\n        if (!items.length) {\n          const empty = document.createElement("div");\n          empty.className = "resolve-empty";\n          empty.textContent = def.key === "voice"\n            ? (resolveVoiceNotices(state.data?.reports).length ? "Esamina i limiti dell\'analisi indicati sopra." : "Nessun avviso nelle frasi analizzate. Il controllo non sostituisce una prova vocale reale.")\n            : resolveGroupMissingMessage(def.key, state.data?.reports) || "Non risultano problemi in questa sezione.";\n          card.appendChild(empty);\n        } else {\n          const expanded = Boolean(state.resolveExpanded[def.key]);\n          const visible = expanded ? items : items.slice(0, RESOLVE_GROUP_LIMIT);\n          visible.forEach(item => card.appendChild(resolveRowNode(item)));\n          if (items.length > RESOLVE_GROUP_LIMIT) {\n            const toggle = document.createElement("button");\n            toggle.className = "resolve-toggle";\n            toggle.textContent = expanded ? "Mostra meno" : "Mostra tutti (" + items.length + ")";\n            toggle.addEventListener("click", () => {\n              state.resolveExpanded[def.key] = !expanded;\n              renderResolveGroups();\n            });\n            card.appendChild(toggle);\n          }\n        }\n        wrap.appendChild(card);\n      }\n    }\n\n    function renderDetailCounts() {\n      const insightCount = state.view === "native"\n        ? state.insightRows.filter(row => row.category === "native").length\n        : state.view === "yaml"\n          ? state.insightRows.filter(row => row.category === "yaml").length\n          : state.insightRows.length;\n      const counts = {\n        "detail-room-audit-count": rowsForProblemsCount(),\n        "detail-insights-count": insightCount,\n        "detail-room-sync-count": syncRowsForNeedsCount(),\n        "detail-plans-count": planRowsForCurrentView().length,\n        "detail-apply-count": state.applyRows.length\n      };\n      for (const [id, count] of Object.entries(counts)) {\n        const element = document.getElementById(id);\n        if (element) element.textContent = count + (count === 1 ? " riga" : " righe");\n      }\n    }\n\n    function viewCount(view) {\n      if (view === "dashboard") return null;\n      if (view === "actions") return state.planRows.length;\n      if (view === "rooms") return state.syncRows.length + state.rows.length;\n      if (view === "yaml") return state.insightRows.filter(row => row.category === "yaml").length + state.planRows.filter(row => String(row.reportKey || "").includes("yaml")).length;\n      if (view === "native") return state.insightRows.filter(row => row.category === "native").length;\n      if (view === "inventory") return state.insightRows.length;\n      if (view === "history") return state.historyRows.length;\n      if (view === "tools") return toolCatalog.length;\n      return state.rows.length + state.insightRows.length + state.syncRows.length + state.planRows.length + state.applyRows.length + state.historyRows.length;\n    }\n\n    function setView(view) {\n      if (state.view !== view && document.getElementById("status")) setStatus("");\n      if (state.homeDevice && view !== "dashboard") closeDeviceCard();\n      state.view = view;\n      state.mode = modeOfView(view);\n      if (view === "rooms") {\n        requestEditorInventory();\n        state.insightFilter = "rooms";\n        state.syncFilter = "needs_action";\n        state.filter = "problems";\n      } else if (view === "yaml") {\n        state.insightFilter = "yaml";\n        state.planFilter = "build_yaml_editor";\n      } else if (view === "native") {\n        state.insightFilter = "native";\n        state.planFilter = "all";\n      } else if (view === "inventory") {\n        state.insightFilter = "needs_action";\n      } else if (view === "actions") {\n        state.planFilter = "manual_review_actions";\n      }\n      render();\n    }\n\n    function setMode(mode) {\n      setView(defaultViewForMode(mode));\n    }\n\n    function renderModeBar() {\n      const wrap = document.getElementById("mode-bar");\n      if (!wrap) return;\n      wrap.replaceChildren();\n      for (const m of viewModes) {\n        const button = document.createElement("button");\n        button.type = "button";\n        button.dataset.mode = m[0];\n        button.textContent = m[1];\n        button.setAttribute("role", "tab");\n        button.setAttribute("aria-selected", String(state.mode === m[0]));\n        if (state.mode === m[0]) button.className = "primary";\n        button.addEventListener("click", () => {setMode(m[0]); window.scrollTo({top: 0});});\n        wrap.appendChild(button);\n      }\n    }\n\n    function renderViewTabs() {\n      const wrap = document.getElementById("view-tabs");\n      wrap.replaceChildren();\n      const modeViews = (viewModes.find(m => m[0] === state.mode) || [null, null, []])[2];\n      for (const [key, label] of viewTabs) {\n        if (!modeViews.includes(key)) continue;\n        const button = document.createElement("button");\n        const count = viewCount(key);\n        const labelEl = document.createElement("span");\n        labelEl.textContent = label;\n        button.appendChild(labelEl);\n        if (count) {\n          const countEl = document.createElement("span");\n          countEl.className = "tab-count";\n          countEl.textContent = String(count);\n          button.appendChild(countEl);\n        }\n        if (count) button.title = count + " righe nei report; possono riferirsi allo stesso oggetto";\n        if (state.view === key) button.className = "primary";\n        button.addEventListener("click", () => setView(key));\n        wrap.appendChild(button);\n      }\n    }\n\n    function applyViewVisibility() {\n      document.querySelectorAll("[data-views]").forEach(section => {\n        const views = String(section.dataset.views || "").split(/\\s+/).filter(Boolean);\n        const visible = views.includes(state.view) || (state.view === "all" && views.includes("all"));\n        section.classList.toggle("view-hidden", !visible);\n      });\n    }\n\n    function metricTile(label, value, cls, rawKey) {\n      const item = document.createElement("div");\n      item.className = "metric " + cls;\n      if (rawKey) item.title = rawKey;\n      const labelEl = document.createElement("div");\n      labelEl.className = "label";\n      labelEl.textContent = label;\n      const valueEl = document.createElement("div");\n      valueEl.className = "value";\n      valueEl.textContent = value;\n      item.append(labelEl, valueEl);\n      return item;\n    }\n\n    function renderMetrics() {\n      const report = state.data?.reports?.audit_alexa_to_ha;\n      const counts = report?.counts || {};\n      const wrap = document.getElementById("metrics");\n      wrap.replaceChildren();\n      wrap.classList.toggle("metrics-stacked", !report || state.view !== "dashboard");\n      if (!report) {\n        const empty = document.createElement("p");\n        empty.className = "muted";\n        empty.textContent = "I dati tecnici non sono disponibili. Aggiorna l\'analisi.";\n        wrap.appendChild(empty);\n        document.getElementById("audit-file").textContent = "";\n        return;\n      }\n      if (state.view === "dashboard") {\n        const metrics = [\n          ["Alexa OK", counts.ok ?? 0, "ok"],\n          ["Mismatch", counts.area_mismatch ?? 0, counts.area_mismatch ? "bad" : "ok"],\n          ["Senza area", counts.ha_area_missing ?? 0, counts.ha_area_missing ? "warn" : "ok"],\n          ["Gruppi vuoti", counts.empty_groups ?? 0, counts.empty_groups ? "warn" : "ok"]\n        ];\n        for (const [label, value, cls] of metrics) wrap.appendChild(metricTile(label, value, cls));\n      } else {\n        const primary = [\n          ["Dispositivi allineati", counts.ok ?? 0, "ok", "ok"],\n          ["Stanza non allineata", counts.area_mismatch ?? 0, counts.area_mismatch ? "bad" : "ok", "area_mismatch"],\n          ["Senza area", counts.ha_area_missing ?? 0, counts.ha_area_missing ? "warn" : "ok", "ha_area_missing"],\n          ["HA senza stanza", overviewHomeless(state.data), overviewHomeless(state.data) ? "warn" : "ok", "homeless_endpoints"],\n          ["Gruppi vuoti", counts.empty_groups ?? 0, counts.empty_groups ? "warn" : "ok", "empty_groups"]\n        ];\n        const technical = [\n          ["Dispositivi esterni nelle stanze", counts.external_endpoints_in_rooms ?? 0, counts.external_endpoints_in_rooms ? "warn" : "ok", "external_endpoints_in_rooms"],\n          ["Esterni OK", counts.allowed_external_endpoints_in_rooms ?? 0, "ok", "allowed_external_endpoints_in_rooms"],\n          ["Ignorati dalle verifiche", counts.ignored_homeless_endpoints ?? 0, "ok", "ignored_homeless_endpoints"]\n        ];\n        const grid = document.createElement("div");\n        grid.className = "metrics-grid";\n        for (const [label, value, cls, rawKey] of primary) grid.appendChild(metricTile(label, value, cls, rawKey));\n        wrap.appendChild(grid);\n        const tech = document.createElement("details");\n        tech.className = "metrics-tech";\n        tech.open = state.metricsTechOpen;\n        tech.addEventListener("toggle", () => { state.metricsTechOpen = tech.open; });\n        const summary = document.createElement("summary");\n        summary.textContent = "Mostra metriche tecniche";\n        const techGrid = document.createElement("div");\n        techGrid.className = "metrics-grid";\n        for (const [label, value, cls, rawKey] of technical) techGrid.appendChild(metricTile(label, value, cls, rawKey));\n        tech.append(summary, techGrid);\n        wrap.appendChild(tech);\n      }\n      document.getElementById("audit-file").textContent = report.file ? report.file + " - " + (report.path || "") : "";\n    }\n\n    function renderDashboardFocus() {\n      const wrap = document.getElementById("dashboard-focus");\n      if (!wrap) return;\n      wrap.replaceChildren();\n      const auditCounts = state.data?.reports?.audit_alexa_to_ha?.counts || {};\n      const yamlCounts = state.data?.reports?.audit_alexa_yaml?.counts || {};\n      const nativeCounts = state.data?.reports?.build_native_dispatch_dry_run?.counts || {};\n      const voiceCounts = state.data?.reports?.build_voice_ready_report?.counts || {};\n      const attentionCounts = state.data?.reports?.build_attention_report?.counts || {};\n      const roomIssues =\n        Number(auditCounts.homeless_endpoints || 0) +\n        Number(auditCounts.empty_groups || 0) +\n        Number(auditCounts.ha_area_mismatches || auditCounts.area_mismatch || 0) +\n        Number(auditCounts.ha_area_missing || 0);\n      const yamlIssues = [\n        "entity_config_missing",\n        "entity_config_orphans",\n        "ha_entity_missing",\n        "alexa_endpoint_missing",\n        "name_mismatches",\n        "display_category_mismatches",\n        "duplicate_include_entities",\n        "excluded_included_entities"\n      ].reduce((total, key) => total + Number(yamlCounts[key] || 0), 0);\n      const nativeIssues =\n        Number(nativeCounts.errors || 0) +\n        Number(nativeCounts.payload_errors || 0) +\n        Number(nativeCounts.unresolved_ha_data_fields || 0);\n      const voiceIssues = Number(voiceCounts.critical || 0) + Number(voiceCounts.warnings || 0);\n      const cards = [\n        {\n          title: "Comandi vocali",\n          value: voiceIssues,\n          state: voiceIssues ? (Number(voiceCounts.critical || 0) ? "critico" : "avviso") : "ok",\n          tone: Number(voiceCounts.critical || 0) ? "bad" : voiceIssues ? "warn" : "ok",\n          detail: "Critiche " + Number(voiceCounts.critical || 0) + ", avvisi " + Number(voiceCounts.warnings || 0) + ", azioni " + Number(attentionCounts.quick_actions || 0),\n          view: "actions",\n          service: "run_voice_ready_check",\n          actionLabel: "Verifica"\n        },\n        {\n          title: "Stanze e gruppi",\n          value: roomIssues,\n          state: roomIssues ? "da ordinare" : "ok",\n          tone: roomIssues ? "warn" : "ok",\n          detail: "Senza stanza " + Number(auditCounts.homeless_endpoints || 0) + ", gruppi vuoti " + Number(auditCounts.empty_groups || 0) + ", non allineati " + Number(auditCounts.ha_area_mismatches || auditCounts.area_mismatch || 0),\n          view: "rooms",\n          service: "build_room_assignment_editor",\n          actionLabel: "Editor"\n        },\n        {\n          title: "Dispositivi esposti ad Alexa",\n          value: yamlIssues,\n          state: yamlIssues ? "da verificare" : "ok",\n          tone: yamlIssues ? "warn" : "ok",\n          detail: "Config mancanti/orfane, nomi e categorie esposte ad Alexa",\n          view: "yaml",\n          service: "audit_alexa_yaml",\n          actionLabel: "Audit"\n        },\n        {\n          title: "Compatibilità Alexa",\n          value: nativeIssues,\n          state: nativeIssues ? "avviso" : "pronto",\n          tone: nativeIssues ? "warn" : "ok",\n          detail: "Instradamenti " + Number(nativeCounts.dispatch_rows || 0) + ", pronti " + Number(nativeCounts.ready || 0) + ", non risolti " + Number(nativeCounts.unresolved_ha_data_fields || 0),\n          view: "native",\n          service: "build_native_dispatch_dry_run",\n          actionLabel: "Anteprima"\n        }\n      ];\n      for (const card of cards) {\n        const item = document.createElement("article");\n        item.className = "workflow-card " + card.tone;\n        const head = document.createElement("div");\n        head.className = "workflow-card-head";\n        const title = document.createElement("h2");\n        title.className = "workflow-card-title";\n        title.textContent = card.title;\n        const stateEl = document.createElement("div");\n        stateEl.className = "workflow-card-state";\n        stateEl.textContent = card.state;\n        head.append(title, stateEl);\n        const value = document.createElement("div");\n        value.className = "workflow-card-value";\n        value.textContent = String(card.value);\n        const detail = document.createElement("div");\n        detail.className = "workflow-card-detail";\n        detail.textContent = card.detail;\n        const actions = document.createElement("div");\n        actions.className = "workflow-card-actions";\n        const openButton = document.createElement("button");\n        openButton.className = "primary";\n        openButton.textContent = "Apri";\n        openButton.addEventListener("click", () => setView(card.view));\n        const runButton = document.createElement("button");\n        runButton.textContent = card.actionLabel;\n        runButton.addEventListener("click", () => runAction(card.service).catch(err => setStatus(String(err), "bad")));\n        actions.append(openButton, runButton);\n        item.append(head, value, detail, actions);\n        wrap.appendChild(item);\n      }\n    }\n\n    function renderVoiceReadyOverview() {\n      const wrap = document.getElementById("voice-ready-overview");\n      wrap.replaceChildren();\n      const compact = state.view === "dashboard";\n      wrap.className = compact ? "voice-overview dashboard-mode" : "voice-overview";\n      const report = state.data?.reports?.build_voice_ready_report || {};\n      const runner = state.data?.reports?.run_voice_ready_check || {};\n      const attention = state.data?.reports?.build_attention_report || {};\n      const counts = report.counts || {};\n      const attentionCounts = attention.counts || {};\n      const canonical = canonicalAttention(state.data);\n      const critical = canonical ? canonical.totals.critical : Number(counts.critical || 0);\n      const warnings = canonical ? canonical.totals.warnings : Number(counts.warnings || 0);\n      const ready = Number(counts.ready_actions || 0);\n      const quickActions = Number(attentionCounts.quick_actions || 0);\n      const needsReview = (canonical ? !canonical.complete : !report.available || reportHasFailure(report))\n        || (runner.available && reportOutcome(runner, "run_voice_ready_check") !== "complete");\n      const status = critical ? "bad" : warnings || needsReview ? "warn" : "ok";\n      const statusText = needsReview ? "ANALISI DA COMPLETARE" : canonical ? canonical.totals.current ? "PROBLEMI ATTUALI" : "NESSUN PROBLEMA ATTUALE"\n        : critical ? "CRITICO" : warnings ? "AVVISO" : "OK";\n\n      const head = document.createElement("div");\n      head.className = "voice-overview-head";\n      const titleWrap = document.createElement("div");\n      const title = document.createElement("h2");\n      title.className = "voice-title";\n      title.textContent = "Stato comandi vocali";\n      const file = document.createElement("div");\n      file.className = "voice-file";\n      const fileParts = [];\n      if (report.file) fileParts.push(report.file);\n      if (runner.file) fileParts.push("check: " + runner.file);\n      if (attention.file) fileParts.push("next: " + attention.file);\n      const generatedAt = report.generated_at || runner.generated_at || attention.generated_at || "";\n      file.textContent = compact\n        ? (generatedAt ? "Aggiornato " + formatShortDate(generatedAt) : "Report da aggiornare")\n        : (fileParts.join(" | ") || "Nessun report disponibile");\n      titleWrap.append(title, file);\n      const stateEl = document.createElement("div");\n      stateEl.className = "voice-state " + status;\n      stateEl.textContent = statusText;\n      const actionWrap = document.createElement("div");\n      actionWrap.className = "voice-actions";\n      const runButton = document.createElement("button");\n      runButton.textContent = "Analisi completa · 35 passaggi";\n      runButton.addEventListener("click", () => runAction("run_voice_ready_check").catch(err => setStatus(String(err), "bad")));\n      actionWrap.append(stateEl, runButton);\n      head.append(titleWrap, actionWrap);\n      wrap.appendChild(head);\n      if (runner.available) wrap.appendChild(guidedText("p", workflowSummary(runner), "muted"));\n\n      const grid = document.createElement("div");\n      grid.className = "voice-overview-grid";\n      const statRows = compact\n        ? [\n            ["Critiche", critical, critical ? "bad" : "ok"],\n            ["Avvisi", warnings, warnings ? "warn" : "ok"],\n            ["Azioni", quickActions, quickActions ? "warn" : "ok"],\n            ["Pronte", ready, "ok"],\n            ["HA senza stanza", overviewHomeless(state.data), overviewHomeless(state.data) ? "warn" : "ok"],\n            ["Doppioni", state.data?.reports?.list_rooms?.counts?.duplicate_group_names ?? 0, (state.data?.reports?.list_rooms?.counts?.duplicate_group_names ?? 0) ? "bad" : "ok"]\n          ]\n        : [\n            ["Critiche", critical, critical ? "bad" : "ok"],\n            ["Avvisi", warnings, warnings ? "warn" : "ok"],\n            ["Pronte", ready, "ok"],\n            ["Prossime", quickActions, quickActions ? "warn" : "ok"],\n            ["Passaggi riusciti", runner.counts?.ok ?? "—", needsReview ? "warn" : "ok"]\n          ];\n      for (const [label, value, cls] of statRows) {\n        const item = document.createElement("div");\n        item.className = "voice-stat " + cls;\n        const labelEl = document.createElement("div");\n        labelEl.className = "label";\n        labelEl.textContent = label;\n        const valueEl = document.createElement("div");\n        valueEl.className = "value";\n        valueEl.textContent = value;\n        item.append(labelEl, valueEl);\n        grid.appendChild(item);\n      }\n      wrap.appendChild(grid);\n\n      if (!compact) {\n        const focus = document.createElement("div");\n        focus.className = "voice-focus";\n        const severityRank = {critical: 0, warning: 1, ready: 2, ok: 3};\n        const rows = (canonical ? canonical.current : report.data?.rows || [])\n          .filter(row => canonical || Number(row.count || 0) > 0)\n          .sort((left, right) => (severityRank[left.severity] ?? 9) - (severityRank[right.severity] ?? 9))\n          .slice(0, 5);\n        if (!rows.length) {\n          const empty = document.createElement("div");\n          empty.className = "muted";\n          empty.textContent = canonical ? canonical.complete\n            ? "Nessun problema attuale nei dati analizzati. Il funzionamento dei comandi reali resta da verificare."\n            : "L\'analisi è incompleta o parziale: consulta i limiti e le fonti in Risolvi."\n            : report.available === false ? "Esegui la verifica comandi vocali" : "Nessuna anomalia nel report corrente";\n          focus.appendChild(empty);\n        }\n        for (const row of rows) {\n          const item = document.createElement("div");\n          item.className = "voice-focus-row";\n          const statusTag = document.createElement("span");\n          statusTag.className = "tag " + tagClass(row.severity || row.status);\n          statusTag.textContent = canonical ? canonicalFindingText(row).title : row.status || row.severity || "";\n          const detail = document.createElement("div");\n          detail.className = "detail";\n          detail.textContent = canonical ? [row.object?.name || row.object?.entity_id, canonicalFindingText(row).description].filter(Boolean).join(" · ")\n            : [row.source, row.detail].filter(Boolean).join(" - ");\n          const count = document.createElement("div");\n          count.className = "count";\n          count.textContent = String(canonical ? 1 : row.count ?? 0);\n          item.append(statusTag, detail, count);\n          focus.appendChild(item);\n        }\n        wrap.appendChild(focus);\n      }\n\n      const runnableServices = new Set([\n        "check_alexa_session",\n        "run_voice_ready_check",\n        "audit_alexa_to_ha",\n        "build_post_discovery_drift",\n        "diff_inventory",\n        "build_yaml_cleanup_plan",\n        "build_alexa_yaml_plan",\n        "build_yaml_editor",\n        "apply_alexa_yaml_plan",\n        "build_room_sync_plan",\n        "build_room_membership_editor",\n        "build_room_assignment_editor",\n        "build_homeless_triage",\n        "list_rooms",\n        "validate_policy",\n        "build_policy_editor",\n        "build_approved_policy_plan",\n        "validate_semantic_policy",\n        "build_semantic_device_model",\n        "build_master_feature_wizard",\n        "build_master_feature_create_plan",\n        "build_native_discovery_preview",\n        "build_native_state_report_preview",\n        "build_native_readiness_report",\n        "build_native_directive_plan",\n        "build_native_handler_fixtures",\n        "build_native_dispatch_dry_run",\n        "build_voice_command_report"\n      ]);\n      const nextActions = (attention.data?.quick_actions || [])\n        .filter(action => action.service && runnableServices.has(action.service))\n        .slice(0, 3);\n      const nextWrap = document.createElement("div");\n      nextWrap.className = "voice-next";\n      const nextTitle = document.createElement("div");\n      nextTitle.className = "voice-next-title";\n      nextTitle.textContent = compact ? "Prossime mosse" : "Prossime azioni";\n      const nextButtons = document.createElement("div");\n      nextButtons.className = "voice-next-actions";\n      if (!nextActions.length) {\n        const empty = document.createElement("div");\n        empty.className = "muted";\n        empty.textContent = attention.available === false ? "Esegui la verifica comandi vocali" : "Nessuna azione rapida eseguibile";\n        nextButtons.appendChild(empty);\n      }\n      for (const action of nextActions) {\n        const button = document.createElement("button");\n        button.textContent = action.label || action.service;\n        button.title = [action.service, action.first_status].filter(Boolean).join(" - ");\n        button.addEventListener("click", () => runAction(action.service).catch(err => setStatus(String(err), "bad")));\n        nextButtons.appendChild(button);\n      }\n      nextWrap.append(nextTitle, nextButtons);\n      wrap.appendChild(nextWrap);\n    }\n\n    function renderInsightSummary() {\n      const diffCounts = state.data?.reports?.diff_inventory?.counts || {};\n      const postDiscoveryCounts = state.data?.reports?.build_post_discovery_drift?.counts || {};\n      const voiceReadyCounts = state.data?.reports?.build_voice_ready_report?.counts || {};\n      const roomCounts = state.data?.reports?.list_rooms?.counts || {};\n      const complexCounts = state.data?.reports?.audit_complex_devices?.counts || {};\n      const voiceCounts = state.data?.reports?.build_voice_surface_report?.counts || {};\n      const voiceCommandCounts = state.data?.reports?.build_voice_command_report?.counts || {};\n      const homelessCounts = state.data?.reports?.build_homeless_triage?.counts || {};\n      const renameCounts = state.data?.reports?.build_rename_advisor?.counts || {};\n      const policyEditorCounts = state.data?.reports?.build_policy_editor?.counts || {};\n      const yamlCounts = state.data?.reports?.audit_alexa_yaml?.counts || {};\n      const yamlEditorCounts = state.data?.reports?.build_yaml_editor?.counts || {};\n      const yamlPlanCounts = state.data?.reports?.build_alexa_yaml_plan?.counts || {};\n      const yamlCleanupPlanCounts = state.data?.reports?.build_yaml_cleanup_plan?.counts || {};\n      const semanticPolicyCounts = state.data?.reports?.validate_semantic_policy?.counts || {};\n      const masterWizardCounts = state.data?.reports?.build_master_feature_wizard?.counts || {};\n      const masterCreateCounts = state.data?.reports?.build_master_feature_create_plan?.counts || {};\n      const nativePreviewCounts = state.data?.reports?.build_native_discovery_preview?.counts || {};\n      const nativeStateCounts = state.data?.reports?.build_native_state_report_preview?.counts || {};\n      const nativeReadinessCounts = state.data?.reports?.build_native_readiness_report?.counts || {};\n      const nativeDirectiveCounts = state.data?.reports?.build_native_directive_plan?.counts || {};\n      const nativeFixtureCounts = state.data?.reports?.build_native_handler_fixtures?.counts || {};\n      const nativeDispatchCounts = state.data?.reports?.build_native_dispatch_dry_run?.counts || {};\n      const semanticYamlPlanCounts = state.data?.reports?.build_semantic_yaml_plan?.counts || {};\n      const approvedYamlPlanCounts = state.data?.reports?.build_approved_yaml_plan?.counts || {};\n      const diffTotal = Object.values(diffCounts).reduce((acc, value) => acc + (Number(value) || 0), 0);\n      const metrics = [\n        ["Critici", voiceReadyCounts.critical ?? 0, voiceReadyCounts.critical ? "bad" : "ok"],\n        ["Avvisi", voiceReadyCounts.warnings ?? 0, voiceReadyCounts.warnings ? "warn" : "ok"],\n        ["Azioni pronte", voiceReadyCounts.ready_actions, "ok"],\n        ["Diff", diffTotal, diffTotal ? "warn" : "ok"],\n        ["Post discovery", (postDiscoveryCounts.drift_total ?? 0) + (postDiscoveryCounts.needs_diff_after_discovery ?? 0) + (postDiscoveryCounts.discovery_failed ?? 0), (postDiscoveryCounts.drift_total || postDiscoveryCounts.needs_diff_after_discovery || postDiscoveryCounts.discovery_failed) ? "warn" : "ok"],\n        ["Gruppi vuoti", roomCounts.empty_groups ?? 0, roomCounts.empty_groups ? "warn" : "ok"],\n        ["Stanze duplicate", roomCounts.duplicate_group_names ?? 0, roomCounts.duplicate_group_names ? "bad" : "ok"],\n        ["Doppioni logici", complexCounts.duplicate_logical_devices ?? 0, complexCounts.duplicate_logical_devices ? "warn" : "ok"],\n        ["Color esterni", complexCounts.external_color_capable_lights ?? 0, complexCounts.external_color_capable_lights ? "warn" : "ok"],\n        ["Stanze", voiceCounts.rooms ?? 0, "ok"],\n        ["Avvisi", voiceCommandCounts.rows_with_warnings ?? 0, voiceCommandCounts.rows_with_warnings ? "warn" : "ok"],\n        ["Azioni senza stanza", homelessCounts.suggested_actions ?? 0, homelessCounts.suggested_actions ? "warn" : "ok"],\n        ["Rename", renameCounts.endpoint_rows ?? 0, renameCounts.endpoint_rows ? "warn" : "ok"],\n      ];\n      const policyMetrics = [\n        ["Modifiche alle regole", (policyEditorCounts.stale_entries ?? 0) + (policyEditorCounts.suggested_new_entries ?? 0) + (policyEditorCounts.invalid_values ?? 0), (policyEditorCounts.invalid_values || policyEditorCounts.stale_entries || policyEditorCounts.suggested_new_entries) ? "warn" : "ok"],\n        ["Sem policy", (semanticPolicyCounts.errors ?? 0) + (semanticPolicyCounts.warnings ?? 0), semanticPolicyCounts.errors ? "bad" : semanticPolicyCounts.warnings ? "warn" : "ok"],\n        ["Master wiz", masterWizardCounts.devices ?? 0, (masterWizardCounts.needs_fix || masterWizardCounts.review || masterWizardCounts.next_actions) ? "warn" : "ok"],\n        ["Create master", masterCreateCounts.ready ?? 0, (masterCreateCounts.blocked || masterCreateCounts.warnings || masterCreateCounts.suggested_actions) ? "warn" : "ok"],\n      ];\n      const nativeMetrics = [\n        ["Dispositivi simulati", nativePreviewCounts.endpoints, (nativePreviewCounts.blocked || nativePreviewCounts.review || nativePreviewCounts.warnings) ? "warn" : "ok"],\n        ["Stati simulati pronti", nativeStateCounts.ready, (nativeStateCounts.error || nativeStateCounts.warning) ? "warn" : "ok"],\n        ["Dispositivi pronti nella simulazione", nativeReadinessCounts.ready, (nativeReadinessCounts.blocked || nativeReadinessCounts.review || nativeReadinessCounts.warnings) ? "warn" : "ok"],\n        ["Gestori da implementare", nativeReadinessCounts.directive_handlers_todo, nativeReadinessCounts.directive_handlers_todo ? "warn" : "ok"],\n        ["Gestori previsti", nativeDirectiveCounts.handlers, nativeDirectiveCounts.needs_manual_mapping ? "warn" : "ok"],\n        ["Dati di test", nativeFixtureCounts.fixtures, nativeFixtureCounts.skipped ? "warn" : "ok"],\n        ["Instradamenti simulati pronti", nativeDispatchCounts.ready, (nativeDispatchCounts.errors || nativeDispatchCounts.warnings) ? "warn" : "ok"],\n        ["Payload · errori nei dati del comando", nativeDispatchCounts.payload_errors, nativeDispatchCounts.payload_errors ? "warn" : "ok"],\n        ["Dati HA risolti", nativeDispatchCounts.resolved_ha_data_fields, nativeDispatchCounts.unresolved_ha_data_fields ? "warn" : "ok"],\n        ["Contesto · proprietà dello stato", nativeDispatchCounts.state_context_properties, nativeDispatchCounts.placeholder_context_properties ? "warn" : "ok"]\n      ];\n      const yamlMetrics = [\n        ["YAML warn", yamlCounts.warnings ?? 0, yamlCounts.warnings ? "warn" : "ok"],\n        ["YAML edit", (yamlEditorCounts.needs_edit ?? 0) + (yamlEditorCounts.missing_ha_entity ?? 0) + (yamlEditorCounts.config_orphan ?? 0), (yamlEditorCounts.needs_edit || yamlEditorCounts.missing_ha_entity || yamlEditorCounts.config_orphan) ? "warn" : "ok"],\n        ["YAML plan", yamlPlanCounts.actions ?? 0, yamlPlanCounts.actions ? "warn" : "ok"],\n        ["YAML cleanup", yamlCleanupPlanCounts.actions ?? 0, yamlCleanupPlanCounts.actions ? "warn" : "ok"],\n        ["Sem YAML", semanticYamlPlanCounts.actions ?? 0, semanticYamlPlanCounts.actions ? "warn" : "ok"],\n        ["Approved YAML", approvedYamlPlanCounts.actions ?? 0, approvedYamlPlanCounts.actions ? "warn" : "ok"]\n      ];\n      const visibleMetrics = state.view === "native" ? nativeMetrics\n        : state.view === "yaml" ? [...policyMetrics, ...yamlMetrics]\n        : [...metrics, ...policyMetrics, ...nativeMetrics, ...yamlMetrics];\n      const wrap = document.getElementById("insight-summary");\n      wrap.replaceChildren();\n      for (const [label, value, cls] of visibleMetrics) {\n        if (Number.isSafeInteger(value) && value >= 0) wrap.appendChild(metricTile(label, value, cls));\n      }\n      if (!wrap.children.length) wrap.appendChild(guidedText("p", "Nessun dato di compatibilità disponibile. Aggiorna l’analisi.", "muted"));\n      const diff = state.data?.reports?.diff_inventory || {};\n      const postDiscovery = state.data?.reports?.build_post_discovery_drift || {};\n      const voiceReady = state.data?.reports?.build_voice_ready_report || {};\n      const voiceRunner = state.data?.reports?.run_voice_ready_check || {};\n      const rooms = state.data?.reports?.list_rooms || {};\n      const complex = state.data?.reports?.audit_complex_devices || {};\n      const semantic = state.data?.reports?.build_semantic_device_model || {};\n      const masterWizard = state.data?.reports?.build_master_feature_wizard || {};\n      const masterCreate = state.data?.reports?.build_master_feature_create_plan || {};\n      const nativePreview = state.data?.reports?.build_native_discovery_preview || {};\n      const nativeState = state.data?.reports?.build_native_state_report_preview || {};\n      const nativeReadiness = state.data?.reports?.build_native_readiness_report || {};\n      const nativeDirectives = state.data?.reports?.build_native_directive_plan || {};\n      const nativeFixtures = state.data?.reports?.build_native_handler_fixtures || {};\n      const nativeDispatch = state.data?.reports?.build_native_dispatch_dry_run || {};\n      const voice = state.data?.reports?.build_voice_surface_report || {};\n      const voiceCommands = state.data?.reports?.build_voice_command_report || {};\n      const homeless = state.data?.reports?.build_homeless_triage || {};\n      const rename = state.data?.reports?.build_rename_advisor || {};\n      const policyEditor = state.data?.reports?.build_policy_editor || {};\n      const approvedPolicyPlan = state.data?.reports?.build_approved_policy_plan || {};\n      const semanticPolicy = state.data?.reports?.validate_semantic_policy || {};\n      const semanticPolicyRender = state.data?.reports?.render_semantic_policy || {};\n      const yaml = state.data?.reports?.audit_alexa_yaml || {};\n      const yamlEditor = state.data?.reports?.build_yaml_editor || {};\n      const yamlPlan = state.data?.reports?.build_alexa_yaml_plan || {};\n      const yamlCleanupPlan = state.data?.reports?.build_yaml_cleanup_plan || {};\n      const semanticYamlPlan = state.data?.reports?.build_semantic_yaml_plan || {};\n      const approvedYamlPlan = state.data?.reports?.build_approved_yaml_plan || {};\n      const files = [];\n      if (voiceReady.file) files.push("Voice ready: " + voiceReady.file);\n      if (voiceRunner.file) files.push("Voice check: " + voiceRunner.file);\n      if (diff.file) files.push("Diff: " + diff.file);\n      if (postDiscovery.file) files.push("Post-discovery: " + postDiscovery.file);\n      if (rooms.file) files.push("Stanze: " + rooms.file);\n      if (complex.file) files.push("Policy: " + complex.file);\n      if (semantic.file) files.push("Semantic: " + semantic.file);\n      if (masterWizard.file) files.push("Master wizard: " + masterWizard.file);\n      if (masterCreate.file) files.push("Create master: " + masterCreate.file);\n      if (nativePreview.file) files.push("Native: " + nativePreview.file);\n      if (nativeState.file) files.push("Native state: " + nativeState.file);\n      if (nativeReadiness.file) files.push("Native readiness: " + nativeReadiness.file);\n      if (nativeDirectives.file) files.push("Native directives: " + nativeDirectives.file);\n      if (nativeFixtures.file) files.push("Native fixtures: " + nativeFixtures.file);\n      if (nativeDispatch.file) files.push("Native dispatch: " + nativeDispatch.file);\n      if (voice.file) files.push("Voice: " + voice.file);\n      if (voiceCommands.file) files.push("Voice commands: " + voiceCommands.file);\n      if (homeless.file) files.push("Homeless: " + homeless.file);\n      if (rename.file) files.push("Rename: " + rename.file);\n      if (policyEditor.file) files.push("Policy editor: " + policyEditor.file);\n      if (approvedPolicyPlan.file) files.push("Approved policy: " + approvedPolicyPlan.file);\n      if (semanticPolicy.file) files.push("Semantic policy: " + semanticPolicy.file);\n      if (semanticPolicyRender.file) files.push("Semantic policy YAML: " + semanticPolicyRender.file);\n      if (yaml.file) files.push("YAML: " + yaml.file);\n      if (yamlEditor.file) files.push("YAML editor: " + yamlEditor.file);\n      if (yamlPlan.file) files.push("YAML plan: " + yamlPlan.file);\n      if (yamlCleanupPlan.file) files.push("YAML cleanup: " + yamlCleanupPlan.file);\n      if (semanticYamlPlan.file) files.push("Semantic YAML: " + semanticYamlPlan.file);\n      if (approvedYamlPlan.file) files.push("Approved YAML: " + approvedYamlPlan.file);\n      document.getElementById("insight-file").textContent = files.join(" | ");\n    }\n\n    function renderSyncSummary() {\n      const counts = {\n        needs: syncRowsForNeedsCount(),\n        operations: state.syncRows.filter(row => row.hasOperation).length,\n        haToAlexa: state.syncRows.filter(row => row.reportKey === "sync_rooms_from_ha_areas").length,\n        alexaToHa: state.syncRows.filter(row => row.reportKey === "suggest_ha_areas_from_alexa").length,\n        ok: state.syncRows.filter(row => row.status === "ok").length\n      };\n      const metrics = [\n        ["Da guardare", counts.needs, counts.needs ? "warn" : "ok"],\n        ["Operazioni", counts.operations, counts.operations ? "warn" : "ok"],\n        ["HA->Alexa", counts.haToAlexa, "ok"],\n        ["Alexa->HA", counts.alexaToHa, "ok"],\n        ["OK", counts.ok, "ok"]\n      ];\n      const wrap = document.getElementById("sync-summary");\n      wrap.replaceChildren();\n      for (const [label, value, cls] of metrics) {\n        const item = document.createElement("div");\n        item.className = "metric " + cls;\n        const labelEl = document.createElement("div");\n        labelEl.className = "label";\n        labelEl.textContent = label;\n        const valueEl = document.createElement("div");\n        valueEl.className = "value";\n        valueEl.textContent = value;\n        item.append(labelEl, valueEl);\n        wrap.appendChild(item);\n      }\n      const sync = state.data?.reports?.sync_rooms_from_ha_areas || {};\n      const suggest = state.data?.reports?.suggest_ha_areas_from_alexa || {};\n      const files = [];\n      if (sync.file) files.push("HA->Alexa: " + sync.file);\n      if (suggest.file) files.push("Alexa->HA: " + suggest.file);\n      document.getElementById("sync-file").textContent = files.join(" | ");\n    }\n\n    function renderPlanSummary() {\n      const rows = planRowsForCurrentView();\n      const counts = {\n        total: rows.length,\n        safe_actions: rows.filter(row => row.bucket === "safe_actions").length,\n        manual_review_actions: rows.filter(row => row.bucket === "manual_review_actions").length,\n        blocked_actions: rows.filter(row => row.bucket === "blocked_actions").length,\n        queued: rows.filter(row => state.selectedActions.has(row.id)).length\n      };\n      const metrics = [\n        ["Totale", counts.total, counts.total ? "warn" : "ok"],\n        ["Proposte automatiche", counts.safe_actions, "ok"],\n        ["Da verificare", counts.manual_review_actions, counts.manual_review_actions ? "warn" : "ok"],\n        ["Bloccate", counts.blocked_actions, counts.blocked_actions ? "bad" : "ok"],\n        ["In coda", counts.queued, counts.queued ? "warn" : "ok"]\n      ];\n      const wrap = document.getElementById("plan-summary");\n      wrap.replaceChildren();\n      for (const [label, value, cls] of metrics) {\n        const item = document.createElement("div");\n        item.className = "metric " + cls;\n        const labelEl = document.createElement("div");\n        labelEl.className = "label";\n        labelEl.textContent = label;\n        const valueEl = document.createElement("div");\n        valueEl.className = "value";\n        valueEl.textContent = value;\n        item.append(labelEl, valueEl);\n        wrap.appendChild(item);\n      }\n      const room = state.data?.reports?.build_room_sync_plan || {};\n      const membership = state.data?.reports?.build_room_membership_editor || {};\n      const assignment = state.data?.reports?.build_room_assignment_editor || {};\n      const policy = state.data?.reports?.audit_complex_devices || {};\n      const policyEditor = state.data?.reports?.build_policy_editor || {};\n      const homeless = state.data?.reports?.build_homeless_triage || {};\n      const rename = state.data?.reports?.build_rename_advisor || {};\n      const voiceCommands = state.data?.reports?.build_voice_command_report || {};\n      const masterWizard = state.data?.reports?.build_master_feature_wizard || {};\n      const masterCreate = state.data?.reports?.build_master_feature_create_plan || {};\n      const yamlEditor = state.data?.reports?.build_yaml_editor || {};\n      const yamlCleanup = state.data?.reports?.build_yaml_cleanup_plan || {};\n      const semanticYaml = state.data?.reports?.build_semantic_yaml_plan || {};\n      const approvedYaml = state.data?.reports?.build_approved_yaml_plan || {};\n      const autofix = state.data?.reports?.build_autofix_plan || {};\n      const files = [];\n      if (room.file) files.push("Room: " + room.file);\n      if (membership.file) files.push("Membership: " + membership.file);\n      if (assignment.file) files.push("Assignment: " + assignment.file);\n      if (policy.file) files.push("Policy: " + policy.file);\n      if (policyEditor.file) files.push("Policy editor: " + policyEditor.file);\n      if (homeless.file) files.push("Homeless: " + homeless.file);\n      if (rename.file) files.push("Rename: " + rename.file);\n      if (voiceCommands.file) files.push("Voice commands: " + voiceCommands.file);\n      if (masterWizard.file) files.push("Master wizard: " + masterWizard.file);\n      if (masterCreate.file) files.push("Create master: " + masterCreate.file);\n      if (yamlEditor.file) files.push("YAML editor: " + yamlEditor.file);\n      if (yamlCleanup.file) files.push("YAML cleanup: " + yamlCleanup.file);\n      if (semanticYaml.file) files.push("Semantic YAML: " + semanticYaml.file);\n      if (approvedYaml.file) files.push("Approved YAML: " + approvedYaml.file);\n      if (autofix.file) files.push("Autofix: " + autofix.file);\n      document.getElementById("plan-file").textContent = files.join(" | ");\n    }\n\n    function renderApplySummary() {\n      const inventoryDiffs = applyReportSpecs.reduce((acc, [reportKey]) => {\n        const counts = state.data?.reports?.[reportKey]?.data?.inventory_change?.diff?.counts || {};\n        return acc + Object.values(counts).reduce((inner, value) => inner + (Number(value) || 0), 0);\n      }, 0);\n      const counts = {\n        total: state.applyRows.length,\n        dryRun: state.applyRows.filter(row => row.status === "DRY_RUN").length,\n        executed: state.applyRows.filter(row => row.status === "EXECUTED").length,\n        skipped: state.applyRows.filter(row => row.status === "SKIPPED").length,\n        errors: state.applyRows.filter(row => row.status === "ERROR" || row.ok === "no").length,\n        inventoryDiffs\n      };\n      const metrics = [\n        ["Risultati", counts.total, counts.total ? "warn" : "ok"],\n        ["Anteprima", counts.dryRun, counts.dryRun ? "warn" : "ok"],\n        ["Applica", counts.executed, counts.executed ? "warn" : "ok"],\n        ["Saltate", counts.skipped, counts.skipped ? "warn" : "ok"],\n        ["Errori", counts.errors, counts.errors ? "bad" : "ok"],\n        ["Diff inv.", counts.inventoryDiffs, counts.inventoryDiffs ? "warn" : "ok"]\n      ];\n      const wrap = document.getElementById("apply-summary");\n      wrap.replaceChildren();\n      for (const [label, value, cls] of metrics) {\n        const item = document.createElement("div");\n        item.className = "metric " + cls;\n        const labelEl = document.createElement("div");\n        labelEl.className = "label";\n        labelEl.textContent = label;\n        const valueEl = document.createElement("div");\n        valueEl.className = "value";\n        valueEl.textContent = value;\n        item.append(labelEl, valueEl);\n        wrap.appendChild(item);\n      }\n      const files = [];\n      for (const [reportKey, reportName] of applyReportSpecs) {\n        const report = state.data?.reports?.[reportKey] || {};\n        if (report.file) files.push(reportName + ": " + report.file);\n      }\n      document.getElementById("apply-file").textContent = files.join(" | ");\n      const hashes = [];\n      for (const [reportKey, reportName] of applyReportSpecs) {\n        const h = state.data?.reports?.[reportKey]?.data?.recommended_expected_source_hash;\n        if (h) hashes.push(reportName + ": " + h);\n      }\n      const hashEl = document.getElementById("apply-source-hash");\n      if (hashEl) {\n        hashEl.textContent = hashes.length\n          ? "Impronta per il servizio Home Assistant (expected_source_hash) · " + hashes.join("  |  ")\n          : "";\n      }\n    }\n\n    function renderHistorySummary() {\n      const uniqueReports = new Set(state.historyRows.map(row => row.reportKey));\n      const metrics = [\n        ["Tipi di report", uniqueReports.size, uniqueReports.size ? "ok" : "warn"],\n        ["Versioni caricate · fino a 8 per tipo", state.historyRows.length, state.historyRows.length ? "ok" : "warn"],\n        ["Elenchi dispositivi", (state.data?.reports?.inventory?.history || []).length, "ok"],\n        ["Comandi vocali", (state.data?.reports?.build_voice_ready_report?.history || []).length, "ok"],\n        ["Prossime azioni", (state.data?.reports?.build_attention_report?.history || []).length, "ok"],\n        ["Esposizione", (state.data?.reports?.audit_alexa_yaml?.history || []).length, "ok"]\n      ];\n      const wrap = document.getElementById("history-summary");\n      wrap.replaceChildren();\n      for (const [label, value, cls] of metrics) {\n        const item = document.createElement("div");\n        item.className = "metric " + cls;\n        const labelEl = document.createElement("div");\n        labelEl.className = "label";\n        labelEl.textContent = label;\n        const valueEl = document.createElement("div");\n        valueEl.className = "value";\n        valueEl.textContent = value;\n        item.append(labelEl, valueEl);\n        wrap.appendChild(item);\n      }\n    }\n\n    function renderHistoryDiffControls() {\n      const beforeSelect = document.getElementById("history-diff-before");\n      const afterSelect = document.getElementById("history-diff-after");\n      beforeSelect.replaceChildren();\n      afterSelect.replaceChildren();\n      const snapshots = state.inventoryHistory;\n      for (const snapshot of snapshots) {\n        beforeSelect.appendChild(inventorySnapshotOption(snapshot));\n        afterSelect.appendChild(inventorySnapshotOption(snapshot));\n      }\n      if (snapshots.length >= 2) {\n        afterSelect.value = snapshots[0].path;\n        beforeSelect.value = snapshots[1].path;\n      }\n      document.getElementById("history-diff-status").textContent = snapshots.length >= 2\n        ? ""\n        : "Servono almeno due snapshot inventory";\n    }\n\n    function rollbackCandidates() {\n      return state.historyRows.filter(row => ["apply_repair_plan", "apply_ha_area_suggestions"].includes(row.reportKey)\n        && row.file && row.path && row.recoverable > 0);\n    }\n\n    function renderHistoryActions() {\n      const last = overviewReport(state.data, "export_report");\n      const artifact = document.getElementById("export-artifact");\n      if (artifact) artifact.textContent = last.available && last.data?.artifact_name && !reportHasFailure(last)\n        ? "Ultima esportazione · " + last.data.artifact_name : "";\n      const select = document.getElementById("rollback-report");\n      const preview = document.getElementById("rollback-preview");\n      if (!select || !preview) return;\n      const previous = select.value;\n      const choices = rollbackCandidates();\n      const empty = document.createElement("option");\n      empty.value = "";\n      empty.textContent = choices.length ? "Scegli un report" : "Nessun report con operazioni recuperabili";\n      select.replaceChildren(empty);\n      for (const row of choices) {\n        const option = document.createElement("option");\n        option.value = row.path;\n        option.textContent = row.reportName + " · " + row.file + " · recuperabili " + row.recoverable;\n        select.appendChild(option);\n      }\n      select.disabled = !choices.length;\n      select.value = choices.some(row => row.path === previous) ? previous : "";\n      if (previous && !select.value) document.getElementById("rollback-status").textContent = "";\n      preview.disabled = !select.value;\n    }\n\n    async function previewRollback() {\n      const status = document.getElementById("rollback-status");\n      const path = document.getElementById("rollback-report").value;\n      const source = rollbackCandidates().find(row => row.path === path);\n      if (!source) {\n        status.textContent = "Scegli un report con operazioni recuperabili.";\n        return;\n      }\n      const result = await runAction("rollback_apply_report", {report_path: path});\n      status.textContent = source.file + " · " + result.message;\n      if (!result.observed) return;\n      const rows = overviewReport(state.data, "rollback_apply_report").data?.results;\n      for (const row of Array.isArray(rows) ? rows : []) {\n        if (row?.status !== "DRY_RUN" || !row.service || row.service.startsWith("delete_")\n            || row.errors?.length || row.error) continue;\n        const data = row.data || {};\n        const subject = data.entity_id || data.name || data.endpoint_id || data.group_name || data.group_id;\n        const target = data.new_name || data.group_name || data.area_id;\n        const details = [readableActionName(row.service) || row.service, subject, target].filter(Boolean).join(" · ");\n        status.appendChild(guidedText("p", details));\n      }\n    }\n\n    function inventorySnapshotOption(snapshot) {\n      const option = document.createElement("option");\n      option.value = snapshot.path;\n      option.textContent = [snapshot.generatedAt, snapshot.file].filter(Boolean).join(" - ");\n      return option;\n    }\n\n    function formatAge(value) {\n      if (!value) return "";\n      const date = new Date(value);\n      if (Number.isNaN(date.getTime())) return "";\n      const minutes = Math.round((Date.now() - date.getTime()) / 60000);\n      if (minutes < 0) return "";\n      if (minutes < 60) return minutes + " min fa";\n      const hours = Math.round(minutes / 60);\n      if (hours < 48) return hours + " ore fa";\n      return Math.round(hours / 24) + " giorni fa";\n    }\n\n    function renderHistoryRows() {\n      const body = document.getElementById("history-rows");\n      body.replaceChildren();\n      if (!state.historyRows.length) {\n        const tr = document.createElement("tr");\n        const td = document.createElement("td");\n        td.colSpan = 4;\n        td.className = "muted";\n        td.textContent = "Non sono ancora disponibili report.";\n        tr.appendChild(td);\n        body.appendChild(tr);\n        return;\n      }\n      const rows = state.historyRows;\n      const size = 25;\n      const page = Math.min(state.historyPage, Math.ceil(rows.length / size) - 1);\n      const start = page * size;\n      const visible = state.historyExpanded ? rows.slice(start, start + size) : rows.slice(0, RESOLVE_GROUP_LIMIT);\n      for (const row of visible) {\n        const tr = document.createElement("tr");\n        const generated = [formatShortDate(row.generatedAt), formatAge(row.generatedAt)].filter(Boolean).join(" · ");\n        const actionTd = historyActionCell(row);\n        tr.append(\n          cell(row.reportName),\n          cell(generated),\n          cell(formatCounts(row.counts, row.statusCounts)),\n          actionTd\n        );\n        body.appendChild(tr);\n        body.appendChild(techDetailsRow(actionTd, [\n          ["File", row.file],\n          ["Percorso", row.path],\n          ["Report interno", row.reportKey]\n        ], 4));\n      }\n      if (rows.length > RESOLVE_GROUP_LIMIT) {\n        const tr = document.createElement("tr");\n        tr.className = "plan-group-toggle";\n        const td = document.createElement("td");\n        td.colSpan = 4;\n        const showPage = (expanded, index) => {\n          state.historyExpanded = expanded;\n          state.historyPage = index;\n          renderHistoryRows();\n          annotateTables();\n          body.firstElementChild?.scrollIntoView?.({block:"start"});\n        };\n        const control = (label, expanded, index, disabled = false) => {\n          const button = guidedText("button", label);\n          button.type = "button";\n          button.disabled = disabled;\n          button.addEventListener("click", () => showPage(expanded, index));\n          td.appendChild(button);\n        };\n        if (state.historyExpanded && rows.length > size) {\n          control("Precedenti", true, page - 1, page === 0);\n          const range = guidedText("span", " " + (start + 1) + "–" + (start + visible.length) + " di " + rows.length + " ");\n          range.setAttribute("role", "status");\n          td.appendChild(range);\n          control("Successivi", true, page + 1, start + visible.length >= rows.length);\n        }\n        control(state.historyExpanded ? "Mostra meno" : rows.length > size\n          ? "Sfoglia tutti (" + rows.length + ")" : "Mostra tutti (" + rows.length + ")", !state.historyExpanded, 0);\n        tr.appendChild(td);\n        body.appendChild(tr);\n      }\n    }\n\n    function annotateTables() {\n      document.querySelectorAll(".table-wrap table").forEach(table => {\n        const headers = Array.from(table.querySelectorAll("thead th")).map(th => th.textContent.trim());\n        table.querySelectorAll("tbody tr").forEach(row => {\n          Array.from(row.children).forEach((cellEl, index) => {\n            if (headers[index]) cellEl.dataset.label = headers[index];\n          });\n        });\n      });\n    }\n\n    function renderFilters() {\n      const wrap = document.getElementById("filters");\n      wrap.replaceChildren();\n      for (const [key, label] of sections) {\n        const button = document.createElement("button");\n        const count = key === "all" ? state.rows.length : key === "problems" ? rowsForProblemsCount() : state.rows.filter(row => row.section === key).length;\n        button.textContent = label + " (" + count + ")";\n        if (state.filter === key) button.className = "primary";\n        button.addEventListener("click", () => {\n          state.filter = key;\n          render();\n        });\n        wrap.appendChild(button);\n      }\n    }\n\n    function renderInsightFilters() {\n      const wrap = document.getElementById("insight-filters");\n      wrap.replaceChildren();\n      for (const [key, label] of insightFilters) {\n        const button = document.createElement("button");\n        const count = key === "all"\n          ? state.insightRows.length\n          : key === "needs_action"\n            ? insightRowsForNeedsCount()\n            : key === "voice_command_checks"\n              ? state.insightRows.filter(row => row.category === "voice" && row.status === "voice_warning").length\n              : state.insightRows.filter(row => row.category === key).length;\n        button.textContent = label + " (" + count + ")";\n        if (state.insightFilter === key) button.className = "primary";\n        button.addEventListener("click", () => {\n          state.insightFilter = key;\n          render();\n        });\n        wrap.appendChild(button);\n      }\n    }\n\n    function renderPlanFilters() {\n      const wrap = document.getElementById("plan-filters");\n      wrap.replaceChildren();\n      const viewRows = planRowsForCurrentView();\n      if (state.planFilter === "linked") {\n        const linked = guidedText("span", "Proposte collegate (" + planRowsForFilter().length + "). Usa Tutto per togliere il filtro.", "muted");\n        linked.title = (state.linkedFindingIds || []).join(", ");\n        wrap.appendChild(linked);\n      }\n      for (const [key, label] of planFilters) {\n        const button = document.createElement("button");\n        const count = key === "all" ? viewRows.length : ["build_room_sync_plan", "build_room_membership_editor", "build_room_assignment_editor", "audit_complex_devices", "build_homeless_triage", "build_rename_advisor", "build_voice_command_report", "build_semantic_device_model", "build_master_feature_wizard", "build_master_feature_create_plan", "build_policy_editor", "build_alexa_yaml_plan", "build_yaml_editor", "build_yaml_cleanup_plan", "build_semantic_yaml_plan", "build_approved_yaml_plan", "build_autofix_plan"].includes(key) ? viewRows.filter(row => row.reportKey === key).length : viewRows.filter(row => row.bucket === key).length;\n        if (["rooms", "yaml"].includes(state.view) && key !== "all" && count === 0) continue;\n        button.textContent = label + " (" + count + ")";\n        if (state.planFilter === key) button.className = "primary";\n        button.addEventListener("click", () => {\n          state.planFilter = key;\n          render();\n        });\n        wrap.appendChild(button);\n      }\n    }\n\n    function renderSyncFilters() {\n      const wrap = document.getElementById("sync-filters");\n      wrap.replaceChildren();\n      for (const [key, label] of syncFilters) {\n        const button = document.createElement("button");\n        const count =\n          key === "all" ? state.syncRows.length :\n          key === "ha_to_alexa" ? state.syncRows.filter(row => row.reportKey === "sync_rooms_from_ha_areas").length :\n          key === "alexa_to_ha" ? state.syncRows.filter(row => row.reportKey === "suggest_ha_areas_from_alexa").length :\n          key === "planned" ? state.syncRows.filter(row => row.hasOperation).length :\n          key === "ok" ? state.syncRows.filter(row => row.status === "ok").length :\n          key === "skipped" ? state.syncRows.filter(row => row.status === "skipped").length :\n          syncRowsForNeedsCount();\n        button.textContent = label + " (" + count + ")";\n        if (state.syncFilter === key) button.className = "primary";\n        button.addEventListener("click", () => {\n          state.syncFilter = key;\n          render();\n        });\n        wrap.appendChild(button);\n      }\n    }\n\n    function rowsForProblemsCount() {\n      return state.rows.filter(row => !["meta_groups", "ignored_homeless_endpoints"].includes(row.section)).length;\n    }\n\n    function insightRowsForNeedsCount() {\n      return state.insightRows.filter(row => !["preferred_voice_wrapper"].includes(row.status)).length;\n    }\n\n    function syncRowsForNeedsCount() {\n      return state.syncRows.filter(row => !["ok", "skipped"].includes(row.status) || row.hasOperation).length;\n    }\n\n    function advancedVisibleRows(rows, key) {\n      if (state.mode !== "avanzati" || rows.length <= RESOLVE_GROUP_LIMIT) return rows;\n      return state.advExpanded[key] ? rows : rows.slice(0, RESOLVE_GROUP_LIMIT);\n    }\n\n    function appendAdvancedToggle(body, rows, key, colSpan, rerender) {\n      if (state.mode !== "avanzati" || rows.length <= RESOLVE_GROUP_LIMIT) return;\n      const tr = document.createElement("tr");\n      tr.className = "plan-group-toggle";\n      const td = document.createElement("td");\n      td.colSpan = colSpan;\n      const button = document.createElement("button");\n      button.type = "button";\n      button.textContent = state.advExpanded[key] ? "Mostra meno" : "Mostra tutti (" + rows.length + ")";\n      button.addEventListener("click", () => {\n        state.advExpanded[key] = !state.advExpanded[key];\n        rerender();\n        annotateTables();\n      });\n      td.appendChild(button);\n      tr.appendChild(td);\n      body.appendChild(tr);\n    }\n\n    function renderRows() {\n      const body = document.getElementById("rows");\n      body.replaceChildren();\n      const rows = rowsForFilter();\n      if (!rows.length) {\n        const tr = document.createElement("tr");\n        const td = document.createElement("td");\n        td.colSpan = 8;\n        td.className = "muted";\n        td.textContent = "Nessuna riga";\n        tr.appendChild(td);\n        body.appendChild(tr);\n        return;\n      }\n      advancedVisibleRows(rows, "audit").forEach((row, index) => {\n        const tr = document.createElement("tr");\n        tr.append(\n          cell(sectionNames[row.section] || row.section),\n          tagCell(row.status),\n          cell(row.room),\n          cell(row.name),\n          codeCell(row.entity),\n          cell(row.manufacturer),\n          cell(readableReason(row.reason)),\n          actionCell(row, index)\n        );\n        body.appendChild(tr);\n      });\n      appendAdvancedToggle(body, rows, "audit", 8, renderRows);\n    }\n\n    function renderInsightRows() {\n      const body = document.getElementById("insight-rows");\n      body.replaceChildren();\n      const rows = insightRowsForFilter();\n      if (!rows.length) {\n        const tr = document.createElement("tr");\n        const td = document.createElement("td");\n        td.colSpan = 6;\n        td.className = "muted";\n        td.textContent = "Nessuna riga";\n        tr.appendChild(td);\n        body.appendChild(tr);\n        return;\n      }\n      advancedVisibleRows(rows, "insights").forEach(row => {\n        const tr = document.createElement("tr");\n        tr.append(\n          cell(row.area),\n          tagCell(row.status),\n          cell(row.name),\n          codeCell(row.entity),\n          cell(row.manufacturer),\n          cell(row.detail)\n        );\n        body.appendChild(tr);\n      });\n      appendAdvancedToggle(body, rows, "insights", 6, renderInsightRows);\n    }\n\n    function renderSyncRows() {\n      const body = document.getElementById("sync-rows");\n      body.replaceChildren();\n      const rows = syncRowsForFilter();\n      if (!rows.length) {\n        const tr = document.createElement("tr");\n        const td = document.createElement("td");\n        td.colSpan = 7;\n        td.className = "muted";\n        td.textContent = "Nessuna riga";\n        tr.appendChild(td);\n        body.appendChild(tr);\n        return;\n      }\n      advancedVisibleRows(rows, "sync").forEach(row => {\n        const tr = document.createElement("tr");\n        tr.append(\n          cell(row.direction),\n          tagCell(row.status),\n          cell(row.name),\n          codeCell(row.entity),\n          cell(row.room),\n          cell(row.current),\n          cell(row.detail)\n        );\n        body.appendChild(tr);\n      });\n      appendAdvancedToggle(body, rows, "sync", 7, renderSyncRows);\n    }\n\n    function renderPlanRows() {\n      const body = document.getElementById("plan-rows");\n      body.replaceChildren();\n      const rows = planRowsForFilter();\n      const groups = groupedPlanRows(rows);\n      refreshQueueSelectionControls(groups);\n      if (!rows.length) {\n        const tr = document.createElement("tr");\n        const td = document.createElement("td");\n        td.colSpan = 8;\n        td.className = "muted";\n        td.textContent = state.planFilter === "linked" ? "Le proposte collegate non sono più presenti nei piani disponibili. Aggiorna l\'analisi." : "Non risultano azioni in questa sezione.";\n        tr.appendChild(td);\n        body.appendChild(tr);\n        return;\n      }\n      for (const {def, groupRows, expanded, visible} of groups) {\n        const headTr = document.createElement("tr");\n        headTr.className = "plan-group-heading";\n        const headTd = document.createElement("td");\n        headTd.colSpan = 8;\n        headTd.textContent = def.title + " — " + groupRows.length + (groupRows.length === 1 ? " azione" : " azioni");\n        headTr.appendChild(headTd);\n        body.appendChild(headTr);\n        visible.forEach(row => appendPlanRow(body, row));\n        if (groupRows.length > RESOLVE_GROUP_LIMIT) {\n          const moreTr = document.createElement("tr");\n          moreTr.className = "plan-group-toggle";\n          const moreTd = document.createElement("td");\n          moreTd.colSpan = 8;\n          const button = document.createElement("button");\n          button.textContent = expanded ? "Mostra meno" : "Mostra tutti (" + groupRows.length + ")";\n          button.addEventListener("click", () => {\n            state.planGroupExpanded[def.key] = !expanded;\n            renderPlanRows();\n          });\n          moreTd.appendChild(button);\n          moreTr.appendChild(moreTd);\n          body.appendChild(moreTr);\n        }\n      }\n    }\n\n    function groupedPlanRows(rows) {\n      const grouped = {voice: [], rooms: [], exposure: [], advanced: []};\n      rows.forEach(row => grouped[resolveGroupForPlanRow(row)].push(row));\n      return resolveGroupDefs.filter(def => grouped[def.key].length).map(def => {\n        const groupRows = grouped[def.key];\n        const expanded = Boolean(state.planGroupExpanded[def.key]);\n        const visible = expanded ? groupRows : groupRows.slice(0, RESOLVE_GROUP_LIMIT);\n        return {def, groupRows, expanded, visible};\n      });\n    }\n\n    function queueSelectionLocked() {\n      return !!(queueBusy || state.heldSelections?.length\n        || Array.from(state.selectedActions.values()).some(a => a.deviceChange));\n    }\n\n    function selectablePlanRows(groups, all) {\n      return groups.flatMap(group => all ? group.groupRows : group.visible)\n        .filter(row => row.queueable && !row.raw?.device_change);\n    }\n\n    function refreshQueueSelectionControls(groups) {\n      if (typeof document === "undefined") return;\n      const button = document.getElementById("queue-select-visible");\n      const filtered = document.getElementById("queue-select-filtered");\n      if (!button || !filtered) return;\n      groups ??= groupedPlanRows(planRowsForFilter());\n      const shown = selectablePlanRows(groups, false).length;\n      const total = selectablePlanRows(groups, true).length;\n      const locked = queueSelectionLocked();\n      button.textContent = !shown ? "Nessuna proposta selezionabile"\n        : shown === 1 ? "Seleziona la proposta mostrata" : "Seleziona le " + shown + " mostrate";\n      button.disabled = locked || !shown;\n      filtered.hidden = button.hidden || total <= shown;\n      filtered.textContent = "Seleziona tutte le " + total + " filtrate";\n      filtered.disabled = locked;\n      for (const input of document.querySelectorAll?.("#plan-rows input[type=checkbox]") || []) {\n        input.disabled = locked;\n      }\n    }\n\n    function selectPlanRows(all) {\n      if (queueSelectionLocked()) return;\n      const rows = selectablePlanRows(groupedPlanRows(planRowsForFilter()), all);\n      const current = currentQueueRows();\n      const entries = rows.map(queuePayload);\n      if (!entries.length || entries.some(entry =>\n          JSON.stringify(current.get(entry.selection)) !== JSON.stringify(entry))) {\n        setStatus("Una proposta non è più valida o è ambigua. Rivedi il piano prima di selezionare.", "bad");\n        return;\n      }\n      document.getElementById("queue-confirm").value = "";\n      for (const entry of entries) state.selectedActions.set(entry.id, entry);\n      persistQueueState();\n      render();\n    }\n\n    function appendPlanRow(body, row) {\n      const tr = document.createElement("tr");\n      const techPairs = resolveTech([\n        ["ID proposta", row.id],\n        ["ID rilievi", state.planFilter === "linked" ? (state.linkedFindingIds || []).join(", ") : ""],\n        ["Servizio", row.service],\n        ["Servizio eseguito", row.runService !== row.service ? row.runService : ""],\n        ["Piano", row.reportKey],\n        ["Categoria interna", row.bucket],\n        ["Entità", row.entity],\n        ["Report", row.reportPath],\n        ["Rischio interno", row.risk],\n        ["Motivo interno", row.reason]\n      ]);\n      const actionTd = planActionCell(row);\n      tr.append(\n        queueCell(row),\n        cell(row.planName),\n        cell(readableActionName(row.service) || "Operazione tecnica (vedi dettagli)"),\n        cell(readableAffectedObject(row)),\n        riskBadgeCell(readableRisk(row)),\n        tagCell(bucketNames[row.bucket] || row.bucket),\n        cell(["delete_endpoint", "delete_group"].includes(row.service) ? guidedActionEffect(row) : readableReason(row.reason)),\n        actionTd\n      );\n      body.appendChild(tr);\n      body.appendChild(techDetailsRow(actionTd, techPairs, 8));\n    }\n\n    function riskBadgeCell(risk) {\n      const td = document.createElement("td");\n      const span = document.createElement("span");\n      span.className = "risk-badge " + risk.cls;\n      span.textContent = risk.label;\n      td.appendChild(span);\n      return td;\n    }\n\n    function techDetailsRow(actionTd, pairs, colSpan) {\n      const techTr = document.createElement("tr");\n      techTr.className = "tech-row hidden";\n      const techTd = document.createElement("td");\n      techTd.colSpan = colSpan;\n      techTd.appendChild(techDetailsList(pairs));\n      techTr.appendChild(techTd);\n      const toggle = document.createElement("button");\n      toggle.className = "tech-toggle";\n      toggle.textContent = "Dettagli tecnici";\n      toggle.addEventListener("click", () => techTr.classList.toggle("hidden"));\n      actionTd.appendChild(toggle);\n      return techTr;\n    }\n\n    function renderApplyRows() {\n      const body = document.getElementById("apply-rows");\n      body.replaceChildren();\n      if (!state.applyRows.length) {\n        const tr = document.createElement("tr");\n        const td = document.createElement("td");\n        td.colSpan = 7;\n        td.className = "muted";\n        td.textContent = "Nessun report apply/rollback";\n        tr.appendChild(td);\n        body.appendChild(tr);\n        return;\n      }\n      advancedVisibleRows(state.applyRows, "apply").forEach(row => {\n        const tr = document.createElement("tr");\n        const techPairs = resolveTech([\n          ["Servizio", row.service],\n          ["Report interno", row.reportKey],\n          ["Stato interno", row.status],\n          ["Entità", row.entity],\n          ["Motivo interno", row.reason]\n        ]);\n        const actionTd = document.createElement("td");\n        tr.append(\n          cell(row.reportName),\n          tagCell(row.status),\n          cell(readableActionName(row.service) || "Operazione tecnica (vedi dettagli)"),\n          cell(readableAffectedObject(row)),\n          cell(readableReason(row.reason)),\n          tagCell(row.ok),\n          actionTd\n        );\n        body.appendChild(tr);\n        body.appendChild(techDetailsRow(actionTd, techPairs, 7));\n      });\n      appendAdvancedToggle(body, state.applyRows, "apply", 7, renderApplyRows);\n    }\n\n    function queueCell(row) {\n      const td = document.createElement("td");\n      td.className = "checkbox-cell";\n      if (!row.queueable || row.raw?.device_change) {\n        td.textContent = "";\n        return td;\n      }\n      const input = document.createElement("input");\n      input.type = "checkbox";\n      input.checked = state.selectedActions.has(row.id);\n      input.disabled = queueSelectionLocked();\n      input.setAttribute("aria-label", "In coda · " + readableAffectedObject(row));\n      input.addEventListener("change", () => {\n        if (queueSelectionLocked()) {\n          input.checked = state.selectedActions.has(row.id);\n          return;\n        }\n        document.getElementById("queue-confirm").value = "";\n        if (input.checked) {\n          state.selectedActions.set(row.id, queuePayload(row));\n        } else {\n          state.selectedActions.delete(row.id);\n        }\n        persistQueueState();\n        renderActionQueue();\n        renderPlanSummary();\n        renderGuidedWorklist();\n      });\n      td.appendChild(input);\n      return td;\n    }\n\n    function proposalBlocked(bucket, action) {\n      return bucket === "blocked_actions" || !!action.blocked || !!action.blocked_reason\n        || action.risk_level === "blocked" || action.execute_allowed === false\n        || ["blocked", "disabled", "revoked"].includes(String(action.status || "").toLowerCase());\n    }\n\n    function queuePayload(row) {\n      const report = overviewReport(state.data, row.reportKey);\n      const planKey = {report_key: row.reportKey, file: report.file, revision: report.revision};\n      return {\n        planKey,\n        ...(row.raw?.device_change ? {deviceChange:row.raw.device_change} : {}),\n        selection: [row.reportKey, report.revision, row.bucket, row.actionIndex].join(":"),\n        id: row.id,\n        plan: row.planName,\n        bucket: row.bucket,\n        service: row.runService || row.service,\n        action_service: row.service,\n        target: row.target,\n        entity: row.entity,\n        executeAllowed: row.executeAllowed,\n        stale: false,\n        data: row.data || {}\n      };\n    }\n\n    function approvalStateFromActions(actions) {\n      const yamlActions = actions.filter(action =>\n        action.service === "apply_alexa_yaml_plan" &&\n        Array.isArray(action.data?.actions) &&\n        action.data.actions.length\n      );\n      const policyActions = actions.filter(action =>\n        action.service === "build_approved_policy_plan" &&\n        Array.isArray(action.data?.entries) &&\n        action.data.entries.length\n      );\n      const reportPaths = Array.from(new Set(yamlActions.map(action => action.data?.report_path || "").filter(Boolean)));\n      const policyReportPaths = Array.from(new Set(policyActions.map(action => action.data?.report_path || "").filter(Boolean)));\n      const stale = actions.filter(action => action.stale);\n      const nonYaml = actions.filter(action => !yamlActions.includes(action));\n      const nonPolicy = actions.filter(action => !policyActions.includes(action));\n      const bucketCounts = yamlActions.reduce((acc, action) => {\n        acc[action.bucket] = (acc[action.bucket] || 0) + 1;\n        return acc;\n      }, {});\n      const serviceCounts = yamlActions.reduce((acc, action) => {\n        const actionService = action.action_service || (action.data?.actions || [])[0]?.service || "";\n        acc[actionService] = (acc[actionService] || 0) + 1;\n        return acc;\n      }, {});\n      const ready = yamlActions.length > 0 && reportPaths.length === 1 && stale.length === 0;\n      const policyReady = policyActions.length > 0 && policyReportPaths.length === 1 && stale.length === 0;\n      return {actions, yamlActions, policyActions, reportPaths, policyReportPaths, stale, nonYaml, nonPolicy, bucketCounts, serviceCounts, ready, policyReady};\n    }\n\n    function approvalItem(label, value, cls = "") {\n      const item = document.createElement("div");\n      item.className = "approval-item " + cls;\n      const labelEl = document.createElement("div");\n      labelEl.className = "label";\n      labelEl.textContent = label;\n      const valueEl = document.createElement("div");\n      valueEl.className = "value";\n      valueEl.textContent = value;\n      item.append(labelEl, valueEl);\n      return item;\n    }\n\n    function renderApprovalWizard(approval) {\n      const wrap = document.getElementById("queue-approval-wizard");\n      wrap.replaceChildren();\n      if (!approval.yamlActions.length && !approval.policyActions.length) {\n        wrap.classList.add("hidden");\n        return;\n      }\n      wrap.classList.remove("hidden");\n      const reportLabel = approval.reportPaths.length === 1\n        ? approval.reportPaths[0].split("/").pop()\n        : approval.reportPaths.length ? approval.reportPaths.length + " report" : "nessuno";\n      const policyReportLabel = approval.policyReportPaths.length === 1\n        ? approval.policyReportPaths[0].split("/").pop()\n        : approval.policyReportPaths.length ? approval.policyReportPaths.length + " report" : "nessuno";\n      const bucketLabel = Object.entries(approval.bucketCounts)\n        .map(([key, value]) => bucketNames[key] + ":" + value)\n        .join(" ");\n      const serviceLabel = Object.entries(approval.serviceCounts)\n        .map(([key, value]) => key.replace("yaml_", "") + ":" + value)\n        .join(" ");\n      wrap.append(\n        approvalItem("YAML approvabili", String(approval.yamlActions.length), approval.yamlActions.length ? "ok" : ""),\n        approvalItem("Report sorgente", reportLabel, approval.yamlActions.length ? (approval.reportPaths.length === 1 ? "ok" : "bad") : ""),\n        approvalItem("Policy approvabili", String(approval.policyActions.length), approval.policyActions.length ? "ok" : ""),\n        approvalItem("Policy report", policyReportLabel, approval.policyActions.length ? (approval.policyReportPaths.length === 1 ? "ok" : "bad") : ""),\n        approvalItem("Bucket", bucketLabel || "-", "warn"),\n        approvalItem("Servizi YAML", serviceLabel || "-", "warn"),\n        approvalItem("Non YAML", String(approval.nonYaml.length), approval.nonYaml.length ? "warn" : "ok"),\n        approvalItem("Non policy", String(approval.nonPolicy.length), approval.nonPolicy.length ? "warn" : "ok"),\n        approvalItem("Stale", String(approval.stale.length), approval.stale.length ? "bad" : "ok")\n      );\n    }\n\n    function yamlActionEffect(service) {\n      const effects = {\n        yaml_add_entity_config: "aggiunge metadata entity_config",\n        yaml_add_exclude_entity: "aggiunge a filter.exclude_entities",\n        yaml_add_include_entity: "aggiunge a filter.include_entities",\n        yaml_remove_entity_config: "rimuove metadata entity_config",\n        yaml_remove_include_entity: "rimuove da filter.include_entities"\n      };\n      return effects[service] || "azione YAML";\n    }\n\n    function renderApprovalDetails(approval) {\n      const wrap = document.getElementById("queue-approval-details");\n      wrap.replaceChildren();\n      if (!approval.yamlActions.length && !approval.policyActions.length) {\n        wrap.classList.add("hidden");\n        return;\n      }\n      wrap.classList.remove("hidden");\n      const table = document.createElement("table");\n      table.className = "approval-detail-table";\n      const thead = document.createElement("thead");\n      const head = document.createElement("tr");\n      ["Bucket", "Azione", "Entità", "Motivo", "Effetto"].forEach(label => {\n        const th = document.createElement("th");\n        th.textContent = label;\n        head.appendChild(th);\n      });\n      thead.appendChild(head);\n      const tbody = document.createElement("tbody");\n      approval.yamlActions.forEach(action => {\n        const rawAction = (action.data?.actions || [])[0] || {};\n        const rawData = rawAction.data || {};\n        const tr = document.createElement("tr");\n        tr.append(\n          tagCell(bucketNames[action.bucket] || action.bucket),\n          codeCell(rawAction.service || action.action_service || ""),\n          codeCell(rawData.entity_id || action.entity || ""),\n          cell(rawAction.review_reason || rawAction.reason || action.target || ""),\n          cell(yamlActionEffect(rawAction.service || action.action_service || ""))\n        );\n        tbody.appendChild(tr);\n      });\n      approval.policyActions.forEach(action => {\n        const rawEntry = (action.data?.entries || [])[0] || {};\n        const tr = document.createElement("tr");\n        tr.append(\n          tagCell(bucketNames[action.bucket] || action.bucket),\n          codeCell(action.action_service || "policy_add_ignore_entry"),\n          codeCell(rawEntry.value || action.entity || ""),\n          cell(rawEntry.reason || action.target || ""),\n          cell("aggiunge " + (rawEntry.canonical_key || rawEntry.key || "entry") + " in ignore.yaml")\n        );\n        tbody.appendChild(tr);\n      });\n      table.append(thead, tbody);\n      wrap.appendChild(table);\n    }\n\nfunction groupNameKey(name) {\n      return String(name || "").normalize("NFKC").toLowerCase().trim().replace(/\\s+/g, " ");\n    }\n\n    function usableGroupInventory(report) {\n      const groups = report?.data?.groups;\n      return report?.groups_complete === true && reportFreshness(report).kind === "fresh" && !reportHasFailure(report)\n        && Array.isArray(groups) && groups.length === report.counts?.groups\n        && groups.every(g => g?.group_id_masked && groupNameKey(g.name))\n        && new Set(groups.map(g => g.group_id_masked)).size === groups.length;\n    }\n\n    // Operator proposals use the same report revision and preview as the plan table.\n    const deviceField = name => document.getElementById("device-" + name);\n    const deviceErrors = {\n      device_change_invalid: "Controlla il nome e le stanze selezionate.",\n      device_inventory_incomplete: "Elenco incompleto o scaduto. Premi Aggiorna elenco prima di procedere.",\n      device_selection_changed: "Selezione cambiata o ambigua. Aggiorna l’elenco e scegli di nuovo.",\n      device_name_collision: "Nome già in uso. Scegli un nome diverso da quelli dei dispositivi e delle stanze.",\n      device_membership_changed: "Le stanze del dispositivo sono cambiate. Aggiorna l’elenco prima di riprovare.",\n      device_destination_unverified: "Nuova stanza non confermata. Controlla entrambe le stanze prima di riprovare."\n    };\n\n    // The full inventory is shared by the device browser, editors and queue verification.\n    const inventorySections = ["endpoints", "groups", "members"];\n    const DEVICE_PAGE_SIZE = 50;\n    const editorPages = new WeakMap();\n    const editorIndexes = new WeakMap();\n\n    function needsInventoryPages(report) {\n      return inventorySections.some(k => report.counts?.[k] > report.max_panel_rows);\n    }\n\n    function editorInventoryReport() {\n      const report = overviewReport(state.data, "inventory");\n      if (!needsInventoryPages(report)) return report;\n      const full = editorPages.get(report)?.data;\n      // Even if only memberships were clipped, never authorize from a partial snapshot.\n      return full ? {...report, data:full} : {...report, groups_complete:false, endpoints_complete:false};\n    }\n\n    function validInventoryLists(data) {\n      const mask = value => typeof value === "string" && /^sha1:[0-9a-f]{12}$/.test(value);\n      const devices = new Set(), rooms = new Map();\n      for (const e of data.endpoints) {\n        if (!mask(e?.endpoint_id_masked) || devices.has(e.endpoint_id_masked)) return false;\n        devices.add(e.endpoint_id_masked);\n      }\n      for (const g of data.groups) {\n        if (!mask(g?.group_id_masked) || rooms.has(g.group_id_masked) || !groupNameKey(g.name)) return false;\n        rooms.set(g.group_id_masked, new Set());\n      }\n      for (const m of data.members) {\n        const members = rooms.get(m?.group_id_masked);\n        if (!members || !mask(m.member_id_masked) || members.has(m.member_id_masked)) return false;\n        members.add(m.member_id_masked);\n      }\n      return data.groups.every(g => g.member_count === rooms.get(g.group_id_masked).size);\n    }\n\n    async function readInventoryPages(report) {\n      const {file, revision, counts, max_panel_rows:width} = report;\n      const data = {endpoints:[], groups:[], members:[]};\n      if (!file || !/^[0-9a-f]{64}$/.test(revision) || width !== 250 ||\n          !inventorySections.every(k => Number.isSafeInteger(counts?.[k]) && counts[k] >= 0)) return null;\n      const total = Math.max(...inventorySections.map(k => counts[k]));\n      for (let offset = 0; offset < total; offset += width) {\n        if (overviewReport(state.data, "inventory") !== report) return null;\n        const page = offset / width;\n        const response = await authFetch("/api/alexa_surface_manager/panel-data?inventory_page=" + page\n          + "&revision=" + encodeURIComponent(revision) + "&file=" + encodeURIComponent(file));\n        if (!response.ok) return null;\n        const chunk = await readJson(response);\n        if (chunk?.file !== file || chunk.revision !== revision || chunk.page !== page || chunk.page_size !== width) return null;\n        for (const k of inventorySections) {\n          const rows = chunk.data?.[k];\n          if (chunk.counts?.[k] !== counts[k] || !Array.isArray(rows)\n              || rows.length !== Math.max(0, Math.min(width, counts[k] - offset))) return null;\n          data[k].push(...rows);\n        }\n      }\n      return validInventoryLists(data) && reportFreshness(report).kind === "fresh" ? data : null;\n    }\n\n    function ensureInventoryPages(previous) {\n      const report = overviewReport(state.data, "inventory");\n      if (!needsInventoryPages(report) || !report.groups_complete || !report.endpoints_complete\n          || reportFreshness(report).kind !== "fresh" || reportHasFailure(report)) return;\n      if (editorPages.has(report)) return editorPages.get(report).pending;\n      // After a new server read the same Alexa snapshot can have different HA metadata.\n      const saved = state.data?.setup ? null : editorPages.get(previous);\n      if (saved?.data && previous.file === report.file && previous.revision === report.revision &&\n          inventorySections.every(k => previous.counts[k] === report.counts?.[k])) {\n        editorPages.set(report, saved);\n        return;\n      }\n      const entry = {};\n      editorPages.set(report, entry);\n      entry.pending = readInventoryPages(report).catch(() => null).then(data => {\n        entry.data = data;\n        entry.pending = null;\n      });\n      return entry.pending;\n    }\n\n    function requestEditorInventory() {\n      state.catalogRequested = true;\n      ensureInventoryPages()?.then(() => {\n        renderDeviceEditor();\n        renderGroupRename();\n      });\n    }\n\n    function inventoryMessage() {\n      const entry = editorPages.get(overviewReport(state.data, "inventory"));\n      if (entry?.pending) return "Carico tutte le pagine dell’elenco…";\n      return entry && !entry.data ? "L’elenco è cambiato o è incompleto. Aggiornalo prima di procedere." : "";\n    }\n\n    function searchKey(text) {\n      return groupNameKey(text).normalize("NFKD").replace(/\\p{M}/gu, "").replace(/[._\\s-]+/g, " ").trim();\n    }\n\n    function matchesSearch(text, query) {\n      return query.split(" ").every(word => text.includes(word));\n    }\n\n    function countNames(rows) {\n      const counts = new Map();\n      for (const row of rows) {\n        const key = groupNameKey(row.name);\n        counts.set(key, (counts.get(key) || 0) + 1);\n      }\n      return counts;\n    }\n\n    // Human names can coincide even when the exact write selector is unique.\n    // Count each alias once per device, including selectors without either qualifier.\n    function indexDevices(endpoints, assignments) {\n      const names = new Map(), selectors = new Map();\n      const selector = (name, manufacturer, entity) => JSON.stringify([name, manufacturer || "", entity || ""]);\n      const aliases = e => [e.name, e.endpoint_name, e.legacy_name].filter(Boolean);\n      for (const e of endpoints) {\n        for (const key of new Set(aliases(e).map(groupNameKey))) names.set(key, (names.get(key) || 0) + 1);\n        for (const name of new Set(aliases(e))) {\n          for (const maker of new Set(["",e.manufacturer || ""])) {\n            for (const id of new Set(["",e.entity_id || ""])) {\n              const key = selector(name, maker, id);\n              selectors.set(key, (selectors.get(key) || 0) + 1);\n            }\n          }\n        }\n      }\n      return endpoints.filter(e => groupNameKey(e.name)).map(e => {\n        const rooms = Array.from(assignments.get(e.endpoint_id_masked), g => g.name).join(", ");\n        const sharedName = aliases(e).find(n => names.get(groupNameKey(n)) > 1);\n        const duplicate = !!sharedName;\n        const sharedAlias = duplicate && groupNameKey(sharedName) !== groupNameKey(e.name) ? sharedName : "";\n        const ambiguous = selectors.get(selector(e.name, e.manufacturer, e.entity_id)) !== 1;\n        const details = [e.entity_id, e.manufacturer, rooms || "senza stanza"].filter(Boolean);\n        const label = duplicate ? [e.name, sharedAlias && "alias " + sharedAlias, ...details,\n          ambiguous ? "selezione ambigua" : ""].filter(Boolean).join(" · ") : e.name;\n        return {...e, label, duplicate, ambiguous, sharedAlias, search:searchKey([...aliases(e), ...details, e.ha?.name, e.ha?.area, e.ha?.desired_room, e.ha?.domain, typeof homeTypes === "function" ? homeTypes(e) : ""].join(" "))};\n      });\n    }\n\n    function filterDevices(devices, text, duplicates) {\n      const raw = groupNameKey(text), query = searchKey(text);\n      const exactId = raw.includes(".") && devices.some(e => groupNameKey(e.entity_id) === raw);\n      return devices.filter(e => (!duplicates || e.duplicate) &&\n        (exactId ? groupNameKey(e.entity_id) === raw : matchesSearch(e.search,query)));\n    }\n\n    function deviceInventory() {\n      const report = editorInventoryReport();\n      if (!usableGroupInventory(report) || report.endpoints_complete !== true || !report.revision) return null;\n      const cached = editorIndexes.get(report.data);\n      if (cached?.revision === report.revision) return cached;\n      const {endpoints, groups, members} = report.data;\n      if (!Array.isArray(endpoints) || !Array.isArray(members) || endpoints.length !== report.counts.endpoints\n          || members.length !== report.counts.members || endpoints.some(e => !e?.endpoint_id_masked)\n          || new Set(endpoints.map(e => e.endpoint_id_masked)).size !== endpoints.length\n          || members.some(m => !m?.group_id_masked || !m.member_id_masked)) return null;\n      const byName = (a,b) => String(a.name).localeCompare(String(b.name), "it", {numeric:true});\n      const rooms = new Map(groups.map(g => [g.group_id_masked, g]));\n      const assignments = new Map(endpoints.map(e => [e.endpoint_id_masked, new Set()]));\n      for (const m of members) {\n        const room = rooms.get(m.group_id_masked);\n        if (!room) return null;\n        assignments.get(m.member_id_masked)?.add(room);\n      }\n      const index = {revision:report.revision, devices:indexDevices(endpoints, assignments).sort(byName),\n        rooms:[...rooms.values()].sort(byName), roomCounts:countNames(groups), assignments};\n      editorIndexes.set(report.data, index);\n      return index;\n    }\n\n    function describeDeviceChange(change) {\n      const name = change.endpoint.name;\n      switch (change.operation) {\n        case "rename": return "Rinomina su Alexa · " + name + " → " + change.new_name;\n        case "add": return "Aggiungi " + name + " a " + change.destination.name + ". Le altre stanze restano invariate.";\n        case "move": return "Sposta " + name + " · " + change.source.name + " → " + change.destination.name\n          + "\\nASM verifica la nuova stanza prima di rimuovere il dispositivo da quella di partenza.";\n        case "remove": return "Rimuovi " + name + " da " + change.source.name + ". Il dispositivo resta su Alexa.";\n      }\n    }\n\n    function deviceHint(text, bad = false) {\n      const hint = deviceField("hint");\n      hint.textContent = text;\n      hint.className = bad ? "status bad" : "muted";\n    }\n\n    function deviceProposal(inv) {\n      const select = deviceField("endpoint");\n      const endpoint = inv?.devices.find(e => e.endpoint_id_masked === select.value);\n      if (!endpoint || endpoint.ambiguous || select.dataset.revision !== inv.revision) return null;\n      const operation = deviceField("operation").value;\n      const change = {operation, endpoint:{name:endpoint.name, endpoint_id_masked:endpoint.endpoint_id_masked}};\n      if (operation === "rename") {\n        const name = deviceField("name").value;\n        const key = groupNameKey(name);\n        if (!key || name.trim() !== name || /[\\u0000-\\u001f\\u007f]/.test(name)) {\n          deviceHint("Scrivi il nuovo nome senza spazi iniziali o finali.");\n          return null;\n        }\n        if (inv.rooms.some(g => groupNameKey(g.name) === key)\n            || inv.devices.some(e => groupNameKey(e.name) === key || (e !== endpoint &&\n              [e.legacy_name, e.endpoint_name].some(alias => groupNameKey(alias) === key)))) {\n          deviceHint(deviceErrors.device_name_collision, true);\n          return null;\n        }\n        change.new_name = name;\n      } else {\n        for (const key of ["source","destination"]) {\n          if (key === "source" ? operation === "add" : operation === "remove") continue;\n          const room = inv.rooms.find(g => g.group_id_masked === deviceField(key).value);\n          if (!room || inv.roomCounts.get(groupNameKey(room.name)) !== 1 || inv.assignments.get(select.value).has(room) !== (key === "source")) {\n            deviceHint(key === "source" ? "Scegli da quale stanza rimuovere il dispositivo." : "Scegli la stanza di destinazione.");\n            return null;\n          }\n          change[key] = {name:room.name, group_id_masked:room.group_id_masked};\n        }\n      }\n      return change;\n    }\n\n    function renderDeviceEditor() {\n      const editor = deviceField("editor");\n      if (!editor || editor.hidden !== false) return;\n      const inv = deviceInventory();\n      const search = deviceField("search"), select = deviceField("endpoint"), op = deviceField("operation");\n      const blocked = state.deviceBusy || queueBusy || !!state.selectedActions.size;\n      const query = groupNameKey(search.value), duplicates = deviceField("duplicates");\n      const revision = inv?.revision || "";\n      const changed = select.dataset.revision !== revision;\n      const filter = JSON.stringify([query, duplicates.checked]);\n      if (changed || select.dataset.search !== filter) state.devicePage = 0;\n      const devices = inv?.devices || [];\n      const results = filterDevices(devices, query, duplicates.checked);\n      const size = DEVICE_PAGE_SIZE;\n      const page = Math.max(0, Math.min(state.devicePage || 0, Math.ceil(results.length / size) - 1));\n      const start = page * size, end = Math.min(results.length, start + size);\n      state.devicePage = page;\n      duplicates.disabled = !!blocked || !inv;\n      deviceField("duplicate-count").textContent = inv ? "(" + devices.filter(e => e.duplicate).length + ")" : "";\n      deviceField("count").textContent = !inv ? "" : results.length\n        ? (start + 1) + "–" + end + " di " + results.length + (results.length === 1 ? " dispositivo" : " dispositivi")\n        : "Nessun risultato";\n      deviceField("pager").hidden = results.length <= size;\n      deviceField("prev").disabled = !!blocked || !start;\n      deviceField("next").disabled = !!blocked || end === results.length;\n      const visible = results.slice(start,end);\n      if (changed || select.dataset.search !== filter || select.dataset.page !== String(page)) {\n        const current = changed ? "" : select.value;\n        Object.assign(select.dataset, {revision, search:filter, page:String(page)});\n        select.replaceChildren(new Option("Scegli un dispositivo", ""));\n        for (const e of visible) {\n          const option = new Option(e.label, e.endpoint_id_masked);\n          option.disabled = e.ambiguous;\n          select.add(option);\n          if (option.value === current && !option.disabled) select.value = current;\n        }\n      }\n      const endpoint = visible.find(e => !e.ambiguous && e.endpoint_id_masked === select.value);\n      const info = deviceField("duplicate-info");\n      info.hidden = !inv || !(duplicates.checked || endpoint?.duplicate || (query && visible.some(e => e.duplicate)));\n      info.textContent = (endpoint?.sharedAlias ? "Alias condiviso · " + endpoint.sharedAlias + ". " : "")\n        + "Più dispositivi condividono un nome o un alias. Controlla entità, produttore e stanza prima di rinominare."\n        + (visible.some(e => e.ambiguous) ? " Le voci disabilitate sono ambigue. Distingui prima i nomi nell’app Alexa, poi aggiorna l’elenco." : "");\n      const reset = changed || select.dataset.active !== select.value;\n      select.dataset.active = select.value;\n      deviceField("refresh").disabled = !!state.deviceBusy || queueBusy;\n      deviceField("submit").disabled = true;\n      deviceField("queue").hidden = !state.selectedActions.size;\n      search.disabled = !!blocked || !inv;\n      select.disabled = !!blocked || select.options.length < 2;\n      const current = deviceField("current");\n      current.hidden = deviceField("options").hidden = !endpoint;\n      if (reset) {\n        deviceField("name").value = "";\n        op.value = "rename";\n      }\n      const roomSearch = deviceField("room-search");\n      if (reset || roomSearch.dataset.op !== op.value) roomSearch.value = "";\n      roomSearch.dataset.op = op.value;\n      roomSearch.parentElement.hidden = op.value === "rename";\n      roomSearch.disabled = !!blocked || !endpoint || roomSearch.parentElement.hidden;\n      deviceField("room-label").textContent = op.value === "remove" ? "Cerca stanza di partenza" : "Cerca destinazione";\n      const assigned = inv?.assignments.get(select.value);\n      if (endpoint) {\n        const source = inv.rooms.filter(g => assigned.has(g));\n        const destination = inv.rooms.filter(g => !assigned.has(g));\n        current.textContent = [endpoint.name, endpoint.entity_id, endpoint.manufacturer].filter(Boolean).join(" · ")\n          + "\\n" + (source.length ? "Stanze attuali · " + source.map(g => g.name).join(", ") : "Nessuna stanza assegnata");\n        for (const [field, groups] of [["source",source],["destination",destination]]) {\n          const control = deviceField(field);\n          const filterRooms = field === (op.value === "remove" ? "source" : "destination");\n          const roomQuery = filterRooms ? searchKey(roomSearch.value) : "";\n          if (reset || control.dataset.search !== roomQuery) {\n            const previous = reset ? "" : control.value;\n            control.dataset.search = roomQuery;\n            control.replaceChildren(new Option("Scegli una stanza",""));\n            for (const g of groups) {\n              if (!matchesSearch(searchKey(g.name), roomQuery)) continue;\n              const duplicate = inv.roomCounts.get(groupNameKey(g.name)) > 1;\n              const option = new Option(g.name + (duplicate ? " (nome duplicato)" : ""),g.group_id_masked);\n              option.disabled = duplicate;\n              control.add(option);\n              if (!duplicate && option.value === previous) control.value = previous;\n            }\n            if (field === "source" && groups.length === 1 && control.options[1] && !control.options[1].disabled) control.selectedIndex = 1;\n            if (roomQuery && control.options.length === 1) control.options[0].text = "Nessuna stanza trovata";\n          }\n        }\n        for (const option of op.options) {\n          option.disabled = (["move","remove"].includes(option.value) && !source.length)\n            || (["move","add"].includes(option.value) && !destination.length);\n        }\n      }\n      op.disabled = !!blocked || !endpoint;\n      for (const [field, show] of [["name",["rename"]],["source",["remove","move"]],["destination",["move","add"]]]) {\n        const el = deviceField(field);\n        el.parentElement.hidden = !show.includes(op.value);\n        el.disabled = !!blocked || !endpoint || el.parentElement.hidden;\n      }\n      if (state.deviceBusy || queueBusy) return deviceHint("Verifica in corso…");\n      if (state.selectedActions.size) return deviceHint("Rivedi o svuota la coda prima di preparare un’altra modifica.");\n      if (!inv) return deviceHint(inventoryMessage() || deviceErrors.device_inventory_incomplete);\n      if (!endpoint) return deviceHint(select.options.length > 1 ? "Scegli un dispositivo per vedere le stanze e le operazioni disponibili."\n        : duplicates.checked ? "Nessun nome duplicato tra i risultati." : query ? "Nessun dispositivo trovato. Prova con un altro nome." : "Nessun dispositivo disponibile.");\n      const change = deviceProposal(inv);\n      if (change) {\n        deviceHint(describeDeviceChange(change) + "\\nLa preparazione non modifica Alexa.");\n        deviceField("submit").disabled = false;\n      }\n    }\n\n    function showDeviceEditor(open) {\n      const editor = deviceField("editor");\n      editor.hidden = !open;\n      document.getElementById("open-device-editor").setAttribute("aria-expanded", String(open));\n      if (!open) return;\n      requestEditorInventory();\n      renderDeviceEditor();\n      editor.scrollIntoView({block:"start"});\n      (deviceField("search").disabled ? deviceField("refresh") : deviceField("search")).focus({preventScroll:true});\n    }\n\n    async function deviceRequest(change) {\n      if (queueBusy || state.deviceBusy || (change && state.selectedActions.size)) return;\n      state.deviceBusy = true;\n      renderDeviceEditor();\n      let error;\n      try {\n        const key = !change ? "refresh_inventory" : change.operation === "rename" ? "build_rename_advisor" : "build_room_membership_editor";\n        const result = await runAction(key, {}, {deviceChange:change});\n        if (!result.observed || result.operation_ok !== true) throw new Error(result.error || "device_inventory_incomplete");\n        if (!change) {\n          if (!deviceInventory()) throw new Error("device_inventory_incomplete");\n          return;\n        }\n        const rows = [...currentQueueRows().values()].filter(a => a.planKey.report_key === key\n          && a.planKey.revision === result.report_revision && a.executeAllowed && a.deviceChange);\n        if (!deviceActionsMatch(rows, change) || state.selectedActions.size || queueBusy) throw new Error("device_selection_changed");\n        for (const action of rows) {\n          queuePreviews.delete(action.selection);\n          state.selectedActions.set(action.id, action);\n        }\n        state.queueWarning = "";\n        state.lastQueueResult = null;\n        document.getElementById("queue-confirm").value = "";\n        persistQueueState();\n        showDeviceEditor(false);\n        openDeviceReview();\n      } catch (e) {\n        error = deviceErrors[e.message] || "Preparazione non riuscita. Aggiorna l’elenco e verifica la selezione.";\n      } finally {\n        state.deviceBusy = false;\n        renderDeviceEditor();\n        if (error) deviceHint(error, true);\n      }\n    }\n\n    function deviceActionsMatch(rows, change) {\n      const {operation,endpoint,source,destination,new_name} = change;\n      const expected = [];\n      if (new_name) expected.push(["rename_endpoint",new_name]);\n      if (destination) expected.push(["add_endpoint_to_group",destination.name]);\n      if (source) expected.push(["remove_endpoint_from_group",source.name]);\n      return rows.length === (operation === "move" ? 2 : 1) && rows.length === expected.length\n        && rows.every(a => {\n          const c = a.deviceChange;\n          return c?.operation === operation && c.endpoint.endpoint_id_masked === endpoint.endpoint_id_masked\n            && c.endpoint.name === endpoint.name && a.data.name === endpoint.name && c.new_name === new_name\n            && c.source?.group_id_masked === source?.group_id_masked && c.source?.name === source?.name\n            && c.destination?.group_id_masked === destination?.group_id_masked && c.destination?.name === destination?.name;\n        })\n        && expected.every(([service,target]) => rows.some(a => a.service === service\n          && (service === "rename_endpoint" ? a.data.new_name === target && a.data.expected_current_name === endpoint.name : a.data.group_name === target)));\n    }\n\n    function openDeviceReview() {\n      openQueueReview();\n      document.getElementById("execute-controls").open = false;\n      document.getElementById("queue-dry-run").focus({preventScroll:true});\n      deviceField("result").scrollIntoView({block:"center"});\n    }\n\n    function renderDeviceReview(actions) {\n      const el = deviceField("review");\n      if (!el) return;\n      const last = state.lastQueueResult;\n      const completed = !actions.length && last?.execute && last.results.some(r => r.action.deviceChange);\n      const action = completed ? last.results[0].action : actions.find(a => a.deviceChange);\n      const change = action?.deviceChange;\n      deviceField("result").hidden = !change;\n      if (!change) return;\n      let text = describeDeviceChange(change);\n      const failed = last?.results?.find(r => !r.ok && r.action.deviceChange && (completed || actions.some(a => a.id === r.action.id)));\n      const invalid = !completed && !deviceActionsMatch(actions, change);\n      el.className = failed || invalid ? "bad" : completed ? "verified" : "";\n      const prompt = invalid ? "Selezione incompleta o mista. Svuota la coda e prepara di nuovo la modifica."\n        : failed ? (deviceErrors[failed.error] || (completed ? "Esito non verificato. Aggiorna l’elenco e controlla le stanze e il nome prima di riprovare."\n          : "Anteprima non riuscita. Svuota la coda e aggiorna l’elenco."))\n        : completed ? "Verificato su Alexa"\n        : actions.every(validQueuePreview) ? "Anteprima verificata. Apri i controlli, scrivi EXECUTE e conferma."\n        : "Premi Anteprima coda per verificare la modifica. Puoi ancora svuotare la coda.";\n      if (completed && !failed) {\n        const name = change.endpoint.name;\n        if (change.operation === "rename") text = "Nome aggiornato · " + name + " → " + change.new_name;\n        if (change.operation === "add") text = name + " ora fa parte di " + change.destination.name + ".";\n        if (change.operation === "move") text = name + " ora è in " + change.destination.name + " e non è più in " + change.source.name + ".";\n        if (change.operation === "remove") text = name + " non è più in " + change.source.name + " e resta su Alexa.";\n      }\n      const identity = [action.data?.entity_id, action.data?.manufacturer].filter(Boolean).join(" · ");\n      if (identity) text += "\\n" + identity;\n      el.textContent = (completed ? prompt + "\\n" : "") + text + (completed ? "" : "\\n" + prompt);\n    }\n\n    async function verifyDeviceChange(change) {\n      const refresh = await runAction("refresh_inventory");\n      const inv = deviceInventory();\n      if (!inv || !refresh.observed || refresh.operation_ok !== true || inv.revision !== refresh.report_revision) return false;\n      const id = change.endpoint.endpoint_id_masked;\n      const endpoint = inv.devices.find(e => e.endpoint_id_masked === id);\n      if (!endpoint || endpoint.name !== (change.new_name || change.endpoint.name)) return false;\n      for (const key of ["source","destination"]) {\n        const expected = change[key];\n        if (!expected) continue;\n        const room = inv.rooms.find(g => g.group_id_masked === expected.group_id_masked);\n        if (!room || room.name !== expected.name || inv.assignments.get(id).has(room) !== (key === "destination")) return false;\n      }\n      return true;\n    }\n\n    function groupRenameHint(text, bad = false) {\n      const hint = document.getElementById("group-rename-hint");\n      hint.textContent = text;\n      hint.className = bad ? "status bad" : "muted";\n    }\n\n    function renderGroupRename() {\n      const select = document.getElementById("group-rename-source");\n      if (!select) return;\n      const inventory = editorInventoryReport();\n      const ready = usableGroupInventory(inventory);\n      const groups = ready ? inventory.data.groups : [];\n      const field = document.getElementById("group-rename-name");\n      const submit = document.getElementById("group-rename-submit");\n      const stamp = ready ? inventory.revision : "";\n      const filter = document.getElementById("group-rename-search");\n      filter.parentElement.hidden = groups.length <= 50;\n      if (filter.parentElement.hidden) filter.value = "";\n      const query = searchKey(filter.value);\n      if (select.dataset.revision !== stamp || select.dataset.search !== query) {\n        const previous = select.dataset.revision === stamp ? select.value : "";\n        select.dataset.revision = stamp;\n        select.dataset.search = query;\n        select.replaceChildren(new Option(groups.length ? "Scegli un gruppo" : "Nessun gruppo disponibile", ""));\n        const names = countNames(groups);\n        for (const group of groups) {\n          if (!matchesSearch(searchKey(group.name), query)) continue;\n          const duplicate = names.get(groupNameKey(group.name)) > 1;\n          const option = new Option(group.name + (duplicate ? " (nome duplicato)" : ""), group.group_id_masked);\n          option.disabled = duplicate;\n          select.add(option);\n          if (!duplicate && option.value === previous) select.value = previous;\n        }\n        if (!select.value) field.value = "";\n        if (query && select.options.length === 1) select.options[0].text = "Nessun gruppo trovato";\n      }\n      const busy = state.renameBusy || state.selectedActions.size > 0;\n      filter.disabled = !!busy || filter.parentElement.hidden;\n      select.disabled = field.disabled = submit.disabled = !!busy || select.options.length < 2;\n      document.getElementById("group-rename-refresh").disabled = !!state.renameBusy;\n      groupRenameHint(state.selectedActions.size ? "Hai già azioni in coda. Controllale o svuota la coda prima di preparare una rinomina."\n        : !ready ? inventoryMessage() || "Premi Aggiorna gruppi per leggere l’elenco da Alexa."\n        : !groups.length ? "Alexa non ha restituito gruppi."\n        : "Prima controllerai la proposta in coda. Alexa riceverà la modifica solo dopo la tua conferma.");\n    }\n\n    function groupRenameError(code) {\n      return ({\n        invalid_group_rename: "Scegli un nome diverso e senza spazi alle estremità.",\n        group_name_taken: "Questo nome è già usato da un altro gruppo Alexa.",\n        group_selection_changed: "Il gruppo è cambiato o il nome è ambiguo. Aggiorna i gruppi e controlla la selezione.",\n        group_inventory_incomplete: "Elenco incompleto. Aggiorna i gruppi prima di riprovare."\n      })[code] || "Proposta non verificata. Aggiorna i gruppi e controlla i nomi.";\n    }\n\n    async function prepareGroupRename(event) {\n      event.preventDefault();\n      if (state.renameBusy || queueBusy || state.selectedActions.size) return;\n      const inventory = editorInventoryReport();\n      const select = document.getElementById("group-rename-source");\n      const newName = document.getElementById("group-rename-name").value;\n      const group = inventory.data?.groups?.find(g => g.group_id_masked === select.value);\n      if (!usableGroupInventory(inventory) || !group || inventory.revision !== select.dataset.revision)\n        return groupRenameHint(groupRenameError("group_selection_changed"), true);\n      if (!newName.trim() || newName.trim() !== newName || groupNameKey(newName) === groupNameKey(group.name))\n        return groupRenameHint(groupRenameError("invalid_group_rename"), true);\n      if (inventory.data.groups.some(g => groupNameKey(g.name) === groupNameKey(newName)))\n        return groupRenameHint(groupRenameError("group_name_taken"), true);\n      const proposal = {group_id_masked: group.group_id_masked, name: group.name, new_name: newName};\n      state.renameBusy = true;\n      renderGroupRename();\n      groupRenameHint("Controllo il gruppo e la disponibilità del nome su Alexa…");\n      let failure;\n      try {\n        const result = await runAction("build_rename_advisor", {}, {groupRename: proposal});\n        if (!result.observed || result.operation_ok !== true) throw new Error(result.error);\n        const matches = [...currentQueueRows().values()].filter(a =>\n          a.planKey.report_key === "build_rename_advisor" && a.planKey.revision === result.report_revision\n          && a.service === "rename_group" && a.executeAllowed && a.data.group_name === group.name\n          && a.data.expected_current_name === group.name && a.data.new_name === newName);\n        if (matches.length !== 1 || state.selectedActions.size || queueBusy) throw new Error("proposal_changed");\n        const [action] = matches;\n        queuePreviews.delete(action.selection);\n        state.selectedActions.set(action.id, action);\n        state.lastQueueResult = null;\n        state.queueWarning = "";\n        persistQueueState();\n        document.getElementById("queue-confirm").value = "";\n        openQueueReview();\n        document.getElementById("execute-controls").open = false;\n        document.getElementById("queue-dry-run").focus();\n        document.getElementById("group-rename-review").scrollIntoView({block:"center"});\n      } catch (error) {\n        failure = groupRenameError(error.message);\n      } finally {\n        state.renameBusy = false;\n        renderGroupRename();\n        if (failure) groupRenameHint(failure, true);\n      }\n    }\n\n    async function refreshRenameGroups() {\n      if (state.renameBusy || queueBusy) return;\n      state.renameBusy = true;\n      renderGroupRename();\n      groupRenameHint("Leggo i gruppi da Alexa…");\n      let success = false;\n      try {\n        const result = await runAction("refresh_inventory");\n        success = result.observed && result.operation_ok === true && usableGroupInventory(editorInventoryReport());\n      } finally {\n        state.renameBusy = false;\n        renderGroupRename();\n        if (!success) groupRenameHint(groupRenameError("group_inventory_incomplete"), true);\n      }\n    }\n\n    function renderRenameReview(actions) {\n      const el = document.getElementById("group-rename-review");\n      if (!el) return;\n      const selected = actions.filter(a => a.service === "rename_group");\n      const last = state.lastQueueResult;\n      const completed = last?.execute ? last.results.filter(r => r.action.service === "rename_group") : [];\n      const lines = selected.map(a => {\n        const failed = !last?.execute && last?.results?.some(r => r.action.id === a.id && !r.ok);\n        const hint = validQueuePreview(a) ? "Anteprima verificata. Apri i controlli, scrivi EXECUTE e conferma."\n          : failed ? "Anteprima non riuscita. Svuota la coda, aggiorna i gruppi e controlla i nomi."\n          : "Premi Anteprima coda per verificare la proposta.";\n        return "Rinomina su Alexa · " + a.target + "\\n" + hint;\n      });\n      if (!selected.length) for (const row of completed) {\n        lines.push((row.ok ? "Rinomina verificata su Alexa · " : "Rinomina non verificata · ") + row.action.target\n          + (row.ok ? "" : "\\nAggiorna i gruppi e verifica il nome prima di riprovare."));\n      }\n      el.hidden = !lines.length;\n      el.textContent = lines.join("\\n");\n    }\n\n    async function verifyRenamedGroup(action, result) {\n      const report = overviewReport(state.data, "rename_group");\n      const row = report.data?.rows?.[0], expected = action.data;\n      if (!result.observed || result.outcome !== "executed" || report.revision !== result.report_revision\n          || !row?.group?.group_id_masked || row.group.name !== expected.expected_current_name\n          || row.new_name !== expected.new_name || row.response_name !== expected.new_name) return false;\n      const refresh = await runAction("refresh_inventory");\n      const snapshot = editorInventoryReport();\n      if (!refresh.observed || refresh.operation_ok !== true || !usableGroupInventory(snapshot)) return false;\n      const groups = snapshot.data.groups;\n      const matches = groups.filter(g => groupNameKey(g.name) === groupNameKey(expected.new_name));\n      return matches.length === 1 && matches[0].name === expected.new_name\n        && matches[0].group_id_masked === row.group.group_id_masked\n        && !groups.some(g => groupNameKey(g.name) === groupNameKey(row.group.name));\n    }\n\n    function renderActionQueue() {\n      const actions = Array.from(state.selectedActions.values());\n      renderRenameReview(actions);\n      renderDeviceReview(actions);\n      const direct = actions.some(a => a.deviceChange) || (!actions.length && state.lastQueueResult?.execute && state.lastQueueResult.results.some(r => r.action.deviceChange));\n      const selectVisible = document.getElementById("queue-select-visible");\n      if (selectVisible) {\n        selectVisible.hidden = !!direct;\n        refreshQueueSelectionControls();\n      }\n      const queueStatus = document.getElementById("queue-status");\n      const preview = document.getElementById("queue-preview");\n      const approval = approvalStateFromActions(actions);\n      const approveButton = document.getElementById("queue-build-approved-yaml-plan");\n      const approvePolicyButton = document.getElementById("queue-build-approved-policy-plan");\n      const eligible = actions.filter(a => a.executeAllowed);\n      const valid = eligible.map(validQueuePreview).filter(Boolean);\n      const expired = eligible.some(a => queuePreviews.has(a.selection) && !validQueuePreview(a));\n      const stale = actions.some(a => a.stale);\n      const ready = eligible.length && valid.length === eligible.length && !stale;\n      let info = actions.length === 1 ? "1 azione in coda" : actions.length + " azioni in coda";\n      if (eligible.length) {\n        if (expired) info += ". Anteprima scaduta. Ripeti Anteprima coda.";\n        else if (!ready) info += ". Esegui Anteprima coda prima di confermare.";\n        else {\n          const until = new Date(Math.min(...valid.map(previewDeadline))).toLocaleTimeString("it-IT");\n          info += ". Anteprima valida fino alle " + until + ".";\n        }\n      } else if (approval.yamlActions.length || approval.policyActions.length) {\n        info += ". Prepara il piano per Home Assistant. Nessuna modifica diretta su Alexa.";\n      } else info += ". Solo anteprima.";\n      queueStatus.textContent = actions.length ? info : state.queueWarning || "Coda vuota";\n      if (state.heldSelections?.length) queueStatus.textContent += " Bozza precedente in pausa. Svuota la coda corrente per riprenderla.";\n      queueStatus.className = "status " + (stale || expired ? "bad" : actions.length ? "warn" : "");\n      const controls = document.getElementById("execute-controls");\n      const field = document.getElementById("queue-confirm");\n      controls.hidden = !eligible.length;\n      field.disabled = !ready || queueBusy;\n      if (!ready) {\n        field.value = "";\n        controls.open = false;\n      }\n      document.getElementById("queue-execute").disabled = field.disabled;\n      const repeat = document.getElementById("queue-dry-run");\n      repeat.disabled = !actions.length || queueBusy;\n      repeat.textContent = expired ? "Ripeti anteprima coda" : "Anteprima coda";\n      scheduleQueueExpiry();\n      renderQueueMoves();\n      approveButton.hidden = !approval.yamlActions.length;\n      approvePolicyButton.hidden = !approval.policyActions.length;\n      approveButton.disabled = !approval.ready;\n      approvePolicyButton.disabled = !approval.policyReady;\n      renderApprovalWizard(approval);\n      renderApprovalDetails(approval);\n      const payload = {\n        selected_actions: actions,\n        approval_preview: {\n          ready: approval.ready,\n          policy_ready: approval.policyReady,\n          yaml_actions: approval.yamlActions.length,\n          policy_actions: approval.policyActions.length,\n          report_paths: approval.reportPaths,\n          policy_report_paths: approval.policyReportPaths,\n          stale: approval.stale.length,\n          non_yaml: approval.nonYaml.length,\n          non_policy: approval.nonPolicy.length,\n          bucket_counts: approval.bucketCounts,\n          service_counts: approval.serviceCounts\n        },\n        last_result: state.lastQueueResult\n      };\n      preview.value = JSON.stringify(payload, null, 2);\n    }\n\n    function queueExecuteSummary(actions) {\n      const executable = actions.filter(action => !action.stale && action.executeAllowed);\n      const skipped = actions.length - executable.length;\n      return {\n        executable,\n        skipped,\n        text: (executable.length === 1 ? "1 azione eseguibile" : executable.length + " azioni eseguibili") + (skipped ? ", " + skipped + " escluse" : "")\n      };\n    }\n\n    function queueReviewLabel(action) {\n      return [readableActionName(action.service) || action.service, action.target,\n        action.entity || action.data?.name || action.data?.expected_current_name]\n        .filter(Boolean).join(" - ");\n    }\n\n    function confirmQueueExecute(actions) {\n      const summary = queueExecuteSummary(actions);\n      if (!summary.executable.length) {\n        setStatus("Nessuna azione eseguibile dal pannello", "bad");\n        return Promise.resolve(false);\n      }\n      const dialog = document.getElementById("queue-execute-dialog");\n      const summaryText = document.getElementById("queue-execute-summary");\n      const list = document.getElementById("queue-execute-list");\n      const confirmButton = document.getElementById("queue-execute-confirm");\n      const cancelButton = document.getElementById("queue-execute-cancel");\n      if (!dialog || typeof dialog.showModal !== "function" || !summaryText || !list || !confirmButton || !cancelButton) {\n        return Promise.reject(new Error("Impossibile mostrare tutte le modifiche. Apri il pannello in un browser aggiornato."));\n      }\n      summaryText.textContent = summary.text + ". Controlla tutte le modifiche prima di confermare.";\n      list.replaceChildren();\n      for (const action of summary.executable) list.appendChild(guidedText("li", queueReviewLabel(action)));\n      list.scrollTop = 0;\n      return new Promise(resolve => {\n        let settled = false;\n        const cleanup = result => {\n          if (settled) return;\n          settled = true;\n          confirmButton.removeEventListener("click", onConfirm);\n          cancelButton.removeEventListener("click", onCancel);\n          dialog.removeEventListener("cancel", onCancel);\n          dialog.removeEventListener("close", onClose);\n          if (dialog.open) dialog.close(result ? "confirm" : "cancel");\n          resolve(result);\n        };\n        const onConfirm = () => cleanup(true);\n        const onCancel = event => {\n          if (event?.preventDefault) event.preventDefault();\n          cleanup(false);\n        };\n        const onClose = () => { if (!dialog.open) cleanup(false); };\n        confirmButton.addEventListener("click", onConfirm, {once: true});\n        cancelButton.addEventListener("click", onCancel, {once: true});\n        dialog.addEventListener("cancel", onCancel, {once: true});\n        dialog.addEventListener("close", onClose, {once: true});\n        dialog.showModal();\n        cancelButton.focus();\n      });\n    }\n\n    const queuePreviews = new Map();\n    let pendingSelections = [];\n    let queueBusy = false;\n\n    // Never isolate one half of a move, including unresolved endpoint aliases.\n    function guidedQueueLinked(entry, other) {\n      const peer = {add_endpoint_to_group:"remove_endpoint_from_group",\n        remove_endpoint_from_group:"add_endpoint_to_group"}[entry.service];\n      return !!peer && other.some(a => a.service === peer && queueEndpointRelation(entry, a) !== false);\n    }\n\n    function prepareGuidedQueue(entry, draft, alone) {\n      if (queueBusy || state.deviceBusy || state.renameBusy) return false;\n      const current = currentQueueRows();\n      const previous = Array.from(state.selectedActions.values());\n      const other = previous.filter(a => a.id !== entry.id);\n      if (!entry.executeAllowed || !validQueuePreview(entry)\n          || JSON.stringify(previous) !== JSON.stringify(draft)\n          || JSON.stringify(current.get(entry.selection)) !== JSON.stringify(entry)\n          || (other.length && (state.heldSelections.length || entry.deviceChange\n            || state.selectedActions.has(entry.id) || (alone && guidedQueueLinked(entry, other))\n            || (!alone && other.some(a => !a.executeAllowed || a.deviceChange))))) {\n        renderGuidedWorklist();\n        setStatus("Selezione cambiata o anteprima scaduta. Rivedi la proposta e la coda.", "bad");\n        return false;\n      }\n      if (alone && other.length) {\n        state.heldSelections = other.map(a => a.selection);\n        for (const key of state.heldSelections) queuePreviews.delete(key);\n        state.selectedActions = new Map();\n      }\n      state.selectedActions.set(entry.id, entry);\n      document.getElementById("queue-confirm").value = "";\n      persistQueueState();\n      return true;\n    }\n\n    function restoreHeldSelections() {\n      if (!state.heldSelections.length || state.selectedActions.size) return;\n      pendingSelections = state.heldSelections;\n      state.heldSelections = [];\n      queuePreviews.clear();\n      const control = document.getElementById("queue-confirm");\n      if (control) control.value = "";\n      reconcileQueueWithPlanRows();\n    }\n\n    function loadQueueState() {\n      state.heldSelections = [];\n      state.selectedActions = new Map();\n      state.lastQueueResult = null;\n      pendingSelections = [];\n      queuePreviews.clear();\n      try {\n        localStorage.removeItem(QUEUE_RESULT_STORAGE_KEY);\n        const raw = localStorage.getItem(QUEUE_STORAGE_KEY);\n        localStorage.removeItem(QUEUE_STORAGE_KEY);\n        const saved = raw ? JSON.parse(raw) : [];\n        // Never migrate v1 payloads, permissions or results from the browser.\n        if (Array.isArray(saved) && saved.every(item => typeof item === "string")) pendingSelections = saved;\n      } catch (_) { /* Private browsing or invalid storage. */ }\n    }\n\n    function persistQueueState() {\n      try {\n        const ids = state.heldSelections.length ? state.heldSelections\n          : Array.from(state.selectedActions.values(), item => item.selection);\n        localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(ids));\n        localStorage.removeItem(QUEUE_RESULT_STORAGE_KEY);\n      } catch (_) { /* Selections stay in memory. */ }\n    }\n\n    function currentQueueRows() {\n      const rows = new Map(), duplicates = new Set(), keys = new Map();\n      for (const row of state.planRows || []) {\n        const action = queuePayload(row), key = action.selection;\n        const signature = JSON.stringify([row.reportKey, row.service, row.data], (k,v) =>\n          v && typeof v === "object" && !Array.isArray(v)\n            ? Object.fromEntries(Object.keys(v).sort().map(key => [key, v[key]])) : v);\n        if (keys.has(signature)) {duplicates.add(keys.get(signature)); duplicates.add(key);}\n        keys.set(signature, key);\n        if (rows.has(key)) duplicates.add(key);\n        const report = overviewReport(state.data, row.reportKey);\n        if (row.queueable && !proposalBlocked(row.bucket, row.raw || {})\n            && report.file && /^[a-f0-9]{64}$/.test(report.revision || "")\n            && reportFreshness(report).kind === "fresh" && !reportHasFailure(report)) {\n          rows.set(key, action);\n        }\n      }\n      for (const key of duplicates) rows.delete(key);\n      return rows;\n    }\n\n    function reconcileQueueWithPlanRows() {\n      const rows = currentQueueRows();\n      const ids = pendingSelections.length ? pendingSelections : Array.from(state.selectedActions.values(), item => item.selection);\n      pendingSelections = [];\n      const next = new Map();\n      for (const key of ids) {\n        const action = rows.get(key);\n        if (action) next.set(action.id, action);\n      }\n      // Never silently turn a move into a standalone removal.\n      if (next.size !== ids.length) {\n        next.clear();\n        queuePreviews.clear();\n        state.queueWarning = "Selezione cambiata o scaduta. Rivedi il piano e seleziona di nuovo le proposte.";\n      }\n      state.selectedActions = next;\n      if (!next.size && state.heldSelections.length) return restoreHeldSelections();\n      for (const [key, preview] of queuePreviews) {\n        if (JSON.stringify(rows.get(key)) !== preview.fingerprint) queuePreviews.delete(key);\n      }\n      persistQueueState();\n    }\n\n    function rememberPreview(action, result) {\n      queuePreviews.delete(action.selection);\n      if (result?.operation_ok === true && result.observed && result.outcome === "preview" && result.preview_token\n          && JSON.stringify(currentQueueRows().get(action.selection)) === JSON.stringify(action)) {\n        queuePreviews.set(action.selection, {\n          token: result.preview_token, at: result.requestedAt ?? Date.now(), fingerprint: JSON.stringify(action),\n          planTime: Date.parse(reportTimestamp(overviewReport(state.data, action.planKey.report_key)))\n        });\n        return !!validQueuePreview(action);\n      }\n      return false;\n    }\n\n    function previewDeadline(preview) {\n      // A preview cannot outlive its source proposal.\n      return Math.min(preview.at + 300000, Number.isFinite(preview.planTime)\n        ? preview.planTime + 24 * 3600000 : Infinity);\n    }\n\n    function validQueuePreview(action) {\n      const preview = queuePreviews.get(action.selection);\n      const now = Date.now();\n      return preview?.token && preview.fingerprint === JSON.stringify(action)\n        && now >= preview.at && now < previewDeadline(preview) ? preview : null;\n    }\n\n    let queueExpiryTimer;\n    function scheduleQueueExpiry() {\n      clearTimeout(queueExpiryTimer);\n      const deadlines = Array.from(queuePreviews.values()).filter(p => p.token).map(previewDeadline);\n      if (state.guidedPreview?.verified) deadlines.push(state.guidedPreview.at + 300000);\n      if (!deadlines.length) return;\n      const wait = Math.max(0, Math.min(...deadlines) - Date.now());\n      queueExpiryTimer = setTimeout(refreshQueueExpiry, wait);\n      queueExpiryTimer?.unref?.();\n    }\n\n    function refreshQueueExpiry() {\n      const now = Date.now();\n      const expired = new Set();\n      for (const [key, preview] of queuePreviews) {\n        if (preview.token && (now < preview.at || now >= previewDeadline(preview))) {\n          preview.token = "";\n          expired.add(key);\n        }\n      }\n      const guided = state.guidedPreview;\n      if (guided?.verified && (now < guided.at || now - guided.at >= 300000\n          || state.planRows.some(row => row.id === guided.id && expired.has(queuePayload(row).selection)))) {\n        guided.verified = false;\n        renderGuidedWorklist();\n      }\n      if ([...state.selectedActions.values()].some(action => expired.has(action.selection))) {\n        const dialog = document.getElementById("queue-execute-dialog");\n        if (dialog?.open) dialog.close("cancel");\n        renderActionQueue();\n      } else {\n        scheduleQueueExpiry();\n      }\n    }\n\n    function queueMatches(selected, execute) {\n      const rows = currentQueueRows();\n      return selected.length === state.selectedActions.size && selected.every(action =>\n        !action.stale && JSON.stringify(action) === JSON.stringify(rows.get(action.selection))\n        && JSON.stringify(action) === JSON.stringify(state.selectedActions.get(action.id))\n        && (!execute || !action.executeAllowed || validQueuePreview(action)));\n    }\n\n    function openQueueReview() {\n      setView("actions");\n      document.getElementById("detail-plans").open = true;\n      renderActionQueue();\n      const field = document.getElementById("queue-confirm");\n      const controls = document.getElementById("execute-controls");\n      controls.open = !field.disabled && !controls.hidden;\n      const next = controls.open ? field : ["queue-build-approved-yaml-plan", "queue-build-approved-policy-plan",\n        "queue-dry-run", "queue-status"].map(id => document.getElementById(id)).find(el => !el.hidden && !el.disabled);\n      next?.scrollIntoView({block: "center"});\n      next?.focus({preventScroll: true});\n    }\n\n    function cell(value) {\n      const td = document.createElement("td");\n      td.textContent = value || "";\n      return td;\n    }\n\n    function codeCell(value) {\n      const td = document.createElement("td");\n      const code = document.createElement("code");\n      code.textContent = value || "";\n      td.appendChild(code);\n      return td;\n    }\n\n    function tagCell(value) {\n      const td = document.createElement("td");\n      const span = document.createElement("span");\n      span.className = "tag " + tagClass(value);\n      span.textContent = readableStatus(value);\n      td.appendChild(span);\n      return td;\n    }\n\n    function tagClass(value) {\n      if (["ok", "Safe", "low", "external_endpoint_allowed", "not_applicable", "ready"].includes(value)) return "ok";\n      if (["DRY_RUN", "dry-run"].includes(value)) return "warn";\n      if (["EXECUTED"].includes(value)) return "ok";\n      if (["ERROR", "no", "area_mismatch", "ha_entity_missing", "Bloccata", "high", "critical", "mismatch", "conflict_wrong_groups", "duplicate_group"].includes(value)) return "bad";\n      return "warn";\n    }\n\n    function formatCounts(counts, statusCounts = {}) {\n      const pairs = Object.entries(counts || {})\n        .filter(([, value]) => value !== null && value !== undefined && value !== 0 && value !== "")\n        .slice(0, 5)\n        .map(([key, value]) => key + "=" + value);\n      const statusPairs = Object.entries(statusCounts || {})\n        .filter(([, value]) => value !== null && value !== undefined && value !== 0 && value !== "")\n        .slice(0, 3)\n        .map(([key, value]) => key + "=" + value);\n      return pairs.concat(statusPairs).join(", ");\n    }\n\n    function formatShortDate(value) {\n      if (!value) return "";\n      const date = new Date(value);\n      if (Number.isNaN(date.getTime())) return String(value);\n      return date.toLocaleString(undefined, {\n        day: "2-digit",\n        month: "2-digit",\n        hour: "2-digit",\n        minute: "2-digit"\n      });\n    }\n\n    function historyActionCell(row) {\n      const td = document.createElement("td");\n      if (row.reportKey !== "inventory" || !row.path || !row.previousPath) {\n        td.className = "muted";\n        td.textContent = "";\n        return td;\n      }\n      const button = document.createElement("button");\n      button.textContent = "Confronta con la precedente";\n      button.addEventListener("click", () => runAction("diff_inventory", {before_path: row.previousPath, after_path: row.path}));\n      td.appendChild(button);\n      return td;\n    }\n\n    function runSelectedInventoryDiff() {\n      const beforePath = document.getElementById("history-diff-before").value;\n      const afterPath = document.getElementById("history-diff-after").value;\n      const status = document.getElementById("history-diff-status");\n      status.className = "status";\n      if (!beforePath || !afterPath) {\n        status.textContent = "Seleziona due snapshot inventory";\n        status.className = "status bad";\n        return;\n      }\n      if (beforePath === afterPath) {\n        status.textContent = "Gli snapshot devono essere diversi";\n        status.className = "status bad";\n        return;\n      }\n      status.textContent = "Diff inventory in corso...";\n      return runAction("diff_inventory", {before_path: beforePath, after_path: afterPath})\n        .then(payload => {\n          const compared = payload?.operation_ok === true && payload?.outcome === "complete";\n          status.textContent = compared ? "Confronto generato" : payload?.message || "Confronto non verificato.";\n          status.className = compared ? "status ok" : "status bad";\n        })\n        .catch(err => {\n          status.textContent = String(err);\n          status.className = "status bad";\n        });\n    }\n\n    function actionCell(row, index) {\n      const td = document.createElement("td");\n      if (!row.actions.length) {\n        td.textContent = "";\n        return td;\n      }\n      const action = row.actions[0];\n      if (!dryRunServices.has(action.service)) {\n        td.textContent = action.service === "delete_endpoint" ? "Solo servizio HA. Eliminazione non reversibile." : "Non gestita";\n        td.className = "muted";\n        return td;\n      }\n      const button = document.createElement("button");\n      button.textContent = action.service === "delete_group" ? "Solo anteprima eliminazione" : "Anteprima";\n      button.dataset.index = String(index);\n      button.addEventListener("click", () => runAction(action.service, action.data || {}));\n      td.appendChild(button);\n      return td;\n    }\n\n    function planActionCell(row) {\n      const td = document.createElement("td");\n      const runService = row.runService || row.service;\n      if (!row.queueable || !dryRunServices.has(runService) || row.bucket === "blocked_actions") {\n        td.textContent = row.bucket === "blocked_actions" ? "" : runService === "delete_endpoint" ? "Solo servizio HA" : "Non gestita";\n        td.className = "muted";\n        return td;\n      }\n      const button = document.createElement("button");\n      button.textContent = row.yamlPlanAction ? "Anteprima esposizione" : row.policyPlanAction ? "Anteprima regole" : "Anteprima";\n      button.addEventListener("click", async () => {\n        button.disabled = true;\n        try {\n          const action = queuePayload(row);\n          if (!currentQueueRows().has(action.selection)) {\n            setStatus("Proposta assente, ambigua o scaduta. Rigenera il piano.", "bad");\n            return;\n          }\n          queuePreviews.delete(action.selection);\n          const result = await runAction(runService, action.data, {planKey: action.executeAllowed ? action.planKey : null});\n          if (action.executeAllowed) rememberPreview(action, result);\n          renderActionQueue();\n        } catch (error) {setStatus(String(error), "bad");}\n        finally {button.disabled = false;}\n      });\n      td.appendChild(button);\n      return td;\n    }\n\n    function lightPlanError(data) {\n      const match = (key, pattern) => typeof data?.[key] === "string" && pattern.test(data[key]);\n      if (!match("master_entity", /^light\\.[a-z0-9_]+$/)) return "Scegli un ID per la nuova luce nel dominio light.";\n      if (!match("power_entity", /^(switch|light)\\.[a-z0-9_]+$/)) return "Inserisci l’ID del relè di alimentazione (switch o light).";\n      if (!match("feature_entity", /^light\\.[a-z0-9_]+$/)) return "Inserisci l’ID della lampadina smart (light).";\n      if (new Set([data.master_entity, data.power_entity, data.feature_entity]).size < 3) return "Usa tre ID diversi per evitare che la luce comandi se stessa.";\n      return "";\n    }\n\n    function lightPlanSuggestions(reports) {\n      const ids = new Set();\n      for (const [source, section] of [["inventory", "endpoints"], ["audit_alexa_yaml", "rows"],\n        ["build_semantic_device_model", "rows"], ["audit_alexa_to_ha", "rows"]]) {\n        const report = reports?.[source];\n        if (!report?.available || !Array.isArray(report.data?.[section])) continue;\n        for (const row of report.data[section]) {\n          const features = Array.isArray(row?.feature_entities) ? row.feature_entities : [];\n          for (const id of [row?.entity_id, row?.endpoint?.entity_id, row?.power_entity, row?.feature_entity, ...features]) {\n            if (typeof id === "string" && /^(switch|light)\\.[a-z0-9_]+$/.test(id)) ids.add(id);\n          }\n        }\n      }\n      return [...ids].sort();\n    }\n\n    function openLightPlan() {\n      const dialog = document.createElement("dialog");\n      dialog.id = "light-plan";\n      dialog.className = "execute-dialog";\n      dialog.setAttribute("aria-labelledby", "light-plan-title");\n      if (typeof dialog.showModal !== "function") {\n        setStatus("Questo browser non supporta la finestra della luce composta. Nessuna richiesta inviata.", "bad");\n        return;\n      }\n      // Only static markup. Entity IDs, diagnostics and snippets are assigned\n      // below through DOM properties, never interpolated into this template.\n      dialog.innerHTML = `\n        <style>\n          #light-plan {max-height:90dvh; overflow-wrap:anywhere; line-height:1.45}\n          #light-plan .light-fields {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:12px}\n          #light-plan .field {min-width:0; font-size:14px; color:var(--text)}\n          #light-plan input[type=text], #light-plan textarea {background:var(--panel-2); color:var(--text); font-weight:400}\n          #light-plan details {margin:12px 0}\n          #light-plan summary {cursor:pointer; color:var(--accent)}\n          #light-plan fieldset {margin:12px 0; border:1px solid var(--line); min-width:0}\n          #light-plan fieldset label {display:inline-flex; align-items:center; gap:4px; padding:6px 12px 6px 0}\n          #light-plan p {margin:8px 0 12px}\n          #light-plan .light-result {padding-inline-start:12px; border-inline-start:3px solid var(--accent)}\n          #light-plan .light-result:empty {display:none}\n          #light-plan .light-result:focus {outline:2px solid var(--accent); outline-offset:3px}\n        </style>\n        <h2 id="light-plan-title">Prepara il codice per una luce composta</h2>\n        <p>Unisci il relè che dà corrente e la lampadina smart in una sola luce per Alexa. Qui prepari il codice YAML. I file e i dispositivi restano invariati.</p>\n        <form autocomplete="off">\n          <div class="light-fields">\n            <label class="field">Relè di alimentazione<input name="power_entity" type="text" list="light-relays" required placeholder="switch.…" spellcheck="false"></label>\n            <label class="field">Lampadina smart<input name="feature_entity" type="text" list="light-bulbs" required placeholder="light.…" spellcheck="false"></label>\n          </div>\n          <datalist id="light-relays"></datalist><datalist id="light-bulbs"></datalist>\n          <p class="muted">I suggerimenti provengono dai report. Se un ID manca, copialo da Home Assistant.</p>\n          <div class="light-fields">\n            <label class="field">ID della nuova luce<input name="master_entity" type="text" required placeholder="light.…" spellcheck="false"></label>\n            <label class="field">Nome per Alexa (facoltativo)<input name="name" type="text" placeholder="Lampada studio"></label>\n            <label class="field">Area HA (facoltativa)<input name="area" type="text" placeholder="Studio"></label>\n            <label class="field">Tipo di template<select name="template">\n              <option value="scripts">Standard con script HA</option>\n              <option value="matter">Matter con verifica dei comandi</option>\n            </select></label>\n          </div>\n          <p class="muted" id="light-requirements"></p>\n          <details>\n            <summary>Funzioni della lampadina</summary>\n            <fieldset>\n              <legend>Lascia tutto vuoto per il rilevamento automatico</legend>\n              <label><input type="checkbox" value="brightness">Luminosità</label>\n              <label><input type="checkbox" value="color_temperature">Temperatura del bianco</label>\n              <label><input type="checkbox" value="color">Colore</label>\n            </fieldset>\n          </details>\n          <div class="toolbar">\n            <button type="button" id="light-close">Chiudi</button>\n            <button type="submit" class="primary">Genera anteprima YAML</button>\n          </div>\n        </form>\n        <div class="light-result" tabindex="-1" aria-live="polite"></div>`;\n      const find = selector => dialog.querySelector(selector);\n      const form = find("form"), output = find(".light-result"), submit = find("button[type=submit]");\n      const control = key => form.elements.namedItem(key);\n      const matter = () => control("template").value === "matter";\n      const updateRequirements = () => {\n        find("#light-requirements").textContent = matter()\n          ? "Richiede una lampadina registrata da Matter, ASM attivo e una sola relazione tra questi tre ID nella policy semantica."\n          : "Richiede gli script HA con prefisso matter_shelly_master_ per accensione, spegnimento e funzioni scelte. Il piano non crea gli script.";\n      };\n      updateRequirements();\n      for (const id of lightPlanSuggestions(state.data?.reports)) {\n        const option = document.createElement("option");\n        option.value = id;\n        find("#light-relays").append(option);\n        if (id.startsWith("light.")) find("#light-bulbs").append(option.cloneNode());\n      }\n      find("#light-close").addEventListener("click", () => dialog.close());\n      dialog.addEventListener("close", () => dialog.remove(), {once: true});\n      let generation = 0;\n      form.addEventListener("input", () => {\n        generation++;\n        output.replaceChildren();\n        updateRequirements();\n      });\n      form.addEventListener("submit", async event => {\n        event.preventDefault();\n        if (submit.disabled) return;\n        const data = {verified_matter: matter(), supported_features: []};\n        for (const key of ["master_entity", "power_entity", "feature_entity", "name", "area"]) {\n          const value = control(key).value.trim();\n          if (value) data[key] = value;\n        }\n        for (const field of form.querySelectorAll("input[type=checkbox]:checked")) data.supported_features.push(field.value);\n        const error = lightPlanError(data);\n        if (error) {\n          output.textContent = error;\n          output.focus();\n          return;\n        }\n        const current = ++generation;\n        submit.disabled = true;\n        output.textContent = "Verifica delle entità in corso…";\n        try {\n          const result = await runAction("build_master_feature_create_plan", data);\n          if (!dialog.open || current !== generation) return;\n          const report = state.data?.reports?.build_master_feature_create_plan;\n          const row = report?.data?.rows?.[0];\n          const matches = result.observed && report?.file === result.report_file\n            && (!result.report_revision || report?.revision === result.report_revision)\n            && ["power_entity", "feature_entity", "master_entity", "verified_matter"].every(key => row?.[key] === data[key]);\n          if (matches) renderLightPlan(output, row, result.operation_ok === true);\n          else output.textContent = result.observed ? "L’anteprima non corrisponde alla richiesta. Rigenerala." : result.message || "Nessun nuovo piano verificato.";\n        } catch (error) {\n          if (current === generation) output.textContent = "Anteprima non disponibile. " + String(error);\n        } finally {\n          submit.disabled = false;\n          if (dialog.open && current === generation) output.focus();\n        }\n      });\n      document.body.append(dialog);\n      dialog.showModal();\n    }\n\n    function renderLightPlan(output, row, confirmed) {\n      output.replaceChildren();\n      const line = (text, type = "") => {\n        const el = document.createElement("p");\n        el.className = type;\n        el.textContent = text;\n        output.append(el);\n      };\n      const labels = {brightness: "luminosità", color_temperature: "temperatura del bianco", color: "colore"};\n      const features = values => (values || []).map(value => labels[value] || value).join(", ");\n      line("Funzioni rilevate da HA — " + (features(row.inferred_supported_features) || "nessuna funzione aggiuntiva rilevata"));\n      if (!confirmed || row.status !== "ready" || !row.snippets?.package_yaml) {\n        const messages = {verified_matter_requires_matter_feature: "La lampadina non risulta registrata da Matter. Verifica l’ID o scegli il template standard."};\n        line("Piano bloccato. " + (row.errors || []).map(error => messages[error] || error).join(" "), "bad");\n        return;\n      }\n      line("Template " + (row.verified_matter ? "Matter" : "standard") + " per " + row.name\n        + " — accensione e spegnimento" + (features(row.supported_features) ? ", " + features(row.supported_features) : "") + ".");\n      const missing = (row.supported_features || []).filter(key => !row.inferred_supported_features?.includes(key));\n      if (missing.length) line("Da verificare sulla lampadina prima dell’uso — " + features(missing), "warn");\n      for (const warning of row.warnings || []) {\n        if (warning.endsWith("_not_currently_in_state_machine")) {\n          const id = warning.slice(0, -"_not_currently_in_state_machine".length);\n          if (id !== row.master_entity) line("HA non trova " + id + ". Verifica l’ID prima di installare il template.", "warn");\n        } else if (warning !== "supported_features_not_detected") line(warning, "warn");\n      }\n      if (row.master_exists) line("L’ID della nuova luce è già in uso. Verifica il template esistente prima di modificarlo.", "warn");\n      if (row.required_scripts?.length) line("Script HA necessari — " + row.required_scripts.join(", "));\n      line("Esponi ad Alexa soltanto " + row.master_entity + ". Integra manualmente i tre frammenti nei file indicati. Convalida la configurazione prima di ricaricare HA.");\n      for (const [key, title, path] of [["package_yaml", "Luce composta", row.package_path],\n        ["semantic_policy_yaml", "Relazione tra le entità", row.semantic_policy_path],\n        ["alexa_yaml", "Esposizione ad Alexa", row.yaml_path]]) {\n        const details = document.createElement("details");\n        const summary = document.createElement("summary");\n        summary.textContent = title + " · " + path;\n        const code = document.createElement("textarea");\n        code.readOnly = true;\n        code.setAttribute("aria-label", title);\n        code.value = row.snippets[key] || "";\n        details.append(summary, code);\n        output.append(details);\n      }\n    }\n\n    function openPolicySelection() {\n      openResolveItem(canonicalSourceTarget({report_key:"build_policy_editor"}));\n      const available = state.planRows.some(row => row.reportKey === "build_policy_editor" && row.queueable);\n      const selected = approvalStateFromActions(Array.from(state.selectedActions.values())).policyReady;\n      setStatus(selected ? "Verifica la selezione e usa «Prepara il piano delle regole»."\n        : available ? "Seleziona le regole da includere, poi usa «Prepara il piano delle regole»."\n        : "Nessuna proposta disponibile. Genera «Rivedi le regole di esclusione» dopo l’analisi.");\n    }\n\n\n    async function runAction(service, data = {}, options = {}) {\n      if (service === "build_master_feature_create_plan" && lightPlanError(data)) {\n        openLightPlan();\n        return {ok:false, observed:false, outcome:"blocked", operation_ok:false};\n      }\n      if (service === "build_approved_policy_plan" && (!Array.isArray(data?.entries) || !data.entries.length)) {\n        openPolicySelection();\n        return {ok:false, observed:false, outcome:"blocked", operation_ok:false};\n      }\n      if (service === "rollback_apply_report" && !rollbackCandidates().some(row => row.path === data?.report_path)) {\n        setView("history");\n        const select = document.getElementById("rollback-report");\n        select?.scrollIntoView({block: "center"});\n        select?.focus?.({preventScroll: true});\n        setStatus("Scegli un report di origine per simulare il ripristino.");\n        return {ok: false, observed: false, outcome: "blocked", operation_ok: false};\n      }\n      // Both the catalogue and the expert menu lead to the same form.\n      if (service === "start_discovery" && !String(data?.skill_id || "").trim()) {\n        setView("tools");\n        const form = document.getElementById("discovery-form");\n        if (form) form.open = true;\n        const field = document.getElementById("discovery-skill-id");\n        field?.scrollIntoView({block: "center"});\n        field?.focus?.({preventScroll: true});\n        setStatus("Inserisci lo Skill ID per simulare la ricerca. Nessuna richiesta inviata.");\n        return {ok: false, observed: false, outcome: "blocked", operation_ok: false};\n      }\n      setStatus((options.execute ? "Invio modifica: " : "Invio richiesta: ") + (readableActionName(service) || service) + "…");\n      const last = dryRunServices.has(service) ? document.getElementById("last-plan-result") : null;\n      if (last) last.textContent = "Esito in attesa di verifica.";\n      const reportKey = service === "refresh_inventory" ? "inventory" : service;\n      const before = overviewReport(state.data, reportKey);\n      const requestedAt = Date.now();\n      const body = {service, data};\n      if (options.groupRename) body.group_rename = options.groupRename;\n      if (options.deviceChange) body.device_change = options.deviceChange;\n      if (options.planKey) body.plan_key = options.planKey;\n      if (options.previewToken) body.preview_token = options.previewToken;\n      if (options.execute) {body.execute = true; body.confirm_execute = options.confirmExecute || "";}\n      // A failed refresh never authorizes continued use of the previous snapshot.\n      const invalidateInventory = () => {\n        if (service !== "refresh_inventory" || !state.data?.reports\n            || state.data.reports.inventory !== before) return;\n        state.data.reports.inventory = {available:false, reason:"ERROR", history:before.history || []};\n        render();\n      };\n      let response, payload;\n      try {\n        response = await authFetch("/api/alexa_surface_manager/action", {\n          method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)\n        });\n        payload = await readJson(response);\n      } catch (error) {\n        invalidateInventory();\n        throw error;\n      }\n      if (!response.ok || !payload.ok) {\n        invalidateInventory();\n        const message = response.status === 401 || response.status === 403\n          ? "Accedi di nuovo a Home Assistant con un account amministratore."\n          : service === "refresh_inventory"\n          ? "Inventario non letto. Verifica la sessione Alexa e ripeti la lettura."\n          : response.status === 409\n          ? "Richiesta bloccata. Controlla i dati, aggiorna il piano e ripeti l’anteprima."\n          : payload.error || "Richiesta fallita";\n        if (last) last.textContent = message;\n        setStatus(message, "bad");\n        return {...payload, operation_ok: false, observed: false, outcome: "failed", message};\n      }\n      if (options.reload !== false) {\n        try { await loadData(); }\n        catch (error) { invalidateInventory(); throw error; }\n      }\n      const report = overviewReport(state.data, reportKey);\n      const observed = Boolean(options.reload !== false && report.available && payload.report_file\n        && payload.report_file === report.file && (payload.report_revision || "") === (report.revision || "")\n        && (before.file !== report.file || (payload.report_revision && before.revision !== report.revision)));\n      let outcome = observed ? reportOutcome(report, reportKey) : "unknown";\n      if (service === "export_report" && outcome === "complete"\n          && (!report.data?.artifact_name || report.data.format !== data.format)) outcome = "unknown";\n      if ((options.execute && ["preview", "complete"].includes(outcome))\n          || (!options.execute && outcome === "executed")) outcome = "unknown";\n      const notice = outcomeNotice(observed ? report : null, outcome);\n      const historical = observed && service === "build_post_discovery_drift" && Number(report.counts?.discovery_failed) > 0\n        && ["unknown", "complete"].includes(outcome) && report.observation?.status === "critical";\n      if (historical) outcome = "unknown";\n      let message = historical ? "Ricalcolo completato. L\'ultimo tentativo di ricerca resta fallito. Nessuna nuova ricerca è stata eseguita."\n        : notice ? notice.label + ". " + notice.detail\n        : outcome === "preview" ? "Anteprima generata. Nessuna modifica applicata."\n        : outcome === "executed" ? "Applicazione registrata. Rileggi l\'inventario per verificarne l\'effetto."\n        : "Report generato. Consulta i risultati dell\'analisi.";\n      if (observed && service === "run_voice_ready_check") message += " " + workflowSummary(report);\n      if (service === "export_report" && outcome === "complete") message = "Esportazione generata · " + report.data.artifact_name;\n      if (last) last.textContent = (readableActionName(service) || service) + " · " + message;\n      if (service === "list_rooms" && observed && outcome === "complete") {\n        setView("rooms");\n        const box = document.getElementById("room-read-results");\n        if (box) {\n          box.open = true;\n          box.scrollIntoView({block:"start"});\n        }\n      }\n      const operation_ok = outcome === "unknown" ? null : !notice;\n      setStatus(message, operation_ok === false ? "bad" : "");\n      return {...payload, observed, outcome, operation_ok, message, requestedAt};\n    }\n\n    async function buildApprovedYamlPlanFromQueue() {\n      const actions = Array.from(state.selectedActions.values());\n      const approval = approvalStateFromActions(actions);\n      if (!approval.yamlActions.length) {\n        setStatus("Seleziona almeno una azione YAML", "bad");\n        return;\n      }\n      if (approval.stale.length) {\n        setStatus("Rimuovi azioni stale dalla coda", "bad");\n        return;\n      }\n      if (approval.reportPaths.length !== 1) {\n        setStatus("Seleziona azioni YAML dallo stesso report", "bad");\n        return;\n      }\n      const approvedActions = approval.yamlActions.flatMap(action =>\n        (action.data.actions || []).map(rawAction => ({\n          ...rawAction,\n          source_bucket: action.bucket,\n          approval_context: {\n            plan: action.plan,\n            target: action.target,\n            entity: action.entity\n          }\n        }))\n      );\n      await runAction("build_approved_yaml_plan", {\n        report_path: approval.reportPaths[0],\n        approval_note: "panel_queue_selected_yaml_actions",\n        actions: approvedActions\n      });\n    }\n\n    async function buildApprovedPolicyPlanFromQueue() {\n      const actions = Array.from(state.selectedActions.values());\n      const approval = approvalStateFromActions(actions);\n      if (!approval.policyActions.length) {\n        setStatus("Seleziona almeno una regola", "bad");\n        return;\n      }\n      if (approval.stale.length) {\n        setStatus("Rimuovi azioni stale dalla coda", "bad");\n        return;\n      }\n      if (approval.policyReportPaths.length !== 1) {\n        setStatus("Seleziona regole dello stesso report", "bad");\n        return;\n      }\n      const approvedEntries = approval.policyActions.flatMap(action =>\n        (action.data.entries || []).map(entry => ({\n          ...entry,\n          source_bucket: action.bucket,\n          approval_context: {\n            plan: action.plan,\n            target: action.target,\n            entity: action.entity\n          }\n        }))\n      );\n      await runAction("build_approved_policy_plan", {\n        report_path: approval.policyReportPaths[0],\n        approval_note: "panel_queue_selected_policy_entries",\n        entries: approvedEntries\n      });\n    }\n\n    function queueEndpointRelation(left, right) {\n      const a = left.data || {}, b = right.data || {};\n      const entityA = a.entity_id || left.entity, entityB = b.entity_id || right.entity;\n      if (entityA && entityB) return entityA === entityB;\n      if (a.endpoint_id && b.endpoint_id) return a.endpoint_id === b.endpoint_id;\n      if (a.name && b.name) {\n        if (a.manufacturer && b.manufacturer && a.manufacturer !== b.manufacturer) return false;\n        // Different aliases can still identify the same endpoint in the backend.\n        return a.name === b.name ? true : null;\n      }\n      return null;\n    }\n\n    function queueMembershipDependencies(actions) {\n      const additions = actions.filter(action => action.service === "add_endpoint_to_group");\n      const dependencies = new Map();\n      for (const action of actions) {\n        if (action.service !== "remove_endpoint_from_group") continue;\n        const paired = additions.filter(add => queueEndpointRelation(action, add) === true);\n        const uncertain = additions.some(add => queueEndpointRelation(action, add) === null);\n        if (paired.length > 1) dependencies.set(action.id, {additions: paired, blocked: "multiple_target_additions"});\n        else if (paired.length === 1) dependencies.set(action.id, {additions: paired, blocked: ""});\n        else if (uncertain) dependencies.set(action.id, {additions: [], blocked: "endpoint_dependency_uncertain"});\n      }\n      return dependencies;\n    }\n\n    function orderQueueDependencies(actions, dependencies) {\n      const ordered = [], visited = new Set();\n      const append = action => {\n        if (visited.has(action.id)) return;\n        const dependency = dependencies.get(action.id);\n        if (dependency && !dependency.blocked) dependency.additions.forEach(append);\n        visited.add(action.id);\n        ordered.push(action);\n      };\n      actions.forEach(append);\n      return ordered;\n    }\n\n    function queueReportIdentity(report) {\n      return report?.available ? [report.path || "", report.file || "", report.generated_at || ""].join("|") : "";\n    }\n\n    function queuePublicEndpointMatches(endpoint, data) {\n      if (!endpoint || data.endpoint_id || (!data.entity_id && !data.name)) return false;\n      if (data.entity_id && endpoint.entity_id !== data.entity_id) return false;\n      if (data.name && ![endpoint.name, endpoint.endpoint_name, endpoint.legacy_name].includes(data.name)) return false;\n      return !data.manufacturer || endpoint.manufacturer === data.manufacturer;\n    }\n\n    function queueObservedAddition(action, previousReport, report, result) {\n      const fail = reason => ({ok: false, reason});\n      if (!result?.ok || !result.observed || result.operation_ok !== true || result.outcome !== "executed") return fail("target_group_add_failed_or_uncertain");\n      if (!report?.available || queueReportIdentity(report) === queueReportIdentity(previousReport)\n          || reportFreshness(report).kind !== "fresh") return fail("target_group_add_result_not_fresh");\n      if (report.observation?.execute !== true || reportHasFailure(report)) return fail("target_group_add_failed_or_uncertain");\n      const rows = report.data?.rows;\n      if (!Array.isArray(rows) || rows.length !== 1) return fail("target_group_add_result_ambiguous");\n      const row = rows[0], data = action.data || {};\n      if (!row || row.operation !== "ADD" || row.ok !== true || (row.errors || []).length) return fail("target_group_add_failed_or_uncertain");\n      const endpoint = row.endpoint || {}, group = row.group || {};\n      if (data.endpoint_id || data.group_id || (!data.entity_id && !data.name) || !data.group_name) return fail("target_group_add_selector_unverifiable");\n      if (!queuePublicEndpointMatches(endpoint, data) || group.name !== data.group_name) return fail("target_group_add_selector_mismatch");\n      if (!endpoint.endpoint_id_masked || !group.group_id_masked) return fail("target_group_add_identity_missing");\n      return {ok: true, endpointMask: endpoint.endpoint_id_masked, groupMask: group.group_id_masked,\n        entity: endpoint.entity_id || "", groupName: group.name};\n    }\n\n    async function verifyQueuedTargetMembership(addition, removal) {\n      if (!addition?.ok) return {ok: false, reason: addition?.reason || "target_group_add_failed_or_uncertain"};\n      const data = removal.data || {};\n      if (data.endpoint_id || data.group_id || !data.group_name || (!data.entity_id && !data.name)) return {ok: false, reason: "source_group_selector_unverifiable"};\n      if (String(data.group_name).toLowerCase() === String(addition.groupName).toLowerCase()) return {ok: false, reason: "target_group_is_removal_target"};\n      const previous = editorInventoryReport();\n      let response;\n      try {\n        response = await runAction("refresh_inventory", {}, {reload: true});\n      } catch (_) {\n        return {ok: false, reason: "target_membership_inventory_failed"};\n      }\n      const inventory = editorInventoryReport();\n      if (!response?.ok || !response.observed || response.operation_ok !== true || !inventory.available\n          || (response.report_revision && inventory.revision !== response.report_revision)\n          || queueReportIdentity(inventory) === queueReportIdentity(previous)\n          || reportFreshness(inventory).kind !== "fresh" || reportHasFailure(inventory)) {\n        return {ok: false, reason: "target_membership_inventory_not_fresh"};\n      }\n      // Panel data is capped. A truncated or uncounted snapshot cannot prove\n      // uniqueness of an endpoint/group, so preserve the previous membership.\n      for (const key of ["endpoints", "groups", "members"]) {\n        if (!Array.isArray(inventory.data?.[key]) || !Number.isInteger(inventory.counts?.[key])\n            || inventory.data[key].length !== inventory.counts[key]) {\n          return {ok: false, reason: "target_membership_inventory_incomplete"};\n        }\n      }\n      if (!deviceInventory()) return {ok:false, reason:"device_inventory_incomplete"};\n      const endpoints = inventory.data.endpoints.filter(endpoint => endpoint?.endpoint_id_masked === addition.endpointMask);\n      const groups = inventory.data.groups.filter(group => group?.group_id_masked === addition.groupMask);\n      if (endpoints.length !== 1 || groups.length !== 1) return {ok: false, reason: "target_membership_identity_not_unique"};\n      if (addition.entity && endpoints[0].entity_id !== addition.entity) return {ok: false, reason: "target_membership_endpoint_changed"};\n      if (groups[0].name !== addition.groupName) return {ok:false, reason:"target_membership_group_changed"};\n      // Match every REMOVE selector, including optional qualifiers, just as the\n      // backend does. An ADD for one endpoint cannot authorize a broad REMOVE.\n      const removalEndpoints = inventory.data.endpoints.filter(endpoint => queuePublicEndpointMatches(endpoint, data));\n      if (removalEndpoints.length !== 1 || removalEndpoints[0].endpoint_id_masked !== addition.endpointMask) {\n        return {ok: false, reason: "source_endpoint_selector_not_unique_or_mismatched"};\n      }\n      const sourceGroups = inventory.data.groups.filter(group => group?.name === data.group_name);\n      if (sourceGroups.length !== 1 || !sourceGroups[0].group_id_masked) return {ok: false, reason: "source_group_selector_not_unique"};\n      const requested = removal.deviceChange;\n      if (requested && ((requested.source && sourceGroups[0].group_id_masked !== requested.source.group_id_masked)\n          || (requested.destination && addition.groupMask !== requested.destination.group_id_masked)\n          || (requested.endpoint && addition.endpointMask !== requested.endpoint.endpoint_id_masked))) {\n        return {ok:false, reason:"device_selection_changed"};\n      }\n      if (sourceGroups[0].group_id_masked === addition.groupMask) return {ok: false, reason: "target_group_is_removal_target"};\n      if (String(groups[0].name || "").toLowerCase() === String(data.group_name).toLowerCase()) return {ok: false, reason: "target_group_is_removal_target"};\n      const present = inventory.data.members.some(member => member?.member_id_masked === addition.endpointMask\n        && member?.group_id_masked === addition.groupMask);\n      const sourceMask = sourceGroups[0].group_id_masked;\n      return present ? {ok: true, sourceMask} : {ok: false, sourceMask, reason: "target_group_membership_not_verified"};\n    }\n\n    // A move is one user decision. Keep the two service receipts for diagnostics,\n    // but verify both memberships on a fresh inventory before reporting success.\n    async function observeQueueMoves(moves) {\n      const previous = editorInventoryReport();\n      const refresh = await runAction("refresh_inventory");\n      const inventory = editorInventoryReport();\n      const index = deviceInventory();\n      if (!refresh?.ok || !refresh.observed || refresh.operation_ok !== true || !index\n          || index.revision !== refresh.report_revision || queueReportIdentity(inventory) === queueReportIdentity(previous)) return;\n      for (const move of moves) {\n        const {endpointMask, sourceMask, groupMask} = move;\n        const assigned = index.assignments.get(endpointMask);\n        const source = index.rooms.find(g => g.group_id_masked === sourceMask);\n        const target = index.rooms.find(g => g.group_id_masked === groupMask);\n        if (!assigned || !source || !target || source === target || source.name !== move.from || target.name !== move.to) continue;\n        if (move.entity && !index.devices.some(e => e.endpoint_id_masked === endpointMask && e.entity_id === move.entity)) continue;\n        const complete = [source, target].every(g => Number.isInteger(g.member_count)\n          && inventory.data.members.filter(m => m.group_id_masked === g.group_id_masked).length === g.member_count);\n        if (!complete) continue;\n        move.membership = assigned.has(target) ? (assigned.has(source) ? "both" : "destination")\n          : assigned.has(source) ? "source" : "neither";\n      }\n    }\n\n    function describeQueueMove(move) {\n      const detail = move.membership === "destination" ? "Stato attuale verificato. Il dispositivo è nella destinazione e non nella stanza di partenza."\n        : move.membership === "both" ? "Il dispositivo risulta ancora in entrambe le stanze."\n        : move.membership === "source" ? "Il dispositivo risulta soltanto nella stanza di partenza."\n        : move.membership === "neither" ? "Il dispositivo non risulta in nessuna delle due stanze."\n        : move.skipped ? "Destinazione non verificata. ASM non ha inviato la rimozione dalla stanza di partenza."\n        : "Controlla entrambe le stanze prima di riprovare.";\n      return move.label + " · " + move.from + " → " + move.to + " · "\n        + (move.ok ? "Spostamento verificato." : "Esito iniziale incerto. " + detail);\n    }\n\n    function renderQueueMoves() {\n      const result = document.getElementById("queue-move-result");\n      const check = document.getElementById("queue-check-rooms");\n      if (!result || !check) return;\n      const moves = state.lastQueueResult?.moves || [];\n      result.hidden = !moves.length;\n      result.textContent = moves.map(describeQueueMove).join(" • ");\n      const pending = moves.filter(m => !m.ok && m.membership !== "destination");\n      result.className = "status " + (pending.length ? "warn" : "");\n      check.hidden = !pending.some(m => m.sourceMask && m.groupMask && m.endpointMask);\n      check.disabled = queueBusy || !!state.checkingMoves;\n    }\n\n    async function recheckQueueMoves() {\n      const last = state.lastQueueResult;\n      if (queueBusy || state.checkingMoves || !last?.moves?.length) return;\n      state.checkingMoves = true;\n      renderQueueMoves();\n      try {\n        const pending = last.moves.filter(move => !move.ok);\n        for (const move of pending) delete move.membership;\n        state.catalogRequested = true;\n        await observeQueueMoves(pending);\n        if (state.lastQueueResult !== last) return;\n        const complete = pending.every(move => move.membership);\n        setStatus(complete ? "Stanze rilette. Nessuna modifica inviata." : "Rilettura incompleta. Verifica l’inventario.", complete ? "" : "bad");\n      } catch (_) {\n        setStatus("Rilettura non riuscita. Nessuna modifica inviata.", "bad");\n      } finally {\n        state.checkingMoves = false;\n        renderQueueMoves();\n      }\n    }\n\n    async function runQueuedActions(execute = false) {\n      if (queueBusy) return;\n      queueBusy = true;\n      try {\n        if (typeof refreshQueueSelectionControls === "function") refreshQueueSelectionControls();\n        await runReviewedQueue(execute);\n      } finally {\n        queueBusy = false;\n        if (deviceField("editor")) renderDeviceEditor();\n        if (execute) document.getElementById("queue-confirm").value = "";\n        if (typeof refreshQueueSelectionControls === "function") refreshQueueSelectionControls();\n        if (document.getElementById("queue-status")?.classList) renderActionQueue();\n      }\n    }\n\n    async function runReviewedQueue(execute) {\n      const selected = JSON.parse(JSON.stringify(Array.from(state.selectedActions.values())));\n      const abort = () => {\n        state.lastQueueResult = {execute, results: selected.map(action =>\n          ({action, ok: false, skipped: true, error: "plan_or_preview_invalid"}))};\n        setStatus("Piano o anteprima non validi. Controlla la selezione e ripeti Anteprima coda.", "bad");\n      };\n      if (!selected.length) {\n        setStatus("Coda vuota", "bad");\n        return;\n      }\n      const confirm = document.getElementById("queue-confirm").value.trim();\n      if (execute && confirm !== "EXECUTE") {\n        setStatus("Per eseguire scrivi EXECUTE nel campo conferma", "bad");\n        return;\n      }\n      const deviceChange = selected.find(a => a.deviceChange)?.deviceChange;\n      if (deviceChange && !deviceActionsMatch(selected, deviceChange)) return abort();\n      if (!queueMatches(selected, execute)) return abort();\n      if (execute && !(await confirmQueueExecute(selected))) {\n        setStatus("Execute coda annullato", "warn");\n        return;\n      }\n      if (!queueMatches(selected, execute) || (execute && document.getElementById("queue-confirm").value.trim() !== "EXECUTE")) return abort();\n      const dependencies = execute ? queueMembershipDependencies(selected) : new Map();\n      const actions = execute ? orderQueueDependencies(selected, dependencies) : selected;\n      const guardedAdditions = new Set([...dependencies.values()].flatMap(dependency => dependency.additions.map(action => action.id)));\n      const additionResults = new Map(), moves = [];\n      const results = [];\n      for (const action of actions) {\n        if (action.stale) {\n          results.push({ok: false, skipped: true, error: "stale_action_not_in_current_plan", action});\n          continue;\n        }\n        if (execute && !action.executeAllowed) {\n          results.push({ok: false, skipped: true, error: "not_executable_from_panel", action});\n          continue;\n        }\n        const dependency = dependencies.get(action.id);\n        if (dependency) {\n          const verified = dependency.blocked ? {ok: false, reason: dependency.blocked}\n            : await verifyQueuedTargetMembership(additionResults.get(dependency.additions[0].id), action);\n          if (!dependency.blocked) {\n            const add = dependency.additions[0];\n            const observed = additionResults.get(add.id);\n            moves.push({addId:add.id, removeId:action.id, label:action.data.name || action.data.entity_id || "Dispositivo",\n              from:action.data.group_name, to:add.data.group_name, entity:observed?.entity,\n              endpointMask:observed?.endpointMask, groupMask:observed?.groupMask,\n              sourceMask:verified.sourceMask || action.deviceChange?.source?.group_id_masked});\n          }\n          if (!verified.ok) {\n            results.push({ok: false, skipped: true, error: verified.reason, action});\n            continue;\n          }\n        }\n        const observeAddition = execute && guardedAdditions.has(action.id);\n        const previous = observeAddition ? overviewReport(state.data, "add_endpoint_to_group") : null;\n        try {\n          const preview = validQueuePreview(action);\n          if (!queueMatches(selected, false)\n              || (execute && !preview)) {\n            results.push({ok: false, skipped: true, error: "plan_or_preview_invalid", action});\n            continue;\n          }\n          queuePreviews.delete(action.selection);\n          const result = await runAction(action.service, action.data, {\n            execute, confirmExecute: confirm, reload: true,\n            planKey: action.executeAllowed ? action.planKey : null,\n            previewToken: execute ? preview.token : undefined\n          });\n          const confirmed = result?.observed && result.operation_ok === true;\n          let ok = !!confirmed, error = "";\n          if (execute) {\n            ok = ok && result.outcome === "executed";\n            if (ok && action.service === "rename_group") {\n              try { ok = await verifyRenamedGroup(action, result); } catch (_) { ok = false; }\n              if (!ok) error = "group_rename_unverified";\n            }\n          }\n          else if (action.executeAllowed) ok = rememberPreview(action, result);\n          if (observeAddition) {\n            const observation = queueObservedAddition(action, previous, overviewReport(state.data, "add_endpoint_to_group"), result);\n            additionResults.set(action.id, observation);\n            ok = observation.ok;\n            error = observation.reason;\n          }\n          const outcome = ok ? result.outcome : result.operation_ok === false ? result.outcome : "unknown";\n          const message = error === "group_rename_unverified" ? "Verifica il nuovo nome nell’inventario prima di riprovare." : result.message;\n          results.push({ok, observed: !!result.observed, outcome, error:error || result.error, action, message});\n        } catch (err) {\n          if (observeAddition) additionResults.set(action.id, {ok: false, reason: "target_group_add_failed_or_uncertain"});\n          results.push({ok: false, action, outcome:"unknown", error: String(err)});\n        }\n      }\n      if (execute && deviceChange) {\n        let verified = false;\n        try { verified = await verifyDeviceChange(deviceChange); } catch (_) { /* Missing evidence. */ }\n        if (!verified) for (const row of results) {\n          if (row.ok) Object.assign(row, {ok:false, outcome:"unknown", error:"device_result_unverified"});\n        }\n        if (verified) for (const move of moves) move.membership = "destination";\n        document.getElementById("execute-controls").open = false;\n      }\n      const receipts = new Map(results.map(row => [row.action.id, row]));\n      const pairedIds = new Set(moves.flatMap(move => [move.addId, move.removeId]));\n      if (!deviceChange && moves.some(move => !receipts.get(move.removeId)?.skipped)) {\n        try { await observeQueueMoves(moves); } catch (_) { /* Missing evidence. */ }\n      }\n      for (const move of moves) {\n        const removal = receipts.get(move.removeId);\n        move.skipped = !!removal?.skipped;\n        move.ok = !!(receipts.get(move.addId)?.ok && removal?.ok && move.membership === "destination");\n        if (!move.ok) {\n          move.outcome = "unknown";\n          if (removal?.ok) Object.assign(removal, {ok:false, outcome:"unknown", error:"move_result_unverified"});\n        }\n      }\n      if (execute) {\n        // Retire attempted mutations and their dependent removals together.\n        // Never allow a partial move to be replayed as a standalone REMOVE.\n        for (const row of results) {\n          const action = row.action;\n          if (!action.executeAllowed) continue;\n          if (state.selectedActions.get(action.id)?.selection === action.selection) state.selectedActions.delete(action.id);\n          queuePreviews.delete(action.selection);\n        }\n        if (!state.selectedActions.size && typeof restoreHeldSelections === "function") restoreHeldSelections();\n      }\n      state.lastQueueResult = {execute, generated_at: new Date().toISOString(), results, moves};\n      persistQueueState();\n      await loadData();\n      const decisions = [...results.filter(row => !pairedIds.has(row.action.id)), ...moves];\n      const count = test => decisions.filter(test).length;\n      const uncertain = count(row => row.outcome === "unknown");\n      const skipped = count(row => row.outcome !== "unknown" && (row.skipped || ["skipped","blocked","unavailable"].includes(row.outcome)));\n      const confirmed = count(row => row.ok);\n      const failed = decisions.length - confirmed - skipped - uncertain;\n      setStatus((execute ? "Modifiche con riscontro " : "Anteprime verificate ") + confirmed\n        + " · Incerte " + uncertain + " · Bloccate o saltate " + skipped + " · Fallite o parziali " + failed\n        + (uncertain ? ". Controlla i report prima di riprovare." : ""), failed || uncertain || skipped ? "bad" : "");\n    }\n\n    document.querySelectorAll("[data-open-expert]").forEach(button => {\n      button.addEventListener("click", () => {\n        setView("tools");\n        document.getElementById("tool-search")?.focus();\n      });\n    });\n\n    document.querySelectorAll("[data-view]").forEach(button => {\n      button.addEventListener("click", () => {\n        const target = button.dataset.view;\n        if (target) { setView(target); window.scrollTo({ top: 0, behavior: "smooth" }); }\n      });\n    });\n\n    document.querySelectorAll("[data-open-proposals]").forEach(button => {\n      button.addEventListener("click", () => openResolveItem({view: "actions", reportId: "detail-plans", scope: "plan"}));\n    });\n    document.querySelectorAll("[data-open-results]").forEach(button => {\n      button.addEventListener("click", () => openResolveItem({view: "actions", reportId: "detail-apply", scope: "apply"}));\n    });\n    document.getElementById("rollback-report").addEventListener("change", event => {\n      document.getElementById("rollback-status").textContent = "";\n      document.getElementById("rollback-preview").disabled = !event.target.value;\n    });\n    document.getElementById("rollback-preview").addEventListener("click", () => previewRollback().catch(err => setStatus(String(err), "bad")));\n\n    document.querySelectorAll("button[data-service]").forEach(button => {\n      button.addEventListener("click", () => {\n        const service = button.dataset.service;\n        const data = servicePayloadFor(service, button.dataset.preset, button.dataset.format);\n        runAction(service, data).catch(err => setStatus(String(err), "bad"));\n      });\n    });\n    document.getElementById("device-clear-filters").addEventListener("click", clearDeviceFilters);\n    document.getElementById("device-review-only").addEventListener("change", event => {\n      state.deviceReviewOnly = event.target.checked;\n      state.deviceSearchOffset = 0;\n      renderGuidedWorklist();\n    });\n    const guidedSearchInput = document.getElementById("guided-search");\n    if (guidedSearchInput) guidedSearchInput.addEventListener("input", () => {\n      state.guidedSelection = ""; state.deviceSearchOffset = 0; state.guidedSearch = guidedSearchInput.value; state.guidedShowAll = false; renderGuidedWorklist();\n    });\n    const toolSearchInput = document.getElementById("tool-search");\n    if (toolSearchInput) {\n      toolSearchInput.addEventListener("input", () => {\n        state.toolSearch = toolSearchInput.value;\n        renderToolControls();\n        renderToolCards();\n      });\n    }\n    document.getElementById("reload").addEventListener("click", () => loadData().catch(err => setStatus(String(err), "bad")));\n    document.getElementById("history-diff-selected").addEventListener("click", runSelectedInventoryDiff);\n    document.getElementById("queue-select-visible").addEventListener("click", () => selectPlanRows(false));\n    document.getElementById("queue-select-filtered").addEventListener("click", () => selectPlanRows(true));\n    document.getElementById("open-device-editor").addEventListener("click", () => showDeviceEditor(deviceField("editor").hidden));\n    deviceField("form").addEventListener("input", renderDeviceEditor);\n    for (const [button, step] of [["prev",-1],["next",1]]) {\n      deviceField(button).addEventListener("click", () => {\n        state.devicePage += step;\n        renderDeviceEditor();\n      });\n    }\n    deviceField("form").addEventListener("submit", event => {\n      event.preventDefault();\n      const change = deviceProposal(deviceInventory());\n      if (change) deviceRequest(change);\n      else renderDeviceEditor();\n    });\n    deviceField("refresh").addEventListener("click", () => deviceRequest(null));\n    deviceField("queue").addEventListener("click", openQueueReview);\n    deviceField("return").addEventListener("click", () => {\n      setView("actions");\n      showDeviceEditor(true);\n    });\n    document.getElementById("open-group-rename").addEventListener("click", () => {\n      setView("rooms");\n      document.getElementById("group-rename").scrollIntoView({block:"start"});\n      const select = document.getElementById("group-rename-source");\n      (select.disabled ? document.getElementById("group-rename-refresh") : select).focus({preventScroll:true});\n    });\n    document.getElementById("group-rename-form").addEventListener("submit", prepareGroupRename);\n    document.getElementById("group-rename-form").addEventListener("input", renderGroupRename);\n    document.getElementById("group-rename-refresh").addEventListener("click", () => refreshRenameGroups().catch(() => setStatus("Lettura dei gruppi non riuscita.", "bad")));\n    document.getElementById("queue-clear").addEventListener("click", () => {\n      if (queueBusy) return;\n      const editing = Array.from(state.selectedActions.values()).some(a => a.deviceChange);\n      document.getElementById("queue-confirm").value = "";\n      document.getElementById("execute-controls").open = false;\n      state.selectedActions.clear();\n      queuePreviews.clear();\n      state.queueWarning = "";\n      state.lastQueueResult = null;\n      restoreHeldSelections();\n      persistQueueState();\n      render();\n      if (editing) showDeviceEditor(true);\n    });\n    document.getElementById("queue-build-approved-yaml-plan").addEventListener("click", () => buildApprovedYamlPlanFromQueue().catch(err => setStatus(String(err), "bad")));\n    document.getElementById("queue-build-approved-policy-plan").addEventListener("click", () => buildApprovedPolicyPlanFromQueue().catch(err => setStatus(String(err), "bad")));\n    document.getElementById("queue-dry-run").addEventListener("click", () => runQueuedActions(false).catch(err => setStatus(String(err), "bad")));\n    document.getElementById("queue-execute").addEventListener("click", () => runQueuedActions(true).catch(err => setStatus(String(err), "bad")));\n    document.getElementById("discovery-dry-run").addEventListener("click", () => {\n      const skillId = document.getElementById("discovery-skill-id").value.trim();\n      if (!skillId) {\n        setStatus("Inserisci lo Skill ID per simulare la ricerca.", "bad");\n        return;\n      }\n      const data = {\n        skill_id: skillId,\n        skill_stage: document.getElementById("discovery-skill-stage").value || "LIVE",\n        pams_partner_id: document.getElementById("discovery-pams-partner-id").value.trim()\n      };\n      runAction("start_discovery", data).catch(err => setStatus(String(err), "bad"));\n    });\n    document.addEventListener("visibilitychange", refreshQueueExpiry);\n    window.addEventListener("pageshow", refreshQueueExpiry);\n    document.getElementById("queue-check-rooms").addEventListener("click", recheckQueueMoves);\n    document.querySelectorAll("[data-open-queue]").forEach(button => button.addEventListener("click", openQueueReview));\n    loadQueueState();\n    loadData().catch(err => setStatus(String(err), "bad"));\n'
-)

@@ -139,6 +139,12 @@ class ForbiddenArtifactContracts(unittest.TestCase):
         # Review visible content and PNG chunks before changing these hashes.
         folder = REPO_ROOT / "docs" / "screenshots"
         reviewed = {
+            "room-simulation.png":
+                "e934512f6c66468a6703b9301f5487c528dd4c921082e31904634fb6825bba04",
+            "composite-wizard.png":
+                "a7fa8c578bb900fa7b482a5e356693a023947f5822f0ec772900e51679829c10",
+            "tool-index.png":
+                "379b6981169ae7ab95044bd894af83017b1214c93255b20b87498b7ecb1f210f",
             "room-move.png":
                 "40a6ad93ed51a97d504c90eb4d9119026064586a3571cd4afe85de6304b64fe5",
             "room-review.png":

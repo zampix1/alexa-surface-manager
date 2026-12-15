@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased · Phase 21C
+
+- Add an optional five-destination layout. Keep the classic view as the
+  initial default and remember the choice locally when storage is available.
+- Compare devices sharing names or aliases and filter by Alexa type and
+  presence of an HA reference. Return from a device card to the same room.
+- Trace nested Alexa groups, voice assistants and HA area and floor context.
+  Estimate targets for five command families using the voice report rules.
+- Select local light components, inspect brightness, white temperature and
+  color modes, and check script and Matter requirements before YAML preview.
+- Group activity by outcome and link to report comparison, export, recovery
+  and cleanup previews. Index all 61 catalog entries by task and previous
+  labels. Opening an index entry leaves execution to the existing controls.
+- Keep all service schemas, approval checks and the internal controller
+  unchanged. The panel now stores its JavaScript as readable source lines.
+
 ## Unreleased · Phase 21B
 
 - Suggest an eligible Alexa Media Player account during setup. Group report

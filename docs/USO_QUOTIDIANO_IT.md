@@ -12,9 +12,84 @@ Questa guida si riferisce al candidato beta. Il catalogo presenta 59 servizi.
 Il sessantesimo, `control_master_light`, è riservato ai template delle luci
 composte. Controlla la versione del codice prima di seguire la guida.
 
+## Vista guidata
+
+Nel codice di sviluppo della fase 21C scegli **Prova la nuova vista** in
+alto a destra. Il browser ricorda la preferenza se consente il salvataggio
+locale. **Vista classica** ripristina le tre modalità. La beta.2 distribuita
+su GitHub precede questa funzione.
+
+### Capire cosa potrebbe accendersi
+
+1. In **Casa** scegli **Leggi dispositivi e stanze**, poi **Confronta con
+   Home Assistant**. Dopo un riavvio o un cambio di account aggiorna
+   l'elenco prima di simulare.
+2. In **Stanze** scegli la stanza dell'Echo. Controlla gli assistenti
+   associati, i gruppi inclusi e gli eventuali piani indicati da HA.
+3. Seleziona **Alexa, spegni le luci** e premi **Simula**. Se una tapparella
+   compare tra i possibili destinatari, apri **Scheda** e controlla la
+   categoria e le capacità che dichiara ad Alexa. Poi usa **Torna alla
+   stanza** e confronta il risultato con **Alexa, alza le tapparelle**.
+4. Verifica gli avvisi sui percorsi multipli. Un gruppo HA e una stanza
+   possono raggiungere la stessa luce. Da questo dato non si può dedurre
+   che il dispositivo riceverà due comandi. La sezione **Dati insufficienti**
+   segnala i membri per cui manca una classificazione.
+
+La simulazione è locale. Stima i destinatari in base al catalogo salvato.
+Solo una prova con l'Echo verifica la frase pronunciata e la risposta
+fisica. [Vedi la simulazione sul telefono](screenshots/room-simulation.png).
+
+### Distinguere due luci con lo stesso nome
+
+In **Dispositivi** seleziona **Nomi o alias in comune**. Restringi la lista
+per tipo Alexa e presenza di un riferimento HA. La scheda affianca le voci
+con nome o alias condiviso, stanza, produttore e ID mascherato. Un nome
+uguale può indicare due apparecchi distinti. Se la selezione è ambigua,
+verifica l'origine prima di preparare una modifica. **Azzera filtri**
+ripristina l'elenco anche quando la casella di ricerca è vuota.
+
+### Abbinare un relè e una lampadina smart
+
+Apri **Dispositivi → Abbina relè e lampadina**, disponibile anche prima di
+leggere il catalogo Alexa. Dalla scheda di una luce puoi anche scegliere
+**Prepara una luce composta**. Se ASM trova la relativa entità locale, la
+propone nel modulo.
+
+1. Scegli il relè che alimenta la lampadina e la lampadina che gestisce le
+   funzioni. Puoi digitare gli ID se mancano nell'elenco. Controlla sempre
+   l'abbinamento fisico.
+2. Controlla luminosità, temperatura del bianco e colore. **Da verificare**
+   indica dati mancanti o una luce indisponibile. Usa il template Matter
+   con una lampadina registrata da Matter. Per il template standard verifica
+   gli script elencati dal wizard.
+3. Assegna un terzo ID libero alla luce composta. Scegli **Genera anteprima
+   YAML** e leggi gli avvisi. Quando il piano è pronto trovi i tre frammenti
+   per la luce, la relazione tra componenti e l'esposizione ad Alexa.
+   L'installazione dei frammenti e la verifica della configurazione restano
+   manuali. Esponi ad Alexa soltanto la luce composta.
+
+[Vedi il modulo di abbinamento](screenshots/composite-wizard.png).
+
+### Ritrovare un esito o un vecchio comando
+
+In **Attività** filtra per **Da verificare**, **Modifiche**, **Simulazioni**
+o **Report**. Vedi l'ultimo esito per funzione e la coda della sessione.
+**Vai allo storico** porta alle versioni precedenti. Il ripristino richiede
+un report compatibile di correzione o assegnazione aree. L'anteprima non
+annulla la coda. Quando un esito resta incerto, controlla il destinatario
+prima di ripetere una scrittura.
+
+In **Strumenti** cerca il nome precedente, la nuova dicitura o il codice
+del servizio. **Indice completo** rispetta i filtri. Se mancano voci premi
+**Azzera filtri**. Aprire una voce porta alla scheda del comando. Leggi
+l'effetto e i requisiti prima di procedere. Le voci informative indicano
+dove preparare l'azione o quando occorre il servizio HA.
+
+[Vedi l'indice degli strumenti](screenshots/tool-index.png).
+
 ## Al primo avvio
 
-Queste istruzioni descrivono il codice della fase 21B, successivo alla beta.2.
+Queste istruzioni descrivono il primo avvio introdotto nella fase 21B.
 
 1. **Scegli l'account.** Installa Alexa Media Player (AMP) e accedi ad Amazon.
    Quando aggiungi ASM, il modulo propone l'unico account idoneo. Se AMP è

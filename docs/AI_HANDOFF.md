@@ -1,5 +1,39 @@
 # Beta validation record
 
+## Phase 21C · Optional guided navigation
+
+**2026-12-15 · Development after beta.2.** The panel offers Casa,
+Dispositivi, Stanze, Attività and Strumenti. Classic is still the initial
+layout. The browser stores a layout preference. All 61 catalog entries,
+including the two pairs of variants, reuse the existing dispatch path.
+The same 60 services, 252 fields and execution boundaries remain in place.
+
+- Local suites passed 1,074 tests and skipped eight. Seven depend on
+  excluded private fixtures and one on platform file permissions.
+  Chromium checks covered both layouts, a delayed second catalog page,
+  nested rooms, device comparisons, the light wizard, activity, command
+  routing and simulated writes on desktop and phone widths.
+- Installed the 54-file build on isolated Core 2026.12.2 and verified
+  the served HTML, authentication boundaries, options and report binding.
+  Ran the extended workflow with 22 successful steps, 13 optional steps
+  unavailable and no errors or blocked steps. Restored the original
+  settings and verified the original reports and entity IDs.
+- Compared the guided simulation's target sets with the voice report for
+  each group and command family. All matched. Shared rules make this a
+  consistency check only. No Echo command, physical actuation or cloud
+  mutation was attempted. The lab has no local smart bulbs. A synthetic
+  standard pair produced three YAML snippets, left uninstalled.
+- See the [walkthrough](USO_QUOTIDIANO_IT.md#vista-guidata),
+  [browser checks](VERIFICA_PANNELLO_IT.md#fase-21c) and
+  [command map](MATRICE_COMANDI_IT.md#fase-21c). Screenshots use synthetic
+  data. Keep real catalogs and test rig details out of source control.
+
+**Next · 21D.** Compare classic and guided layouts on a clean installation
+with first-time users. Record task completion, wrong turns, requests for
+help and whether users can predict effects. Validate writes only with
+dedicated test objects before changing the default. Refresh the release
+PDFs before publishing a new version.
+
 ## Phase 21B · Guided first use and device comparison
 
 **2026-12-15 · Development branch after beta.2.** The installed lab package
@@ -25,10 +59,8 @@ excluded lab fixtures and one platform permission check).
   Keep all private data outside source control. The editor and queue
   mutation tests use simulated clients.
 - See [first-use checks](VERIFICA_PANNELLO_IT.md#fase-21b) and
-  [panel actions](MATRICE_COMANDI_IT.md#fase-21b). Next is 21C for rooms,
-  simulations, composite lighting, activity and the tools index. Reserve
-  comparison with new users for 21D. Refresh release PDFs and screenshots
-  before the next release.
+  [panel actions](MATRICE_COMANDI_IT.md#fase-21b). The following phase
+  extends this workflow to rooms, lighting, activity and tools.
 
 ## Phase 21A · Unreleased changes after beta.2
 

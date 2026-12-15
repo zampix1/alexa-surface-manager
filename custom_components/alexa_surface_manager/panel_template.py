@@ -19,7 +19,17 @@ _MID = """  </style>
 </head>
 <body>
   <header>
-    <h1>Alexa Surface Manager</h1>
+    <div class="workspace-title">
+      <h1>Alexa Surface Manager</h1>
+      <button type="button" class="link-button" id="workspace-toggle">Prova la nuova vista</button>
+    </div>
+    <nav id="workspace-nav" aria-label="Navigazione principale" hidden>
+      <button type="button" data-space="home">Casa</button>
+      <button type="button" data-space="devices">Dispositivi</button>
+      <button type="button" data-space="rooms">Stanze</button>
+      <button type="button" data-space="history">Attività</button>
+      <button type="button" data-space="tools">Strumenti</button>
+    </nav>
     <nav id="mode-bar" class="mode-bar" role="tablist" aria-label="Modalità"></nav>
     <div id="attention-banner" class="attention-banner" role="status" aria-live="polite"></div>
     <div id="status" class="status" role="status" aria-live="polite" hidden></div>
@@ -33,10 +43,21 @@ _MID = """  </style>
       <article id="device-card" aria-labelledby="device-card-title" hidden></article>
       <div id="home-content">
       <section id="guided-start" aria-labelledby="start-title" aria-live="polite"></section>
+      <div id="workspace-device-tools" class="workspace-links" hidden>
+        <h2>Dispositivi</h2>
+        <button type="button" id="workspace-light">Abbina relè e lampadina</button>
+        <button type="button" data-jump="inventory">Inventario e regole</button>
+        <button type="button" data-jump="actions">Editor e coda</button>
+      </div>
       <div id="device-browser" hidden>
         <div class="device-tools">
           <label for="guided-search">Cerca un dispositivo o un problema</label>
           <input id="guided-search" class="guided-search" type="search" placeholder="Nome, alias, stanza, tipo o entità" autocomplete="off">
+          <div class="workspace-filters" id="workspace-filters" hidden>
+            <label>Riferimento HA<select id="workspace-source"><option value="">Tutti</option><option value="ha">Con entità HA</option><option value="other">Senza entità HA</option></select></label>
+            <label>Tipo Alexa<select id="workspace-type"><option value="">Tutti i tipi</option></select></label>
+            <label class="device-filter"><input type="checkbox" id="workspace-duplicates"> Nomi o alias in comune</label>
+          </div>
           <label class="device-filter"><input type="checkbox" id="device-review-only"> Solo da esaminare <span id="device-review-count"></span></label>
           <button type="button" class="link-button" id="device-clear-filters">Azzera filtri</button>
         </div>
@@ -160,6 +181,12 @@ _MID = """  </style>
     <section id="voice-ready-overview" class="voice-overview" data-views="all"></section>
     <section id="dashboard-focus" class="dashboard-focus" data-views="all"></section>
     <section id="metrics" class="metrics" data-views="all"></section>
+    <section id="room-studio" class="workspace-panel" data-views="rooms"></section>
+    <div class="workspace-links" id="studio-links" data-views="rooms">
+      <button type="button" data-lookup="build_room_sync_plan">Dalle aree HA alle stanze Alexa</button>
+      <button type="button" data-lookup="suggest_ha_areas_from_alexa">Dalle stanze Alexa alle aree HA</button>
+      <button type="button" data-lookup="build_voice_command_report">Analisi vocale di tutte le stanze</button>
+    </div>
     <section id="group-rename" class="action-panel" data-views="rooms" aria-labelledby="group-rename-title">
       <h2 id="group-rename-title">Rinomina un gruppo Alexa</h2>
       <p class="muted">Cambia il nome usato nei comandi vocali. I dispositivi nel gruppo e le aree di Home Assistant restano invariati.</p>
@@ -186,7 +213,18 @@ _MID = """  </style>
     </details>
       <p class="advanced-tools-intro">Funzioni tecniche, diagnostica e operazioni manuali. Le modifiche richiedono sempre una conferma esplicita.</p>
       <div class="tool-controls" id="command-menu">
+        <div id="workspace-shortcuts" class="workspace-links" hidden>
+          <button type="button" data-jump="yaml">Esposizione e YAML</button>
+          <button type="button" data-jump="native">Compatibilità Alexa</button>
+          <button type="button" data-jump="all">Tutte le sezioni</button>
+        </div>
         <input type="search" id="tool-search" placeholder="Cerca servizio o funzione" aria-label="Cerca servizio o funzione">
+        <button id="tool-reset" type="button" class="link-button" hidden>Azzera filtri</button>
+        <details id="workspace-directory" hidden>
+          <summary>Indice completo</summary>
+          <p>La ricerca filtra anche questo indice. Ogni voce apre la scheda del comando senza eseguirlo.</p>
+          <div id="workspace-index"></div>
+        </details>
         <details class="catalog-filters">
           <summary>Filtra per categoria o tipo di operazione</summary>
         <div id="tool-category-filters" class="filters" aria-label="Filtra per categoria"></div>
@@ -387,6 +425,7 @@ _MID = """  </style>
         </div>
       </div>
     </details>
+    <section id="activity-studio" class="workspace-panel" data-views="history"></section>
     <section data-views="history all">
       <h2>Storico report</h2>
       <section id="history-summary" class="metrics"></section>

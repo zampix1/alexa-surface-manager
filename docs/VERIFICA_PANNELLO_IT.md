@@ -1,5 +1,35 @@
 # Revisione del pannello prima della beta
 
+## Fase 21C
+
+**15 dicembre 2026 · Navigazione facoltativa.** La prima apertura mantiene
+la vista classica. Il passaggio alla [vista guidata](USO_QUOTIDIANO_IT.md#vista-guidata)
+è reversibile. La [matrice](MATRICE_COMANDI_IT.md#fase-21c) documenta anche
+le varianti che condividono un servizio.
+
+| Verifica | Riscontro |
+|---|---|
+| Chromium a 1366 e 380 px | Passaggio tra le due viste e ricarica, ricerca, omonimi, ripristino filtri, scheda, luce composta, attività, 61 destinazioni e collegamenti secondari. Nessuna esecuzione all'apertura di una voce. |
+| Catalogo sintetico | Cinque famiglie di comandi per stanza con gruppi annidati, aree discordanti, omonimi ed Echo. Prova anche con 254 dispositivi e destinatari nella seconda pagina ritardata. |
+| Abbinamento | Scelta da elenchi HA e inserimento manuale, tre ID distinti, template Matter e standard, modalità colore, script mancanti, piano completo e bloccato. |
+| Esiti | Filtri di attività, bozze, spostamenti, esiti incompleti e ripristini compatibili. Client simulati per le scritture, compresi rifiuto, annullamento e verifica successiva. |
+| Laboratorio | Dopo il riavvio il pannello servito e i 54 file coincidono con il pacchetto. Le API dati, riepilogo e azioni rifiutano l'accesso anonimo. |
+
+**Catalogo autenticato.** Con una cartella temporanea vuota sono stati
+eseguiti controllo sessione, lettura, confronto, elenco stanze, report
+vocale e analisi estesa. Le risposte sono state riprodotte in memoria
+nel pannello con rete intercettata a entrambe le larghezze. Per ogni
+gruppo e ognuna delle cinque famiglie, l'insieme dei destinatari stimati
+dal pannello coincide con il report vocale. Questo confronto controlla la
+coerenza interna di ASM. Le due viste condividono le regole di selezione.
+
+**Limiti.** Il laboratorio non replica i dispositivi fisici dell'impianto.
+Gli stati locali mancanti producono avvisi. La simulazione non prova il
+riconoscimento della frase da parte di un Echo. L'anteprima standard su
+ID sintetici ha prodotto tre frammenti YAML senza installarli. Nessun
+comando fisico, modifica del catalogo o recupero reale in questa prova.
+Al termine sono stati verificati opzioni, report originali e ID invariati.
+
 ## Fase 21B
 
 **15 dicembre 2026 · Primo avvio, ricerca e scheda dispositivo.** Con una

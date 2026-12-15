@@ -442,6 +442,49 @@ def _session_reading(payload: dict[str, Any]) -> str:
     return "error" if payload else "unknown"
 
 
+def _light_candidates(hass: HomeAssistant) -> dict[str, list[Any]]:
+    """Offer local components to the admin wizard, independently of Alexa inventory."""
+    result: dict[str, list[Any]] = {"switches": [], "lights": [], "scripts": []}
+    states = getattr(getattr(hass, "states", None), "async_all", None)
+    if not callable(states):
+        return result
+    from . import _ha_area_for_entity, _registry_item, _registry_value
+
+    entities = entity_registry.async_get(hass)
+    devices = device_registry.async_get(hass)
+    areas = area_registry.async_get(hass)
+    for domain, key in (("switch", "switches"), ("light", "lights")):
+        for state in states(domain):
+            entity_id = state.entity_id
+            if not re.fullmatch(domain + r"\.[a-z0-9_]+", entity_id):
+                continue
+            attrs = state.attributes
+            entry = _registry_item(entities, "async_get", "entities", entity_id)
+            area, _ = _ha_area_for_entity(entity_id, entities, devices, areas)
+            row = {
+                "entity_id": entity_id, "name": attrs.get("friendly_name") or entity_id,
+                "area": area, "platform": _registry_value(entry, "platform"),
+                "available": state.state not in ("unknown", "unavailable"),
+            }
+            if domain == "light":
+                modes = attrs.get("supported_color_modes")
+                row["color_modes"] = sorted(m for m in modes if isinstance(m, str)) if isinstance(
+                    modes, (list, tuple, set, frozenset)
+                ) else []
+            result[key].append(row)
+        result[key].sort(key=lambda row: (str(row["name"]).casefold(), row["entity_id"]))
+    helpers = {
+        "script.matter_shelly_master_on", "script.matter_shelly_master_off",
+        "script.matter_shelly_master_set_level", "script.matter_shelly_master_set_temperature",
+        "script.matter_shelly_master_set_hs", "script.matter_shelly_master_set_rgb",
+    }
+    result["scripts"] = sorted(
+        state.entity_id for state in states("script")
+        if state.entity_id in helpers and state.state not in ("unknown", "unavailable")
+    )
+    return result
+
+
 def _amp_state(hass: HomeAssistant, selector: str | None) -> str:
     """Resolve the configured AMP entry locally. Its state cannot prove cloud access."""
     manager = getattr(hass, "config_entries", None)
@@ -604,6 +647,14 @@ def _inventory_slice(report: dict[str, Any], start: int) -> dict[str, list[dict[
             if section == "groups":
                 if type(row.get("child_group_count")) is int:
                     item["child_group_count"] = row["child_group_count"]
+                children = row.get("child_group_ids_masked")
+                if isinstance(children, list):
+                    item["child_group_ids_masked"] = [
+                        value for value in children[:MAX_PANEL_ROWS]
+                        if isinstance(value, str) and re.fullmatch(r"sha1:[0-9a-f]{12}", value)
+                    ]
+                    if len(item["child_group_ids_masked"]) != len(children):
+                        item["children_incomplete"] = True
             else:
                 keys = ("display_categories", "appliance_types", "capabilities") if section == "endpoints" else ("display_categories",)
                 for key in keys:
@@ -621,13 +672,21 @@ def _add_ha_context(hass: HomeAssistant, data: dict[str, Any]) -> None:
     # The integration imports the panel during startup. Use its audit rules
     # here after setup, including entity overrides and configured room names.
     from . import _alexa_room_name_for_area, _ha_area_for_entity, _registry_item, _registry_value
+    from . import _ha_entity_area_detail, _ha_group_child_entities, _voice_command_matches
+    from .const import DEFAULT_VOICE_COMMANDS
 
     entities = entity_registry.async_get(hass)
     devices = device_registry.async_get(hass)
     areas = area_registry.async_get(hass)
     states = getattr(hass, "states", None)
+    floors = None
     for endpoint in data.get("endpoints", ()):
         entity_id = endpoint.get("entity_id")
+        # Reuse the report rules for every page, including external devices.
+        if "capabilities" in endpoint and (not entity_id or isinstance(entity_id, str)):
+            endpoint["voice_commands"] = [
+                cmd for cmd in DEFAULT_VOICE_COMMANDS if _voice_command_matches(endpoint, cmd)
+            ]
         if not entity_id:
             continue
         if endpoint.get("manufacturer") != "Home Assistant":
@@ -641,6 +700,21 @@ def _add_ha_context(hass: HomeAssistant, data: dict[str, Any]) -> None:
         entry = _registry_item(entities, "async_get", "entities", entity_id)
         state = states.get(entity_id) if states is not None else None
         area, source = _ha_area_for_entity(entity_id, entities, devices, areas)
+        if area:
+            area_id, _, _ = _ha_entity_area_detail(entity_id, entities, devices, areas)
+            area_entry = _registry_item(areas, "async_get_area", "areas", area_id)
+            floor_id = _registry_value(area_entry, "floor_id")
+            if floor_id:
+                # Optional context only. Never infer a floor from the area's name.
+                if floors is None:
+                    try:
+                        from homeassistant.helpers import floor_registry
+                        floors = floor_registry.async_get(hass)
+                    except (ImportError, KeyError, AttributeError):
+                        floors = False
+                floor = _registry_item(floors, "async_get_floor", "floors", floor_id)
+                if name := _registry_value(floor, "name"):
+                    endpoint["ha_floor"] = name
         if state is not None:
             status = "unavailable" if state.state == "unavailable" else "found"
         elif states is None or entities is None:
@@ -648,6 +722,14 @@ def _add_ha_context(hass: HomeAssistant, data: dict[str, Any]) -> None:
         else:
             status = "unavailable" if entry is not None else "missing"
         attrs = state.attributes if state is not None else {}
+        endpoint["ha_id_masked"] = stable_mask(entity_id)
+        if states is not None:
+            children = _ha_group_child_entities(hass, entity_id, entity_registry=entities)
+            if children:
+                # The children need not themselves be exposed to Alexa.
+                endpoint["ha_children_masked"] = [stable_mask(key) for key in sorted(children)[:MAX_PANEL_ROWS]]
+                if len(children) > MAX_PANEL_ROWS:
+                    endpoint["ha_children_incomplete"] = True
         endpoint["ha"] = {
             "status": status, "domain": entity_id.split(".", 1)[0],
             "name": attrs.get("friendly_name") or _registry_value(entry, "name") or _registry_value(entry, "original_name"),
@@ -918,6 +1000,7 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
             _add_ha_context(hass, inventory["data"])
         session = data["reports"][SERVICE_CHECK_ALEXA_SESSION]
         selector = getattr(client, "account", None)
+        data["light_candidates"] = _light_candidates(hass)
         data["setup"] = {
             "amp": _amp_state(hass, selector), "account_selected": bool(selector),
             "session": session.get("session_state", "unknown"), "session_at": session.get("generated_at"),

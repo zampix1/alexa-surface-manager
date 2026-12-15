@@ -1,5 +1,20 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
 
+## Fase 21C
+
+Confermati 60 servizi, 252 campi e gli stessi requisiti di esecuzione.
+Le 61 voci della [nuova navigazione](MATRICE_COMANDI_IT.md#fase-21c)
+riusano il catalogo esistente. `control_master_light` resta interno.
+
+Sul laboratorio sono stati richiamati dal percorso API del pannello
+`check_alexa_session`, `refresh_inventory`, `audit_alexa_to_ha`,
+`list_rooms`, `build_voice_command_report`, `build_master_feature_create_plan`
+e `run_voice_ready_check`. Verificata la corrispondenza tra richiesta,
+file e revisione del report. L'analisi estesa ha restituito 22 passaggi
+riusciti e 13 facoltativi non disponibili, senza errori o blocchi.
+Il piano luce usa ID sintetici. Le prove di scrittura e ripristino della
+21C sono simulate. Le prove reali delle fasi precedenti restano distinte.
+
 ## Fase 21B
 
 Verificati sul laboratorio i 54 file installati, il contenuto del pannello
