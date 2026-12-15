@@ -3,40 +3,48 @@
     "step": {
       "user": {
         "title": "Alexa Surface Manager",
-        "description": "Configure Alexa cloud diagnostics and repair tooling. The integration is report-only unless an explicit write service is called with confirmation.",
+        "description": "ASM uses the Alexa Media Player session. Setup does not change devices or groups.",
         "data": {
           "account": "Alexa Media Player account email",
           "output_dir": "Report output directory",
           "room_name_map": "Room name map JSON"
         },
         "data_description": {
-          "account": "Leave blank for one account. Otherwise enter the full email matching exactly one Alexa Media Player entry.",
+          "account": "Leave blank for one account. Otherwise enter the full email of exactly one enabled Alexa Media Player entry. Refresh the inventory after changing accounts.",
           "output_dir": "Directory below the Home Assistant config folder where JSON reports are written.",
-          "room_name_map": "Optional JSON object used to normalize Alexa room names, for example mapping \"Camera da letto\" to \"Camera\"."
+          "room_name_map": "Optional JSON object mapping Home Assistant area names to Alexa rooms, for example {\"Study\": \"Office\"}."
         }
       }
     },
     "error": {
-      "invalid_room_name_map": "Room name map must be valid JSON object text."
+      "invalid_room_name_map": "Room name map must be valid JSON object text.",
+      "account_not_found": "No matching Alexa Media Player account. Check the email in Devices and services.",
+      "account_disabled": "The selected account is disabled. Enable it in Alexa Media Player.",
+      "account_ambiguous": "Multiple entries match. Enter the full email or resolve duplicate accounts in Alexa Media Player."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Alexa Surface Manager options",
-        "description": "Update report output and room name normalization.",
+        "title": "Alexa Surface Manager",
+        "description": "Update the account, report directory or room names. Changing options invalidates pending previews.",
         "data": {
+          "account": "Alexa Media Player account email",
           "output_dir": "Report output directory",
           "room_name_map": "Room name map JSON"
         },
         "data_description": {
+          "account": "Leave blank for one account. Otherwise enter the full email of exactly one enabled Alexa Media Player entry. Refresh the inventory after changing accounts.",
           "output_dir": "Directory below the Home Assistant config folder where JSON reports are written.",
-          "room_name_map": "Optional JSON object used to normalize Alexa room names."
+          "room_name_map": "Optional JSON object mapping Home Assistant area names to Alexa rooms, for example {\"Study\": \"Office\"}."
         }
       }
     },
     "error": {
-      "invalid_room_name_map": "Room name map must be valid JSON object text."
+      "invalid_room_name_map": "Room name map must be valid JSON object text.",
+      "account_not_found": "No matching Alexa Media Player account. Check the email in Devices and services.",
+      "account_disabled": "The selected account is disabled. Enable it in Alexa Media Player.",
+      "account_ambiguous": "Multiple entries match. Enter the full email or resolve duplicate accounts in Alexa Media Player."
     }
   }
 }

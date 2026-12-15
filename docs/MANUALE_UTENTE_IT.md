@@ -87,6 +87,10 @@ installazione puoi scegliere il pacchetto manuale.
 2. Apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e scegli **Alexa Surface Manager**. Con un solo account AMP lascia vuoto `account`. La configurazione iniziale non contatta Alexa e non crea report.
 3. Quando salvi le opzioni, Home Assistant ricarica automaticamente ASM. Prima di applicare modifiche genera una nuova anteprima.
 
+Dalla fase 21A puoi correggere o svuotare il campo account dalle opzioni.
+Se specifichi un indirizzo, deve corrispondere a una sola configurazione
+AMP attiva. In caso di sessione scaduta, accedi nuovamente tramite AMP.
+
 **Rimozione.** Se rimuovi o disabiliti l'ultima configurazione attiva, la voce nella barra laterale e i servizi scompaiono. Anche per un amministratore, la pagina HTML e le API di ASM restituiscono HTTP 404 finché non aggiungi o riattivi l'integrazione. I file locali restano sul disco.
 
 **Configurazione YAML.** Se hai dichiarato esplicitamente `alexa_surface_manager:` in `configuration.yaml`, ASM torna a usare quelle impostazioni quando rimuovi o disabiliti la configurazione creata dall'interfaccia. In questo caso il pannello e i servizi restano disponibili.
@@ -140,7 +144,7 @@ e una domanda concreta, per esempio perché due luci rispondono allo stesso nome
 
 | Dove andare | Che cosa puoi fare |
 | --- | --- |
-| **Panoramica** | Premi **Aggiorna analisi**. Cerca il dispositivo, leggi la causa e verifica quando è stato osservato. Apri una proposta per conoscere l'effetto. |
+| **Panoramica** | Premi **Aggiorna analisi**. Nella fase 21A il pulsante indica i 35 passaggi. Cerca anche i dispositivi privi di avvisi e apri il risultato per controllare le stanze. |
 | **Risolvi** | Esamina le differenze, apri i dettagli della proposta e controlla i destinatari in **Piani operativi**. Usa **Vai a sezione** per Stanze, Voce/YAML o Compatibilità Alexa. |
 | **Strumenti avanzati** | Cerca uno strumento per nome, effetto o codice servizio. Puoi filtrare per categoria e tipo di operazione. Da **Vai a sezione** raggiungi Inventario, Storico e Tutto. |
 
@@ -179,7 +183,7 @@ caricamento si interrompe o l’inventario cambia durante la lettura.
 **Prepara la modifica** verifica la selezione sul catalogo e apre la coda.
 Se la coda è già occupata, rivedi prima le azioni presenti. Per uno
 spostamento tieni insieme le due righe. Esegui **Anteprima coda**, apri i
-controlli, digita `EXECUTE` entro cinque minuti e conferma la lista.
+controlli, digita `EXECUTE` e conferma la lista prima della scadenza.
 Attendi **Verificato su Alexa**. Se l’esito è incerto premi **Torna ai dispositivi**
 e **Aggiorna elenco**. Se il dispositivo compare in entrambe le stanze,
 verifica la destinazione prima di rimuovere l’assegnazione precedente.
@@ -203,8 +207,9 @@ verifica nome e membri nell’elenco delle stanze.
 3. Controlla tutte le righe. Esegui **Anteprima coda**. Il pannello permette
    di applicare solo rinomine di dispositivo o di gruppo e aggiunte o
    rimozioni di un dispositivo da un gruppo.
-4. Per queste quattro operazioni, entro cinque minuti digita `EXECUTE` e
-   conferma l'elenco. Il pannello richiede un piano di massimo 24 ore.
+4. Per queste quattro operazioni digita `EXECUTE` e conferma l'elenco.
+   L'anteprima dura al massimo cinque minuti e scade prima se il piano
+   raggiunge le 24 ore.
    Un cambio di account, destinatario o piano invalida l'anteprima.
    Ricaricare la pagina richiede una nuova anteprima.
 5. Rileggi l'inventario. Se il risultato è incerto controlla che cosa è
@@ -217,7 +222,7 @@ nei dati del servizio. Il campo di conferma della coda accetta solo `EXECUTE`.
 
 ### Relè e lampadina come una sola luce
 
-1. In **Strumenti avanzati** cerca **Crea una luce composta** e premi
+1. In **Strumenti avanzati** cerca **luce composta** e premi
    **Scegli le entità**. Inserisci il relè di alimentazione, la lampadina
    intelligente e un nuovo identificativo per la luce unica. Imposta nome
    e area se li conosci.
@@ -304,7 +309,8 @@ ASM è costruito attorno al principio **"anteprima prima, applica solo con confe
 
 1. Usa un amministratore attivo e verifica che la selezione di Alexa Media
    Player identifichi un solo account. Controlla la sessione da **Strumenti avanzati**.
-2. Torna in **Panoramica** e premi **Aggiorna analisi**. Puoi farlo anche
+2. Torna in **Panoramica** e premi **Aggiorna analisi** (nella fase 21A
+   **Aggiorna analisi · 35 passaggi**). Puoi farlo anche
    senza `alexa.yaml`. Le verifiche che lo richiedono restano facoltative.
    Un file esistente ma malformato richiede invece una correzione.
 3. Leggi il riepilogo. La prima analisi può saltare il confronto perché
@@ -668,6 +674,13 @@ Due verità utili:
 
 ## 15. Applicare una modifica in sicurezza
 
+**Pannello successivo alla beta.2.** Controlla se stai includendo le sole
+righe mostrate o tutte le proposte filtrate. Se esiste già una bozza,
+scegli esplicitamente quali proposte rivedere. Prima di confermare scorri
+l'elenco completo. Quando il conto alla rovescia termina, genera una nuova
+anteprima. Per uno spostamento incerto controlla entrambe le stanze prima
+di riprovare. Vedi la [guida alla coda](USO_QUOTIDIANO_IT.md#come-confermare-una-proposta).
+
 Lista di controllo rigorosa. Non saltare passaggi.
 
 1. **Report fresco:** rigenera il report/audit pertinente (dati vecchi = decisioni sbagliate).
@@ -720,6 +733,12 @@ Per ripristinare l'area di un'entità, seleziona il report di esecuzione di `app
 ---
 
 ## 17. Report e storico
+
+Nella fase 21A lo storico ordina insieme le versioni ricevute, dalla più
+recente alla più vecchia. Mostra cinque righe iniziali e consente di
+scorrere pagine di 25. Il server invia al massimo otto versioni per tipo.
+Un inventario precedente resta consultabile nello storico anche se la
+lettura corrente è fallita. Ripeti la lettura per conoscere lo stato attuale.
 
 - **Famiglie di report:** *audit* (verifiche), *anteprima/staging* (piani ed editor), *applicazione* (esiti di esecuzione), *rollback* (esiti di ripristino).
 - **Nomi e date:** i report hanno nomi con prefisso per tipo e un riferimento temporale (es. un file di inventario con marca temporale). Non memorizzare i nomi esatti: consultali dallo Storico.

@@ -1,5 +1,32 @@
 # Beta validation record
 
+## Phase 21A · Unreleased changes after beta.2
+
+On 2026-12-15 the candidate passed 1,038 local tests. Eight were skipped
+(seven excluded lab fixtures and one platform permission check). Keep
+the public domain, the 60 service schemas and the four queue operations
+unchanged. See the [panel regression cases](VERIFICA_PANNELLO_IT.md#fase-21a)
+and [service checks](MATRICE_SERVIZI_14A_IT.md#fase-21a).
+
+- Synthetic browser checks covered the nine views at desktop and phone
+  widths, full confirmation lists, draft isolation, the catalogue, the
+  composite light wizard and paged device search. Mutation tests used
+  simulated clients.
+- A separate Core 2026.12.2 installation served the candidate panel after
+  restart. All 54 installed files matched the package. Two authenticated
+  runs verified inventory and room reads. The second completed all 22
+  applicable checks, with 13 optional steps unavailable without Alexa YAML.
+  Original reports, options and entity IDs were verified after restoration.
+- The manifest and released PDFs still refer to beta.2. These development
+  changes do not replace the published package. Refresh screenshots and
+  PDFs when preparing the next release.
+
+Next, test first-run guidance and expired sessions in 21B. Keep the existing
+navigation until the room, simulation and activity flows in 21C and the
+first-use comparison in 21D have been validated.
+
+## Published baseline
+
 **2026-12-15 · Beta `0.1.0-beta.2`.** See the
 [releases page](https://github.com/zampix1/alexa-surface-manager/releases)
 for published files. Manual installation and the built-in Marketplace

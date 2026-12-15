@@ -23,6 +23,7 @@ from .client import (
 from .panel_evidence import PanelRejected, capture_panel_report, revision
 from .policy_render import POLICY_KEY_META
 from .report_helpers import ServiceValidationError
+from .service_handlers_inventory import LAST_INVENTORY_FAILED
 from .const import (
     DATA_CLIENT,
     DATA_PANEL_REGISTERED,
@@ -449,30 +450,66 @@ def _load_panel_data(report_dir: Path, summary: dict[str, Any]) -> dict[str, Any
             "max_panel_rows": MAX_PANEL_ROWS,
             "data": {section: _limit_section(payload.get(section)) for section in sections},
         }
-        if prefix == SERVICE_EXPORT_REPORT:
+        if prefix == SERVICE_LIST_ROOMS:
+            # The full report includes members. The result list only needs public labels and counts.
+            groups = payload.get("groups")
+            if isinstance(groups, list):
+                reports[prefix]["data"]["groups"] = [
+                    {key: group.get(key) for key in ("name", "member_count", "child_group_count")}
+                    for group in groups[:MAX_PANEL_ROWS] if isinstance(group, dict)
+                ]
+                if len(groups) > MAX_PANEL_ROWS:
+                    reports[prefix]["truncated_sections"].append("groups")
+        elif prefix == SERVICE_EXPORT_REPORT:
             reports[prefix]["data"]["artifact_name"] = Path(str(payload.get("export_path") or "")).name
         elif prefix == INVENTORY_REPORT_PREFIX:
             status = payload.get("query_status")
+            counts = reports[prefix]["counts"]
+            good = (
+                payload.get("complete", True) is True and payload.get("ok", True) is True
+                and not (payload.get("error") or payload.get("errors"))
+                and str(payload.get("status") or "").lower() in ("", "ok", "success", "complete")
+            )
             endpoints = status.get("endpoints") if isinstance(status, dict) else None
             reports[prefix]["endpoints_complete"] = bool(
-                isinstance(endpoints, dict) and endpoints.get("ok") is True
+                good and isinstance(payload.get("endpoints"), list)
+                and type(counts.get("endpoints")) is int and counts["endpoints"] == len(payload["endpoints"])
+                and isinstance(endpoints, dict) and endpoints.get("ok") is True
                 and endpoints.get("status") == 200 and not endpoints.get("errors")
             )
             query = status.get("device_groups") if isinstance(status, dict) else None
             reports[prefix]["groups_complete"] = bool(
-                isinstance(query, dict) and query.get("ok") is True and query.get("status") == 200
+                good and isinstance(payload.get("groups"), list)
+                and type(counts.get("groups")) is int and counts["groups"] == len(payload["groups"])
+                and isinstance(query, dict) and query.get("ok") is True and query.get("status") == 200
                 and not query.get("errors") and status.get("device_groups_complete") is True
                 and status.get("device_groups_next_token_present") is False
             )
     workflow = reports.get("run_voice_ready_check", {})
     for row in workflow.get("data", {}).get("results") or ():
-        if not isinstance(row, dict) or row.get("status") not in {"OPTIONAL_UNAVAILABLE", "ERROR", "SKIPPED"}:
+        if not isinstance(row, dict):
             continue
         service = row.get("service")
+        if row.get("status") not in {"OPTIONAL_UNAVAILABLE", "ERROR", "FAILED", "SKIPPED"} and not (
+            service == "refresh_inventory" and row.get("status") == "BLOCKED"
+        ):
+            continue
         key = "inventory" if service == "refresh_inventory" else service
         current = reports.get(key, {})
-        if current.get("available") and Path(current["path"]).stat().st_mtime_ns <= Path(workflow["path"]).stat().st_mtime_ns:
-            reports[key] = {"available": False, "reason": row["status"], "history": current.get("history", [])}
+        if key not in reports or (
+            current.get("available")
+            and Path(current["path"]).stat().st_mtime_ns > Path(workflow["path"]).stat().st_mtime_ns
+        ):
+            continue
+        # A recorded session failure is itself valid evidence. Do not mask
+        # it with the workflow status or keep a previous successful session.
+        if (key == "check_alexa_session" and row.get("failure_kind") == "report_error"
+                and current.get("observation", {}).get("ok") is False):
+            continue
+        reports[key] = {
+            "available": False, "reason": row["status"], "history": current.get("history", []),
+            "generated_at": row.get("finished_at") or workflow.get("generated_at"),
+        }
     return {"summary": summary, "reports": reports}
 
 
@@ -715,11 +752,14 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
         hass: HomeAssistant = request.app["hass"]
         client = _active_client(hass)
         query = getattr(request, "query", {})
+        runtime = hass.data[DOMAIN]
         if any(key in query for key in ("inventory_page", "file", "revision")):
             try:
                 args = _inventory_page_query(query)
             except ValueError:
                 return self.json({"ok": False, "error": "inventory_page_invalid"}, status_code=400)
+            if runtime.get(LAST_INVENTORY_FAILED):
+                return self.json({"ok": False, "error": "inventory_changed"}, status_code=409)
             try:
                 data = await hass.async_add_executor_job(_load_inventory_page, _report_dir(hass), *args)
             except (OSError, PanelRejected, UnicodeError) as err:
@@ -727,9 +767,17 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
                 return self.json({"ok": False, "error": reason}, status_code=409)
             _require_admin(request)
             _require_same_client(hass, client)
+            if runtime.get(LAST_INVENTORY_FAILED):
+                return self.json({"ok": False, "error": "inventory_changed"}, status_code=409)
             return self.json(data)
         data = await hass.async_add_executor_job(_load_panel_data, _report_dir(hass), _summary(hass))
         _require_same_client(hass, client)
+        if runtime.get(LAST_INVENTORY_FAILED):
+            old = data["reports"][INVENTORY_REPORT_PREFIX]
+            if old.get("reason") != "ERROR":
+                data["reports"][INVENTORY_REPORT_PREFIX] = {
+                    "available": False, "reason": "ERROR", "history": old.get("history", []),
+                }
         return self.json(data)
 
 
@@ -995,6 +1043,11 @@ class AlexaSurfaceManagerPanelActionView(HomeAssistantView):
             return self.json({"ok": False, "error": str(err)}, status_code=409)
         except ServiceValidationError as err:
             return self.json({"ok": False, "error": str(err)}, status_code=400)
+        except Exception:
+            if service != SERVICE_REFRESH_INVENTORY or not hass.data.get(DOMAIN, {}).get(LAST_INVENTORY_FAILED):
+                raise
+            _require_same_client(hass, client)
+            return self.json({"ok": False, "error": "inventory_read_failed"}, status_code=502)
         return self.json(result)
 
 

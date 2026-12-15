@@ -1,5 +1,25 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
 
+## Fase 21A
+
+Il candidato successivo alla beta.2 mantiene i 60 servizi e i 252 campi
+con gli stessi vincoli di obbligatorietà. Il confronto degli schemi su
+Home Assistant copre tutti i servizi. Le chiamate effettive di questa fase
+coprono le letture del pannello indicate qui sotto.
+
+| Analisi da `run_voice_ready_check` | Riusciti | Facoltativi senza YAML | Saltati | Bloccati | Errori |
+|---|---:|---:|---:|---:|---:|
+| Primo inventario | 21 | 13 | 1 | 0 | 0 |
+| Secondo inventario | 22 | 13 | 0 | 0 | 0 |
+
+Il primo `diff_inventory` richiedeva due inventari. Alla seconda lettura
+il confronto è riuscito. In entrambe le analisi mancava il file facoltativo
+`alexa.yaml`. La chiamata separata a `list_rooms` ha restituito un nuovo
+report. Per ogni gruppo il riepilogo espone il nome e i conteggi dei membri
+e dei sottogruppi. Le prove di scrittura della fase 21A usano dati simulati.
+
+## Matrice della beta.2
+
 **15 dicembre 2026 · Beta `0.1.0-beta.2` · Matrice cumulativa.**
 HAOS 18.4, Core 2026.12.2 e Alexa Media Player (AMP) 5.24.1 con una sessione
 autenticata. La prova in laboratorio ha confrontato i 53 file del pacchetto,

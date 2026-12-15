@@ -2,6 +2,26 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 21A
+
+Queste voci aggiornano le tabelle storiche per il codice successivo alla beta.2.
+
+| Comando o percorso | Effetto verificabile |
+|---|---|
+| Panoramica → Aggiorna analisi · 35 passaggi | Legge le fonti e salva i report. Distingue i passaggi facoltativi da quelli falliti. |
+| Cerca → Apri dispositivo | Apre il dispositivo selezionato anche se non ha avvisi. Nessuna azione entra in coda. |
+| Aggiorna stanze e gruppi | Mostra nomi, membri e sottogruppi dopo la lettura. Indica se l'elenco è parziale. |
+| Seleziona le proposte mostrate / tutte le filtrate | Due comandi distinti, con il numero di proposte selezionabili. La conferma elenca tutti i destinatari. |
+| Rivedi solo la proposta / Rivedi insieme | Conserva la bozza esclusa o include le altre proposte compatibili su richiesta esplicita. |
+| Rileggi le stanze | Verifica le assegnazioni di uno spostamento incerto senza ripetere la scrittura. |
+| Simula i comandi vocali per stanza | Analizza frasi e possibili destinatari. Nessun comando vocale viene inviato. |
+| Simula | Otto strumenti con prova predefinita hanno ora un'etichetta di simulazione. Verificare l'esito del report. |
+| Prepara il piano di esposizione / delle regole | Genera il piano locale con le voci selezionate. La coda non applica questi file. |
+| Prepara il codice per una luce composta | Guida alla generazione del codice da verificare prima dell'installazione. |
+| Esporta il confronto Alexa e HA | Produce il file CSV o Markdown richiesto. |
+
+## Verifiche precedenti
+
 Per le chiamate dirette di Home Assistant consulta la
 [matrice dei 60 servizi aggiornata alla beta 2](MATRICE_SERVIZI_14A_IT.md).
 La [verifica finale](VERIFICA_PANNELLO_IT.md#fase-15) copre entrambe le

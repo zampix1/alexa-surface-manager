@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -93,9 +94,9 @@ def _redact_summary(summary: Any) -> dict[str, Any] | None:
     return {str(k): _redact(v, key=str(k)) for k, v in summary.items()}
 
 
-def _mapping(obj: Any, attr: str) -> dict[str, Any]:
+def _mapping(obj: Any, attr: str) -> Mapping[str, Any]:
     value = getattr(obj, attr, None)
-    return value if isinstance(value, dict) else {}
+    return value if isinstance(value, Mapping) else {}
 
 
 async def async_get_config_entry_diagnostics(hass: "HomeAssistant", entry: "ConfigEntry") -> dict[str, Any]:
@@ -109,7 +110,7 @@ async def async_get_config_entry_diagnostics(hass: "HomeAssistant", entry: "Conf
     entry_data = _mapping(entry, "data")
 
     def _configured(name: str) -> bool:
-        return bool(options.get(name) or entry_data.get(name))
+        return bool(options.get(name, entry_data.get(name)))
 
     return {
         "integration": {"domain": DOMAIN, "name": _NAME, "version": _VERSION},

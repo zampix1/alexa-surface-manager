@@ -278,6 +278,20 @@ class ReloadIdempotencyTest(_TempConfigCase):
         await hass.config_entries.async_unload(entry)
         self.assertFalse(entry.listeners)
 
+    async def test_account_correction_reloads_client_and_revokes_previews(self) -> None:
+        entry = FakeEntry(data={"account": "old"})
+        hass = FakeHass(str(self.config_dir), entries=[entry])
+        await fa.async_setup_entry(hass, entry)
+        client = fa._client(hass)
+        previews = hass.data[DOMAIN]["_panel_previews"] = {"review": object()}
+        await entry.update_options(hass, account="new")
+        self.assertIsNot(client, fa._client(hass))
+        self.assertEqual(fa._client(hass).account, "new")
+        self.assertFalse(previews)
+        await entry.update_options(hass, account="")
+        self.assertFalse(fa._client(hass).account)
+        await hass.config_entries.async_unload(entry)
+
     async def test_failed_unload_keeps_entry_usable_and_listener_until_success(self) -> None:
         entry = FakeEntry()
         hass = FakeHass(str(self.config_dir), entries=[entry], unload_result=False)
@@ -536,6 +550,39 @@ class ConfigFlowValidationTest(unittest.TestCase):
         flow = cf.AlexaSurfaceManagerConfigFlow()
         flow._existing = False
         return flow
+
+    def test_account_errors_and_optional_setup_before_login(self):
+        flow = self._flow()
+        accounts = []
+        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(
+            async_entries=lambda domain: accounts if domain == "alexa_media" else []))
+        def submit(selector):
+            return asyncio.run(flow.async_step_user({"account": selector}))
+        self.assertEqual(submit("")["type"], "create_entry")
+        self.assertEqual(submit("unknown")["errors"]["account"], "account_not_found")
+        accounts.append(FakeEntry(data={"email": "Example"}))
+        self.assertEqual(submit(" example ")["data"]["account"], "example")
+        accounts[0].disabled_by = "user"
+        self.assertEqual(submit("example")["errors"]["account"], "account_disabled")
+        accounts.append(FakeEntry(data={"email": "EXAMPLE"}))
+        for selector in ("", "example"):
+            self.assertEqual(submit(selector)["errors"]["account"], "account_ambiguous")
+
+    def test_correct_selector_in_options_without_losing_saved_settings(self):
+        entry = FakeEntry(data={"account": "old"}, options={"output_dir": "reports", "room_name_map": {"A": "B"}})
+        flow = cf.AlexaSurfaceManagerOptionsFlow(entry)
+        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(
+            async_entries=lambda _: [FakeEntry(data={"email": "example"})]))
+        flow.async_show_form = lambda **kw: kw
+        flow.async_create_entry = lambda **kw: kw
+        self.assertEqual(asyncio.run(flow.async_step_init({"account": "bad"}))["errors"],
+                         {"account": "account_not_found"})
+        updated = asyncio.run(flow.async_step_init({"account": "example"}))["data"]
+        self.assertEqual(updated, {**entry.options, "account": "example"})
+        entry.options = updated
+        self.assertEqual(asyncio.run(flow.async_step_init({"account": ""}))["data"]["account"], "")
+        self.assertEqual(asyncio.run(flow.async_step_init({"output_dir": "reports"}))["data"], updated)
+        self.assertEqual(entry.data["account"], "old")
 
     def test_invalid_room_map_json_shows_error_and_creates_nothing(self) -> None:
         result = asyncio.run(

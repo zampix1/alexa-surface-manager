@@ -41,7 +41,8 @@ _MID = """  </style>
       </ol>
       </details>
       <label class="guided-search-label" for="guided-search">Cerca un dispositivo o un problema</label>
-      <input id="guided-search" class="guided-search" type="search" placeholder="Nome dispositivo o entità" autocomplete="off">
+      <input id="guided-search" class="guided-search" type="search" placeholder="Nome, alias, stanza o entità" autocomplete="off">
+      <div id="guided-devices" class="guided-overview" hidden></div>
       <div id="overview-recs" class="guided-overview"></div>
       <details class="evidence-help">
         <summary>Controlli eseguiti ed esiti da verificare</summary>
@@ -206,6 +207,10 @@ _MID = """  </style>
         <button id="discovery-dry-run">Esegui una prova</button>
       </div>
     </details>
+    <details id="room-read-results" class="report-detail" data-views="rooms all">
+      <summary>Stanze e gruppi rilevati su Alexa</summary>
+      <div id="room-read-list" class="report-detail-body"></div>
+    </details>
     <details id="detail-room-audit" class="report-detail" data-views="rooms all">
       <summary><span class="report-detail-title">Verifica stanze Alexa</span><span id="detail-room-audit-count" class="detail-count"></span></summary>
       <div class="report-detail-body">
@@ -291,9 +296,10 @@ _MID = """  </style>
         </div>
         <div class="toolbar">
           <button id="queue-select-visible">Seleziona visibili</button>
+          <button id="queue-select-filtered" hidden>Seleziona tutte le filtrate</button>
           <button id="queue-clear">Svuota coda</button>
-          <button id="queue-build-approved-yaml-plan">Approva piano esposizione</button>
-          <button id="queue-build-approved-policy-plan">Approva regole</button>
+          <button id="queue-build-approved-yaml-plan">Prepara il piano di esposizione</button>
+          <button id="queue-build-approved-policy-plan">Prepara il piano delle regole</button>
           <button id="queue-dry-run" class="primary">Anteprima coda</button>
         </div>
         <details class="execute-controls" id="execute-controls">
@@ -304,7 +310,9 @@ _MID = """  </style>
             <button class="danger" id="queue-execute">Applica le modifiche in coda</button>
           </div>
         </details>
-        <div id="queue-status" class="status"></div>
+        <div id="queue-status" class="status" tabindex="-1"></div>
+        <p id="queue-move-result" role="status" hidden></p>
+        <button id="queue-check-rooms" type="button" hidden>Rileggi le stanze</button>
         <div id="queue-approval-wizard" class="approval-wizard hidden"></div>
         <div id="queue-approval-details" class="approval-detail-wrap hidden"></div>
         <details class="tech-details">

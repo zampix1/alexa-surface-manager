@@ -400,7 +400,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return data[_ACTIVE_ENTRY] is entry
     data[_ACTIVE_ENTRY] = entry
     try:
-        _configure_runtime(hass, entry.data.get(CONF_ACCOUNT), entry.options)
+        account = entry.options.get(CONF_ACCOUNT, entry.data.get(CONF_ACCOUNT))
+        _configure_runtime(hass, account, entry.options)
         if data.get(_YAML_PLATFORMS):
             await _async_refresh_yaml_diagnostics(hass)
         else:

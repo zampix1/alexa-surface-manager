@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Alexa Surface Manager",
+        "description": "ASM usa la sessione di Alexa Media Player. Questa configurazione non modifica dispositivi o gruppi.",
+        "data": {
+          "account": "E-mail dell’account Alexa Media Player",
+          "output_dir": "Cartella dei report",
+          "room_name_map": "Nomi delle stanze in JSON"
+        },
+        "data_description": {
+          "account": "Con un solo account lascia vuoto. Se ce ne sono più di uno, inserisci l’indirizzo completo di una sola voce attiva. Dopo un cambio rileggi l’inventario.",
+          "output_dir": "Percorso nella cartella di configurazione di Home Assistant in cui salvare i report JSON.",
+          "room_name_map": "Facoltativo. Associa il nome di un’area HA alla stanza Alexa corrispondente, ad esempio {\"Studio\": \"Ufficio\"}."
+        }
+      }
+    },
+    "error": {
+      "invalid_room_name_map": "Inserisci un oggetto JSON valido per i nomi delle stanze.",
+      "account_not_found": "Nessuna voce Alexa Media Player corrisponde a questo indirizzo. Verifica l’account in Dispositivi e servizi.",
+      "account_disabled": "L’account selezionato è disabilitato. Riattivalo in Alexa Media Player.",
+      "account_ambiguous": "Più voci corrispondono alla selezione. Inserisci l’e-mail completa o risolvi i duplicati in Alexa Media Player."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alexa Surface Manager",
+        "description": "Modifica l’account, la cartella dei report o la mappa delle stanze. Le anteprime in corso scadono quando cambi le opzioni.",
+        "data": {
+          "account": "E-mail dell’account Alexa Media Player",
+          "output_dir": "Cartella dei report",
+          "room_name_map": "Nomi delle stanze in JSON"
+        },
+        "data_description": {
+          "account": "Con un solo account lascia vuoto. Se ce ne sono più di uno, inserisci l’indirizzo completo di una sola voce attiva. Dopo un cambio rileggi l’inventario.",
+          "output_dir": "Percorso nella cartella di configurazione di Home Assistant in cui salvare i report JSON.",
+          "room_name_map": "Facoltativo. Associa il nome di un’area HA alla stanza Alexa corrispondente, ad esempio {\"Studio\": \"Ufficio\"}."
+        }
+      }
+    },
+    "error": {
+      "invalid_room_name_map": "Inserisci un oggetto JSON valido per i nomi delle stanze.",
+      "account_not_found": "Nessuna voce Alexa Media Player corrisponde a questo indirizzo. Verifica l’account in Dispositivi e servizi.",
+      "account_disabled": "L’account selezionato è disabilitato. Riattivalo in Alexa Media Player.",
+      "account_ambiguous": "Più voci corrispondono alla selezione. Inserisci l’e-mail completa o risolvi i duplicati in Alexa Media Player."
+    }
+  }
+}

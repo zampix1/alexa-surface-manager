@@ -14,7 +14,14 @@ composte. Controlla la versione del codice prima di seguire la guida.
 
 ## Al primo avvio
 
-Esegui **Verifica sessione Alexa**. Il sensore della sessione può già mostrare
+Le indicazioni della fase 21A si riferiscono al codice successivo alla beta.2.
+Se installi ASM prima di Alexa Media Player (AMP), lascia vuoto **Account**.
+Con un solo account AMP attivo puoi lasciarlo vuoto anche dopo. Se la scelta
+è ambigua, apri le opzioni di ASM e indica l'indirizzo completo configurato in
+AMP. Il controllo del campo verifica la corrispondenza locale. Per verificare
+anche l'accesso ad Alexa, esegui il controllo della sessione.
+
+Esegui **Verifica la sessione Alexa**. Il sensore della sessione può già mostrare
 `ok` oppure `error` prima del primo piano di riparazione. Se manca un dato,
 il relativo sensore resta indisponibile. Un conteggio pari a zero è valido.
 Gli utenti che possono leggere le entità vedono stati e conteggi. Percorsi
@@ -62,12 +69,14 @@ Se manca `alexa.yaml` puoi comunque controllare inventario e stanze.
 L'analisi segnala le fonti facoltative assenti. Il primo confronto richiede
 due inventari. Un file presente e illeggibile richiede invece una correzione.
 
-1. **Aggiorna analisi.** Rigenera il percorso completo di controllo. Legge
-   lo stato e scrive report locali; non accende dispositivi e non applica
-   correzioni alle stanze, alle policy o all'esposizione.
-2. **Cerca un dispositivo o scegli un problema.** La lista raggruppa le
-   osservazioni per oggetto. Un dispositivo può avere più osservazioni:
-   il numero di righe tecniche non è il numero di dispositivi guasti.
+1. **Aggiorna analisi · 35 passaggi** legge lo stato e scrive report locali.
+   Lascia invariati i dispositivi, le stanze, le regole e l'esposizione.
+2. **Cerca un dispositivo o scegli un problema.** In Panoramica cerca per nome,
+   alias, ID entità HA, produttore o stanza. Anche una luce senza segnalazioni
+   compare fra i dispositivi. Scegli **Apri dispositivo** per leggerne le
+   assegnazioni. Se l'inventario è incompleto, ripeti la lettura prima di
+   intervenire. Per i gruppi usa **Aggiorna stanze e gruppi** e confronta i
+   conteggi di membri e sottogruppi.
 3. **Leggi causa, effetto e fonte.** Controlla il dispositivo interessato,
    la data del report, la stanza o il file che verrebbero modificati e i
    prerequisiti. Una proposta vecchia richiede una nuova analisi.
@@ -192,21 +201,31 @@ Lo stato preciso dei difetti e delle verifiche è in
 1. In **Risolvi** apri la proposta e verifica l'oggetto in **Piani operativi**.
    La coda permette di rinominare dispositivi o gruppi e di aggiungere o
    rimuovere un dispositivo da un gruppo.
-2. Con **Vai alla coda** rivedi tutta la selezione. Premi **Anteprima coda**.
-   Se il piano ha più di 24 ore, aggiorna prima l'analisi.
-3. Per applicare la modifica digita `EXECUTE` entro cinque minuti e conferma.
+2. Se vedi cinque proposte su quindici, **Seleziona le 5 mostrate** prende
+   solo quelle cinque. **Seleziona tutte le 15 filtrate** include le altre
+   dieci. Se hai già una bozza, scegli se conservarla a parte o rivedere
+   insieme le proposte compatibili. Con **Vai alla coda** controlla ogni
+   destinatario e premi **Anteprima coda**.
+3. Per applicare le azioni consentite digita `EXECUTE` e conferma prima della
+   scadenza mostrata. Hai al massimo cinque minuti. Se il piano raggiunge le
+   24 ore prima del termine, aggiorna l'analisi.
    L'anteprima vale una volta sola. Dopo un ricaricamento o una modifica
    dell'account, del piano o del destinatario, ripeti l'anteprima.
 4. Aggiorna l'inventario. Se l'esito è incerto verifica il destinatario prima
    di riprovare. Per un eventuale ripristino seleziona il report corretto e
    controlla quali azioni inverse sono disponibili.
 
+Uno spostamento ha un solo esito. Se la destinazione non è confermata, ASM
+mantiene la stanza di partenza. In caso di dubbio usa **Rileggi le stanze**
+quando disponibile e controlla entrambe le assegnazioni prima di riprovare.
+
+Per esposizione e regole, preparare il piano lascia invariati i file.
 Per i file YAML usa il servizio HA dedicato. L'eventuale impronta del file
 va nei dati del servizio. Il campo di conferma della coda accetta solo `EXECUTE`.
 
 ## Come preparare una luce composta
 
-1. In **Strumenti avanzati** cerca **Crea una luce composta** e premi
+1. In **Strumenti avanzati** cerca **Prepara il codice per una luce composta** e premi
    **Scegli le entità**. Indica il relè, la lampadina e un nuovo identificativo
    per la luce unica.
 2. Scegli **Standard con script HA** se hai predisposto gli script. Per una

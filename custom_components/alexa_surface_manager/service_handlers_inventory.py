@@ -17,6 +17,9 @@ from homeassistant.core import HomeAssistant, ServiceCall
 
 from .client import AlexaCloudClient, public_endpoint, public_group, public_member
 from .const import (
+    CONF_OUTPUT_DIR,
+    DATA_CLIENT,
+    DEFAULT_OUTPUT_DIR,
     DOMAIN,
     EVENT_REPORT,
     SERVICE_CHECK_ALEXA_SESSION,
@@ -25,6 +28,7 @@ from .const import (
 
 GetClient = Callable[[HomeAssistant], AlexaCloudClient]
 GetOutputDir = Callable[[HomeAssistant, ServiceCall], str]
+LAST_INVENTORY_FAILED = "last_inventory_failed"
 
 
 async def refresh_inventory(
@@ -34,6 +38,30 @@ async def refresh_inventory(
     call: ServiceCall,
 ) -> None:
     client = get_client(hass)
+    runtime = hass.data[DOMAIN]
+    output_dir = get_output_dir(hass, call)
+    panel_dir = output_dir == (runtime.get(CONF_OUTPUT_DIR) or DEFAULT_OUTPUT_DIR)
+    # A failed read must not turn a previous report into current evidence.
+    # Keep only a runtime flag for this account, never the exception or a
+    # synthetic inventory file that other services might treat as data.
+    try:
+        path, public_inventory = await _save_inventory(client, output_dir)
+    except Exception:
+        if panel_dir and runtime.get(DATA_CLIENT) is client:
+            runtime[LAST_INVENTORY_FAILED] = True
+        raise
+    if runtime.get(DATA_CLIENT) is not client or hass.data.get(DOMAIN) is not runtime:
+        return
+    if panel_dir:
+        runtime.pop(LAST_INVENTORY_FAILED, None)
+    runtime["last_inventory"] = public_inventory
+    hass.bus.async_fire(
+        EVENT_REPORT,
+        {"service": SERVICE_REFRESH_INVENTORY, "path": path, "counts": public_inventory["counts"]},
+    )
+
+
+async def _save_inventory(client: AlexaCloudClient, output_dir: str) -> tuple[str, dict[str, Any]]:
     inventory = await client.async_fetch_inventory()
     public_inventory = {
         "generated_at": inventory["generated_at"],
@@ -43,12 +71,8 @@ async def refresh_inventory(
         "groups": [public_group(group) for group in inventory["groups"]],
         "members": [public_member(member) for member in inventory["members"]],
     }
-    path = await client.async_write_report("inventory", public_inventory, get_output_dir(hass, call))
-    hass.data[DOMAIN]["last_inventory"] = public_inventory
-    hass.bus.async_fire(
-        EVENT_REPORT,
-        {"service": SERVICE_REFRESH_INVENTORY, "path": path, "counts": public_inventory["counts"]},
-    )
+    path = await client.async_write_report("inventory", public_inventory, output_dir)
+    return path, public_inventory
 
 
 async def check_alexa_session(

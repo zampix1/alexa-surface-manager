@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased · Phase 21A
+
+- Separate visible proposals from all filtered proposals, show every target
+  before confirmation and keep unrelated drafts out of a single review.
+- Expire stale previews in the panel. Treat a room move as one outcome,
+  verify the destination before removing the source and flag uncertain results.
+- Distinguish missing and incomplete inventories from a verified zero. Restore
+  the compatibility counts and paginate all loaded history, newest first.
+- Find devices without reported issues, review room counts after a refresh,
+  and distinguish simulations, plan generation and exports in the catalogue.
+- Validate the Alexa Media Player account during setup and in options. Add
+  Italian setup translations. The integration domain and service schemas stay
+  unchanged. See the [panel verification record](docs/VERIFICA_PANNELLO_IT.md#fase-21a).
+
 ## 0.1.0-beta.2 · 2026-12-15
 
 - Recheck Matter hue and saturation once if they still disagree after

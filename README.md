@@ -154,6 +154,15 @@ The standalone HACS integration on earlier Core versions remains untested.
 
 ## First check
 
+On the development branch after beta.2, open **Panoramica** and choose
+**Aggiorna analisi · 35 passaggi**. It reads Alexa and saves local reports.
+Check the inventory status before interpreting the counts. Search by device
+name, alias, Home Assistant entity ID, manufacturer or room, even when a
+device has no reported issue. Open a result to inspect its assignments.
+If the account is wrong, correct it in the integration options and refresh.
+
+For a narrower check, use the two actions below.
+
 In **Developer tools → Actions**, run these actions in order with the default
 settings. Both query Alexa and write local reports without changing Alexa.
 
@@ -185,8 +194,10 @@ Only an observed command can establish how Alexa interpreted a spoken request.
 2. For approved changes, follow the selected action's schema. Direct renames
    and membership changes take `execute: true`. Deletions also require
    `confirm: true`. For a panel rename or a room membership edit, run
-   **Anteprima coda** and review each action. Within five minutes type
-   `EXECUTE` and confirm the list. A reload requires new previews.
+   **Anteprima coda** and review each action. Type `EXECUTE` and confirm
+   the full list before the deadline. The preview lasts up to five minutes
+   and can expire sooner if the plan reaches 24 hours. A reload requires
+   new previews.
 3. Read back the affected state. If the result is uncertain, check a fresh
    inventory before taking any further action. Avoid automatic retries.
    Recovery varies by action. Some file edits provide a local `.bak`,
@@ -206,7 +217,7 @@ Only an observed command can establish how Alexa interpreted a spoken request.
   empty. An explicit selector must match one full email address, ignoring
   case. Missing, disabled or ambiguous selections stop the operation.
   Multi-account use remains untested end to end.
-- **Composite lights.** In **Strumenti avanzati**, search for **Crea una luce
+- **Composite lights.** In **Strumenti avanzati**, search for **luce
   composta** to pair a relay with a smart bulb. Review the three YAML
   fragments before installing them manually. Choose the script or Matter
   mode according to your setup.

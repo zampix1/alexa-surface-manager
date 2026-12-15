@@ -15,11 +15,23 @@ class EndpointQueue(unittest.TestCase):
         js = source[:source.index('    document.querySelectorAll("[data-open-expert]")')]
         harness = r"""
         const assert = require("node:assert/strict");
-        const missing = process.argv[2] === "missing";
+        const missing = process.argv[2] === "missing", retained = process.argv[2] === "retained";
         const control = {value:""};
-        const document = {getElementById:id=>id === "queue-confirm" ? control : null};
-        const window = {confirm:()=>true};
-        render = setStatus = ()=>{};
+        const dialog = new EventTarget(), accept = new EventTarget(), reject = new EventTarget();
+        const list = {rows:[], replaceChildren(){this.rows=[];}, appendChild(node){this.rows.push(node);}};
+        const fields = {"queue-confirm":control, "queue-execute-dialog":dialog, "queue-execute-summary":{},
+          "queue-execute-list":list, "queue-execute-confirm":accept, "queue-execute-cancel":reject};
+        const document = {getElementById:id=>fields[id] || null, createElement:()=>({})};
+        reject.focus = ()=>{};
+        dialog.showModal = ()=>{
+          assert.equal(list.rows.length, state.selectedActions.size);
+          dialog.open = true;
+          accept.dispatchEvent(new Event("click"));
+        };
+        dialog.close = ()=>{dialog.open=false;};
+        let status;
+        render = ()=>{};
+        setStatus = message=>{status=message;};
         const rename = "rename_endpoint", add = "add_endpoint_to_group", remove = "remove_endpoint_from_group";
         const original = "Synthetic Lamp", changed = "Test Lamp";
         const selector = {entity_id:"light.synthetic_lamp", manufacturer:"Home Assistant"};
@@ -36,8 +48,9 @@ class EndpointQueue(unittest.TestCase):
           const members = groups.filter(g=>memberships.has(g.name)).map(g=>({
             group_id_masked:g.group_id_masked, member_id_masked:endpoint.endpoint_id_masked
           }));
-          return report({endpoints:[{...endpoint}], groups, members},
-            {groups_complete:true, counts:{endpoints:1, groups:2, members:members.length}});
+          return report({endpoints:[{...endpoint}], members,
+            groups:groups.map(g=>({...g,member_count:Number(memberships.has(g.name))}))},
+            {groups_complete:true, endpoints_complete:true, counts:{endpoints:1, groups:2, members:members.length}});
         }
         const response = body=>({ok:true, text:async()=>JSON.stringify(body)});
         authFetch = async (path, options)=>{
@@ -72,7 +85,9 @@ class EndpointQueue(unittest.TestCase):
               tickets.delete(preview_token);
               calls.push(service);
               if (service === rename) endpoint.name = row.response_name = data.new_name;
-              else if (service === remove) memberships.delete(group.name);
+              else if (service === remove) {
+                if (!retained) memberships.delete(group.name);
+              }
               // Simulate an acknowledged ADD that never appears in the new inventory.
               else if (!missing || group.name !== b) memberships.add(group.name);
             }
@@ -111,8 +126,19 @@ class EndpointQueue(unittest.TestCase):
           await check(changed, [a]);
           // Deliberately select REMOVE first. Only the queue may reorder the operations.
           const move = await queue(member(remove,a), member(add,b));
-          assert.deepEqual(calls, missing ? [add,"read"] : [add,"read",remove]);
-          assert.deepEqual(move.map(row=>row.ok), [true,!missing]);
+          assert.deepEqual(calls, missing ? [add,"read"] : [add,"read",remove,"read"]);
+          assert.deepEqual(move.map(row=>row.ok), [true,!missing && !retained]);
+          assert.equal(state.selectedActions.size, 0);
+          assert.equal(queuePreviews.size, 0);
+          assert.equal(state.lastQueueResult.moves.length, 1);
+          assert.equal(state.lastQueueResult.moves[0].ok, !missing && !retained);
+          if (missing || retained) assert.match(status,/Modifiche con riscontro 0 · Incerte 1/);
+          else assert.match(status,/Modifiche con riscontro 1 · Incerte 0/);
+          if (retained) {
+            assert.equal(move[1].error,"move_result_unverified");
+            assert.equal(state.lastQueueResult.moves[0].membership,"both");
+            return check(changed, [a,b]);
+          }
           if (missing) {
             assert.ok(move[1].skipped);
             assert.equal(move[1].error, "target_group_membership_not_verified");
@@ -136,3 +162,6 @@ class EndpointQueue(unittest.TestCase):
 
     def test_unobserved_add_keeps_original_membership(self):
         self.run_scenario("missing")
+
+    def test_acknowledged_removal_still_in_source_is_one_uncertain_move(self):
+        self.run_scenario("retained")

@@ -111,6 +111,18 @@ blank whitespace, missing or duplicate matches and a disabled selected
 entry stop the request. Check the configured account and resolve duplicates
 before retrying. Multi-account use remains outside the tested scope.
 
+From phase 21A on the development branch, setup and options check the
+selector against local AMP entries before saving. An empty field allows
+setup before AMP is installed. With AMP configured, the empty field needs
+one enabled entry and no other entries. A supplied address must match one
+enabled entry exactly, ignoring case and surrounding spaces. A valid local
+match does not establish that the remote session works. Check it separately.
+
+Change or clear the account in **Options**. An explicit override takes
+precedence over the original setup value. Older clients that omit this
+field keep their selection. The integration reloads after changes. Review
+new previews before confirming any pending operation.
+
 **D. Invalid configuration/options.** The config and options flows validate
 `room_name_map` JSON and show a field error without creating an entry or any
 partial state (`test_r1b_install_lifecycle`).

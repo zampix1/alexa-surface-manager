@@ -60,11 +60,13 @@ class QueueMembershipSafety(unittest.TestCase):
               const groups=config.targetMissing?[]:[target,
                 {name:'Old room',group_id_masked:'sha1:oldgroup01'},
                 {name:'Second old room',group_id_masked:'sha1:oldgroup02'}];
+              for (const g of groups) g.member_count=members.filter(m=>m.group_id_masked===g.group_id_masked).length;
               const endpoints=config.duplicateEndpoint?[endpoint,{...endpoint}]:[endpoint,...(config.extraEndpoints||[])];
               state.data.reports.inventory=report('inventory-'+(++serial),{endpoints,groups,members},
-                {counts:{endpoints:config.truncatedInventory?2:endpoints.length,groups:groups.length,members:members.length}});
+                {revision:String(serial),groups_complete:!config.groupsIncomplete,endpoints_complete:!config.devicesIncomplete,
+                 counts:{endpoints:config.truncatedInventory?2:endpoints.length,groups:groups.length,members:members.length}});
             }
-            return {ok:!config.inventoryHttpFailure,operation_ok:true,observed:true,outcome:"executed"};
+            return {ok:!config.inventoryHttpFailure,operation_ok:true,observed:true,outcome:"executed",report_revision:String(serial)};
           }
           return {ok:true,operation_ok:true,observed:true,outcome:"executed"};
         };
@@ -210,7 +212,7 @@ class QueueMembershipSafety(unittest.TestCase):
     def test_remove_first_selection_is_reordered_and_membership_is_reread(self):
         result = self.run_scenario()
         self.assertEqual([call["service"] for call in result["calls"]],
-                         ["add_endpoint_to_group", "refresh_inventory", "remove_endpoint_from_group"])
+                         ["add_endpoint_to_group", "refresh_inventory", "remove_endpoint_from_group", "refresh_inventory"])
         self.assertTrue(result["calls"][0]["options"]["reload"])
         self.assertTrue(all(row["ok"] for row in result["result"]["results"]))
 
@@ -231,6 +233,7 @@ class QueueMembershipSafety(unittest.TestCase):
             {"noMembership": True}, {"targetMissing": True}, {"inventoryThrow": True},
             {"staleInventory": True}, {"inventoryHttpFailure": True},
             {"truncatedInventory": True}, {"duplicateEndpoint": True},
+            {"groupsIncomplete": True}, {"devicesIncomplete": True},
         ]:
             with self.subTest(options=options):
                 result = self.run_scenario(options)
@@ -247,7 +250,7 @@ class QueueMembershipSafety(unittest.TestCase):
         """)
         self.assertEqual([call["service"] for call in result["calls"]],
                          ["add_endpoint_to_group", "refresh_inventory", "remove_endpoint_from_group",
-                          "refresh_inventory", "remove_endpoint_from_group"])
+                          "refresh_inventory", "remove_endpoint_from_group", "refresh_inventory"])
         self.assertEqual(len(result["result"]["results"]), 3)
 
     def test_failed_add_does_not_block_independent_endpoint_action(self):

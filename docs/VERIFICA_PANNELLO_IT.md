@@ -1,5 +1,46 @@
 # Revisione del pannello prima della beta
 
+## Fase 21A
+
+**15 dicembre 2026 · Candidato successivo alla beta.2.** Questa verifica
+mantiene le nove viste esistenti. I casi seguenti si possono ripetere con
+le prove sintetiche in `tests/integration`. I test della coda simulano
+anche gli esiti negativi e non inviano modifiche ad Alexa.
+
+| Caso riprodotto | Risultato atteso e verificato |
+|---|---|
+| 5 rinomine mostrate su 15 filtrate | La prima scelta seleziona 5 proposte. La seconda ne seleziona 15. Il dialogo elenca tutti i nomi e interrompe la conferma se l'elenco è incompleto o la selezione cambia. |
+| Proposta con bozza già in coda | La revisione singola conserva la bozza esclusa. Per rivederla insieme occorre una scelta esplicita. Al ripristino serve una nuova anteprima. Le due parti di uno spostamento restano abbinate. |
+| Aggiunta accettata ma destinazione assente alla rilettura | Un solo esito incerto e stanza di partenza mantenuta. Dopo la rimozione si ricontrollano entrambe le stanze. Le azioni già tentate escono dalla selezione per evitare ripetizioni involontarie. |
+| Anteprima scaduta, anche dopo sospensione | Scadenza visibile. Il dialogo si chiude e la proposta rimane disponibile per una nuova anteprima. Vale il termine più vicino fra quello del piano e quello dell'anteprima. |
+| Inventario mancante, incompleto o lettura fallita | Il pannello segnala l'assenza del dato corrente. Un conteggio pari a zero richiede una lettura completa. I risultati precedenti restano nello storico. |
+| 20 gestori pronti e 3 da implementare | Inventario e Compatibilità usano le chiavi originali delle metriche. Il supporto tecnico da solo non prova il funzionamento di un dispositivo. |
+| 168 versioni distribuite fra più tipi di report | La versione più recente appare per prima. Tutte le 168 righe sono raggiungibili in 7 pagine. Il limite di 8 versioni ricevute per tipo resta visibile. |
+
+**Prove nel browser.** A 1366 e 380 pixel sono stati verificati i percorsi
+del pannello, il catalogo, il wizard e le due scelte di selezione. Con 608
+dispositivi e 522 gruppi sintetici, una ricerca per ID dalla Panoramica ha
+aperto il dispositivo corretto senza avvisi e senza scritture. Le prove
+dell'editor includono annullamento, duplicati e riletture incomplete.
+Vedi la [matrice dei comandi](MATRICE_COMANDI_IT.md#fase-21a).
+
+**Verifica su Home Assistant Core 2026.12.2.** Dopo il controllo della
+configurazione e il riavvio del laboratorio, verificati i 54 file installati,
+il contenuto esatto del pannello servito e gli schemi di 60 servizi con 252
+campi. Le tre richieste anonime alle API di dati, riepilogo e azioni hanno
+ricevuto HTTP 401. Nelle opzioni un indirizzo sconosciuto è stato respinto.
+
+Con AMP autenticato e una cartella di prova vuota, l'inventario iniziale
+risultava assente. Due analisi dal pannello hanno poi restituito inventari
+completi. Il confronto è passato alla seconda lettura. Verificata anche
+la corrispondenza fra azione, file e revisione del report delle stanze.
+La [matrice dei servizi](MATRICE_SERVIZI_14A_IT.md#fase-21a) riporta i conteggi.
+Ripristinate le opzioni e verificate le impronte dei report preesistenti.
+La fase non ha modificato gruppi o dispositivi reali e non misura la
+comprensione di comandi vocali.
+
+## Prove precedenti
+
 **Aggiornamento del 15 dicembre 2026.** Le fasi 4–10 riportano prove con
 dati sintetici. Le fasi 11–14H includono un collaudo su una seconda istanza
 di Home Assistant. Il rilievo iniziale resta in fondo come riferimento.

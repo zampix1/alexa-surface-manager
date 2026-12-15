@@ -53,7 +53,7 @@ La selezione di Alexa Media Player deve individuare un solo account.
 
 La coda permette l'esecuzione di `rename_endpoint`, `rename_group`,
 `add_endpoint_to_group` e `remove_endpoint_from_group`. Occorrono un
-piano corrente di massimo 24 ore, un'anteprima valida per cinque minuti,
+piano corrente di massimo 24 ore, un'anteprima valida per un massimo di cinque minuti,
 `EXECUTE` e la conferma finale. L'anteprima è monouso e vincolata
 all'amministratore, all'account, alla proposta e al destinatario.
 
@@ -146,7 +146,7 @@ data:
   after_path: inventory_dopo.json
 ```
 
-### `build_post_discovery_drift` — Drift post-discovery
+### `build_post_discovery_drift` — Ricalcola l’esito della ricerca dai report
 - **Scopo.** Verifica le differenze dopo la ricerca dei dispositivi. Aggiorna l'inventario ed esegui `diff_inventory` prima di questo controllo in **Inventario**.
 - **Classe:** LW · **Esterno:** nessuno (legge i report locali) · **Locale:** scrittura report.
 - **Campi:** solo `output_dir`. **Gate reale:** nessuno · **confirm:** no · **hash:** no.
@@ -184,9 +184,9 @@ service: alexa_surface_manager.build_rename_advisor
 
 # Gruppo 3 — Voce e prontezza
 
-### `run_voice_ready_check` — Analizza nomi e stanze
+### `run_voice_ready_check` — Analisi completa · 35 passaggi
 - **Scopo.** Confronta inventario, stanze e nomi. Simula le associazioni vocali senza comandare i dispositivi.
-- **Accesso.** LW, lettura Alexa e scrittura locale dei report. Accetta `output_dir`. In Panoramica corrisponde ad **Aggiorna analisi**.
+- **Accesso.** LW, lettura Alexa e scrittura locale dei report. Accetta `output_dir`. In Panoramica corrisponde ad **Aggiorna analisi · 35 passaggi** dalla fase 21A.
 - **Risultato.** Su 35 passi, `counts.completed` indica i gestori terminati. Leggi separatamente `ok`, `errors`, `skipped`, `blocked` e `optional_unavailable`. Per compatibilità resta `legacy_counts`. Senza `alexa.yaml` i riepiloghi restano disponibili con copertura parziale. Un file malformato è un errore.
 
 ```yaml
@@ -201,7 +201,7 @@ service: alexa_surface_manager.run_voice_ready_check
 service: alexa_surface_manager.build_voice_ready_report
 ```
 
-### `build_voice_command_report` — Report comandi vocali
+### `build_voice_command_report` — Simula i comandi vocali per stanza
 - **Scopo:** simula l'abbinamento fra frasi, gruppi e dispositivi e segnala le ambiguità. **Quando:** per individuare possibili conflitti per stanza. **Pannello:** Voce/YAML.
 - **Classe:** LW · **Esterno:** Alexa lettura · **Locale:** scrittura report. **Campi opzionali:** `commands` (default lista standard), `rooms` (default tutte), `include_external` (default `true`). **Gate reale:** nessuno · **confirm:** no · **hash:** no.
 - **Output:** report. **Bersaglio:** nessuno. **Verifica:** leggi il report. **Recupero:** non necessario. **Irreversibile:** no.
@@ -221,7 +221,7 @@ service: alexa_surface_manager.build_voice_surface_report
 
 # Gruppo 4 — Stanze e gruppi
 
-### `list_rooms` — Elenco stanze/gruppi
+### `list_rooms` — Aggiorna stanze e gruppi
 - **Scopo:** mostra stanze e gruppi presenti nell'account Alexa. **Quando:** per consultare la struttura o verificare dopo un cambio. **Pannello:** Stanze/Inventario.
 - **Classe:** LW · **Esterno:** Alexa lettura · **Locale:** scrittura report. **Campi:** solo `output_dir`. **Gate reale:** nessuno · **confirm:** no · **hash:** no.
 - **Output:** report stanze. **Bersaglio:** nessuno. **Verifica:** leggi l'elenco. **Recupero:** non necessario. **Irreversibile:** no. **Nota:** è la verifica giusta dopo mutazioni di appartenenza/gruppi.
@@ -492,10 +492,10 @@ service: alexa_surface_manager.build_semantic_device_model
 service: alexa_surface_manager.build_master_feature_wizard
 ```
 
-### `build_master_feature_create_plan` — Piano creazione funzione principale
+### `build_master_feature_create_plan` — Prepara il codice per una luce composta
 - **Scopo:** prepara il piano per creare la funzione principale scelta, senza applicarlo. **Quando:** dopo il wizard. **Pannello:** Compatibilità Alexa (anteprima).
 - **Classe:** PX · **Esterno:** nessuno · **Locale:** artefatto staging. **Campi opzionali (default tra parentesi):** `name` (`""`), `master_entity`, `power_entity`, `feature_entity`, `area`, `verified_matter` (`false`), `supported_features`, `display_category` (`LIGHT`), `package_path`, `yaml_path` (`alexa.yaml`), `semantic_policy_path`. **Gate reale:** anteprima/dry-run · **confirm:** no · **hash:** no.
-- **Output:** piano. **Bersaglio:** nessuno. **Verifica:** leggi il piano. **Recupero:** non necessario. **Irreversibile:** no. **Nota:** **Crea una luce composta** richiede relè, lampadina e nuova luce. Seleziona `verified_matter` per una lampadina registrata con Matter. Il piano standard segnala le azioni degli script che HA non trova. Configurale prima di usare la luce. Per il bianco regolabile il modello Matter usa i limiti in kelvin dichiarati dalla lampadina. Se la coppia di valori manca o è incoerente usa i limiti predefiniti. Se le funzioni scelte sono incompatibili con le modalità dichiarate in HA, controlla l’avviso nel piano e rivedi la scelta.
+- **Output:** piano. **Bersaglio:** nessuno. **Verifica:** leggi il piano. **Recupero:** non necessario. **Irreversibile:** no. **Nota:** Il piano richiede relè, lampadina e nuova luce. Seleziona `verified_matter` per una lampadina registrata con Matter. Il piano standard segnala le azioni degli script che HA non trova. Configurale prima di usare la luce. Per il bianco regolabile il modello Matter usa i limiti in kelvin dichiarati dalla lampadina. Se la coppia di valori manca o è incoerente usa i limiti predefiniti. Se le funzioni scelte sono incompatibili con le modalità dichiarate in HA, controlla l’avviso nel piano e rivedi la scelta.
 ```yaml
 service: alexa_surface_manager.build_master_feature_create_plan
 data:

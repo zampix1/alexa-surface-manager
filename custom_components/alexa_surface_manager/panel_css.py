@@ -585,11 +585,17 @@ PANEL_CSS = """    :root {
     .execute-dialog ul {
       max-height: 240px;
       overflow: auto;
+      overflow-wrap: anywhere;
       padding-left: 18px;
       border: 1px solid var(--line);
       border-radius: 6px;
-      background: #121212;
+      background: var(--panel);
     }
+    #guided-devices[hidden], #queue-select-filtered[hidden], #queue-check-rooms[hidden] {display: none;}
+    #queue-move-result, #guided-devices {overflow-wrap: anywhere;}
+    #guided-devices .guided-object {width: 100%; margin: 4px 0;}
+    #room-read-list {max-height: 55vh; overflow-y: auto; overflow-wrap: anywhere;}
+    #room-read-list li {margin: 6px 0;}
     .execute-dialog li { margin: 7px 0; }
     .execute-dialog .toolbar { justify-content: flex-end; margin-top: 12px; }
     .approval-wizard {

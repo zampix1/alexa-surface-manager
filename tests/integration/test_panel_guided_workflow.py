@@ -222,7 +222,70 @@ class GuidedPanelBehaviour(unittest.TestCase):
           state.data=fixture.fresh; buildRows(); buildPlanRows(); state.guidedSearch='nessun_risultato'; renderGuidedWorklist();
           process.stdout.write(JSON.stringify(flatten(elements.get('overview-recs')).map(el=>el.textContent).join(' ')));
         """)
-        self.assertIn("Nessun oggetto corrisponde alla ricerca", result)
+        self.assertIn("Nessun rilievo corrisponde alla ricerca", result)
+
+    def test_inventory_search_is_separate_from_findings_and_never_acts(self):
+        result = self.run_js("""
+          const device = {name:"Desk light", legacy_name:"Vintage", entity_id:"light.desk", endpoint_id_masked:"one"};
+          const group = {name:"Office",group_id_masked:"study"};
+          const inventory = {available:true, revision:"rev", generated_at:new Date(now).toISOString(),
+            counts:{endpoints:1,groups:1,members:1},groups_complete:true,endpoints_complete:true,
+            data:{endpoints:[device],groups:[group],members:[{member_id_masked:"one",group_id_masked:"study"}]}};
+          state.data={reports:{inventory}};
+          const visible = q => {
+            state.guidedSearch=q; renderGuidedWorklist();
+            const nodes=flatten(elements.get("guided-devices"));
+            return {names:nodes.filter(n=>n.tagName==="strong").map(n=>n.textContent),
+              canOpen:nodes.some(n=>n.textContent==="Apri dispositivo")};
+          };
+          const results=["Vintage","light.desk","Office","desk light"].map(visible);
+          const empty=visible("unrelated");
+          inventory.groups_complete=false;
+          const partial=visible("desk light");
+          process.stdout.write(JSON.stringify({results,empty,partial,queued:state.selectedActions.size}));
+        """)
+        self.assertEqual(result["results"], [{"names": ["Desk light"], "canOpen": True}] * 4)
+        self.assertFalse(result["empty"]["names"])
+        self.assertEqual(result["partial"], {"names": ["Desk light"], "canOpen": False})
+        self.assertEqual(result["queued"], 0)
+
+    def test_catalogue_distinguishes_simulations_and_exact_exports(self):
+        result = self.run_js("""
+          const simulations=toolCatalog.filter(e=>e.simulation);
+          const names=toolCatalog.filter(e=>["build_voice_command_report","run_voice_ready_check"].includes(e.service));
+          state.toolSearch="Crea una luce composta";
+          process.stdout.write(JSON.stringify({
+            correct:simulations.every(e=>e.risk==="dry" && !e.availability && e.action==="Simula"),
+            total:simulations.length, distinct:new Set(names.map(e=>e.title)).size,
+            legacy:visibleToolEntries().map(e=>e.service),
+            exports:toolCatalog.filter(e=>e.service==="export_report").map(e=>e.title)
+          }));
+        """)
+        self.assertTrue(result["correct"])
+        self.assertEqual(result["total"], 8)
+        self.assertEqual(result["distinct"], 2)
+        self.assertEqual(result["legacy"], ["build_master_feature_create_plan"])
+        self.assertEqual(result["exports"], ["Esporta il confronto Alexa e HA in CSV",
+                                             "Esporta il confronto Alexa e HA in Markdown"])
+
+    def test_room_read_keeps_partial_label_and_navigation_requires_evidence(self):
+        result = self.run_js("""
+          const rooms={available:true,generated_at:new Date(now).toISOString(),file:"rooms.json",revision:"r1",
+            counts:{groups:3},truncated_sections:["groups"],data:{groups:[{name:"Office",member_count:2}]}};
+          state.data={reports:{}};
+          const visits=[];
+          setView=v=>visits.push(v);
+          authFetch=async()=>({ok:true});
+          readJson=async()=>({ok:true,report_file:"rooms.json",report_revision:"r1"});
+          loadData=async()=>{state.data.reports.list_rooms=rooms;renderRoomRead();};
+          await runAction("list_rooms");
+          await runAction("list_rooms");
+          const text=flatten(elements.get("room-read-list")).map(el=>el.textContent).join(" ");
+          process.stdout.write(JSON.stringify({visits,text}));
+        """)
+        self.assertEqual(result["visits"], ["rooms"])
+        self.assertIn("Office", result["text"])
+        self.assertIn("Elenco parziale", result["text"])
 
     def test_http_ok_without_report_change_is_not_functional_success(self):
         result = self.run_js("""
@@ -520,6 +583,7 @@ class PanelObservationMetadata(unittest.TestCase):
         ns = {"Path": Path, "Any": object, "json": json, "MAX_PANEL_ROWS": 250,
               "PANEL_REPORTS": {"start_discovery": ()}, "_report_history": lambda *_: [],
               "revision": lambda _: "test", "SERVICE_EXPORT_REPORT": "export_report",
+              "SERVICE_LIST_ROOMS": "list_rooms",
               "INVENTORY_REPORT_PREFIX": "inventory"}
         exec(compile(ast.Module(body=functions, type_ignores=[]), "panel-observation", "exec"), ns)
         with tempfile.TemporaryDirectory() as tmp:
