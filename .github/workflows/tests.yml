@@ -43,6 +43,11 @@ jobs:
       - name: Compile check
         run: python -m compileall -q custom_components/alexa_surface_manager tests scripts
 
+      - name: Compare manual ZIP with Marketplace source at the tested commit
+        run: |
+          python scripts/build_release_zip.py "$RUNNER_TEMP/asm.zip"
+          python scripts/check_release_zip.py HEAD "$RUNNER_TEMP/asm.zip"
+
       - name: Panel JS syntax check
         run: python scripts/check_panel_js.py
 

@@ -1,6 +1,7 @@
 # Installation contract
 
-These requirements apply to version `0.1.0-beta.2`.
+These requirements cover `0.1.0-beta.2` and the development revision
+tested in [phase 22B](MATRICE_SERVIZI_14A_IT.md#fase-22b).
 See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 ## 1. Required
@@ -9,7 +10,7 @@ See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 |---|---|---|
 | Home Assistant with config-entry and custom-panel support. Manual installation verified on HAOS 18.4 and Core 2026.12.2. The minimum supported version remains unknown. | Uses `async_forward_entry_setups`, config entries, HTTP views, sidebar panels. | Old HA cores fail at setup with an HA import/attribute error. Not supported. |
 | **Alexa Media Player (AMP)** custom integration installed | `manifest.json` declares `alexa_media` as a dependency; the `alexapy` library arrives via AMP's requirements. | HA refuses to set up Alexa Surface Manager (dependency resolution error, config flow unavailable). No crash loop. |
-| **AMP configured and logged in** (valid Alexa session) | Alexa Surface Manager has **no standalone Amazon login**. It reuses AMP's stored session cookies read-only. | Setup still succeeds (by design — see §4B). Every Alexa-touching service fails with an explicit, sanitized error telling you to re-authenticate AMP. |
+| **AMP signed in for Alexa access** | ASM uses the session managed by AMP. You can install and configure ASM before signing in. | With no account configured, leave the account field empty. Connect AMP before requesting Alexa data or changes. See section 4B. |
 | **Administrator HA account** | Adding the config entry (HA core), sidebar visibility, data and action endpoints require an administrator. The iframe loads static HTML without authentication. User service calls require an active administrator. HA internal calls with a context and no user ID remain possible. Review a dry run before applying changes. | Non-admin panel/API requests are rejected with 401 (`test_panel_admin_gate`). |
 
 ## 2. Installation
@@ -19,18 +20,19 @@ through `after_dependencies`. A configured Alexa Smart Home connection
 is used for targeted adoption. A registered Matter light is required for
 verified control. Neither is required to read inventory through AMP.
 
-1. Install and log in **Alexa Media Player** first; verify it works.
+1. Install **Alexa Media Player**. You can sign in later.
 2. Choose the [Marketplace](#marketplace) or copy `custom_components/alexa_surface_manager/` from the release ZIP into `<config>/custom_components/`.
 3. Restart Home Assistant.
 4. Settings → Devices & Services → Add integration → **Alexa Surface Manager**.
    All fields are optional:
-   - `account` can stay empty with a single enabled AMP account (see §5).
+   - Leave `account` empty for local setup without an account or automatic
+     selection of a single enabled AMP account (see section 4C).
    - `output_dir` defaults to `alexa_surface_manager` under `<config>`.
    - `room_name_map` accepts a JSON object. The phase 21B development
      form also offers editable rows under **Advanced**.
-5. Done. Setup registers the sidebar panel, HTTP views, 60 services and two
-   diagnostic entity platforms. It performs **no Alexa call, no login, no
-   mutation and creates no files or directories** (`test_r1b_install_lifecycle`).
+5. Setup registers the sidebar panel, HTTP views, 60 services and two
+   diagnostic entity platforms. It leaves Alexa untouched and creates
+   no ASM report directory (`test_r1b_install_lifecycle`).
 
 Only one config entry is allowed (single-instance guard, `test_s4b3b_import_flow`).
 
@@ -53,7 +55,7 @@ write to the same directory. Use one method for future updates.
 2. Select **Alexa Surface Manager**. Include prereleases and check the
    proposed version. If needed, use **Menu → Install another version**.
    For this beta the expected tag is `0.1.0-beta.2`. A short commit ID
-   means the default branch is being offered. Confirm only the desired ref.
+   identifies a revision. Confirm only the desired ref.
 3. After installation, restart when requested. Add the configuration entry
    only if it does not exist. Keep **Pre-releases included** enabled for
    beta notifications. Open **Settings → Updates** or the repository page
@@ -69,6 +71,17 @@ The Marketplace extracts the component directory from the source archive.
 The beta.1 tag therefore includes synthetic tests absent from the manual ZIP.
 From beta.2 onward the source archive keeps tests outside the component
 directory. Both installation methods use the same set of runtime files.
+
+### Identifying an upgrade
+
+The published beta.2 has 53 files. The [22B check](MATRICE_SERVIZI_14A_IT.md#fase-22b)
+used 54 files from `c07f649`, including `translations/it.json`. Both
+manifests say `0.1.0-beta.2`. Selecting the same version in the update
+entity cannot install the development build. Wait for a new tag if you
+follow releases. For development checks pin a commit, compare the
+[archive contents](../CONTRIBUTING.md#versioning) and check the served
+panel after restart. A fresh browser profile opens the guided **Casa**
+view on this revision. A saved classic preference still opens **Panoramica**.
 
 ## 3. Optional
 
@@ -90,7 +103,8 @@ half-registered panel. *Recovery:* install and configure AMP, restart HA.
 succeeds so the integration can recover without a reinstall. At service time
 the client fails closed:
 
-- No session cookies at all → `Alexa session unavailable: no Alexa Media
+- No AMP entry → `No alexa_media config entry found`. Configure an AMP account.
+- Entry without session cookies → `Alexa session unavailable: no Alexa Media
   Player session cookies were found. Re-authenticate Alexa Media Player and
   retry.` (`test_s4a4`)
 - Expired/unauthorized session (HTTP 401/403 or GraphQL auth errors) →
@@ -104,8 +118,9 @@ The session state is visible via the `check_alexa_session` service, the
 `sensor.alexa_surface_manager_session_status` sensor and the panel header.
 *Recovery:* re-login in AMP, then re-run `check_alexa_session`.
 
-**C. Selecting an AMP entry.** With `account` empty, ASM requires exactly one
-AMP entry. When supplied, the selector must match a single full email
+**C. Selecting an AMP entry.** To contact Alexa with `account` empty, ASM
+requires exactly one enabled AMP entry and no other entries. When supplied,
+the selector must match a single full email
 address after trimming whitespace and ignoring case. Partial matches,
 blank whitespace, missing or duplicate matches and a disabled selected
 entry stop the request. Check the configured account and resolve duplicates
@@ -161,8 +176,10 @@ and never retried or misread as an auth failure (`test_s4a5`).
 - Unattended mutations. Preview and review changes first. Check each service
   schema for its execution flags. Some actions accept only `execute`, while
   others require both `execute` and `confirm`.
-- Standalone HACS on older cores, a minimum HA version and an update
-  between two published prereleases remain unverified.
+- Standalone HACS on older cores and a minimum HA version remain
+  unverified. The isolated Marketplace update from beta.1 to beta.2
+  covered downloads and file replacement through the restart request.
+  A public update from beta.2 to the next release still needs a new tag.
 
 The semantic model looks for the shared Matter/Shelly package by default.
 Supply the complete `package_paths` list to scan other wrappers as well.

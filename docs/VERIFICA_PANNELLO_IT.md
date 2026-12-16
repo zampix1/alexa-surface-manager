@@ -1,5 +1,33 @@
 # Revisione del pannello prima della beta
 
+## Fase 22B
+
+**16 dicembre 2026 · Passaggio dalla beta.2 alla revisione di sviluppo.**
+Per i file caricati dopo il riavvio e le autorizzazioni verificate su
+Home Assistant vedi la [matrice del collaudo](MATRICE_SERVIZI_14A_IT.md#fase-22b).
+Le prove seguenti usano Chromium con risposte sintetiche.
+
+- **Preferenze.** A 1366 e 380 pixel abbiamo aperto il pannello della
+  beta.2 e ricaricato la stessa pagina con il nuovo codice. Senza una
+  scelta salvata compare **Casa**. Preimpostando la vista classica o
+  quella guidata il pannello rispetta la scelta. La beta.2 non offriva
+  questo selettore. Le due preferenze simulano un browser già usato
+  con le revisioni di sviluppo.
+- **Coda.** Nei sei passaggi il pannello ha scartato vecchi comandi
+  completi, conferme ed esiti salvati nel browser. Nessuna azione è
+  partita al caricamento.
+- **Clic ripetuti.** Tre scenari con otto sequenze di 32 tentativi
+  ciascuna, per un totale di 768 attivazioni richieste. Ogni anteprima
+  è partita una volta e l’annullamento ha lasciato le stanze invariate.
+  Dopo la conferma abbiamo osservato una sola aggiunta, una lettura,
+  una sola rimozione e una seconda lettura. Se la prima lettura non
+  conferma l’aggiunta, la rimozione dalla stanza di origine resta bloccata.
+
+Superate 18 suite nel browser e 1.120 prove Python. Sette test richiedono
+file privati esclusi dall’esportazione e uno richiede permessi di lettura
+diversi da quelli della piattaforma di prova. Il collaudo automatico
+lascia aperta la verifica di comprensibilità con una persona al primo uso.
+
 ## Fase 22A
 
 **16 dicembre 2026 · Pannello e documentazione.** La guida illustrata
@@ -18,8 +46,8 @@ pannello assemblato dai file dell'integrazione.
 Provate finestre di 320, 380 e 1366 pixel. Il controllo del contrasto
 riguarda gli elementi elencati. Il collaudo con risposte simulate non
 misura il comportamento fisico delle lampade o la comprensione di una
-persona al primo utilizzo. Per l'ultima installazione in laboratorio
-vedi la [fase 21H](#fase-21h).
+persona al primo utilizzo. L’installazione di riferimento prima della
+22A era quella della [fase 21H](#fase-21h).
 
 Sono passati 1.116 test Python e 16 suite nel browser. Sette test richiedono
 file privati assenti dal progetto pubblico e un test sui permessi viene

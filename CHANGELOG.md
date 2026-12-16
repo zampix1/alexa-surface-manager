@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased · Phase 22B
+
+- Check the manual ZIP against the Git archive of a chosen revision,
+  including file contents. Run this comparison in the test workflow.
+- Clarify when an Alexa Media Player account is needed and how to
+  distinguish the published beta.2 from development builds.
+- Record [Marketplace install, upgrade and recovery checks](docs/MATRICE_SERVIZI_14A_IT.md#fase-22b)
+  and [browser migration and repeated clicks](docs/VERIFICA_PANNELLO_IT.md#fase-22b).
+  Runtime files are unchanged from phase 22A.
+
 ## Unreleased · Phase 22A
 
 - Refresh all five panel screenshots and illustrate first use, the device

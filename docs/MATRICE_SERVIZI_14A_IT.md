@@ -1,4 +1,51 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–22B
+
+## Fase 22B
+
+**16 dicembre 2026 · Core 2026.12.2 e Marketplace integrato.** Le prove
+distinguono i download da GitHub dalla revisione locale `c07f649`.
+La beta.2 e la revisione locale dichiarano entrambe `0.1.0-beta.2`.
+
+| Prova | Risultato osservato |
+|---|---|
+| Download pubblico della beta.2 | Il comando di installazione del Marketplace ha scaricato 53 file su 53 nella cartella vuota del componente. La voce ASM esistente è rimasta configurata. Verificati lo stato di riavvio richiesto e il pannello effettivamente servito dopo il riavvio. |
+| Da beta.1 a beta.2, in un Core temporaneo | Impostati i due tag come riferimenti del catalogo di prova. Il Marketplace ha scaricato da GitHub i 151 file della beta.1. L’entità di aggiornamento ha installato i 53 file della beta.2, eliminando i 98 file di test. Controllati la stessa voce e la richiesta di riavvio. Il processo temporaneo è terminato a questo punto. |
+| Prima installazione del candidato | In un altro Core vuoto, con AMP installato e senza account, il Marketplace ha installato la revisione dai sorgenti locali. Verificati configurazione, rifiuto del duplicato, scaricamento dalla memoria, nuovo caricamento e rimozione. Registrati 60 servizi e 19 entità diagnostiche. Nessun report generato. |
+| Da beta.2 al candidato | L’entità di aggiornamento del Marketplace ha respinto la stessa versione e accettato il riferimento completo al commit. La prova è partita da una copia verificata dei 53 file della beta.2. Nell’archivio aggiornato le 54 impronte coincidono con lo ZIP manuale, compresa la nuova traduzione `translations/it.json`. |
+| Errore durante l’aggiornamento | In una prova separata, un archivio di test senza la versione nel manifest ha provocato il ripristino automatico dei 53 file originali. La beta.2 è rimasta caricata con 60 servizi, senza file residui né richiesta di riavvio. |
+| Permessi | Nel Core temporaneo, due utenti attivi si sono autenticati su HA. L’amministratore ha letto il riepilogo e i dati. L’utente ordinario ha ricevuto HTTP 401 su entrambe le letture e sulla richiesta di azione. Sul Core di laboratorio anche le tre richieste anonime sono state respinte. |
+
+Per il candidato il Marketplace di un processo separato ha letto
+`hacs.json`, manifest e archivio Git da un server locale temporaneo.
+Abbiamo trasferito sul Core di laboratorio solo la cartella del componente
+prodotta dall’aggiornamento. Prima di ogni riavvio abbiamo controllato
+backup e configurazione. Il Marketplace del Core principale continua a
+mostrare la beta.2. La prova di aggiornamento a una nuova versione
+pubblicata richiederà un nuovo tag.
+
+Dopo i riavvii di installazione sono rimasti invariati la voce di configurazione,
+le opzioni predefinite, i 19 ID diagnostici e le impronte dei report.
+Verificati ASM e AMP caricati, una sola registrazione nel Marketplace,
+60 servizi, 252 campi e relativi obblighi. L’HTML servito è passato da
+462.595 a 627.971 byte e coincide in entrambi i casi con il codice atteso.
+Le [prove nel browser](VERIFICA_PANNELLO_IT.md#fase-22b) hanno usato
+dati sintetici. Nessun comando inviato ai dispositivi o ad Alexa.
+
+### Isolamento dei test
+
+Durante le prime prove il watchdog ha riavviato Core altre due volte.
+Le istanze temporanee avevano ereditato il percorso del socket usato
+dal Supervisor. Alla chiusura del server HTTP, Core può rimuovere quel
+percorso anche se il profilo e la porta TCP sono separati. Abbiamo
+corretto l’avvio dei processi di prova usando un ambiente vuoto e
+controllando l’assenza del socket del Supervisor nella configurazione
+HTTP di ciascuna istanza temporanea. Il watchdog è rimasto attivo.
+
+Ripetute le quattro prove di installazione pulita, passaggio fra tag,
+aggiornamento alla revisione e ripristino. Dopo ciascuna prova il socket
+e l’ora di avvio del Core principale sono rimasti invariati. Durante
+la ripetizione non sono comparsi avvisi del watchdog o errori di ASM
+e del Marketplace.
 
 ## Fase 22A
 
@@ -280,9 +327,10 @@ Includendole, il Marketplace ha proposto il tag `0.1.0-beta.1`.
 Era disponibile una sola release pubblica. Il primo passaggio usa il
 comando WebSocket del Marketplace con la revisione completa. Per il secondo
 abbiamo usato il pulsante nel browser. I due manifest riportano la stessa
-versione, quindi abbiamo confrontato anche le impronte dei file. Resta
-da verificare il passaggio tra due tag pubblicati. La correzione del
-pacchetto non cambia il tag già distribuito. Questa fase non ha ripetuto
+versione, quindi abbiamo confrontato anche le impronte dei file. La
+[fase 22B](#fase-22b) ha poi provato il passaggio tra i due tag pubblicati.
+La correzione del pacchetto non cambia il tag già distribuito.
+Questa fase non ha ripetuto
 le scritture su Alexa delle prove precedenti.
 
 ## Beta 1

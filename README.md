@@ -184,13 +184,14 @@ successful execution report. A stale assignment is skipped.
 
 ## Installation
 
-The test path uses Home Assistant with config entries and custom panels,
-an administrator account and a working AMP session. A minimum Home Assistant
-version has yet to be verified. No custom skill, `alexa.yaml` or policy file
-is required for inventory or room analysis.
+You need a Home Assistant administrator account and the Alexa Media
+Player (AMP) integration installed. You can set up ASM before signing
+in to AMP. To read or change Alexa data, sign in to one AMP account.
+Inventory and room analysis work without a custom skill, `alexa.yaml`
+or a policy file. The minimum Home Assistant version is still unverified.
 
-1. Install **Alexa Media Player** (`alexa_media`) and verify that it can
-   access the intended account. Use exactly one configured AMP account.
+1. Install **Alexa Media Player** (`alexa_media`). If you plan to connect
+   later, leave the ASM account field empty.
 2. Download [the beta ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0-beta.2/alexa_surface_manager-0.1.0-beta.2.zip).
    Extract it and copy `custom_components/alexa_surface_manager/` into
    `<config>/custom_components/`. Keep a single `custom_components` level.
@@ -217,11 +218,14 @@ Use these steps in place of copying the ZIP. Keep one installation method.
    when prompted. Select **Integration** if asked.
 3. Open **Alexa Surface Manager**. Select the prerelease `0.1.0-beta.2`
    explicitly. Use **Install another version** if the default is a short
-   commit ID. That short ID identifies the development branch head.
-4. Install, restart Home Assistant if requested and add the integration
-   under **Devices & services**. Keep prereleases enabled for beta updates.
+   commit ID. Check the selected tag before confirming.
+4. Install and restart Home Assistant if requested. On first installation
+   add ASM under **Devices & services**. On upgrade keep the existing entry.
+   Keep prereleases enabled for beta updates.
    Choose **Settings → Updates** for subsequent updates.
 
+**Already on beta.2?** Reinstalling the tag gives you the published
+interface. The guided interface shown here is still in development.
 For version checks, rollback and the scope of the test, see the
 [installation contract](docs/INSTALLATION_CONTRACT.md#marketplace).
 The standalone HACS integration on earlier Core versions remains untested.

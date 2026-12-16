@@ -67,11 +67,27 @@ examples with the registered schemas without invoking their handlers.
 The CI workflows also include Hassfest and HACS checks. HACS validation
 requires a public repository.
 
+When testing with a temporary Core, use a separate config directory,
+a loopback port and a clean process environment. Check that the test
+HTTP server has no Supervisor socket configured. Inheriting
+`SUPERVISOR_CORE_API_SOCKET` can interrupt the running instance when
+the test exits. See the [lab checks](docs/MATRICE_SERVIZI_14A_IT.md#isolamento-dei-test).
+
 To build a local ZIP from tracked integration files, run
 `python scripts/build_release_zip.py`. Check the archive contents before
 distribution. A local build does not publish a release.
 
 ## Versioning
+
+Compare the manual ZIP against the **exact commit** the Marketplace
+will download. Build from a clean checkout of that revision. Run
+`python scripts/build_release_zip.py dist/asm.zip` followed by
+`python scripts/check_release_zip.py HEAD dist/asm.zip`. For an existing
+local tag, replace `HEAD` with the tag and pass its release ZIP.
+The check compares file paths and SHA-256 digests with `git archive`.
+It reports missing, extra and changed files even when both manifests
+have the same version. The check runs locally and in the test workflow.
+Use a new version for a release so that the update entity can offer it.
 
 During the beta, setup flows and internal contracts may change. Read the
 [changelog](CHANGELOG.md) before upgrading. Breaking public service changes

@@ -9,6 +9,7 @@ and rebuilding an unchanged tree is byte-identical.
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import re
 import subprocess
@@ -17,6 +18,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,6 +28,12 @@ _spec = importlib.util.spec_from_file_location(
 build_release_zip = importlib.util.module_from_spec(_spec)
 sys.modules["build_release_zip"] = build_release_zip
 _spec.loader.exec_module(build_release_zip)
+
+_check_spec = importlib.util.spec_from_file_location(
+    "check_release_zip", REPO_ROOT / "scripts" / "check_release_zip.py"
+)
+check_release_zip = importlib.util.module_from_spec(_check_spec)
+_check_spec.loader.exec_module(check_release_zip)
 
 EXPECTED_SERVICE_COUNT = 60
 
@@ -67,6 +75,52 @@ REQUIRED_ENTRIES = (
     "custom_components/alexa_surface_manager/panel.py",
     "custom_components/alexa_surface_manager/strings.json",
 )
+
+
+class MarketplaceArchiveTest(unittest.TestCase):
+    """A tag and a working copy may declare the same version."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.zip_path = Path(self.tmp.name) / "manual.zip"
+        self.prefix = check_release_zip.PREFIX
+        self.files = {
+            self.prefix + "manifest.json": b'{"version":"1.0.0"}',
+            self.prefix + "panel.py": b"original",
+        }
+        source = io.BytesIO()
+        with zipfile.ZipFile(source, "w") as archive:
+            archive.writestr("hacs.json", b'{"name":"Alexa Surface Manager"}')
+            for name, data in self.files.items():
+                archive.writestr(name, data)
+        self.source = source.getvalue()
+
+    def check_package(self, entries):
+        with zipfile.ZipFile(self.zip_path, "w") as archive:
+            for name, data in entries:
+                archive.writestr(name, data)
+        with patch.object(subprocess, "check_output", side_effect=["a" * 40, self.source]):
+            return check_release_zip.check_release_zip("HEAD", self.zip_path)
+
+    def test_equal_contents_in_different_order(self) -> None:
+        result = self.check_package(reversed(self.files.items()))
+        self.assertEqual(result, ("a" * 40, 2))
+
+    def test_same_version_different_panel(self) -> None:
+        self.files[self.prefix + "panel.py"] = b"changed"
+        with self.assertRaisesRegex(ValueError, "changed=.*panel"):
+            self.check_package(self.files.items())
+
+    def test_missing_and_extra_file(self) -> None:
+        self.files[self.prefix + "new.py"] = self.files.pop(self.prefix + "panel.py")
+        with self.assertRaisesRegex(ValueError, "missing=.*panel.*extra=.*new"):
+            self.check_package(self.files.items())
+
+    def test_case_collision(self) -> None:
+        self.files[self.prefix + "PANEL.py"] = b"duplicate"
+        with self.assertRaisesRegex(ValueError, "Ambiguous"):
+            self.check_package(self.files.items())
 
 
 class ReleasePackageTest(unittest.TestCase):

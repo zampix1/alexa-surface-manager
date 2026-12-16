@@ -1,5 +1,39 @@
 # Beta validation record
 
+## Phase 22B · Marketplace installation and upgrade
+
+**2026-12-16 · Core 2026.12.2.** The lab now runs the integration from
+`c07f649`. The distribution checks and documentation added in 22B leave
+these 54 files unchanged. Keep the published beta.2 tag intact.
+
+- [Installation evidence](MATRICE_SERVIZI_14A_IT.md#fase-22b) separates
+  GitHub downloads from a local commit served over loopback to an isolated
+  Marketplace instance. The real update entity rejected the same version
+  and accepted the commit. The resulting component was staged on the
+  persistent lab instance. The panel and file hashes matched after restart.
+- The lab still tracks beta.2 in Marketplace. Its version string alone
+  cannot identify the tested code. Check the commit, files, served panel,
+  existing entry, options, 19 diagnostic IDs and saved reports. No Alexa
+  commands were part of the test.
+- Start temporary Core instances with a clean environment. A separate
+  config directory and TCP port still allow the HTTP server to inherit
+  the Supervisor socket path and unlink it on shutdown. Two automatic
+  restarts occurred during the first run. Verify that the test server
+  has no Supervisor socket, then compare the primary Core start time
+  and socket identity before and after each case. Leave the watchdog on.
+  All four cases passed again with the same socket and start time,
+  zero watchdog warnings and zero ASM or Marketplace errors.
+- [Browser evidence](VERIFICA_PANNELLO_IT.md#fase-22b) covers saved
+  preferences, obsolete queue data and repeated clicks. Both Python
+  suites passed 1,120 tests with eight skips. All 18 browser suites passed.
+  Hosted HACS and Hassfest jobs were outside this local run.
+
+**Next checks.** Observe a first-time user without coaching. Before
+distribution, give the next candidate its own version and run the
+[package comparison](../CONTRIBUTING.md#versioning) at that commit.
+After publication, verify the offered update from beta.2 on an instance
+running the published tag. No new release was published in 22B.
+
 ## Phase 22A · Illustrated guides and panel consistency
 
 **2026-12-16 · Development after beta.2.** The
@@ -22,12 +56,6 @@ The development manifest still carries its version.
   suites include editor targeting, historical inventory and a contrast
   check in both themes. The documentation review checked 252 local links
   and rendered all 42 PDF pages. Hosted HACS and Hassfest jobs were not run.
-
-**Next step (22B).** Check a clean installation and an upgrade from
-the published beta.2 in an isolated Home Assistant environment. Verify
-the installed revision, reports, prior layout preference and permissions.
-Use a distinct candidate revision so the manifest alone cannot be mistaken
-for evidence of a successful upgrade.
 
 ## Phase 21H · First-use wording and feedback
 
