@@ -3,6 +3,7 @@
 PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     const QUEUE_STORAGE_KEY = "alexaSurfaceManager.actionQueue.v1";
     const QUEUE_RESULT_STORAGE_KEY = "alexaSurfaceManager.actionQueueResult.v1";
+    const QUEUE_SENDING_KEY = "alexaSurfaceManager.sending.v1";
     const state = {
       data: null,
       rows: [],
@@ -824,7 +825,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
 
     function setStatus(text, cls = "") {
       const el = document.getElementById("status");
-      el.textContent = text;
+      el.textContent = /^TypeError: (Failed to fetch|Load failed|NetworkError)/i.test(text)
+        ? "Connessione interrotta. Rileggi l’elenco e verifica lo stato prima di riprovare." : text;
       el.hidden = !text;
       el.className = "status " + cls;
     }
@@ -1204,9 +1206,12 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       }
     }
 
+    let panelRead = 0;
     async function loadData() {
+      const read = ++panelRead;
       setStatus("Carico i report disponibili…");
       const response = await authFetch("/api/alexa_surface_manager/panel-data");
+      if (read !== panelRead) return;
       if (!response.ok) {
         const cause = {
           401: "Accedi di nuovo a Home Assistant con un account amministratore.",
@@ -1215,9 +1220,12 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         };
         throw new Error(cause[response.status] || "Lettura del pannello non riuscita. Riprova tra poco.");
       }
+      const data = await readJson(response);
+      if (read !== panelRead) return;
       const previous = overviewReport(state.data, "inventory");
-      state.data = await readJson(response);
+      state.data = data;
       if (state.catalogRequested || state.deviceBusy || state.renameBusy || queueBusy) await ensureInventoryPages(previous);
+      if (read !== panelRead) return;
       buildRows();
       buildInsightRows();
       buildSyncRows();
@@ -1226,7 +1234,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       buildHistoryRows();
       reconcileQueueWithPlanRows();
       render();
-      setStatus("");
+      setStatus(state.interruptedQueue || "", state.interruptedQueue ? "warn" : "");
     }
 
     function buildRows() {
@@ -6967,6 +6975,10 @@ function groupNameKey(name) {
     // Operator proposals use the same report revision and preview as the plan table.
     const deviceField = name => document.getElementById("device-" + name);
     const deviceErrors = {
+      ha_session_expired: "Accedi di nuovo a Home Assistant con un account amministratore. Controlla l’elenco prima di riprovare.",
+      alexa_session_expired: "Ricollega Alexa Media Player e aggiorna l’elenco prima di riprovare.",
+      write_in_progress: "Un’altra modifica è in corso. Attendi, poi aggiorna l’elenco e ripeti l’anteprima.",
+      action_unverified: "Esito non verificato. Aggiorna l’elenco prima di riprovare.",
       device_change_invalid: "Controlla il nome e le stanze selezionate.",
       device_inventory_incomplete: "Elenco incompleto o scaduto. Premi Aggiorna elenco prima di procedere.",
       device_selection_changed: "Selezione cambiata o ambigua. Aggiorna l’elenco e scegli di nuovo.",
@@ -7425,11 +7437,13 @@ function groupNameKey(name) {
         && last.moves?.find(m => m.addId === action.id || m.removeId === action.id);
       const observed = move?.membership === "destination";
       el.className = (failed && !observed) || invalid ? "bad" : verified ? "verified" : "";
-      const prompt = invalid ? "Selezione incompleta. Scarta la proposta e preparala di nuovo."
+      const prompt = sendingQueue ? "Invio in corso. Attendi la verifica prima di riprovare."
+        : invalid ? "Selezione incompleta. Scarta la proposta e preparala di nuovo."
+        : failed && deviceErrors[failed.error] ? deviceErrors[failed.error]
         : observed ? "Lo spostamento risulta completato alla rilettura. Non ripeterlo."
         : move?.membership ? "Controlla le stanze indicate sotto prima di intervenire."
-        : failed ? (deviceErrors[failed.error] || (completed ? "Esito non verificato. Rileggi l’elenco prima di riprovare."
-          : "Anteprima non riuscita. Scarta la proposta e aggiorna l’elenco."))
+        : failed ? (completed ? "Esito non verificato. Rileggi l’elenco prima di riprovare."
+          : "Anteprima non riuscita. Scarta la proposta e aggiorna l’elenco.")
         : verified ? "Verificato su Alexa"
         : actions.every(validQueuePreview) ? "Anteprima verificata"
         : "Bozza · Nessuna modifica inviata";
@@ -7467,10 +7481,11 @@ function groupNameKey(name) {
       }
     }
 
-    async function verifyDeviceChange(change) {
+    async function verifyDeviceChange(change, moves = []) {
       const refresh = await runAction("refresh_inventory");
       const inv = deviceInventory();
       if (!inv || !refresh.observed || refresh.operation_ok !== true || inv.revision !== refresh.report_revision) return false;
+      if (moves.length) recordMoveMemberships(moves, inv, editorInventoryReport());
       const id = change.endpoint.endpoint_id_masked;
       const endpoint = inv.devices.find(e => e.endpoint_id_masked === id);
       if (!endpoint || endpoint.name !== (change.new_name || change.endpoint.name)) return false;
@@ -7916,6 +7931,47 @@ function groupNameKey(name) {
     const queuePreviews = new Map();
     let pendingSelections = [];
     let queueBusy = false;
+    let sendingQueue = false;
+    let storedQueue;
+
+    // A second tab may discard, change or submit a draft while this one
+    // is waiting for confirmation. Never publish stale picks on refresh.
+    function queueStorageChanged() {
+      if (storedQueue === undefined || sendingQueue) return false;
+      try { return localStorage.getItem(QUEUE_STORAGE_KEY) !== storedQueue; }
+      catch (_) { return false; }
+    }
+
+    function forgetOtherTabDraft() {
+      if (!queueStorageChanged()) return false;
+      state.selectedActions.clear();
+      pendingSelections = [];
+      state.heldSelections = [];
+      queuePreviews.clear();
+      state.guidedPreview = null;
+      const dialog = document.getElementById("queue-execute-dialog");
+      if (dialog?.open) dialog.close("cancel");
+      const field = document.getElementById("queue-confirm");
+      if (field) field.value = "";
+      // An empty draft can safely be replaced by a fresh selection. Leave
+      // another tab's nonempty draft alone until the user reloads it.
+      try {
+        const current = localStorage.getItem(QUEUE_STORAGE_KEY);
+        if (current === null || current === "[]") storedQueue = current;
+      } catch (_) {}
+      state.queueWarning = "La coda è cambiata in un’altra scheda. Ricarica la pagina e controlla le modifiche.";
+      return true;
+    }
+
+    function startQueueSubmission() {
+      // Only a flag survives a reload. Never save tokens or action data.
+      sendingQueue = true;
+      try { sessionStorage.setItem(QUEUE_SENDING_KEY, "1"); } catch (_) {}
+      try {
+        storedQueue = JSON.stringify(state.heldSelections || []);
+        localStorage.setItem(QUEUE_STORAGE_KEY, storedQueue);
+      } catch (_) { storedQueue = undefined; }
+    }
 
     // Never isolate one half of a move, including unresolved endpoint aliases.
     function guidedQueueLinked(entry, other) {
@@ -7968,19 +8024,29 @@ function groupNameKey(name) {
       queuePreviews.clear();
       try {
         localStorage.removeItem(QUEUE_RESULT_STORAGE_KEY);
-        const raw = localStorage.getItem(QUEUE_STORAGE_KEY);
-        localStorage.removeItem(QUEUE_STORAGE_KEY);
+        const raw = storedQueue = localStorage.getItem(QUEUE_STORAGE_KEY);
         const saved = raw ? JSON.parse(raw) : [];
         // Never migrate v1 payloads, permissions or results from the browser.
         if (Array.isArray(saved) && saved.every(item => typeof item === "string")) pendingSelections = saved;
       } catch (_) { /* Private browsing or invalid storage. */ }
+      try {
+        if (sessionStorage.getItem(QUEUE_SENDING_KEY) === "1") {
+          sessionStorage.removeItem(QUEUE_SENDING_KEY);
+          pendingSelections = [];
+          state.interruptedQueue = state.queueWarning = "Invio interrotto. Una modifica potrebbe essere già arrivata ad Alexa. Rileggi l’elenco prima di riprovare.";
+        }
+      } catch (_) {}
     }
 
     function persistQueueState() {
+      if (sendingQueue) return;
       try {
         const ids = state.heldSelections.length ? state.heldSelections
           : Array.from(state.selectedActions.values(), item => item.selection);
-        localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(ids));
+        if (queueStorageChanged()) return;
+        const raw = JSON.stringify(ids);
+        localStorage.setItem(QUEUE_STORAGE_KEY, raw);
+        storedQueue = raw;
         localStorage.removeItem(QUEUE_RESULT_STORAGE_KEY);
       } catch (_) { /* Selections stay in memory. */ }
     }
@@ -8091,6 +8157,7 @@ function groupNameKey(name) {
     }
 
     function queueMatches(selected, execute) {
+      if (queueStorageChanged()) return false;
       const rows = currentQueueRows();
       return selected.length === state.selectedActions.size && selected.every(action =>
         !action.stale && JSON.stringify(action) === JSON.stringify(rows.get(action.selection))
@@ -8704,8 +8771,8 @@ function groupNameKey(name) {
       }
       if (!response.ok || !payload.ok) {
         invalidateInventory();
-        const message = response.status === 401 || response.status === 403
-          ? "Accedi di nuovo a Home Assistant con un account amministratore."
+        const code = response.status === 401 || response.status === 403 ? "ha_session_expired" : payload.error;
+        const message = deviceErrors[code] ? deviceErrors[code]
           : service === "refresh_inventory"
           ? "Inventario non letto. Verifica la sessione Alexa e ripeti la lettura."
           : response.status === 409
@@ -8713,7 +8780,8 @@ function groupNameKey(name) {
           : payload.error || "Richiesta fallita";
         if (last) last.textContent = message;
         setStatus(message, "bad");
-        return {...payload, operation_ok: false, observed: false, outcome: "failed", message};
+        return {...payload, error:code, operation_ok: false, observed: false,
+          outcome: options.execute && response.status >= 500 ? "unknown" : "failed", message};
       }
       if (options.reload !== false) {
         try { await loadData(); }
@@ -8738,6 +8806,11 @@ function groupNameKey(name) {
         : outcome === "executed" ? "Applicazione registrata. Rileggi l'inventario per verificarne l'effetto."
         : "Report generato. Consulta i risultati dell'analisi.";
       if (observed && service === "run_voice_ready_check") message += " " + workflowSummary(report);
+      if (service === "refresh_inventory" && observed && outcome === "complete" && state.interruptedQueue) {
+        if (state.queueWarning === state.interruptedQueue) state.queueWarning = "";
+        state.interruptedQueue = "";
+        setStatus(message);
+      }
       if (state.homeBusy && observed && outcome === "complete") {
         if (service === "refresh_inventory") message = "Lettura completata. Nessun dispositivo modificato.";
         if (service === "audit_alexa_to_ha") message = "Confronto completato. Nessuna stanza modificata.";
@@ -8956,6 +9029,10 @@ function groupNameKey(name) {
       const index = deviceInventory();
       if (!refresh?.ok || !refresh.observed || refresh.operation_ok !== true || !index
           || index.revision !== refresh.report_revision || queueReportIdentity(inventory) === queueReportIdentity(previous)) return;
+      recordMoveMemberships(moves, index, inventory);
+    }
+
+    function recordMoveMemberships(moves, index, inventory) {
       for (const move of moves) {
         const {endpointMask, sourceMask, groupMask} = move;
         const assigned = index.assignments.get(endpointMask);
@@ -9034,13 +9111,19 @@ function groupNameKey(name) {
         cancelled = await runReviewedQueue(execute) === "cancelled";
       } finally {
         queueBusy = false;
+        if (sendingQueue) {
+          sendingQueue = false;
+          state.selectedActions.clear();
+          queuePreviews.clear();
+          state.interruptedQueue = state.queueWarning = "Esito incerto. Aggiorna l’elenco e verifica le modifiche prima di riprovare.";
+        }
         if (deviceField("editor")) renderDeviceEditor();
         if (execute) document.getElementById("queue-confirm").value = "";
         if (typeof refreshQueueSelectionControls === "function") refreshQueueSelectionControls();
         const status = document.getElementById("queue-status");
         if (status?.classList) {
           renderActionQueue();
-          if (cancelled) {
+          if (cancelled && !state.queueWarning) {
             status.textContent = "Conferma annullata. Nessuna modifica inviata. " + status.textContent;
             if (state.queueFocused) setStatus("");
           }
@@ -9077,16 +9160,22 @@ function groupNameKey(name) {
       if (deviceChange && (selected.some(a => !a.executeAllowed) || !deviceActionsMatch(selected, deviceChange))) return abort();
       if (!queueMatches(selected, execute)) return abort();
       if (execute && !(await confirmQueueExecute(selected))) {
-        setStatus("Applicazione annullata. Nessuna modifica inviata.", "warn");
+        setStatus(state.queueWarning || "Applicazione annullata. Nessuna modifica inviata.", "warn");
         return "cancelled";
       }
       if (!queueMatches(selected, execute) || (execute && document.getElementById("queue-confirm").value !== "EXECUTE")) return abort();
+      if (execute) startQueueSubmission();
       const dependencies = execute ? queueMembershipDependencies(selected) : new Map();
       const actions = execute ? orderQueueDependencies(selected, dependencies) : selected;
       const guardedAdditions = new Set([...dependencies.values()].flatMap(dependency => dependency.additions.map(action => action.id)));
       const additionResults = new Map(), moves = [];
       const results = [];
+      let interrupted = "";
       for (const action of actions) {
+        if (interrupted) {
+          results.push({ok:false, skipped:true, error:interrupted, action});
+          continue;
+        }
         if (action.stale) {
           results.push({ok: false, skipped: true, error: "stale_action_not_in_current_plan", action});
           continue;
@@ -9104,7 +9193,8 @@ function groupNameKey(name) {
             const observed = additionResults.get(add.id);
             moves.push({addId:add.id, removeId:action.id, label:action.data.name || action.data.entity_id || "Dispositivo",
               from:action.data.group_name, to:add.data.group_name, entity:observed?.entity,
-              endpointMask:observed?.endpointMask, groupMask:observed?.groupMask,
+              endpointMask:observed?.endpointMask || action.deviceChange?.endpoint?.endpoint_id_masked,
+              groupMask:observed?.groupMask || action.deviceChange?.destination?.group_id_masked,
               sourceMask:verified.sourceMask || action.deviceChange?.source?.group_id_masked});
           }
           if (!verified.ok) {
@@ -9143,6 +9233,9 @@ function groupNameKey(name) {
             ok = observation.ok;
             error = observation.reason;
           }
+          if (["ha_session_expired","alexa_session_expired","write_in_progress"].includes(result.error)) {
+            interrupted = error = result.error;
+          }
           const outcome = ok ? result.outcome : result.operation_ok === false ? result.outcome : "unknown";
           const message = error === "group_rename_unverified" ? "Verifica il nuovo nome nell’inventario prima di riprovare." : result.message;
           results.push({ok, observed: !!result.observed, outcome, error:error || result.error, action, message});
@@ -9151,9 +9244,9 @@ function groupNameKey(name) {
           results.push({ok: false, action, outcome:"unknown", error: String(err)});
         }
       }
-      if (execute && deviceChange) {
+      if (execute && deviceChange && !interrupted) {
         let verified = false;
-        try { verified = await verifyDeviceChange(deviceChange); } catch (_) { /* Missing evidence. */ }
+        try { verified = await verifyDeviceChange(deviceChange, moves); } catch (_) { /* Missing evidence. */ }
         if (!verified) for (const row of results) {
           if (row.ok) Object.assign(row, {ok:false, outcome:"unknown", error:"device_result_unverified"});
         }
@@ -9162,7 +9255,7 @@ function groupNameKey(name) {
       }
       const receipts = new Map(results.map(row => [row.action.id, row]));
       const pairedIds = new Set(moves.flatMap(move => [move.addId, move.removeId]));
-      if (!deviceChange && moves.some(move => !receipts.get(move.removeId)?.skipped)) {
+      if (!interrupted && !deviceChange && moves.some(move => !receipts.get(move.removeId)?.skipped)) {
         try { await observeQueueMoves(moves); } catch (_) { /* Missing evidence. */ }
       }
       for (const move of moves) {
@@ -9186,8 +9279,22 @@ function groupNameKey(name) {
         if (!state.selectedActions.size && typeof restoreHeldSelections === "function") restoreHeldSelections();
       }
       state.lastQueueResult = {execute, generated_at: new Date().toISOString(), results, moves};
+      if (sendingQueue) {
+        sendingQueue = false;
+        try { sessionStorage.removeItem(QUEUE_SENDING_KEY); } catch (_) {}
+      }
       persistQueueState();
-      await loadData();
+      if (interrupted) {
+        queuePreviews.clear();
+        setStatus(deviceErrors[interrupted], "bad");
+        return;
+      }
+      try { await loadData(); }
+      catch (_) {
+        setStatus(execute ? "Esito incerto. Verifica lo stato su Alexa prima di riprovare."
+          : "Connessione interrotta. Aggiorna l’elenco e ripeti l’anteprima.", "bad");
+        return;
+      }
       const decisions = [...results.filter(row => !pairedIds.has(row.action.id)), ...moves];
       const count = test => decisions.filter(test).length;
       const uncertain = count(row => row.outcome === "unknown");
@@ -9232,12 +9339,20 @@ function groupNameKey(name) {
     });
     document.getElementById("rollback-preview").addEventListener("click", () => previewRollback().catch(err => setStatus(String(err), "bad")));
 
+    async function runQuickAction(button, operation) {
+      if (button.disabled) return;
+      button.disabled = true;
+      try { await operation(); }
+      catch (err) { setStatus(String(err), "bad"); }
+      finally { button.disabled = false; }
+    }
+
     document.querySelectorAll("button[data-service]").forEach(button => {
-      button.addEventListener("click", () => {
+      button.addEventListener("click", () => runQuickAction(button, () => {
         const service = button.dataset.service;
         const data = servicePayloadFor(service, button.dataset.preset, button.dataset.format);
-        runAction(service, data).catch(err => setStatus(String(err), "bad"));
-      });
+        return runAction(service, data);
+      }));
     });
     document.getElementById("device-clear-filters").addEventListener("click", clearDeviceFilters);
     document.getElementById("device-review-only").addEventListener("change", event => {
@@ -9258,7 +9373,7 @@ function groupNameKey(name) {
         renderToolCards();
       });
     }
-    document.getElementById("reload").addEventListener("click", () => loadData().catch(err => setStatus(String(err), "bad")));
+    document.getElementById("reload").addEventListener("click", event => runQuickAction(event.currentTarget, loadData));
     document.getElementById("history-diff-selected").addEventListener("click", runSelectedInventoryDiff);
     document.getElementById("queue-select-visible").addEventListener("click", () => selectPlanRows(false));
     document.getElementById("queue-select-filtered").addEventListener("click", () => selectPlanRows(true));
@@ -9360,7 +9475,15 @@ function groupNameKey(name) {
       runAction("start_discovery", data).catch(err => setStatus(String(err), "bad"));
     });
     document.addEventListener("visibilitychange", refreshQueueExpiry);
-    window.addEventListener("pageshow", refreshQueueExpiry);
+    function syncQueueTabs() {
+      if (!forgetOtherTabDraft()) return;
+      render();
+      setStatus(state.queueWarning, "warn");
+    }
+    window.addEventListener("storage", event => {
+      if (event.key === QUEUE_STORAGE_KEY || event.key === null) syncQueueTabs();
+    });
+    window.addEventListener("pageshow", () => {syncQueueTabs(); refreshQueueExpiry();});
     document.getElementById("queue-check-rooms").addEventListener("click", recheckQueueMoves);
     document.querySelectorAll("[data-open-queue]").forEach(button => button.addEventListener("click", openQueueReview));
     loadQueueState();

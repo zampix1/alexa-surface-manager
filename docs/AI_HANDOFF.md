@@ -1,8 +1,32 @@
 # Beta validation record
 
+## Phase 22C · Interrupted requests and concurrent tabs
+
+**2026-12-16 · Core 2026.12.2.** The lab now runs the development build
+from this phase. Its manifest still says `0.1.0-beta.2`. Check the package
+against the commit. The published tag has different contents.
+
+- [Core checks](MATRICE_SERVIZI_14A_IT.md#fase-22c) exercised real HTTP and
+  service handlers in a temporary instance with a simulated Alexa account.
+  Keep the isolated environment and socket checks described in 22B.
+  The persistent lab passed all 54 file comparisons after restart, with
+  the expected panel, 60 service schemas, 252 fields and 19 diagnostic IDs.
+- [Panel checks](VERIFICA_PANNELLO_IT.md#fase-22c) include two tabs sharing
+  one account, interrupted moves and out-of-order replies. The write guard
+  covers a single service invocation. After an interrupted move, check
+  both rooms before proposing a correction. Never retry a lost reply blindly.
+- Python suites passed 1,129 tests with eight skips. All 19 browser suites
+  passed, including 29 stress scenarios. No live Alexa commands were sent.
+  Hosted workflows and a published upgrade remain outside this check.
+
+**Next checks.** Observe a new user recovering from a lost reply without
+coaching. Assign a distinct candidate version before release and verify
+the [package](../CONTRIBUTING.md#versioning) and the offered Marketplace
+upgrade from the published beta.2.
+
 ## Phase 22B · Marketplace installation and upgrade
 
-**2026-12-16 · Core 2026.12.2.** The lab now runs the integration from
+**2026-12-16 · Core 2026.12.2.** The lab ran the integration from
 `c07f649`. The distribution checks and documentation added in 22B leave
 these 54 files unchanged. Keep the published beta.2 tag intact.
 

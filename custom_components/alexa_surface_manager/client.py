@@ -5,7 +5,10 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import re
+import tempfile
+import time
 import unicodedata
 import uuid
 from contextlib import contextmanager
@@ -13,6 +16,7 @@ from contextvars import ContextVar
 from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
+from threading import Lock
 from typing import Any
 from urllib.parse import quote
 
@@ -71,6 +75,38 @@ DOMAINS = (
     "zone",
 )
 ENDPOINT_RE = re.compile(rf"(?:{'|'.join(DOMAINS)})#[^\s]+$")
+
+
+_REPORT_PUBLISH_LOCK = Lock()
+_last_report_ns = 0
+
+
+def _publish_report(directory: Path, stem: str, suffix: str, text: str) -> Path:
+    """Publish a complete file from an executor, including across client reloads."""
+    global _last_report_ns
+    directory.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=directory, prefix=".asm-", suffix=".tmp")
+    pending = Path(temporary)
+    try:
+        os.close(fd)
+        pending.write_text(text, encoding="utf-8")
+        # Stage in parallel. Only name allocation and publication are serial.
+        with _REPORT_PUBLISH_LOCK:
+            target = directory / f"{stem}.{suffix}"
+            counter = 1
+            while os.path.lexists(target):
+                counter += 1
+                target = directory / f"{stem}_{counter}.{suffix}"
+            # Readers sort by mtime, some with float precision. A slow writer
+            # may have staged earlier, and suffixes like _10 sort before _9.
+            stamp = max(time.time_ns(), _last_report_ns + 1_000)
+            os.utime(pending, ns=(stamp, stamp))
+            os.replace(pending, target)
+            _last_report_ns = stamp
+            return target
+    except BaseException:
+        pending.unlink(missing_ok=True)
+        raise
 
 
 def normalize_group_name(value: str) -> str:
@@ -527,6 +563,13 @@ def _graphql_errors_indicate_auth(errors: Any) -> bool:
     return False
 
 
+def session_unavailable(error: Exception) -> bool:
+    """Recognize only the client's own sanitized session failures."""
+    return isinstance(error, HomeAssistantError) and str(error).startswith((
+        "Alexa session expired or unauthorized during ", "Alexa session unavailable:",
+    ))
+
+
 def _raise_auth_failure(context: str, *, status: Any = None, has_graphql_errors: bool = False) -> None:
     """Raise a bounded, sanitized Alexa auth/session failure.
 
@@ -679,7 +722,9 @@ class AlexaCloudClient:
         """Fail closed on inventory errors, before attempting any mutation."""
         try:
             return await self.async_fetch_inventory_fresh()
-        except (HomeAssistantError, OSError):
+        except (HomeAssistantError, OSError) as exc:
+            if session_unavailable(exc):
+                raise PanelRejected("alexa_session_expired") from None
             raise PanelRejected("device_inventory_incomplete") from None
 
     async def _inventory_for_action(self, service: str, execute: bool, **selectors: Any) -> dict[str, Any]:
@@ -1360,21 +1405,16 @@ class AlexaCloudClient:
     async def async_write_report(self, prefix: str, payload: dict[str, Any], output_dir: str) -> str:
         """Write a JSON report under the HA config directory."""
         safe_prefix = re.sub(r"[^a-zA-Z0-9_.-]+", "_", prefix).strip("_") or "report"
-        config_path = self.config_path.resolve()
-        target_dir = (config_path / output_dir).resolve()
-        if config_path not in target_dir.parents and target_dir != config_path:
-            raise HomeAssistantError(f"Output directory must be under {config_path}")
+        root = self.config_path
 
         def write_file() -> str:
-            target_dir.mkdir(parents=True, exist_ok=True)
+            config_path = root.resolve()
+            target_dir = (config_path / output_dir).resolve()
+            if config_path not in target_dir.parents and target_dir != config_path:
+                raise HomeAssistantError(f"Output directory must be under {config_path}")
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            target = target_dir / f"{safe_prefix}_{timestamp}.json"
-            counter = 1
-            while target.exists():
-                counter += 1
-                target = target_dir / f"{safe_prefix}_{timestamp}_{counter}.json"
-            target.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-            return str(target)
+            text = json.dumps(payload, ensure_ascii=False, indent=2)
+            return str(_publish_report(target_dir, f"{safe_prefix}_{timestamp}", "json", text))
 
         path = await self.hass.async_add_executor_job(write_file)
         record_panel_report(prefix, path, payload)

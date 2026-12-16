@@ -29,7 +29,10 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import discovery
 from homeassistant.helpers import entity_registry as er
 
-from .client import AlexaCloudClient, check_group_rename, normalize_group_name, public_endpoint, public_group, public_member
+from .client import (
+    AlexaCloudClient, _publish_report, check_group_rename, normalize_group_name,
+    public_endpoint, public_group, public_member,
+)
 from .panel_evidence import PanelRejected
 from .const import (
     CONF_ACCOUNT,
@@ -6716,13 +6719,11 @@ def _async_register_services(hass: HomeAssistant) -> None:
             rows = _exportable_report_rows(payload, sections)
             suffix = "csv" if export_format == "csv" else "md"
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            target = export_dir / f"{source_path.stem}_{timestamp}.{suffix}"
-            export_dir.mkdir(parents=True, exist_ok=True)
             if export_format == "csv":
                 content = _report_rows_to_csv(rows)
             else:
                 content = _report_rows_to_markdown(rows)
-            target.write_text(content, encoding="utf-8")
+            target = _publish_report(export_dir, f"{source_path.stem}_{timestamp}", suffix, content)
             return {
                 "source_path": str(source_path),
                 "export_path": str(target),
@@ -6860,7 +6861,19 @@ def _async_register_services(hass: HomeAssistant) -> None:
                     raise Unauthorized()
             if hass.data.get(DOMAIN) is not runtime or runtime.get(DATA_CLIENT) is not client:
                 raise HomeAssistantError("AlexaSurfaceManager configuration changed")
-            await handler(call)
+            # Direct services and both panel views share this event loop. Fail
+            # before the first inventory read rather than queuing an old intent.
+            # The light controller already serializes commands per physical pair.
+            if service == SERVICE_CONTROL_MASTER_LIGHT or not call.data.get("execute"):
+                return await handler(call)
+            busy = f"{DOMAIN}.write_in_progress"
+            if busy in hass.data:
+                raise ServiceValidationError("write_in_progress")
+            hass.data[busy] = True
+            try:
+                await handler(call)
+            finally:
+                hass.data.pop(busy, None)
 
         hass.services.async_register(DOMAIN, service, guarded, schema=schema)
         registered.append(service)

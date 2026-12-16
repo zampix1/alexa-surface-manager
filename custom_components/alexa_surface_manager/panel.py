@@ -14,13 +14,13 @@ from aiohttp import web
 
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import Unauthorized
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import area_registry, device_registry, entity_registry
 
 from .client import (
     _graphql_errors_indicate_auth, require_masked_device_inventory, stable_mask,
     validate_device_change, validate_entity_id_selector,
-    validate_group_rename, validate_selector_text,
+    session_unavailable, validate_group_rename, validate_selector_text,
 )
 from .panel_evidence import PanelRejected, capture_panel_report, revision
 from .policy_render import POLICY_KEY_META
@@ -1197,6 +1197,12 @@ async def _dispatch_panel(hass, request, payload, service, data, execute):
         ticket = store.pop(str(payload.get("preview_token") or ""), None) if execute else None
         if execute and not ticket:
             raise PanelRejected("preview_required")
+        # Consume equivalent tickets before yielding. The target fingerprint
+        # includes the operation, so a move keeps its separate removal ticket.
+        if ticket:
+            for other, (_, binding_id, target) in list(store.items()):
+                if target == ticket[2] and binding_id == ticket[1]:
+                    store.pop(other)
         account = await client.async_account_identity()
         _require_same_client(hass, client)
         if not account:
@@ -1217,6 +1223,12 @@ async def _dispatch_panel(hass, request, payload, service, data, execute):
         evidence.expected_group_mask = group_mask
         evidence.device_change = change
         await hass.services.async_call(DOMAIN, service, data, blocking=True)
+    if execute and evidence.report:
+        for row in evidence.report.get("rows") or []:
+            if isinstance(row, dict) and (
+                row.get("status") in (401, 403) or _graphql_errors_indicate_auth(row.get("errors"))
+            ):
+                raise PanelRejected("alexa_session_expired")
     result = {
         "ok": True, "service": service, "data": data, "execute": execute,
         "report_file": evidence.file,
@@ -1271,8 +1283,12 @@ class AlexaSurfaceManagerPanelActionView(HomeAssistantView):
         except PanelRejected as err:
             return self.json({"ok": False, "error": str(err)}, status_code=409)
         except ServiceValidationError as err:
-            return self.json({"ok": False, "error": str(err)}, status_code=400)
-        except Exception:
+            status = 409 if str(err) == "write_in_progress" else 400
+            return self.json({"ok": False, "error": str(err)}, status_code=status)
+        except Exception as err:
+            if service in PANEL_EXECUTE_SERVICES and isinstance(err, (HomeAssistantError, OSError)):
+                code = "alexa_session_expired" if session_unavailable(err) else "action_unverified"
+                return self.json({"ok": False, "error": code}, status_code=502)
             if service != SERVICE_REFRESH_INVENTORY or not hass.data.get(DOMAIN, {}).get(LAST_INVENTORY_FAILED):
                 raise
             _require_same_client(hass, client)

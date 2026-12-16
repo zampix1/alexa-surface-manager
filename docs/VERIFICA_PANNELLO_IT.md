@@ -1,5 +1,25 @@
 # Revisione del pannello prima della beta
 
+## Fase 22C
+
+**16 dicembre 2026 · 29 scenari in Chromium con risposte simulate.**
+Per ripetere le prove con un solo account basta aprire due schede.
+Le [verifiche su Core](MATRICE_SERVIZI_14A_IT.md#fase-22c) coprono anche i
+servizi chiamati direttamente.
+
+| Prova | Risultato atteso e verificato |
+|---|---|
+| Annullare la bozza da una scheda mentre l’altra mostra la conferma | Il dialogo si chiude, la conferma si svuota e la vecchia selezione non può partire. |
+| Ricaricare prima della conferma | La selezione richiede una nuova anteprima. |
+| Ricaricare durante l’invio o perdere la risposta | Il pannello segnala l’incertezza e non ripete il comando. Rileggere l’elenco e verificare il dispositivo. |
+| Interrompere uno spostamento | Se manca la verifica dell’aggiunta, la rimozione non parte. Se il dispositivo compare in entrambe le stanze, verificare la destinazione prima di rimuoverlo dalla stanza di partenza. |
+| Lasciare scadere la sessione o l’anteprima | L’esecuzione si ferma. Ripristinare la sessione interessata o ripetere l’anteprima. |
+| Premere più volte un comando o ritardare la prima risposta | Nessun invio ripetuto dalla stessa conferma. Una lettura vecchia non sostituisce i risultati più recenti. |
+
+Un cambio di nome fra aggiunta e rimozione può lasciare il dispositivo
+in entrambe le stanze. ASM evita di rimuovere un dispositivo che non
+corrisponde più all’anteprima. Le due operazioni restano distinte.
+
 ## Fase 22B
 
 **16 dicembre 2026 · Passaggio dalla beta.2 alla revisione di sviluppo.**

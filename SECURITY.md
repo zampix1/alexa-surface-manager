@@ -46,8 +46,14 @@ before sharing. Provide a minimal synthetic example whenever possible.
 - A panel write requires an unambiguous account, a current proposal no older
   than 24 hours and a single-use preview valid for five minutes. It binds the
   user, client, account, plan revision, action and cloud target. The browser
-  persists selection references only. Reloading discards preview credentials.
+  persists selection references and a per-tab flag for interrupted submissions.
+  Reloading discards preview credentials. Using a preview invalidates equivalent
+  previews for the same user, account, plan, action and target.
   Direct services keep their own confirmation rules and bypass the UI queue.
+- Within one Core process, administrative calls with `execute: true` reject
+  a concurrent write while a handler is running. Master lights have their
+  own per-pair control. Separate steps can still be interrupted. After a
+  lost reply, read the device and both room memberships before retrying.
 - Review proposed changes first. Direct calls such as renaming a device
   use `execute: true` alone. Other actions, including deletion, require
   `confirm: true` as well. The panel requires `EXECUTE` for execution.

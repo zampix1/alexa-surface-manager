@@ -1,4 +1,23 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–22B
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–22C
+
+## Fase 22C
+
+**16 dicembre 2026 · Core 2026.12.2.** Il collaudo ha usato le API HTTP
+e i servizi effettivi di un Core isolato. Un simulatore ha riprodotto le
+risposte di Alexa, comprese le interruzioni prima e dopo la scrittura.
+
+| Prova | Risultato osservato |
+|---|---|
+| 16 letture contemporanee dell’inventario | 16 file distinti, ciascuno con il contenuto della richiesta corretta. |
+| Aggiunta a una stanza in attesa di risposta | Respinti 12 riusi della conferma, il tentativo da una seconda scheda e la scrittura concorrente da un servizio HA. La lettura è rimasta disponibile. |
+| Spostamento e sessioni | Una sola aggiunta, poi rimozione verificata. Una sessione di un altro utente non può usare la conferma. |
+| Sessione Alexa scaduta, rete interrotta prima o dopo la modifica | Messaggio dedicato, nessun riuso della conferma. La rilettura distingue il comando già ricevuto da quello mai arrivato. |
+| Installazione sul Core di laboratorio | Dopo il riavvio controllati 54 file e il contenuto del pannello servito. Convalidati gli schemi dei 60 servizi e 252 campi. Invariati 19 identificativi diagnostici, opzioni e report salvati. |
+
+Le tre API protette hanno respinto le richieste anonime con HTTP 401.
+Nessun errore ASM o Marketplace nei log del nuovo avvio e nessun avviso
+del watchdog. Le prove di concorrenza non hanno comandato dispositivi
+fisici. Vedi anche i [29 scenari del pannello](VERIFICA_PANNELLO_IT.md#fase-22c).
 
 ## Fase 22B
 

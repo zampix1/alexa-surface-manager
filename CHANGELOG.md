@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased · Phase 22C
+
+- Close a pending confirmation when another tab changes the draft.
+  Reloading during submission warns that Alexa may have received the
+  change. Check the device before making a new request.
+- Reject overlapping administrative writes and invalidate equivalent
+  previews on use. A room move still requires a verified addition before
+  removal. Distinguish a busy service, an expired session and a lost reply.
+- Ignore out-of-order panel reads and publish complete reports under
+  distinct names when multiple requests finish in the same second.
+
 ## Unreleased · Phase 22B
 
 - Check the manual ZIP against the Git archive of a chosen revision,

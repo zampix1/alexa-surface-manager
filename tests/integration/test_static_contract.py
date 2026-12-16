@@ -1846,8 +1846,10 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
 
     def test_report_writer_avoids_same_second_overwrite(self) -> None:
         client_text = (ROOT / "client.py").read_text(encoding="utf-8")
-        self.assertIn("while target.exists()", client_text)
-        self.assertIn('f"{safe_prefix}_{timestamp}_{counter}.json"', client_text)
+        self.assertIn("while os.path.lexists(target)", client_text)
+        self.assertIn('f"{stem}_{counter}.{suffix}"', client_text)
+        self.assertIn("os.replace(pending, target)", client_text)
+        self.assertIn('_publish_report(target_dir, f"{safe_prefix}_{timestamp}", "json", text)', client_text)
 
     def test_voice_ready_diagnostic_sensors_are_wired(self) -> None:
         sensor_text = (ROOT / "sensor.py").read_text(encoding="utf-8")
