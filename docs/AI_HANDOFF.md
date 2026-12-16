@@ -1,5 +1,34 @@
 # Beta validation record
 
+## Phase 22A · Illustrated guides and panel consistency
+
+**2026-12-16 · Development after beta.2.** The
+[panel checks](VERIFICA_PANNELLO_IT.md#fase-22a) cover the guided and
+classic interfaces. The [command matrix](MATRICE_COMANDI_IT.md#fase-22a)
+maps user goals to the current controls. Preserve the published beta.2 tag.
+The development manifest still carries its version.
+
+- New proposals in the device and group editors require a fresh read
+  when the setup marks the inventory as historical. Changing the selected
+  group clears its draft name. The original card stays the return target.
+- The Italian user guide has 22 chapters and eight synthetic screenshots.
+  The service guide has 60 entries, 59 validated examples and a separate
+  discussion of the internal light controller. Both PDFs include linked
+  indexes. The portability suite pairs reviewed sources and outputs.
+- Validation used local fixtures. There was no deployment, live Alexa
+  operation or release in this phase. Keep the 21H installation as the
+  last lab baseline until the next installation check.
+- Both Python suites passed 1,116 tests with eight skips. The 16 browser
+  suites include editor targeting, historical inventory and a contrast
+  check in both themes. The documentation review checked 252 local links
+  and rendered all 42 PDF pages. Hosted HACS and Hassfest jobs were not run.
+
+**Next step (22B).** Check a clean installation and an upgrade from
+the published beta.2 in an isolated Home Assistant environment. Verify
+the installed revision, reports, prior layout preference and permissions.
+Use a distinct candidate revision so the manifest alone cannot be mistaken
+for evidence of a successful upgrade.
+
 ## Phase 21H · First-use wording and feedback
 
 **2026-12-16 · Development after beta.2.** See the

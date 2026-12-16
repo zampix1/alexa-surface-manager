@@ -55,8 +55,14 @@ git diff --cached --check
 The repository tests cover portability, privacy and deterministic packaging.
 Check all tracked files, Git author metadata and the ZIP before distribution.
 Keep any site-specific patterns in a separate private check. For revised PDFs
-inspect all links, actions, embedded files, text and metadata before updating
-the reviewed hashes in `tests/test_portability_contracts.py`.
+inspect every rendered page, links, actions, embedded files, text and
+metadata before updating the reviewed hashes in
+`tests/test_portability_contracts.py`. Each guide has a source digest
+(UTF-8 with LF line endings) and a PDF digest. Capture panel screenshots
+with synthetic fixtures only. Review each image visually and keep PNGs
+free of ancillary metadata. Link every screenshot from both the README
+and the illustrated user manual. The service tests check the reference
+examples with the registered schemas without invoking their handlers.
 
 The CI workflows also include Hassfest and HACS checks. HACS validation
 requires a public repository.

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased · Phase 22A
+
+- Refresh all five panel screenshots and illustrate first use, the device
+  card and activity. Follow a reading lamp from one room to another.
+- Update both Italian manuals and PDFs, the daily guide and command map.
+  The service reference indexes all 60 services and includes 59 examples.
+- Keep saved inventories readable after a restart or account switch.
+  Refresh before drafting device changes or renaming a group.
+- Clear the proposed name when selecting a different group, focus the
+  operation on entry from a card and clarify where the back button leads.
+- Improve light-theme contrast for inline code, status labels and tables.
+  Add checks for stale selections, screenshot contents, PDF sources and
+  documented examples against the registered service schemas.
+
 ## Unreleased · Phase 21H
 
 - Explain what each tool does, what it needs and when it only simulates

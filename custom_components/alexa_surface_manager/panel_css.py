@@ -104,10 +104,10 @@ PANEL_CSS = """    :root {
     .task-card p { margin: 0; color: var(--muted); font-size: 13px; flex: 1; }
     .task-card button { align-self: flex-start; }
     .risk-badge { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .03em; padding: 3px 9px; border-radius: 6px; text-transform: uppercase; }
-    .risk-ro { background: #14322e; color: var(--ok); }
-    .risk-dry { background: #2b2a12; color: var(--warn); }
+    .risk-ro, .overview-badge.ok { background: var(--panel); color: var(--ok); }
+    .risk-dry, .overview-badge.attenzione { background: var(--panel); color: var(--warn); }
     .risk-mut { background: #3a2410; color: #ffb27a; }
-    .risk-del { background: #3a1414; color: var(--bad); }
+    .risk-del, .overview-badge.critico { background: var(--panel); color: var(--bad); }
     .safe-apply-guide { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 16px; margin: 0 0 18px; }
     .safe-apply-guide h2 { margin: 0 0 4px; font-size: 16px; }
     .guide-intro { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
@@ -117,7 +117,7 @@ PANEL_CSS = """    :root {
     .guide-step .gnum { color: var(--accent); font-weight: 700; font-size: 13px; }
     .guide-step.guide-exec { border-color: #7f1d1d; }
     .guide-step button { align-self: flex-start; }
-    .hash-block { font-family: ui-monospace, monospace; background: #0b0d11; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 11px; user-select: all; word-break: break-all; }
+    .hash-block { font-family: ui-monospace, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 11px; user-select: all; word-break: break-all; }
     .muted-note { color: var(--muted); font-size: 11px; }
     .quick-actions, .section-nav { margin: 4px 0; }
     .quick-actions > summary, .section-nav > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 6px 0; }
@@ -164,14 +164,14 @@ PANEL_CSS = """    :root {
       height: 20px;
       padding: 0 6px;
       border-radius: 999px;
-      background: #121212;
+      background: var(--panel);
       color: var(--muted);
       font-size: 12px;
       font-weight: 700;
     }
     button.primary .tab-count {
-      background: rgba(255, 255, 255, 0.16);
-      color: var(--text);
+      background: rgba(0, 0, 0, 0.16);
+      color: inherit;
     }
     .metrics {
       display: grid;
@@ -441,7 +441,7 @@ PANEL_CSS = """    :root {
       border: 1px solid var(--line);
       border-radius: 6px;
       padding: 8px 9px;
-      background: #151515;
+      background: var(--panel);
       min-height: 58px;
     }
     .voice-stat .label { color: var(--muted); font-size: 12px; }
@@ -507,9 +507,9 @@ PANEL_CSS = """    :root {
     .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
     table { width: 100%; border-collapse: collapse; min-width: 980px; }
     th, td { border-bottom: 1px solid var(--line); padding: 8px 9px; text-align: left; vertical-align: top; }
-    th { position: sticky; top: 0; background: #181818; color: var(--muted); font-size: 12px; font-weight: 650; }
+    th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-size: 12px; font-weight: 650; }
     tr:last-child td { border-bottom: 0; }
-    code { color: #b7f7ef; word-break: break-word; }
+    code { color: var(--accent); word-break: break-word; }
     .tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; color: var(--muted); }
     .tag.ok { color: var(--ok); border-color: #275b35; }
     .tag.warn { color: var(--warn); border-color: #6b4e16; }
@@ -598,7 +598,7 @@ PANEL_CSS = """    :root {
     .approval-item {
       border: 1px solid var(--line);
       border-radius: 6px;
-      background: #151515;
+      background: var(--panel);
       padding: 8px;
       min-height: 58px;
     }
@@ -854,9 +854,7 @@ PANEL_CSS = """    :root {
     .overview-hero.critico { border-left-color: var(--bad); }
     .overview-hero.stale { border-left-color: var(--muted); }
     .overview-badge { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .05em; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
-    .overview-badge.ok { background: #14322e; color: var(--ok); }
-    .overview-badge.attenzione { background: #2b2a12; color: var(--warn); }
-    .overview-badge.critico { background: #3a1414; color: var(--bad); }
+    .overview-badge, .risk-badge { border: 1px solid currentColor; }
     .overview-badge.stale { background: var(--panel-2); color: var(--muted); }
     .overview-title { margin: 4px 0 6px; font-size: 22px; }
     .overview-sentence { margin: 0 0 10px; color: var(--text); font-size: 15px; line-height: 1.45; }

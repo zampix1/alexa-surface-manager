@@ -3450,7 +3450,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       renderDeviceEditor();
       deviceField("pickers").hidden = true;
       deviceField("find").hidden = false;
-      deviceField("endpoint").focus({preventScroll:true});
+      const operation = deviceField("operation");
+      (operation.disabled ? deviceField("find") : operation).focus({preventScroll:true});
     }
 
     // A report saved before a restart or account switch is history, not a live check.
@@ -7164,7 +7165,12 @@ function groupNameKey(name) {
       hint.className = bad ? "status bad" : "muted";
     }
 
+    // Keep saved lists browsable after restart or an account switch, but require
+    // a reading from the current session before starting either editor proposal.
+    const historicalInventory = () => state.data?.setup?.inventory_current === false;
+
     function deviceProposal(inv) {
+      if (historicalInventory()) return null;
       const select = deviceField("endpoint");
       const endpoint = inv?.devices.find(e => e.endpoint_id_masked === select.value);
       if (!endpoint || endpoint.ambiguous || select.dataset.revision !== inv.revision) return null;
@@ -7203,6 +7209,7 @@ function groupNameKey(name) {
       if (!editor || editor.hidden !== false) return;
       const inv = deviceInventory();
       const search = deviceField("search"), select = deviceField("endpoint"), op = deviceField("operation");
+      const historical = historicalInventory();
       const blocked = state.deviceBusy || queueBusy || !!state.selectedActions.size;
       const query = groupNameKey(search.value), duplicates = deviceField("duplicates");
       const revision = inv?.revision || "";
@@ -7246,6 +7253,9 @@ function groupNameKey(name) {
         + "Più dispositivi condividono un nome o un alias. Controlla entità, produttore e stanza prima di rinominare."
         + (visible.some(e => e.ambiguous) ? " Le voci disabilitate sono ambigue. Distingui prima i nomi nell’app Alexa, poi aggiorna l’elenco." : "");
       const reset = changed || select.dataset.active !== select.value;
+      const back = document.getElementById("editor-back");
+      if (back) back.textContent = state.editorOrigin && state.editorOrigin.id !== select.value
+        ? "Torna alla scheda iniziale" : "Torna alla scheda";
       select.dataset.active = select.value;
       deviceField("refresh").disabled = !!state.deviceBusy || queueBusy;
       deviceField("submit").disabled = true;
@@ -7262,7 +7272,7 @@ function groupNameKey(name) {
       if (reset || roomSearch.dataset.op !== op.value) roomSearch.value = "";
       roomSearch.dataset.op = op.value;
       roomSearch.parentElement.hidden = op.value === "rename";
-      roomSearch.disabled = !!blocked || !endpoint || roomSearch.parentElement.hidden;
+      roomSearch.disabled = !!blocked || historical || !endpoint || roomSearch.parentElement.hidden;
       deviceField("room-label").textContent = op.value === "remove" ? "Cerca stanza di partenza" : "Cerca destinazione";
       const assigned = inv?.assignments.get(select.value);
       if (endpoint) {
@@ -7295,17 +7305,18 @@ function groupNameKey(name) {
             || (["move","add"].includes(option.value) && !destination.length);
         }
       }
-      op.disabled = !!blocked || !endpoint;
+      op.disabled = !!blocked || historical || !endpoint;
       deviceField("submit").textContent = ({
         rename:"Prepara rinomina", move:"Prepara spostamento", add:"Prepara aggiunta", remove:"Prepara rimozione"
       })[op.value] || "Prepara la modifica";
       for (const [field, show] of [["name",["rename"]],["source",["remove","move"]],["destination",["move","add"]]]) {
         const el = deviceField(field);
         el.parentElement.hidden = !show.includes(op.value);
-        el.disabled = !!blocked || !endpoint || el.parentElement.hidden;
+        el.disabled = !!blocked || historical || !endpoint || el.parentElement.hidden;
       }
       if (state.deviceBusy || queueBusy) return deviceHint("Verifica in corso…");
       if (state.selectedActions.size) return deviceHint("Rivedi la coda prima di preparare un’altra modifica.");
+      if (historical) return deviceHint("Elenco di una sessione precedente. Premi «Aggiorna elenco» prima di preparare una modifica.");
       if (!inv) return deviceHint(inventoryMessage() || deviceErrors.device_inventory_incomplete);
       if (!endpoint) return deviceHint(select.options.length > 1 ? "Scegli un dispositivo per vedere le stanze e le operazioni disponibili."
         : duplicates.checked ? "Nessun nome duplicato tra i risultati." : query ? "Nessun dispositivo trovato. Prova con un altro nome." : "Nessun dispositivo disponibile.");
@@ -7482,7 +7493,7 @@ function groupNameKey(name) {
       const select = document.getElementById("group-rename-source");
       if (!select) return;
       const inventory = editorInventoryReport();
-      const ready = usableGroupInventory(inventory);
+      const ready = !historicalInventory() && usableGroupInventory(inventory);
       const groups = ready ? inventory.data.groups : [];
       const field = document.getElementById("group-rename-name");
       const submit = document.getElementById("group-rename-submit");
@@ -7508,11 +7519,16 @@ function groupNameKey(name) {
         if (!select.value) field.value = "";
         if (query && select.options.length === 1) select.options[0].text = "Nessun gruppo trovato";
       }
+      if (select.dataset.active !== select.value) {
+        field.value = "";
+        select.dataset.active = select.value;
+      }
       const busy = state.renameBusy || state.selectedActions.size > 0;
       filter.disabled = !!busy || filter.parentElement.hidden;
       select.disabled = field.disabled = submit.disabled = !!busy || select.options.length < 2;
       document.getElementById("group-rename-refresh").disabled = !!state.renameBusy;
       groupRenameHint(state.selectedActions.size ? "Hai già azioni in coda. Controllale o svuota la coda prima di preparare una rinomina."
+        : historicalInventory() ? "Elenco di una sessione precedente. Premi «Aggiorna gruppi» prima di rinominare."
         : !ready ? inventoryMessage() || "Premi Aggiorna gruppi per leggere l’elenco da Alexa."
         : !groups.length ? "Alexa non ha restituito gruppi."
         : "Prima controllerai la proposta in coda. Alexa riceverà la modifica solo dopo la tua conferma.");
@@ -7534,7 +7550,7 @@ function groupNameKey(name) {
       const select = document.getElementById("group-rename-source");
       const newName = document.getElementById("group-rename-name").value;
       const group = inventory.data?.groups?.find(g => g.group_id_masked === select.value);
-      if (!usableGroupInventory(inventory) || !group || inventory.revision !== select.dataset.revision)
+      if (historicalInventory() || !usableGroupInventory(inventory) || !group || inventory.revision !== select.dataset.revision)
         return groupRenameHint(groupRenameError("group_selection_changed"), true);
       if (!newName.trim() || newName.trim() !== newName || groupNameKey(newName) === groupNameKey(group.name))
         return groupRenameHint(groupRenameError("invalid_group_rename"), true);

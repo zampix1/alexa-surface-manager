@@ -1,5 +1,39 @@
 # Revisione del pannello prima della beta
 
+## Fase 22A
+
+**16 dicembre 2026 · Pannello e documentazione.** La guida illustrata
+segue una lampada dallo Studio alla Biblioteca. Le otto schermate sono
+state acquisite nel browser con dati sintetici. Il controllo usa il
+pannello assemblato dai file dell'integrazione.
+
+| Prova | Risultato atteso e verificato |
+|---|---|
+| Aprire una modifica dalla scheda | La tastiera parte da **Operazione**. Se si cambia dispositivo, **Torna alla scheda iniziale** indica che si tornerà al primo. |
+| Selezionare un altro gruppo dopo avere scritto un nome | Il nome proposto per il primo gruppo viene cancellato. Quello nuovo rimane durante la digitazione. |
+| Aprire l'elenco della sessione precedente | L'elenco resta consultabile. La modifica del dispositivo e la rinomina del gruppo richiedono una lettura aggiornata. |
+| Leggere i messaggi nei due temi | Controllati il prefisso della nuova luce e sette indicatori di rischio ed esito. Contrasto minimo misurato di 5,08 a 1 nel tema chiaro e 6,21 a 1 nel tema scuro. |
+| Seguire lo spostamento dall'editor ad Attività | Un solo esito riassume i due passaggi. Provati anche l'annullamento della conferma e la gestione di una risposta incerta. |
+
+Provate finestre di 320, 380 e 1366 pixel. Il controllo del contrasto
+riguarda gli elementi elencati. Il collaudo con risposte simulate non
+misura il comportamento fisico delle lampade o la comprensione di una
+persona al primo utilizzo. Per l'ultima installazione in laboratorio
+vedi la [fase 21H](#fase-21h).
+
+Sono passati 1.116 test Python e 16 suite nel browser. Sette test richiedono
+file privati assenti dal progetto pubblico e un test sui permessi viene
+saltato sulla piattaforma usata. Le prove locali non avviano i flussi
+HACS e Hassfest su GitHub.
+
+### Controllo dei documenti
+
+Il manuale utente di 18 pagine include il glossario e la scheda rapida.
+Il riferimento di 24 pagine ha l'indice alfabetico dei servizi e la
+matrice delle operazioni che possono scrivere. Controllate le 42 pagine
+renderizzate, le destinazioni dei collegamenti, i segnalibri, i metadati
+e la corrispondenza tra le sorgenti Markdown e i PDF.
+
 ## Fase 21H
 
 **16 dicembre 2026 · Primo utilizzo senza conoscere i servizi.**

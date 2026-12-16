@@ -1,5 +1,19 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–18B
 
+## Fase 22A
+
+La [guida dei servizi](RIFERIMENTO_SERVIZI_IT.md) descrive i 60 servizi
+registrati e i 252 campi dei moduli HA. Gli schemi accettano anche
+[dieci campi di compatibilità](MATRICE_COMANDI_IT.md#campi-e-conferme).
+Il test confronta le schede con i servizi registrati e valida 59 esempi
+YAML senza invocare i servizi. Per le due eliminazioni verifica anche
+che nel manuale tutto l'esempio sia commentato. Il controller interno
+delle luci composte è documentato senza un esempio eseguibile.
+
+La fase riguarda il pannello e i documenti. Restano distinti i risultati
+delle [letture di laboratorio](#fase-21h) e delle
+[modifiche su oggetti temporanei](#fase-21f).
+
 ## Fase 21H
 
 La [revisione dei testi e degli esiti](VERIFICA_PANNELLO_IT.md#fase-21h)

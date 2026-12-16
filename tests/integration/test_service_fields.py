@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from pathlib import Path
 import unittest
 from unittest.mock import AsyncMock, patch
@@ -54,6 +55,33 @@ class ServiceFieldsTest(unittest.IsolatedAsyncioTestCase):
                     {field for field, info in metadata["fields"].items() if info.get("required")},
                     {str(key) for key in self.schemas[name].schema if isinstance(key, vol.Required)},
                 )
+
+    def test_reference_covers_registered_fields_and_examples_are_previews(self):
+        reference = Path(__file__).resolve().parents[2] / "docs" / "RIFERIMENTO_SERVIZI_IT.md"
+        text = reference.read_text(encoding="utf-8").split("\n# Matrice")[0]
+        parts = re.split(r"^### `([a-z0-9_]+)`", text, flags=re.MULTILINE)
+        self.assertCountEqual(parts[1::2], self.schemas.keys())
+        self.assertIn("`output_dir`", parts[0])
+        for name, section in zip(parts[1::2], parts[2::2], strict=True):
+            with self.subTest(service=name):
+                schema = self.schemas[name]
+                fields = {str(field) for field in schema.schema} - {"output_dir"}
+                mentioned = set(re.findall(r"`([a-z_]+)(?:[:][^`]*)?`", section))
+                self.assertFalse(fields - mentioned, fields - mentioned)
+                snippets = re.findall(r"```yaml\n(.*?)\n```", section, re.DOTALL)
+                if name == "control_master_light":
+                    self.assertFalse(snippets)
+                    continue
+                self.assertEqual(len(snippets), 1)
+                snippet = snippets[0]
+                if name in {"delete_endpoint", "delete_group"}:
+                    self.assertIsNone(yaml.safe_load(snippet))
+                    snippet = "\n".join(line.removeprefix("# ") for line in snippet.splitlines()[1:])
+                example = yaml.safe_load(snippet)
+                self.assertEqual(example["service"], "alexa_surface_manager." + name)
+                params = schema(example.get("data", {}))
+                self.assertFalse(params.get("execute"))
+                self.assertFalse(params.get("confirm"))
 
     async def test_sync_must_not_silently_disregard_an_explicit_policy(self):
         service = fa.SERVICE_SYNC_ROOMS_FROM_HA_AREAS

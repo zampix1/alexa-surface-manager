@@ -33,42 +33,59 @@ ricontrollate** means the device was later found in the destination and
 absent from the source. Leave that move alone and check any remaining
 uncertain results separately.
 
-See the [Italian walkthrough](docs/USO_QUOTIDIANO_IT.md#vista-guidata)
-and the [latest panel checks](docs/VERIFICA_PANNELLO_IT.md#fase-21h).
+See the [illustrated Italian manual](docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf),
+the [daily walkthrough](docs/USO_QUOTIDIANO_IT.md#vista-guidata)
+and the [latest panel checks](docs/VERIFICA_PANNELLO_IT.md#fase-22a).
 The [first-use comparison](docs/VERIFICA_PANNELLO_IT.md#fase-21g)
 lists the steps, the lab checks and what still needs human testing.
 
 <details>
-<summary>Guided view screenshots using synthetic data</summary>
+<summary>Explore the guided view with an example household</summary>
 
-![Room simulation on a phone](docs/screenshots/room-simulation.png)
+Read the catalog, open a device and check which lights might respond.
+
+![First read from Casa](docs/screenshots/first-use.png)
+
+![Reading lamp in the study, as seen by Alexa and Home Assistant](docs/screenshots/device-card.png)
+
+![Room simulation with three possible lights and an excluded blind](docs/screenshots/room-simulation.png)
+
+The light wizard prepares configuration snippets. For a specific task,
+try searching for the words you would use with Alexa.
 
 ![Relay and bulb selection with reported features](docs/screenshots/composite-wizard.png)
 
-![Command index grouped by task](docs/screenshots/tool-index.png)
+![Command search for “spegni le luci”](docs/screenshots/tool-index.png)
 
 </details>
 
 ## Moving a light between Alexa rooms
 
 In this example, a lamp has moved from the study (*Studio*) to the library
-(*Biblioteca*). The screenshots show the Italian panel with a simulated
-inventory in beta.2. Choosing **Prepara la modifica** prepares the move for review.
+(*Biblioteca*). The screenshots use synthetic data in the development
+panel. Open **Lampada da lettura → Modifica nome o stanza su Alexa**,
+choose **Sposta in un’altra stanza** and check both room names.
 
-![Device editor with Lampada Studio selected and Biblioteca as the destination](docs/screenshots/room-move.png)
+<details>
+<summary>Follow this move from draft to verification</summary>
 
-**Anteprima coda** shows two actions for one move. After confirmation,
-ASM adds the lamp to the library and checks that Alexa lists it there
-before removing it from the study. Its Home Assistant area stays the same.
+![Lampada da lettura with Studio as source and Biblioteca as destination](docs/screenshots/room-move.png)
 
-![Queue preview for the same lamp with both actions ready for confirmation](docs/screenshots/room-review.png)
+Choose **Prepara spostamento**, then **Verifica anteprima**. Check the
+two rooms and the expiry time. This leaves the Home Assistant area unchanged.
 
-**On the development branch**, both layouts now use **Prepara spostamento**
-and **Verifica anteprima** for this example. Check the two rooms and the
-expiry time. Type `EXECUTE` exactly and choose **Apri riepilogo finale**.
+![Verified preview of one move with two steps](docs/screenshots/room-review.png)
+
+Type `EXECUTE` exactly and choose **Apri riepilogo finale**.
 You can still cancel. Only **Conferma spostamento** starts the move.
 **Rivedi la coda** returns to a pending proposal after navigating away.
 See the [review and cancellation checks](docs/VERIFICA_PANNELLO_IT.md#fase-21e).
+
+In **Attività**, expand **Risultati della coda** to check where the lamp ended up.
+
+![Activity showing the verified move from Studio to Biblioteca](docs/screenshots/activity.png)
+
+</details>
 
 We also tested the [guided view against Alexa](docs/VERIFICA_PANNELLO_IT.md#fase-21f)
 using temporary virtual devices and groups. We reversed moves and renames
@@ -103,19 +120,23 @@ from that room. We restored the name and removed all test objects.
 We also verified file writes, backup recovery, floor assignment and entity
 area rollback on the separate Home Assistant instance.
 
-**Manage a device.** Choose **Risolvi → Gestisci un dispositivo Alexa**.
+**Manage a device.** In **Dispositivi**, open its card and choose
+**Modifica nome o stanza su Alexa**. The classic path is
+**Risolvi → Gestisci un dispositivo Alexa**.
 Refresh the list, search by device or room, then choose rename, add, move
 or remove. The prepare button opens a review of just that change.
 Check the names and both rooms before confirming. A move adds the destination
 and verifies membership before dropping the source. Removing from a room
 keeps the device on Alexa. Home Assistant areas and entity IDs stay unchanged.
 Search across the entire inventory by name, alias, room, manufacturer or
-HA entity ID. Results appear 50 at a time. **Solo nomi duplicati** shows
+HA entity ID. Results appear 50 at a time. **Nomi o alias in comune**
+in the guided list or **Solo nomi duplicati** in the editor shows
 devices that share a name or alias. Check the entity and room, then rename
 one device at a time. Ambiguous choices are disabled. See the
 [device walkthrough](docs/VERIFICA_PANNELLO_IT.md#fase-14h).
 
-**Rename an Alexa group.** Choose **Risolvi → Rinomina un gruppo Alexa**.
+**Rename an Alexa group.** Choose **Stanze → Rinomina un gruppo Alexa**.
+After a restart or account switch, choose **Aggiorna gruppi** first.
 Select the group, enter the new name and choose **Prepara la rinomina**.
 Review both names and run the preview before confirming. The panel
 checks the group identity again after execution. If verification fails,
@@ -207,7 +228,7 @@ The standalone HACS integration on earlier Core versions remains untested.
 
 ## First check
 
-On the development branch after beta.2, open **Panoramica**. Opening the
+On the development branch, open **Casa** or **Panoramica** in classic view. Opening the
 panel uses local reports. The following actions read Alexa and save new
 reports locally.
 
@@ -317,8 +338,9 @@ before manual cleanup. Removing ASM leaves Alexa's inventory and your
 
 ## Documentation
 
-The Italian user manual and service reference cover
-the revised panel. The catalog has 61 cards for 59 distinct services. Some
+The Italian guides and PDFs cover the development panel (edition 22A).
+For the published version see the [beta.2 documentation](https://github.com/zampix1/alexa-surface-manager/tree/0.1.0-beta.2/docs).
+The catalog has 61 cards for 59 distinct services. Some
 services have more than one preset. The remaining service is the internal
 controller used by light templates.
 

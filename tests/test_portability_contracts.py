@@ -10,6 +10,7 @@ import hashlib
 import re
 from pathlib import Path
 import unittest
+import zlib
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -108,6 +109,10 @@ def _iter_files():
             continue
         if path.suffix.lower() == ".pdf":
             continue
+        # Compressed pixel bytes can accidentally spell entity IDs. Only the
+        # exact, separately verified screenshot files are binary inputs here.
+        if path.parent == REPO_ROOT / "docs" / "screenshots" and path.suffix == ".png":
+            continue
         yield path
 
 
@@ -139,22 +144,46 @@ class ForbiddenArtifactContracts(unittest.TestCase):
         # Review visible content and PNG chunks before changing these hashes.
         folder = REPO_ROOT / "docs" / "screenshots"
         reviewed = {
-            "room-simulation.png":
-                "e934512f6c66468a6703b9301f5487c528dd4c921082e31904634fb6825bba04",
+            "activity.png":
+                "c141f9aacb52de430404732799ecae8a221fbff231e8847408d9aff461fb068b",
             "composite-wizard.png":
-                "a7fa8c578bb900fa7b482a5e356693a023947f5822f0ec772900e51679829c10",
-            "tool-index.png":
-                "379b6981169ae7ab95044bd894af83017b1214c93255b20b87498b7ecb1f210f",
+                "890e59ea917b002078abbc024368350c9a8b0135a402d8b5e1946186ab87acdf",
+            "device-card.png":
+                "2e068ed33c6e514d4fcdfeeb368903892668a2a4552612b8282435646365a7be",
+            "first-use.png":
+                "a41b560549aa0e8b4244a92287cc07e7a0d554013a5568e5e46957dfc42f1ca1",
             "room-move.png":
-                "40a6ad93ed51a97d504c90eb4d9119026064586a3571cd4afe85de6304b64fe5",
+                "85c23c20baf270f6060cb68256d5eda4683d26a41ee62f9bc869f162e31836c8",
             "room-review.png":
-                "11308f3832cfe7ef778d7f2482222d0cae2a9eda1a4b766f3a31172cc400266f",
+                "947e274c361b58400d1a123b06fe0aba8cfffaedca4aa17cae898e50af8d9d8c",
+            "room-simulation.png":
+                "649b8a7c3e191a303a4bea4361b45283ec4e650a7a90e29cd41a80e9e3d582ae",
+            "tool-index.png":
+                "ea1a8ad43570dea21d369cf3f00ed33a1a8e4fef9a6db3ed578582d16468fdbe",
         }
         self.assertEqual({p.name for p in folder.iterdir()}, set(reviewed))
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        manual = (REPO_ROOT / "docs/MANUALE_UTENTE_IT.md").read_text(encoding="utf-8")
+        self.assertCountEqual(re.findall(r"!\[[^\]]+\]\(screenshots/([^)]+)\)", manual), reviewed.keys())
         for name, digest in reviewed.items():
             path = folder / name
-            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest, name)
+            self.assertFalse(path.is_symlink())
+            data = path.read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), digest, name)
+            self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"), name)
+            # Do not publish text, location, timestamps or embedded profiles.
+            offset = 8
+            chunks = []
+            while offset < len(data):
+                length = int.from_bytes(data[offset:offset + 4], "big")
+                end = offset + 8 + length
+                self.assertLessEqual(end + 4, len(data), name)
+                self.assertEqual(zlib.crc32(data[offset + 4:end]), int.from_bytes(data[end:end + 4], "big"))
+                chunks.append(data[offset + 4:offset + 8])
+                offset = end + 4
+            self.assertEqual(chunks[:1], [b"IHDR"])
+            self.assertEqual(set(chunks[1:-1]), {b"IDAT"})
+            self.assertEqual(chunks[-1:], [b"IEND"])
             self.assertIn(f"](docs/screenshots/{name})", readme)
 
     def test_profanity_only_in_migration_context(self) -> None:
@@ -239,14 +268,22 @@ class RepositoryShapeContracts(unittest.TestCase):
             self.assertNotIn("github.com/local", manifest[key])
 
     def test_reviewed_pdfs_only(self) -> None:
+        # A change in the source should prompt a new rendering and a PDF review.
+        sources = {
+            "MANUALE_UTENTE_IT.md": "03e0d31ebd4c27112d43efc9aea8f4d88ec261badae71de1b35e7a33cc9b3fa3",
+            "RIFERIMENTO_SERVIZI_IT.md": "a36a0cbc94e02d0f36619e1f65ff103b892022d8c86b041c9ed4f8478d7a5506",
+        }
+        for name, digest in sources.items():
+            text = (REPO_ROOT / "docs" / name).read_text(encoding="utf-8")
+            self.assertEqual(hashlib.sha256(text.encode("utf-8")).hexdigest(), digest, name)
         # Simple binary scanning misses compressed objects and annotations.
         # Inspect text, metadata, actions and link destinations before updating
         # these digests. A reviewed document must never change silently.
         reviewed = {
             "docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf":
-                "876873ba320038722e24ed739ea46ad8ee0e17eeb4ee7d146fa1df27f1c8a39e",
+                "36a6e6065c76ef95fc90e0b77ed460cf509014a9a7141ac278473c15da43de54",
             "docs/pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf":
-                "924fdf3a53da19120ebfb24022682167e0edc283955e0080a5a40b6df497a7cf",
+                "6f7cdd95431b3f025f82421dca7bff67db546849d77a05bb351565328da8fe66",
         }
         paths = {_rel(p) for p in REPO_ROOT.rglob("*")
                  if p.is_file() and p.suffix.lower() == ".pdf"

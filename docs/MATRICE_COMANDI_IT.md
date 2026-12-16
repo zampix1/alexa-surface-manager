@@ -2,6 +2,43 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 22A
+
+Nel ramo di sviluppo **Strumenti → Indice completo** riunisce 61 voci.
+Il [riferimento dei servizi](RIFERIMENTO_SERVIZI_IT.md) usa gli stessi
+titoli e riporta anche i nomi tecnici. Le tabelle storiche più avanti
+conservano le diciture delle versioni provate. La beta.2 pubblicata
+precede la vista guidata.
+
+| Voglio… | Percorso guidato | Cosa verificare |
+|---|---|---|
+| Controllare se Alexa ha aggiunto un dispositivo | **Casa → Leggi dispositivi e stanze** | La lettura non avvia una ricerca Amazon. Cerca l'oggetto nella nuova lettura. |
+| Capire quale luce risponde | **Stanze → Simula** | Usa i dati salvati senza inviare comandi. Per salvare un nuovo report cerca «Simula una frase per stanza» in **Strumenti**. |
+| Confrontare due lampade omonime | **Dispositivi → Nomi o alias in comune** | Confronta la stanza e il produttore prima di scegliere. |
+| Cambiare nome o stanza | **Scheda del dispositivo → Modifica nome o stanza su Alexa** | Controlla la proposta. Solo la conferma finale della coda invia la modifica. |
+| Cambiare il nome di un gruppo | **Stanze → Rinomina un gruppo Alexa** | Verifica il gruppo e il nome di partenza prima dell'anteprima. |
+| Controllare o recuperare una modifica | **Attività → Vedi ultimo esito** oppure **Vai allo storico** | La coda conserva l'esito della sessione. Il ripristino da report nel pannello è una simulazione. |
+| Preparare una luce composta | **Dispositivi → Abbina relè e lampadina** | Il modulo prepara tre frammenti YAML da installare separatamente. |
+| Controllare la configurazione | **Strumenti → Esposizione e YAML** oppure **Compatibilità Alexa** | Se il controllo manca, il collegamento apre lo strumento senza eseguirlo. |
+
+### Campi e conferme
+
+I moduli HA presentano 252 campi per 60 servizi, incluso il controller
+interno dei modelli di luce. Gli schemi ne accettano dieci in più per
+compatibilità. Nove sono alternative a `report_path`. Il decimo,
+`ignore_path` su `sync_rooms_from_ha_areas`, va omesso. Un percorso
+esplicito non vuoto blocca la chiamata anche in anteprima.
+
+**Controlla la sorgente.** `validate_policy` legge il catalogo Alexa.
+I piani YAML derivano invece da report salvati. Verifica la data del report
+prima di selezionare le righe. Le simulazioni dei file e del ripristino
+restano separate dall'esecuzione diretta in HA.
+
+**Controlla la destinazione.** `apply_ha_area_suggestions` può modificare
+l'area di un'entità o del dispositivo che la ospita. Nel secondo caso
+controlla anche le entità che ereditano l'area. Per gli spostamenti
+tra stanze Alexa, verifica invece entrambe le stanze dopo l'invio.
+
 ## Fase 21H
 
 | Domanda | Percorso | Cosa succede |
@@ -323,4 +360,4 @@ Il controllo confronta i 60 schemi registrati con i campi di `services.yaml`. Ri
 | `rename_endpoint`, `add_endpoint_to_group`, `remove_endpoint_from_group`, `delete_endpoint` | `output_dir` | Aggiunto ai quattro moduli come campo avanzato facoltativo. Cambia la cartella di destinazione del report per quella chiamata. Se omesso vale la cartella configurata. |
 | `sync_rooms_from_ha_areas` | `ignore_path` | Il servizio confronta direttamente aree e stanze senza applicare le esclusioni, nemmeno quelle predefinite. Il modulo ne avvisa l'utente e non propone questo campo. Lo schema resta compatibile ma un percorso esplicito non vuoto interrompe la chiamata prima della lettura dell'inventario o della modifica dei gruppi. Verificare sempre l'anteprima. |
 
-Delle 14 omissioni iniziali, quattro sono corrette nel modulo. Sui nove servizi con alias il modulo offre solo `report_path` per evitare due selettori equivalenti. Nelle chiamate dirette già esistenti un `plan_path` non vuoto ha precedenza su `report_path`. Resta una sola eccezione tecnica, `ignore_path` sulla sincronizzazione delle stanze. La regressione `test_service_fields.py` verifica l'insieme dei campi, i due percorsi d'ingresso, le proprietà dello stato effettivamente usate e il blocco delle richieste non supportate.
+Delle 14 omissioni iniziali, quattro sono corrette nel modulo. Sui nove servizi con alias il modulo offre solo `report_path` per evitare due selettori equivalenti. Nelle chiamate dirette usa un solo percorso. Un `plan_path` non vuoto ha in genere precedenza su `report_path`. Per `build_approved_policy_plan` percorsi discordanti vengono rifiutati. Resta una sola eccezione tecnica, `ignore_path` sulla sincronizzazione delle stanze. La regressione `test_service_fields.py` verifica l'insieme dei campi, i due percorsi d'ingresso, le proprietà dello stato effettivamente usate e il blocco delle richieste non supportate.

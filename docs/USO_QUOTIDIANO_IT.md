@@ -10,10 +10,12 @@ Per controllare una luce bastano i primi tre passi qui sotto.
 
 ## Vista guidata
 
-Nel codice di sviluppo della fase 21H si parte da **Casa**. Puoi passare
+Nel codice di sviluppo della fase 22A si parte da **Casa**. Puoi passare
 alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
 Il browser ricorda la tua scelta se consente il salvataggio locale.
 La beta.2 distribuita su GitHub precede questa funzione.
+
+[Primo accesso](screenshots/first-use.png) · [Scheda dispositivo](screenshots/device-card.png) · [Ultime attività](screenshots/activity.png)
 
 ### Perché Alexa accende anche un’altra luce?
 
@@ -146,7 +148,8 @@ effettivamente aggiunto, torna in **Casa** e rileggi i dispositivi.
 
 ## Al primo avvio
 
-Queste istruzioni descrivono il primo avvio introdotto nella fase 21B.
+Usa un account amministratore di Home Assistant. Anche un'installazione di
+prova può modificare i gruppi di casa se usa lo stesso account Amazon.
 
 1. **Scegli l'account.** Installa Alexa Media Player (AMP) e accedi ad Amazon.
    Quando aggiungi ASM, il modulo propone l'unico account idoneo. Se AMP è
@@ -191,8 +194,11 @@ scompaiono subito. Se restano attivi, verifica se hai dichiarato ASM anche in
 
 ## Rinominare o spostare un dispositivo
 
-Apri **Risolvi → Gestisci un dispositivo Alexa**. Premi **Aggiorna elenco**,
-cerca per nome o stanza e scegli il dispositivo. Verifica le stanze attuali.
+Apri **Dispositivi**, scegli la scheda e premi **Modifica nome o stanza su Alexa**.
+Nella vista classica puoi usare **Risolvi → Gestisci un dispositivo Alexa**.
+Dopo un riavvio o un cambio di account premi **Aggiorna elenco**.
+Se cambi dispositivo nell'editor, **Torna alla scheda iniziale** riapre quello
+da cui eri partito.
 
 La ricerca copre tutte le pagine. Puoi incollare l’ID completo dell’entità
 HA o cercare per alias e produttore. Se vedi due nomi uguali, seleziona
@@ -208,7 +214,9 @@ e aggiorna l’elenco. Vedi la [guida ai duplicati](VERIFICA_PANNELLO_IT.md#fase
 | Togliere una sola assegnazione | **Rimuovi da una stanza**. Il dispositivo resta nel catalogo Alexa. |
 
 Per esempio, per spostare una lampada dallo Studio alla Biblioteca segui
-questi passaggi in entrambe le viste.
+questi passaggi in entrambe le viste. Puoi confrontare il
+[modulo di spostamento](screenshots/room-move.png) e
+[l'anteprima verificata](screenshots/room-review.png).
 
 1. Premi **Prepara spostamento**. Controlla la lampada, lo Studio come
    partenza e la Biblioteca come destinazione. Per cambiare dispositivo
@@ -250,7 +258,7 @@ prima lettura. Un file presente e illeggibile richiede invece una correzione.
 
 1. **Aggiorna analisi · 35 passaggi** legge lo stato e scrive report locali.
    Lascia invariati i dispositivi, le stanze, le regole e l'esposizione.
-2. **Cerca un dispositivo o scegli un problema.** In Panoramica cerca per nome,
+2. **Cerca un dispositivo o scegli un problema.** In Casa o Panoramica cerca per nome,
    alias, ID entità HA, produttore o stanza. Anche una luce senza segnalazioni
    compare fra i dispositivi. Scegli **Apri dispositivo** per leggerne le
    assegnazioni. Se l'inventario è incompleto, ripeti la lettura prima di
@@ -305,7 +313,10 @@ dall'esposizione, devono continuare a esistere e funzionare in HA. Una rimozione
 da YAML, il caricamento del filtro nel runtime e l'eventuale eliminazione dal
 catalogo Amazon sono tre verifiche separate.
 
-## Risolvi: comandi vocali ed esito della ricerca
+## Risolvi nella vista classica
+
+Per una singola frase nella vista guidata scegli **Stanze → Simula**.
+Per più ambienti apri **Analisi vocale di tutte le stanze**.
 
 In **Comandi vocali**, le frasi con avvisi sono analisi teoriche dei dispositivi
 e delle appartenenze alle stanze. Il badge **SIMULAZIONE** significa che ASM
@@ -361,7 +372,7 @@ fonti, da sola, certifica tutte le 60 funzioni o tutti i comandi vocali.
   l’adozione con un nuovo inventario dopo ogni tentativo.
 - Con una skill configurata è disponibile anche l’invio mirato di un evento
   `AddOrUpdateReport`. La ricezione dell’evento non dimostra l’adozione.
-- Prima della beta consulta la [revisione del pannello](VERIFICA_PANNELLO_IT.md).
+- Consulta la [revisione del pannello](VERIFICA_PANNELLO_IT.md#fase-22a).
   La coda conserva la selezione. Dopo un ricaricamento ripeti l'anteprima.
 - Proposte di area diventate obsolete, nomi di area ambigui e alcuni passaggi
   della pianificazione dei dispositivi senza stanza richiedono ancora correzioni.
@@ -377,7 +388,8 @@ Lo stato preciso dei difetti e delle verifiche è in
 
 ## Come confermare una proposta
 
-1. In **Risolvi** apri la proposta e verifica l'oggetto in **Piani operativi**.
+1. Per una singola modifica segui il [percorso guidato](#rinominare-o-spostare-un-dispositivo).
+   Per più proposte apri **Vista classica → Risolvi → Piani operativi**.
    La coda permette di rinominare dispositivi o gruppi e di aggiungere o
    rimuovere un dispositivo da un gruppo.
 2. Se vedi cinque proposte su quindici, **Seleziona le 5 mostrate** prende
@@ -405,10 +417,11 @@ va nei dati del servizio. Il campo di conferma della coda accetta solo `EXECUTE`
 
 ## Come preparare una luce composta
 
-1. In **Strumenti avanzati** cerca **Prepara il codice per una luce composta** e premi
+1. In **Dispositivi** premi **Abbina relè e lampadina**. Nella vista classica
+   cerca **Prepara il codice per una luce composta** e premi
    **Scegli le entità**. Indica il relè, la lampadina e un nuovo identificativo
    per la luce unica.
-2. Scegli **Standard con script HA** se hai predisposto gli script. Per una
+2. Scegli **Con gli script di Home Assistant** se li hai predisposti. Per una
    lampadina Matter registrata puoi usare **Matter con verifica dei comandi**
    (`verified_matter`).
 3. Lascia vuote le funzioni per il rilevamento automatico. Per il bianco
