@@ -352,5 +352,6 @@ controller used by light templates.
 - [Manuale utente](docs/MANUALE_UTENTE_IT.md) · [PDF](docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf)
 - [Riferimento servizi](docs/RIFERIMENTO_SERVIZI_IT.md) · [PDF](docs/pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf)
 - [Collaudo dei 60 servizi su Home Assistant](docs/MATRICE_SERVIZI_14A_IT.md)
+- [Sensori Echo · risultati e limiti delle prove](docs/SENSORI_ECHO_IT.md) (research only)
 - [Contributing and local checks](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 - [Security](SECURITY.md) · [Support](SUPPORT.md) · [Apache 2.0 license](LICENSE)

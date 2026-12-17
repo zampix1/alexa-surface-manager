@@ -1,5 +1,28 @@
 # Beta validation record
 
+## Phases 23A–23C · Echo sensor investigation paused
+
+**2026-12-17 · Documentation only.** The [Italian findings](SENSORI_ECHO_IT.md)
+separate capability discovery, sample timestamps and physical observations.
+Motion detection was disabled on all four tested Echo Dot devices. On the
+one tested for control, HTTP 200 included a per-device `NOT_FOUND` error.
+Light and temperature samples were over two hours old at the last check,
+even though reachability had a much newer timestamp. A disabled detector
+cannot establish that a room is empty.
+
+The routine catalog advertised occupancy and temperature triggers. Phase
+23C stopped after read-only checks. No routine was created, so the effect
+of a routine on sensor updates remains untested. Keep this investigation
+outside beta.3. The last installed integration baseline remains phase 22C.
+
+**Release follow-up.** Align the manifest, project metadata, version
+assertions, release notes, guides and PDFs for `0.1.0-beta.3`. Compare the
+ZIP against the [exact release commit](../CONTRIBUTING.md#versioning).
+Check Tests, HACS and Hassfest on that revision. After publication check
+the offered update from the original beta.2 tag, including saved options
+and reports. Keep the uncoached recovery exercise separate from those
+distribution checks.
+
 ## Phase 22C · Interrupted requests and concurrent tabs
 
 **2026-12-16 · Core 2026.12.2.** The lab now runs the development build
