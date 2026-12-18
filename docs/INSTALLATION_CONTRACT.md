@@ -17,8 +17,11 @@ See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 The manifest declares `alexa` and `matter` as optional integrations
 through `after_dependencies`. A configured Alexa Smart Home connection
-is used for targeted adoption. A registered Matter light is required for
-verified control. Neither is required to read inventory through AMP.
+is used for targeted adoption. Only direct Matter verification requires
+a registered Matter light. Neither is required to read inventory through AMP.
+The optional HA state controller requires an explicit `ha_state_platform`
+binding and a matching registered bulb. Its feedback comes from HA
+reports and can be optimistic. A missing binding never enables this mode.
 
 1. Install **Alexa Media Player**. You can sign in later.
 2. Choose the [Marketplace](#marketplace) or copy `custom_components/alexa_surface_manager/` from the release ZIP into `<config>/custom_components/`.

@@ -311,8 +311,11 @@ Only an observed command can establish how Alexa interpreted a spoken request.
   Multi-account use remains untested end to end.
 - **Composite lights.** In **Strumenti avanzati**, search for **luce
   composta** to pair a relay with a smart bulb. Review the three YAML
-  fragments before installing them manually. Choose the script or Matter
-  mode according to your setup.
+  fragments before installing them manually. Use the existing scripts,
+  direct Matter verification or **ASM con verifica tramite Home Assistant**
+  for other registered bulbs. The latter waits for HA state reports. For
+  tunable white only, select brightness and white temperature explicitly.
+  See the [Italian setup guide](docs/USO_QUOTIDIANO_IT.md#verifica-tramite-home-assistant).
 - **Compatibility.** Untested regions, new Amazon account onboarding and
   custom skill provisioning are outside the beta scope. See the
   [current validation notes](docs/AI_HANDOFF.md) and [support scope](SUPPORT.md).
@@ -342,7 +345,7 @@ before manual cleanup. Removing ASM leaves Alexa's inventory and your
 
 ## Documentation
 
-The Italian guides and PDFs cover the development panel (edition 22A).
+The Italian guides and PDFs cover the development panel (edition 23D).
 For the published version see the [beta.2 documentation](https://github.com/zampix1/alexa-surface-manager/tree/0.1.0-beta.2/docs).
 The catalog has 61 cards for 59 distinct services. Some
 services have more than one preset. The remaining service is the internal

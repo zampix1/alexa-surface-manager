@@ -101,6 +101,19 @@ class SemanticPolicyPathTest(unittest.TestCase):
                 self.assertEqual(bool(row["snippets"]), platform == "matter")
                 self.assertEqual(self.client.fetch_calls, 0)
 
+    def test_ha_state_preview_uses_registry_and_manual_cct_without_calls(self):
+        state = SimpleNamespace(attributes={"supported_color_modes": ["color_temp", "hs"]})
+        self.hass.states = SimpleNamespace(get=lambda entity: state)
+        self.hass._entity_registry = SimpleNamespace(async_get=lambda _: SimpleNamespace(platform="tuya"))
+        self._run(fa.SERVICE_BUILD_MASTER_FEATURE_CREATE_PLAN, ha_state=True, master_entity="light.fixture",
+                  power_entity="switch.relay", feature_entity="light.bulb",
+                  supported_features=["brightness", "color_temperature"])
+        row = self.hass.data[fa.DOMAIN]["last_master_feature_create_plan"]["rows"][0]
+        self.assertTrue(row["ha_state"])
+        self.assertIn("ha_state_platform: tuya", row["snippets"]["semantic_policy_yaml"])
+        self.assertNotIn("set_rgb", row["snippets"]["package_yaml"])
+        self.assertEqual(self.client.fetch_calls, 0)
+
     def test_feature_inference_respects_declared_modes_and_legacy_attributes(self):
         infer = fa._supported_features_from_light_attrs
         self.assertEqual(infer({"supported_color_modes": ["onoff"], "brightness": 22}), [])

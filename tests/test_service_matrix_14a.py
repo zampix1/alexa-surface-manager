@@ -14,7 +14,7 @@ MATRIX = ROOT / "docs/MATRICE_SERVIZI_14A_IT.md"
 class ServiceMatrix14ATest(unittest.TestCase):
     def test_documented_services_and_fields(self) -> None:
         services = yaml.safe_load(CATALOG.read_text(encoding="utf-8"))
-        self.assertEqual(sum(len(s["fields"]) for s in services.values()), 252)
+        self.assertEqual(sum(len(s["fields"]) for s in services.values()), 253)
         self.assertEqual(sum("execute" in s["fields"] for s in services.values()), 17)
         rows = [
             line.strip()

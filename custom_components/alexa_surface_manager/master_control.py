@@ -15,6 +15,8 @@ class MasterControlPort(Protocol):
 
     async def call(self, domain: str, service: str, data: dict[str, Any]) -> None: ...
 
+
+class ReadingPort(MasterControlPort, Protocol):
     async def read(self, feature_entity: str, kind: str) -> dict[str, Any]: ...
 
 
@@ -34,20 +36,21 @@ class _Superseded(Exception):
 class MasterController:
     """Serialize each physical pair; a newer request invalidates older work.
 
-    The port validates fresh read responses and updates the application model.
-    Only reads are retried. No command is retried after an uncertain result.
+    Matter can request fresh reads. Other integrations must report new
+    states to HA. No command is retried after an uncertain result.
     """
 
     def __init__(self, *, readiness_timeout: float = 25.0, read_timeout: float = 4.0,
                  retry_interval: float = 0.25, state_timeout: float = 2.0,
-                 clock=time.monotonic, sleep=asyncio.sleep) -> None:
+                 feedback_timeout: float = 6.0, clock=time.monotonic, sleep=asyncio.sleep) -> None:
         if any(not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0
-               for value in (readiness_timeout, read_timeout, retry_interval, state_timeout)):
+               for value in (readiness_timeout, read_timeout, retry_interval, state_timeout, feedback_timeout)):
             raise ValueError("timeouts and retry interval must be positive")
         self.readiness_timeout = readiness_timeout
         self.read_timeout = read_timeout
         self.retry_interval = retry_interval
         self.state_timeout = state_timeout
+        self.feedback_timeout = feedback_timeout
         self._clock = clock
         self._sleep = sleep
         self._locks: dict[tuple[str, str], asyncio.Lock] = {}
@@ -58,6 +61,9 @@ class MasterController:
                       operation: str, payload: dict[str, Any], port: MasterControlPort) -> dict[str, Any]:
         outcome = {"status": "pending", "refreshed": False,
                    "readiness_verified": False, "warnings": []}
+        observe = getattr(port, "feedback", None) == "ha_state"
+        if observe:
+            outcome["feedback"] = "ha_state"
         self._validate(master_entity, power_entity, feature_entity, operation, payload, outcome)
         payload = {key: list(value) if isinstance(value, (list, tuple)) else value
                    for key, value in payload.items()}
@@ -80,6 +86,8 @@ class MasterController:
                     def powered() -> bool:
                         return port.state(power_entity).get("state") == "on"
 
+                    if observe and port.state(power_entity)["state"] not in {"on", "off"}:
+                        raise MasterControlError("power_unavailable", outcome)
                     if not powered():
                         # Remember the transition before the first await. A replacement
                         # request must finish the probe even after failure or cancellation.
@@ -89,6 +97,10 @@ class MasterController:
                             raise MasterControlError("power_on_verification_failed", outcome)
                     elif port.state(feature_entity).get("state") not in {"on", "off"}:
                         self._pending_readiness.add(pair)
+                    if observe:
+                        await self._ha_on(power_entity, feature_entity, payload, port, current, outcome)
+                        outcome["status"] = "on"
+                        return outcome
                     if pair in self._pending_readiness:
                         # The level probe also reads OnOff. A reconnecting bulb
                         # must answer for the requested level cluster before use.
@@ -111,8 +123,40 @@ class MasterController:
         except Exception as err:
             raise MasterControlError("action_failed", outcome) from err
 
+    async def _ha_on(self, power: str, feature: str, payload: dict[str, Any],
+                     port: MasterControlPort, current, outcome: dict[str, Any]) -> None:
+        """Only inspect the state machine. Never force a cloud update or resend."""
+        def ready() -> bool:
+            relay = port.state(power)
+            if relay.get("state") != "on":
+                raise MasterControlError("power_on_verification_failed", outcome)
+            bulb = port.state(feature)
+            stamp = bulb.get("reported")
+            since = relay.get("changed")
+            return (bulb.get("state") in {"on", "off"} and stamp is not None
+                    and since is not None and stamp > since)
+
+        if not await self._settled(ready, current, deadline=self._clock() + self.readiness_timeout):
+            raise MasterControlError("readiness_timeout", outcome)
+        outcome["readiness_verified"] = True
+        self._pending_readiness.discard((power, feature))
+        previous = port.state(feature)["reported"]
+        await port.call("light", "turn_on", {"entity_id": feature, **payload})
+
+        def confirmed() -> bool:
+            if not ready():
+                return False
+            state = port.state(feature)
+            return (state["reported"] > previous and state["state"] == "on"
+                    and ("brightness" not in payload or self._matches_level(state, payload))
+                    and (not payload.keys() & {"color_temp_kelvin", "hs_color", "rgb_color"}
+                         or self._matches_color(state, payload)))
+
+        if not await self._settled(confirmed, current, deadline=self._clock() + self.feedback_timeout):
+            raise MasterControlError("ha_feedback_timeout", outcome)
+
     async def _verify_on(self, power: str, feature: str, payload: dict[str, Any],
-                         port: MasterControlPort, current, outcome: dict[str, Any]) -> None:
+                         port: ReadingPort, current, outcome: dict[str, Any]) -> None:
         after_startup = outcome["readiness_verified"]
         checks = [("ready", "on_verification_failed", lambda state: state.get("state") == "on")]
         if any(key in payload for key in ("hs_color", "rgb_color", "color_temp_kelvin")):
@@ -150,7 +194,7 @@ class MasterController:
             if not matches(final):
                 raise MasterControlError(code, outcome)
 
-    async def _ready(self, feature: str, probe: str, port: MasterControlPort, current,
+    async def _ready(self, feature: str, probe: str, port: ReadingPort, current,
                      outcome: dict[str, Any]) -> None:
         deadline = self._clock() + self.readiness_timeout
         last_error: Exception | None = None
@@ -178,7 +222,7 @@ class MasterController:
                 current()
         raise MasterControlError("readiness_timeout", outcome) from last_error
 
-    async def _refresh(self, feature: str, kind: str, port: MasterControlPort, current,
+    async def _refresh(self, feature: str, kind: str, port: ReadingPort, current,
                        outcome: dict[str, Any], *, deadline: float | None = None) -> None:
         try:
             timeout = self.read_timeout if deadline is None else min(self.read_timeout, deadline - self._clock())
@@ -212,12 +256,25 @@ class MasterController:
     async def _off(self, power: str, feature: str, port: MasterControlPort, current,
                    outcome: dict[str, Any]) -> None:
         failed = False
+        observe = outcome.get("feedback") == "ha_state"
         try:
-            if port.state(feature).get("state") == "unavailable":
+            initial = port.state(feature)
+            unavailable = initial.get("state") == "unavailable"
+            if unavailable or (observe and initial.get("state") not in {"on", "off"}):
                 failed = True
                 outcome["warnings"].append({"code": "bulb_unavailable", "outcome_uncertain": True})
             else:
                 await asyncio.wait_for(port.call("light", "turn_off", {"entity_id": feature}), self.read_timeout)
+                if observe:
+                    def confirmed_off() -> bool:
+                        state = port.state(feature)
+                        return (state.get("state") == "off" and state.get("reported") is not None
+                                and state["reported"] > initial["reported"])
+                    if not await self._settled(confirmed_off, current):
+                        failed = True
+                        outcome["warnings"].append({"code": "bulb_off_unconfirmed", "outcome_uncertain": True})
+        except _Superseded:
+            raise
         except Exception as err:
             failed = True
             outcome["warnings"].append({"code": "bulb_off_failed", "error_type": type(err).__name__,

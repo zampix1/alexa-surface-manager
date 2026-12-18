@@ -1,4 +1,4 @@
-"""HA/Matter boundary for explicitly declared composed-light control.
+"""HA state and Matter boundaries for explicitly declared composed lights.
 
 Only a reviewed one-power/one-feature semantic binding can execute. Matter is
 optional: its implementation is imported only while resolving a Matter light.
@@ -26,6 +26,10 @@ EVENT_MASTER_CONTROL = f"{DOMAIN}_master_control"
 # Only fixed guidance for checks made before any command is sent. Never
 # interpolate a private path, entity identifier, YAML fragment or SDK text.
 _SETUP_ERRORS = {
+    "ha_state_binding_invalid": (
+        "Verifica che la lampadina sia registrata con l'integrazione indicata in "
+        "ha_state_platform. Per le lampadine Matter usa il controllo Matter."
+    ),
     "semantic_policy_missing": (
         "Manca semantic_devices.yaml. Configura l'abbinamento della luce master "
         "nella cartella dati di Alexa Surface Manager prima di riprovare."
@@ -154,6 +158,53 @@ def publish_read_snapshot(client: Any, node: Any, values: dict[str, Any], event_
         client._signal_event(event_type, data=value, node_id=node.node_id, attribute_path=path)
 
 
+class HAStatePort:
+    """Observe HA reports only. Never assume a cached value is a new device read."""
+
+    feedback = "ha_state"
+
+    def __init__(self, hass: Any, context: Any, feature: str, platform: str) -> None:
+        from homeassistant.helpers import entity_registry as er
+
+        self.hass = hass
+        self.context = context
+        self.feature = feature
+        self.platform = platform
+        self.registry = er.async_get(hass)
+        self.identity = self._identity()
+
+    def _identity(self) -> tuple[str, str]:
+        entry = self.registry.async_get(self.feature)
+        if (not entry or entry.platform != self.platform or not entry.unique_id
+                or self.platform in {"matter", "group", "template"} or entry.disabled_by):
+            raise MasterBoundaryError("ha_state_binding_invalid")
+        return entry.platform, entry.unique_id
+
+    def state(self, entity_id: str) -> dict[str, Any]:
+        if entity_id == self.feature and self._identity() != self.identity:
+            raise MasterBoundaryError("ha_state_binding_invalid")
+        state = self.hass.states.get(entity_id)
+        if not state:
+            return {"state": "unknown", "attributes": {}}
+        return {"state": state.state, "attributes": dict(state.attributes),
+                "reported": state.last_reported, "changed": state.last_changed}
+
+    async def call(self, domain: str, service: str, data: dict[str, Any]) -> None:
+        # If the bulb disappears, still allow the independent power-off.
+        if (data["entity_id"] == self.feature or service == "turn_on") and self._identity() != self.identity:
+            raise MasterBoundaryError("ha_state_binding_invalid")
+        if data["entity_id"] == self.feature and service == "turn_on":
+            # Re-evaluate the capabilities once the bulb has reconnected.
+            required = {name for key, name in _FEATURE_KEYS.items() if key in data}
+            _check_light_capabilities(self.state(self.feature)["attributes"], required, data.get("color_temp_kelvin"))
+        await asyncio.wait_for(self.hass.services.async_call(
+            domain, service, data, blocking=True, context=self.context), timeout=10)
+
+
+_FEATURE_KEYS = {"brightness": "brightness", "color_temp_kelvin": "color_temperature",
+                 "hs_color": "color", "rgb_color": "color"}
+
+
 class HAMasterPort:
     """Resolve identities once for one service invocation, with no inferred selectors."""
 
@@ -261,18 +312,16 @@ async def handle_control_master_light(hass: Any, call: Any) -> None:
         payload = {key: data[key] for key in ("brightness", "color_temp_kelvin", "hs_color", "rgb_color") if data.get(key) is not None}
         if sum(key in payload for key in ("color_temp_kelvin", "hs_color", "rgb_color")) > 1:
             raise MasterBoundaryError("conflicting_color_parameters")
-        required_features = set()
-        if "brightness" in payload:
-            required_features.add("brightness")
-        if "color_temp_kelvin" in payload:
-            required_features.add("color_temperature")
-        if "hs_color" in payload or "rgb_color" in payload:
-            required_features.add("color")
+        required_features = {_FEATURE_KEYS[key] for key in payload}
         if not required_features <= set(registry_model["supported_features"]):
             raise MasterBoundaryError("feature_not_declared_in_binding")
         if data["operation"] == "turn_off" and payload:
             raise MasterBoundaryError("turn_off_does_not_accept_light_parameters")
-        port = HAMasterPort(hass, call.context, data["feature_entity"])
+        if "ha_state_platform" in registry_model:
+            port = HAStatePort(hass, call.context, data["feature_entity"], registry_model["ha_state_platform"])
+            summary["feedback"] = "ha_state"
+        else:
+            port = HAMasterPort(hass, call.context, data["feature_entity"])
         if required_features:
             attrs = dict(hass.states.get(data["feature_entity"]).attributes)
             _check_light_capabilities(attrs, required_features, payload.get("color_temp_kelvin"))

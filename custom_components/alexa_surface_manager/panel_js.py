@@ -8376,7 +8376,7 @@ function groupNameKey(name) {
       }));
     }
 
-    function lightPlanWarnings(data, relay, bulb, master, matter, selected) {
+    function lightPlanWarnings(data, relay, bulb, master, matter, selected, haState = false) {
       const warnings = [];
       const parts = [relay, bulb].filter(Boolean);
       for (const part of parts) {
@@ -8386,7 +8386,10 @@ function groupNameKey(name) {
       if (relay?.area && bulb?.area && relay.area !== bulb.area) warnings.push("Le aree HA sono diverse. Verifica che il relè alimenti proprio questa lampadina.");
       if (master) warnings.push("Questo ID è già in uso in HA. Scegline uno libero per una nuova luce.");
       if (matter && bulb?.platform && bulb.platform !== "matter") warnings.push("La lampadina usa " + bulb.platform + ". Per Matter serve una lampadina registrata da Matter.");
-      if (!matter && Array.isArray(data?.light_candidates?.scripts)) {
+      if (haState && ["matter", "template", "group"].includes(bulb?.platform)) {
+        warnings.push("Scegli una lampadina singola di un’altra integrazione. Per Matter usa la verifica Matter.");
+      }
+      if (!matter && !haState && Array.isArray(data?.light_candidates?.scripts)) {
         const features = selected.length ? selected : lightPlanCapabilities(bulb).filter(f => f.enabled).map(f => f.key);
         const suffix = {brightness:["set_level"], color_temperature:["set_temperature"], color:["set_hs","set_rgb"]};
         const scripts = {
@@ -8415,6 +8418,7 @@ function groupNameKey(name) {
     }
 
     function lightPlanMatches(row, data) {
+      if (Boolean(row?.ha_state) !== Boolean(data.ha_state)) return false;
       if (!row || !["power_entity", "feature_entity", "master_entity", "verified_matter"]
           .every(key => row[key] === data[key])) return false;
       if ((data.name && row.name !== data.name) || (row.area ?? "") !== (data.area ?? "")) return false;
@@ -8457,6 +8461,7 @@ function groupNameKey(name) {
             <label class="field">Come vuoi controllare la luce?<select name="template">
               <option value="scripts">Con gli script di Home Assistant</option>
               <option value="matter">Matter con verifica dei comandi</option>
+              <option value="ha_state">ASM con verifica tramite Home Assistant</option>
             </select></label>
           <p class="muted" id="light-requirements"></p>
           <details>
@@ -8487,6 +8492,7 @@ function groupNameKey(name) {
       const form = find("form"), output = find(".light-result"), submit = find("button[type=submit]");
       const control = key => form.elements.namedItem(key);
       const matter = () => control("template").value === "matter";
+      const haState = () => control("template").value === "ha_state";
       const candidates = state.data?.light_candidates;
       const devices = new Map();
       for (const list of [candidates?.switches, candidates?.lights]) {
@@ -8523,6 +8529,7 @@ function groupNameKey(name) {
       const selectedFeatures = () => fields.filter(field => field.checked).map(field => field.value);
       const readPlan = () => {
         const data = {verified_matter: matter(), supported_features: selectedFeatures()};
+        if (haState()) data.ha_state = true;
         for (const key of ["master_entity", "power_entity", "feature_entity", "name", "area"]) {
           const value = control(key).value.trim();
           if (value) data[key] = value;
@@ -8554,7 +8561,9 @@ function groupNameKey(name) {
           tile.append(status);
           return tile;
         }));
-        find("#light-requirements").textContent = matter()
+        find("#light-requirements").textContent = haState()
+          ? "ASM attende che la lampadina torni disponibile e controlla lo stato riferito a HA. Per il solo bianco regolabile seleziona Luminosità e Temperatura del bianco, lasciando spento Colore."
+          : matter()
           ? "La lampadina deve usare Matter. Tieni ASM attivo e collega i tre identificativi una sola volta nel file delle regole."
           : "Servono gli script di Home Assistant con prefisso matter_shelly_master_ per accensione, spegnimento e funzioni scelte. Dovrai installarli separatamente.";
         const selected = selectedFeatures();
@@ -8562,7 +8571,7 @@ function groupNameKey(name) {
           ? "Funzioni scelte manualmente · " + features.filter(f => selected.includes(f.key)).map(f => f.label).join(", ")
           : "Scegli manualmente le funzioni della lampadina";
         const master = devices.get(control("master_entity").value.trim());
-        const warnings = lightPlanWarnings({...state.data, reports: lightPlanReports()}, relay, bulb, master, matter(), selected);
+        const warnings = lightPlanWarnings({...state.data, reports: lightPlanReports()}, relay, bulb, master, matter(), selected, haState());
         const doubts = features.filter(f => selected.includes(f.key) && f.status !== "Rilevata");
         if (doubts.length) warnings.push("Funzioni selezionate da verificare — " + doubts.map(f => f.label).join(", "));
         find("#light-warnings").replaceChildren(...warnings.map(text => {
@@ -8659,7 +8668,9 @@ function groupNameKey(name) {
         typeof row.snippets?.[key] === "string" && row.snippets[key].trim());
       if (!confirmed || row.status !== "ready" || !complete) {
         const messages = {
-          verified_matter_requires_matter_feature: "La lampadina non risulta registrata da Matter. Controlla l’identificativo o scegli gli script.",
+          verified_matter_requires_matter_feature: "La lampadina non risulta registrata da Matter. Controlla l’identificativo o scegli la verifica tramite Home Assistant.",
+          ha_state_requires_registered_bulb: "Scegli una lampadina registrata in HA. Gruppi e modelli non sono ammessi. Per Matter usa la verifica Matter.",
+          conflicting_light_controllers: "Scegli un solo metodo di controllo.",
           missing_name: "Indica il nome da usare con Alexa.",
           missing_master_entity: "Inserisci l’identificativo della nuova luce.",
           master_entity_must_be_light: "L’identificativo della nuova luce deve iniziare con light.",
@@ -8674,7 +8685,7 @@ function groupNameKey(name) {
         line("Piano bloccato. " + (reason || (complete ? "Esito non confermato." : "Mancano uno o più frammenti YAML.")), "bad");
         return;
       }
-      line("Template " + (row.verified_matter ? "Matter" : "standard") + " per " + row.name
+      line("Template " + (row.ha_state ? "ASM tramite Home Assistant" : row.verified_matter ? "Matter" : "standard") + " per " + row.name
         + " — accensione e spegnimento" + (features(row.supported_features) ? ", " + features(row.supported_features) : "") + ".");
       const missing = (row.supported_features || []).filter(key => !row.inferred_supported_features?.includes(key));
       if (missing.length) line("Da verificare sulla lampadina prima dell’uso — " + features(missing), "warn");
@@ -8684,7 +8695,8 @@ function groupNameKey(name) {
           if (id !== row.master_entity) line("HA non trova " + id + ". Verifica l’ID prima di installare il template.", "warn");
         } else if (warning !== "supported_features_not_detected") line(warning, "warn");
       }
-      if (row.master_exists) line("L’ID della nuova luce è già in uso. Verifica il template esistente prima di modificarlo.", "warn");
+      if (row.master_exists) line("L’ID della nuova luce è già in uso. Se la aggiorni, conserva il suo unique_id e modifica la regola esistente senza duplicarla.", "warn");
+      if (row.ha_state) line("Conserva ha_state_platform nella regola. Se manca la conferma, verifica la lampadina e il relè prima di riprovare.");
       if (row.required_scripts?.length) line("Script HA necessari — " + row.required_scripts.join(", "));
       line("L’anteprima è pronta. La luce non è ancora installata. Integra i tre frammenti nei file indicati e verifica la configurazione di Home Assistant. Condividi con Alexa soltanto " + row.master_entity + ".");
       for (const [key, title, path] of [["package_yaml", "Luce composta", row.package_path],

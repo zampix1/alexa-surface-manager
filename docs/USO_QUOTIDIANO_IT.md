@@ -96,7 +96,8 @@ propone nel modulo.
 2. Controlla luminosità, temperatura del bianco e colore. **Da verificare**
    indica dati mancanti o una luce indisponibile. Usa il template Matter
    con una lampadina registrata da Matter. Per il template standard verifica
-   gli script elencati nel modulo.
+   gli script elencati nel modulo. Per una lampadina singola di un’altra
+   integrazione puoi usare [la verifica tramite HA](#verifica-tramite-home-assistant).
    Se cambi lampadina e poi torni alla precedente, ritrovi le scelte
    fatte per ciascuna finché il modulo resta aperto.
 3. Assegna alla luce composta un nuovo ID che inizi con `light.` e sia
@@ -430,6 +431,27 @@ va nei dati del servizio. Il campo di conferma della coda accetta solo `EXECUTE`
 4. Premi **Genera anteprima YAML** e controlla i tre frammenti per la luce,
    la relazione fra le entità e l'esposizione ad Alexa. Il wizard genera un
    piano locale. L'installazione richiede un intervento manuale.
+
+### Verifica tramite Home Assistant
+
+Seleziona **ASM con verifica tramite Home Assistant** per una lampadina
+registrata, per esempio da Tuya, ZHA o MQTT. Per il solo bianco regolabile
+seleziona **Luminosità** e **Temperatura del bianco** e lascia **Colore**
+deselezionato. Lasciare tutte le caselle vuote riattiva il rilevamento
+automatico delle funzioni.
+
+Il piano usa `ha_state: true` e inserisce `ha_state_platform` nella regola.
+Non attivare contemporaneamente la verifica Matter. Per aggiornare una luce
+esistente conserva il suo ID e il suo `unique_id`, sostituisci le azioni
+nel template e aggiorna la regola senza aggiungerne una seconda. Salva
+una copia, convalida i file prima del caricamento e conserva gli script
+precedenti per il ripristino.
+
+ASM attende un aggiornamento della lampadina dopo il ritorno della corrente
+e una conferma dopo la regolazione. HA può riportare uno stato stimato.
+Se manca la conferma, il relè può restare acceso. Controlla prima di
+ripetere. Se la lampadina non risponde allo spegnimento, ASM prova comunque
+a togliere l’alimentazione e segnala se ha potuto verificare solo il relè.
 
 ### Cosa verifica la modalità Matter
 

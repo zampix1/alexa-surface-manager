@@ -2,6 +2,13 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 23D
+
+Nel percorso **Luce composta** il selettore del controllo offre script,
+Matter e [verifica tramite Home Assistant](USO_QUOTIDIANO_IT.md#verifica-tramite-home-assistant).
+Cambiare modalità invalida la vecchia anteprima. Le scelte manuali di
+luminosità e temperatura consentono di omettere il colore.
+
 ## Fase 22A
 
 Nel ramo di sviluppo **Strumenti → Indice completo** riunisce 61 voci.
@@ -23,7 +30,7 @@ precede la vista guidata.
 
 ### Campi e conferme
 
-I moduli HA presentano 252 campi per 60 servizi, incluso il controller
+Dalla fase 23D i moduli HA presentano 253 campi per 60 servizi, incluso il controller
 interno dei modelli di luce. Gli schemi ne accettano dieci in più per
 compatibilità. Nove sono alternative a `report_path`. Il decimo,
 `ignore_path` su `sync_rooms_from_ha_areas`, va omesso. Un percorso

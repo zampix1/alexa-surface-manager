@@ -1783,6 +1783,8 @@ def _render_semantic_policy_report(semantic_report: dict[str, Any]) -> dict[str,
             )
             if values:
                 entry[field] = values
+        if source_row.get("ha_state_platform"):
+            entry["ha_state_platform"] = source_row["ha_state_platform"]
         area = str(source_row.get("area") or "")
         if area:
             entry["area"] = area
@@ -3108,6 +3110,7 @@ def _semantic_policy_validation_report(config_path: Path, raw_path: Any = None) 
             "supported_features": model.get("supported_features") or [],
             "area": model.get("area") or "",
             "source_path": str(path),
+            **({"ha_state_platform": model["ha_state_platform"]} if model.get("ha_state_platform") else {}),
             "policy_note": model.get("policy_note") or "",
             "issues": issues,
         }
@@ -4024,6 +4027,7 @@ def _master_feature_template_snippet(
     feature_entity: str,
     supported_features: list[str],
     verified_matter: bool = False,
+    ha_state: bool = False,
 ) -> str:
     lines = [
         "template:",
@@ -4118,7 +4122,7 @@ def _master_feature_template_snippet(
             ]
         )
     snippet = "\n".join(lines) + "\n"
-    if not verified_matter:
+    if not (verified_matter or ha_state):
         return snippet
 
     payload = yaml.safe_load(snippet)
@@ -4138,6 +4142,8 @@ def _master_feature_template_snippet(
         }]
 
     optional_brightness = "{{ brightness | default(none) }}"
+    if ha_state and "brightness" not in supported_features:
+        optional_brightness = None
     light["turn_on"] = action("turn_on", brightness=optional_brightness)
     light["turn_off"] = action("turn_off")
     if "brightness" in supported_features:
@@ -4151,8 +4157,12 @@ def _master_feature_template_snippet(
         )
         light["min_mireds"] = limits + "{{ (1000000 / high) | round(0) | int if 0 < low <= high else 153 }}"
         light["max_mireds"] = limits + "{{ (1000000 / low) | round(0) | int if 0 < low <= high else 555 }}"
+        kelvin = "{{ color_temp_kelvin | default(none) }}"
+        if ha_state:
+            kelvin = ("{{ color_temp_kelvin if color_temp_kelvin is defined and color_temp_kelvin "
+                      "else (1000000 / (color_temp | float)) | round(0) | int }}")
         light["set_temperature"] = action(
-            "turn_on", color_temp_kelvin="{{ color_temp_kelvin | default(none) }}",
+            "turn_on", color_temp_kelvin=kelvin,
             brightness=optional_brightness,
         )
     if "color" in supported_features:
@@ -4174,6 +4184,7 @@ def _semantic_policy_snippet(
     feature_entity: str,
     supported_features: list[str],
     area: str,
+    ha_state_platform: str = "",
 ) -> str:
     payload: dict[str, Any] = {
         "semantic_devices": {
@@ -4186,6 +4197,8 @@ def _semantic_policy_snippet(
             }
         }
     }
+    if ha_state_platform:
+        payload["semantic_devices"][key]["ha_state_platform"] = ha_state_platform
     if area:
         payload["semantic_devices"][key]["area"] = area
     return yaml.safe_dump(payload, allow_unicode=False, sort_keys=False)
@@ -4234,6 +4247,7 @@ def _master_feature_create_plan_report(
     display_category: str,
     verified_matter: bool = False,
     feature_platform: str = "",
+    ha_state: bool = False,
 ) -> dict[str, Any]:
     """Build a report-only creation plan for a Shelly master plus feature light."""
     normalized_features = supported_features or inferred_supported_features
@@ -4244,6 +4258,11 @@ def _master_feature_create_plan_report(
 
     errors: list[str] = []
     warnings: list[str] = []
+    if ha_state and verified_matter:
+        errors.append("conflicting_light_controllers")
+    if ha_state and (not re.fullmatch(r"[a-z0-9_]+", feature_platform)
+                     or feature_platform in {"matter", "template", "group"}):
+        errors.append("ha_state_requires_registered_bulb")
     if verified_matter and feature_platform != "matter":
         errors.append("verified_matter_requires_matter_feature")
     if not name:
@@ -4281,6 +4300,7 @@ def _master_feature_create_plan_report(
             feature_entity=feature_entity,
             supported_features=normalized_features,
             verified_matter=verified_matter,
+            ha_state=ha_state,
         )
         alexa_yaml = _alexa_master_feature_yaml_snippet(
             master_entity=master_entity,
@@ -4298,6 +4318,7 @@ def _master_feature_create_plan_report(
             feature_entity=feature_entity,
             supported_features=normalized_features,
             area=area,
+            ha_state_platform=feature_platform if ha_state else "",
         )
         snippets = {
             "package_yaml": template_yaml,
@@ -4387,7 +4408,8 @@ def _master_feature_create_plan_report(
         "inferred_supported_features": inferred_supported_features,
         "master_exists": bool(entity_exists.get(master_entity)),
         "verified_matter": verified_matter,
-        "template_type": "verified_matter" if verified_matter else "scripts",
+        "ha_state": ha_state,
+        "template_type": "ha_state" if ha_state else "verified_matter" if verified_matter else "scripts",
         "required_scripts": sorted(set(re.findall(
             r"(?m)^\s*- service: (script\.matter_shelly_master_[a-z_]+)$", snippets.get("package_yaml", "")
         ))),

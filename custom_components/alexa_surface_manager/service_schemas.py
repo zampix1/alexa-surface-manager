@@ -306,6 +306,7 @@ BUILD_MASTER_FEATURE_CREATE_PLAN_SCHEMA = vol.Schema(
                 vol.Optional("area", default=""): cv.string,
                 vol.Optional("supported_features", default=[]): vol.All(cv.ensure_list, [cv.string]),
                 vol.Optional("verified_matter", default=False): cv.boolean,
+                vol.Optional("ha_state", default=False): cv.boolean,
                 vol.Optional("display_category", default="LIGHT"): cv.string,
                 vol.Optional("package_path", default="packages/matter_shelly_master_lights.yaml"): cv.string,
                 vol.Optional("yaml_path", default="alexa.yaml"): cv.string,

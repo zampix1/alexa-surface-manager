@@ -205,13 +205,14 @@ async def build_master_feature_create_plan(hass: HomeAssistant, ctx: SemanticHan
     inferred_supported_features = ctx.supported_features_from_light_attrs(dict(feature_state.attributes)) if feature_state else []
     supported_features = ctx.normalized_supported_features(call.data.get("supported_features") or [])
     verified_options: dict[str, Any] = {}
-    if call.data.get("verified_matter", False):
+    if call.data.get("verified_matter") or call.data.get("ha_state"):
         from homeassistant.helpers import entity_registry as er
 
         registry = er.async_get(hass)
         entry = registry.async_get(feature_entity) if registry is not None else None
         verified_options = {
-            "verified_matter": True,
+            "verified_matter": bool(call.data.get("verified_matter")),
+            "ha_state": bool(call.data.get("ha_state")),
             "feature_platform": str(getattr(entry, "platform", "") or ""),
         }
     entity_exists = {

@@ -1,5 +1,26 @@
 # Beta validation record
 
+## Phase 23D · Explicit Home Assistant state feedback
+
+**2026-12-18 · Local development only.** The [light workflow](USO_QUOTIDIANO_IT.md#verifica-tramite-home-assistant)
+adds the optional `ha_state` flag to the creation plan. The 60 services
+now expose 253 form fields. Keep the existing Matter checks and script
+defaults. Only the reviewed `ha_state_platform` in the policy enables
+the new runtime path. Never silently switch a failed Matter binding.
+
+The [offline checks](MATRICE_SERVIZI_14A_IT.md#fase-23d) use synthetic
+HA states and a simulated registry. Before distributing this change,
+check the generated template on isolated Core and exercise an approved
+non-Matter test bulb through a power cycle. Verify delayed, missing and
+optimistic reports separately. No installation or physical test in 23D.
+The lab baseline remains 22C. The manifest still identifies beta.2.
+
+Local checks passed 1,074 integration tests and 69 repository tests with
+eight skips. Both PDFs were rendered and reviewed (42 pages, 59 validated
+examples). The panel syntax and offline dialog checks passed. The HA
+state tests cover supersession, delayed and stale feedback, capability
+changes and replacement of a registered bulb during reconnection.
+
 ## Phases 23A–23C · Echo sensor investigation paused
 
 **2026-12-17 · Documentation only.** The [Italian findings](SENSORI_ECHO_IT.md)

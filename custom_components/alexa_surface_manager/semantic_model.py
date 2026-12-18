@@ -282,8 +282,16 @@ def semantic_models_from_policy_payload(payload: dict[str, Any], *, source_path:
             },
             key=str.casefold,
         )
+        platform = entry.get("ha_state_platform", "")
+        if "ha_state_platform" in entry and (
+            not isinstance(platform, str) or not re.fullmatch(r"[a-z0-9_]+", platform)
+            or platform in {"matter", "template", "group"}
+        ):
+            errors.append(f"Semantic policy {source_path} entry {entry_key} invalid ha_state_platform")
+            continue
         models.append(
             {
+                **({"ha_state_platform": platform} if platform else {}),
                 "source": "semantic_policy",
                 "source_path": source_path,
                 "name": str(entry.get("name") or _title_from_slug(master_entity.split(".", 1)[-1])),

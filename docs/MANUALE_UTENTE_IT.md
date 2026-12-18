@@ -1,6 +1,6 @@
 # Manuale utente di Alexa Surface Manager
 
-**Edizione 22A · Interfaccia guidata in sviluppo dopo la beta.2**
+**Edizione 23D · Interfaccia guidata in sviluppo dopo la beta.2**
 
 Quando dici «Alexa, spegni le luci», si muove anche una tapparella? Una lampada continua a rispondere insieme alle luci della vecchia stanza? Alexa Surface Manager (ASM) ti aiuta a capire quali dispositivi conosce Alexa, come li riconosce e in quali gruppi li ha inseriti.
 
@@ -200,9 +200,15 @@ Un relè dà corrente e la lampadina regola la luce. Per presentarli insieme apr
 
 **Matter con verifica dei comandi** richiede una lampadina registrata tramite Matter, ASM attivo e una relazione univoca tra relè, lampadina e nuova luce. Il servizio interno `control_master_light` è riservato ai modelli di luce.
 
+**ASM con verifica tramite Home Assistant** usa gli stati di una lampadina singola registrata in HA, per esempio tramite Tuya o Zigbee. Se la lampada ha solo il bianco regolabile, seleziona **Luminosità** e **Temperatura del bianco**. Lascia **Colore** deselezionato anche se HA lo suggerisce.
+
+ASM aspetta fino a 25 secondi che la lampadina torni disponibile. Dopo il comando attende fino a 6 secondi un nuovo stato coerente. Se manca la conferma, controlla lampada e relè prima di riprovare. Il relè può essere rimasto acceso.
+
 ### Controllare i tre frammenti
 
 Rivedi il codice della luce, il collegamento tra le entità e la configurazione per Alexa. Salva una copia dei file e inserisci ciascun frammento nella posizione indicata. Verifica la configurazione di HA prima di caricarla.
+
+Se aggiorni una luce esistente, conserva il suo ID e il suo `unique_id`. Aggiorna la relazione esistente senza duplicarla. In modalità HA conserva `ha_state_platform`.
 
 Esponi ad Alexa soltanto la luce composta. Se ASM segnala che un componente è già in catalogo, controlla da quale integrazione proviene. Se l'elenco è incompleto, aggiornalo prima di escludere un doppione.
 

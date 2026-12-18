@@ -894,10 +894,14 @@ def _clean_action(service: str, data: dict[str, Any], *, execute: bool = False) 
                 validator = validate_entity_id_selector if key == "entity_id" else validate_selector_text
                 validator(data[key])
     cleaned = {key: value for key, value in data.items() if key in PANEL_ACTION_FIELDS and value not in ("", None)}
-    if "verified_matter" in data and service == SERVICE_BUILD_MASTER_FEATURE_CREATE_PLAN:
-        if not isinstance(data["verified_matter"], bool):
-            raise ValueError("verified_matter must be a boolean")
-        cleaned["verified_matter"] = data["verified_matter"]
+    if service == SERVICE_BUILD_MASTER_FEATURE_CREATE_PLAN:
+        for key in ("verified_matter", "ha_state"):
+            if key in data:
+                if not isinstance(data[key], bool):
+                    raise ValueError(f"{key} must be a boolean")
+                cleaned[key] = data[key]
+        if cleaned.get("verified_matter") and cleaned.get("ha_state"):
+            raise ValueError("select one light controller")
     if "state_report_path" in data and service == SERVICE_BUILD_NATIVE_DISPATCH_DRY_RUN:
         cleaned["state_report_path"] = data["state_report_path"]
     if "expected_source_hash" in data and service in (

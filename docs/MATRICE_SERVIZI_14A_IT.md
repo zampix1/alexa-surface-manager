@@ -1,4 +1,21 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–22C
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23D
+
+## Fase 23D
+
+**18 dicembre 2026 · Simulazioni locali.** Il servizio 27 aggiunge il
+campo facoltativo `ha_state`. Il catalogo conta 60 servizi e 253 campi.
+Il servizio interno 59 usa il metodo indicato nella regola. Restano
+obbligatori l'abbinamento esatto e le due conferme per l'esecuzione.
+
+| Prova simulata | Riscontro |
+|---|---|
+| Anteprima e ripristino della regola | Il modello conserva l'integrazione scelta. Se si seleziona il solo bianco regolabile, non genera comandi colore. |
+| Ritorno dell'alimentazione | Uno stato precedente all'accensione del relè non basta. ASM aspetta la lampadina e verifica luminosità e temperatura insieme. |
+| Risposta mancante o errata | Il comando non viene ripetuto. Una richiesta più recente può interrompere l'attesa. |
+| Spegnimento | Se manca la conferma della lampadina, il taglio dell'alimentazione verificato produce `power_only_off`. |
+
+Gli esiti HTTP della tabella storica restano quelli misurati nelle fasi
+indicate. Il nuovo metodo richiede ancora prove con integrazioni reali.
 
 ## Fase 22C
 
@@ -649,7 +666,7 @@ consultato in sola lettura. I permessi non sono stati usati per scrivere.
 | 24 | `validate_semantic_policy` | `semantic_policy_path`, `output_dir` | File semantico sintetico | 200 | Validazione | Un dispositivo valido, zero errori e avvisi. |
 | 25 | `build_semantic_device_model` | `yaml_path`, `scripts_path`, `semantic_policy_path`, `package_paths`, `output_dir` | YAML, script, pacchetto e modello semantico di prova | 200 | Analisi | Un dispositivo da rivedere, due proposte, nessun errore di lettura. |
 | 26 | `build_master_feature_wizard` | `report_path`, `output_dir` | Modello 25 | 200 | Analisi | Una scheda da rivedere e due azioni successive. |
-| 27 | `build_master_feature_create_plan` | `name`, `master_entity`, `power_entity`, `feature_entity`, `area`, `supported_features`, `verified_matter`, `display_category`, `package_path`, `yaml_path`, `semantic_policy_path`, `output_dir` | Piano per relè e luce virtuali, poi modalità Matter | 200 | Anteprima file | Beta 1, tre frammenti e avvisi per sei script mancanti. Nessun frammento in modalità Matter senza registrazione. Provati i template sul motore HA con gestori simulati. |
+| 27 | `build_master_feature_create_plan` | `name`, `master_entity`, `power_entity`, `feature_entity`, `area`, `supported_features`, `ha_state`, `verified_matter`, `display_category`, `package_path`, `yaml_path`, `semantic_policy_path`, `output_dir` | Piano per relè e luce virtuali, poi modalità Matter | 200 | Anteprima file | Beta 1, tre frammenti e avvisi per sei script mancanti. Nessun frammento in modalità Matter senza registrazione. Provati i template sul motore HA con gestori simulati. |
 
 ## Compatibilità
 

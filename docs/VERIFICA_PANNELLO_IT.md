@@ -1,5 +1,14 @@
 # Revisione del pannello prima della beta
 
+## Fase 23D
+
+**18 dicembre 2026 · Pannello con dati simulati.** Nel modulo per le luci
+composte abbiamo verificato che la scelta **ASM con verifica tramite Home
+Assistant** invii `ha_state` al solo servizio di anteprima. Cambiare metodo
+invalida la proposta precedente. Il modulo ricorda le scelte per lampadina.
+Il servizio di esecuzione resta fuori dal catalogo dei comandi del pannello.
+Le prove non inviano comandi a dispositivi reali.
+
 ## Fase 22C
 
 **16 dicembre 2026 · 29 scenari in Chromium con risposte simulate.**

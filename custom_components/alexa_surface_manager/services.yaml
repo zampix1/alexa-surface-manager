@@ -611,6 +611,12 @@ build_master_feature_create_plan:
             - brightness
             - color_temperature
             - color
+    ha_state:
+      name: Verifica tramite Home Assistant
+      description: Genera il controllo ASM per una lampadina registrata fuori da Matter. Usa gli stati segnalati a HA. Lascia disattivata la verifica Matter.
+      default: false
+      selector:
+        boolean:
     verified_matter:
       name: Controllo Matter verificato
       description: Genera azioni che verificano la disponibilità e aggiornano lo stato attraverso il servizio interno. Richiede una luce di funzione registrata da Matter e il collegamento dichiarato nella policy semantica.
@@ -1839,7 +1845,7 @@ apply_policy:
 
 control_master_light:
   name: Controlla luce master
-  description: Richiede un abbinamento in semantic_devices.yaml e una luce Matter registrata anche per l'anteprima. Coordina alimentazione e funzioni della luce master solo con execute e confirm attivi.
+  description: Richiede un abbinamento in semantic_devices.yaml anche in anteprima. Usa Matter oppure gli stati HA se la regola specifica ha_state_platform. Coordina alimentazione e lampadina solo con execute e confirm attivi.
   fields:
     master_entity:
       name: Luce master

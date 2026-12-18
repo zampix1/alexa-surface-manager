@@ -20,7 +20,7 @@ class LightDialog(unittest.TestCase):
             supported_features:["brightness"]};
           const row = {...data, inferred_supported_features:["brightness","color"]};
           const auto = {...data, supported_features:[]};
-          const mismatches = [{name:"Altra"}, {area:"Studio"}, {verified_matter:true},
+          const mismatches = [{name:"Altra"}, {area:"Studio"}, {verified_matter:true}, {ha_state:true},
             {power_entity:"switch.other"}, {feature_entity:"light.other"}, {master_entity:"light.other"},
             {supported_features:["color"]}, {supported_features:row.inferred_supported_features},
             {supported_features:null}];
@@ -67,6 +67,11 @@ class LightDialog(unittest.TestCase):
           form.events.input({target:check});
           input("feature_entity","light.other");
           const other = check.checked;
+          input("template","ha_state");
+          const requirements = get("#light-requirements").textContent;
+          let generic;
+          runAction = async (_, data) => {generic=data; return {observed:false, message:"preview"};};
+          await form.events.submit({preventDefault(){}});
           input("feature_entity","light.bulb");
           const restored = [get("template").value,check.checked];
           let finish;
@@ -77,12 +82,15 @@ class LightDialog(unittest.TestCase):
           input("name","Lampada");
           finish({observed:false,message:"late"});
           await pending;
-          process.stdout.write(JSON.stringify({invalid,corrected,initial,other,restored,unchanged,edited:output.textContent}));
+          process.stdout.write(JSON.stringify({invalid,corrected,initial,other,restored,unchanged,generic,requirements,edited:output.textContent}));
         """)
         self.assertIn("tre ID diversi", result["invalid"])
         self.assertEqual(result["corrected"], "")
         self.assertEqual(result["initial"], "matter")
         self.assertFalse(result["other"])
+        self.assertTrue(result["generic"]["ha_state"])
+        self.assertFalse(result["generic"]["verified_matter"])
+        self.assertIn("Temperatura del bianco", result["requirements"])
         self.assertEqual(result["restored"], ["scripts", True])
         self.assertIn("in corso", result["unchanged"])
         self.assertIn("Genera di nuovo", result["edited"])

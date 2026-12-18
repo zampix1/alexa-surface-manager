@@ -106,7 +106,8 @@ class PanelSelectorBoundaryTest(unittest.TestCase):
         service = "build_master_feature_create_plan"
         data = {"power_entity": "switch.relay", "master_entity": "light.virtual", "feature_entity": "light.bulb"}
         for invalid in ({}, {**data, "power_entity": "cover.test"}, {**data, "feature_entity": "light.virtual"},
-                        {**data, "master_entity": "light.bad id"}, {**data, "verified_matter": "false"}):
+                        {**data, "master_entity": "light.bad id"}, {**data, "verified_matter": "false"},
+                        {**data, "ha_state": "false"}, {**data, "ha_state": True, "verified_matter": True}):
             with self.subTest(invalid=invalid):
                 result = complete(view.post(self.request(invalid, execute=False, service=service)))
                 self.assertFalse(result["body"]["ok"])
@@ -116,6 +117,9 @@ class PanelSelectorBoundaryTest(unittest.TestCase):
         self.assertEqual(result["status"], 200)
         self.assertEqual(self.calls[0][0][2], request)
         self.assertNotIn("verified_matter", panel._clean_action("list_rooms", request))
+        generic = {**data, "ha_state": True}
+        self.assertEqual(panel._clean_action(service, generic), generic)
+        self.assertNotIn("ha_state", panel._clean_action("list_rooms", generic))
 
     def test_empty_or_invalid_policy_entries_never_select_all_suggestions(self):
         view = self.ns["AlexaSurfaceManagerPanelActionView"]()

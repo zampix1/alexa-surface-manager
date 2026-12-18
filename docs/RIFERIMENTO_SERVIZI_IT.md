@@ -1,6 +1,6 @@
 # Riferimento dei servizi — Alexa Surface Manager
 
-> **Edizione 22A · Ramo di sviluppo dopo la beta.2.** Il manifest indica ancora `0.1.0-beta.2`. La vista guidata e le diciture di questa edizione appartengono al codice di sviluppo. Per iniziare dal pannello segui il [manuale utente](MANUALE_UTENTE_IT.md).
+> **Edizione 23D · Ramo di sviluppo dopo la beta.2.** Il manifest indica ancora `0.1.0-beta.2`. La vista guidata e le diciture di questa edizione appartengono al codice di sviluppo. Per iniziare dal pannello segui il [manuale utente](MANUALE_UTENTE_IT.md).
 
 > Le [prove del pannello](VERIFICA_PANNELLO_IT.md) e la [matrice dei comandi](MATRICE_COMANDI_IT.md) distinguono i controlli simulati dalle operazioni verificate. Consulta anche il [contratto di installazione](INSTALLATION_CONTRACT.md) e la [guida alla migrazione](../MIGRATION.md).
 
@@ -527,8 +527,9 @@ service: alexa_surface_manager.build_master_feature_wizard
 
 - **Classe:** PX · dati locali · piano o anteprima.
 - Indica tre ID distinti per la luce virtuale, il relè di alimentazione e la lampadina. **Genera anteprima YAML** prepara il codice della luce, il collegamento dei componenti e l'esposizione ad Alexa. L'installazione dei tre frammenti resta manuale.
+- Per una luce singola registrata fuori da Matter, `ha_state` genera il controllo tramite HA e salva l’integrazione in `ha_state_platform`. Scegli una sola modalità. Per il solo bianco regolabile imposta `supported_features` a `[brightness, color_temperature]`. Una lista vuota attiva il rilevamento automatico.
 - Con `verified_matter` attivo occorre una lampadina registrata da Matter. Il modello usa i limiti in kelvin dichiarati dalla luce o i valori predefiniti se mancano o sono incoerenti. Con il modello standard verifica gli script richiesti. Rivedi le funzioni incompatibili e controlla che i componenti non siano già esposti.
-- **Campi.** `name` (`""`), `master_entity` (`""`), `power_entity` (`""`), `feature_entity` (`""`), `area` (`""`), `supported_features` (`[]`), `verified_matter` (`false`), `display_category` (`LIGHT`), `package_path` (`packages/matter_shelly_master_lights.yaml`), `yaml_path` (`alexa.yaml`), `semantic_policy_path`.
+- **Campi.** `name` (`""`), `master_entity` (`""`), `power_entity` (`""`), `feature_entity` (`""`), `area` (`""`), `supported_features` (`[]`), `verified_matter` (`false`), `ha_state` (`false`), `display_category` (`LIGHT`), `package_path` (`packages/matter_shelly_master_lights.yaml`), `yaml_path` (`alexa.yaml`), `semantic_policy_path`.
 
 ```yaml
 service: alexa_surface_manager.build_master_feature_create_plan
@@ -810,17 +811,18 @@ data:
 
 ### `control_master_light` — Controllo verificato della luce composta
 
-- **Funzione.** Esegue i comandi di una luce virtuale Matter con alimentazione separata. È usato dai modelli generati con `verified_matter: true`. Non aggiunge un pulsante agli strumenti avanzati.
+- **Funzione.** Gestisce una luce con alimentazione separata tramite Matter o gli stati di Home Assistant. Non aggiunge un pulsante agli strumenti avanzati.
 - **Classe:** **MUT** · comandi HA · nessun file · evento `alexa_surface_manager_master_control` con esito.
-- **Campi obbligatori.** `master_entity`, `power_entity`, `feature_entity`, `operation` (`turn_on` oppure `turn_off`). ASM individua automaticamente il nodo e l'endpoint Matter.
-- **Prerequisiti anche in anteprima.** Dichiara un solo abbinamento tra luce master, relè e lampadina in `semantic_devices.yaml`. Tutte e tre le entità devono essere presenti in Home Assistant e `feature_entity` deve essere una luce registrata con l'integrazione Matter. Se manca il file o la registrazione Matter, ASM indica nel messaggio cosa correggere e si ferma prima di inviare comandi.
+- **Campi obbligatori.** `master_entity`, `power_entity`, `feature_entity`, `operation` (`turn_on` oppure `turn_off`). Per Matter, ASM individua automaticamente nodo ed endpoint.
+- **Prerequisiti anche in anteprima.** Dichiara un solo abbinamento tra luce master, relè e lampadina in `semantic_devices.yaml`. Tutte le entità devono esistere. In assenza di `ha_state_platform` serve una lampadina Matter. Se presente, l’integrazione indicata deve coincidere con quella della lampadina registrata. Sono esclusi gruppi, template e Matter in questa modalità.
 - **Parametri per `turn_on`.** Puoi indicare `brightness` (1-255) e al massimo uno tra `color_temp_kelvin`, `hs_color` e `rgb_color`. Per `turn_off` ometti tutti e quattro i parametri.
 - **Capacità della lampadina.** Le funzioni richieste devono figurare nella configurazione semantica. Quando HA indica chiaramente le modalità supportate, il controller rifiuta quelle incompatibili anche in anteprima. Rispetta l’intervallo di temperatura dichiarato in kelvin. È prevista una tolleranza per gli arrotondamenti.
 - **Esecuzione diretta.** Anteprima per impostazione predefinita. Esecuzione solo con `execute: true` e `confirm: true`. Non accetta `output_dir`, percorsi, nodo o endpoint.
-- **Accensione.** Dopo il ritorno dell’alimentazione o se la lampadina è indisponibile a relè acceso, ASM attende la risposta Matter prima di inviare il comando. Con `brightness` controlla sia lo stato sia il livello. Le richieste per la stessa coppia sono eseguite in sequenza. Se una richiesta interrompe la riconnessione, quella successiva deve completare il controllo.
+- **Stati HA.** ASM attende fino a 25 secondi un dato successivo al ritorno dell’alimentazione. Dopo il comando attende fino a 6 secondi uno stato nuovo che confermi le regolazioni insieme. Se manca, segnala `ha_feedback_timeout`. Il relè può restare acceso. Lo stato HA può essere una stima dell’integrazione.
+- **Accensione Matter.** Dopo il ritorno dell’alimentazione o se la lampadina è indisponibile a relè acceso, ASM attende la risposta Matter prima di inviare il comando. Con `brightness` controlla sia lo stato sia il livello. Le richieste per la stessa coppia sono eseguite in sequenza. Se una richiesta interrompe la riconnessione, quella successiva deve completare il controllo.
 - **Verifica.** ASM controlla lo stato finale del relè e le proprietà richieste alla lampadina. Se il colore RGB o HS oppure la luminosità all’avvio risultano discordanti, può effettuare una seconda lettura entro lo stesso limite di tempo. Se la discordanza persiste, segnala un errore. Nessun comando viene ripetuto automaticamente.
 - **Esiti.** L’evento distingue `preview`, `on`, `off`, `superseded` (richiesta superata da una più recente), `power_only_off` e `failed`. Se la lampadina è irraggiungibile ma il relè risulta spento dopo il comando, `power_only_off` segnala con un avviso che è stato verificato solo il taglio dell’alimentazione. La verifica si basa sugli stati riferiti dai dispositivi.
-- **Compatibilità.** Richiede integrazione Matter attiva e API client riconoscibili. In caso di incompatibilità rifiuta l'operazione prima di comandare. Le altre luci composte mantengono il percorso precedente finché non vengono convertite esplicitamente.
+- **Compatibilità Matter.** Richiede integrazione Matter attiva e API client riconoscibili. In caso di incompatibilità rifiuta l'operazione prima di comandare. Le altre luci composte mantengono il percorso precedente finché non vengono convertite esplicitamente.
 
 ---
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased · Phase 23D
+
+- Add an optional HA state controller for a relay and a registered
+  non-Matter bulb. Choose `ha_state` in the creation plan or use the
+  guided light dialog. The generated policy records the bulb integration.
+- Check relay power, wait for the bulb to reconnect and verify requested
+  settings together against new HA reports. Do not retry commands on a
+  timeout. HA reports can be optimistic.
+- Select brightness and white temperature to omit unwanted color controls.
+  Existing Matter bindings and script templates retain their behavior.
+  No migration runs on installation.
+
 ## Unreleased · Phase 22C
 
 - Close a pending confirmation when another tab changes the draft.

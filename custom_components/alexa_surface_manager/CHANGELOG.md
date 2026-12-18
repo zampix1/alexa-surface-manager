@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add optional HA state feedback to the composite light wizard and
+  controller. Existing lights keep their configured behavior. A generic
+  binding must explicitly name the registered bulb integration.
+
 ## 0.1.0-beta.2
 
 - Check power and brightness together on Matter reconnection. Recheck
