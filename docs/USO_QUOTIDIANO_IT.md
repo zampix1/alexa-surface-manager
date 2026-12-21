@@ -447,6 +447,14 @@ nel template e aggiorna la regola senza aggiungerne una seconda. Salva
 una copia, convalida i file prima del caricamento e conserva gli script
 precedenti per il ripristino.
 
+Se il cursore si ferma a 6493 K e la lampadina arriva a 6500 K, controlla
+il template. Dalla fase 23E i nuovi modelli con verifica tramite HA usano
+`temperature_kelvin`, `min_kelvin` e `max_kelvin`. Per aggiornare un modello
+`ha_state` precedente, rigenera l'anteprima e sostituisci insieme le tre
+voci `temperature`, `min_mireds` e `max_mireds` con quelle in Kelvin.
+Conserva gli identificativi e convalida la configurazione prima di
+ricaricarla. L'aggiornamento di ASM lascia intatti i file YAML esistenti.
+
 ASM attende un aggiornamento della lampadina dopo il ritorno della corrente
 e una conferma dopo la regolazione. HA può riportare uno stato stimato.
 Se manca la conferma, il relè può restare acceso. Controlla prima di

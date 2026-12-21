@@ -1,4 +1,29 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23D
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23E
+
+## Fase 23E
+
+**22 dicembre 2026 · Core 2026.12.2, entità virtuali.** Dopo il riavvio
+del laboratorio abbiamo confrontato i 54 file installati con lo ZIP e
+controllato i 60 servizi e i 253 campi. I 19 identificativi diagnostici,
+le opzioni e i report sono rimasti invariati. Per le prove funzionali
+abbiamo caricato una copia dei file installati in un Core temporaneo
+senza account Amazon. Il relè e le lampadine erano virtuali. Il registro,
+il motore dei template, i servizi e gli eventi erano quelli di HA.
+
+| Prova | Riscontro |
+|---|---|
+| Servizio 27, piano della luce | Il template caricato e la regola di abbinamento coincidono con quelli generati dal servizio per i due profili. |
+| Servizio 59, protezioni | L'anteprima non aziona il relè. Conferma assente, colore su una luce solo bianca e temperatura fuori intervallo vengono respinti prima di dare corrente. |
+| Accensione e regolazione | Dopo il ritorno del relè, ASM attende la lampadina. Un solo comando regola insieme luminosità e temperatura. Verificati anche il livello minimo e un nuovo ciclo di alimentazione. |
+| Bianco regolabile | La conversione in mired interi riduceva il massimo da 6500 a 6493 K. Dopo la correzione la luce composta riporta esattamente 2000, 2700, 4000, 4321 e 6500 K. |
+| Colore e bianco | Rosso RGB, bianco a 4321 K e verde HS. La luminosità impostata rimane invariata durante i cambi di modalità. |
+| Riconnessione assente o stato vecchio | `readiness_timeout` senza invio alla lampadina. Se la lampadina è irraggiungibile allo spegnimento, `power_only_off` conferma il solo relè. |
+| Richiesta di spegnimento durante la riconnessione | La richiesta in attesa diventa `superseded`. Il relè viene spento senza inviare l'accensione alla lampadina. |
+| Risposta incoerente o valore già corretto ma mai aggiornato | `ha_feedback_timeout` senza ripetere il comando. Un esito incerto può lasciare il relè acceso. |
+
+Una lampadina con `assumed_state` può confermare la richiesta in HA anche
+senza una misura fisica. Resta da provare un dispositivo reale non Matter.
+Le righe storiche 27 e 59 conservano gli esiti HTTP delle prove precedenti.
 
 ## Fase 23D
 

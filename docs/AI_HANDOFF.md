@@ -1,5 +1,27 @@
 # Beta validation record
 
+## Phase 23E · Virtual lights on Home Assistant
+
+**2026-12-22 · Installed development build, Core 2026.12.2.** All 54 files
+matched the candidate after restart. ASM, Alexa Media Player and Marketplace
+loaded. The panel matched the package. All three anonymous API checks returned
+401. The manifest still says beta.2. This was a direct lab installation.
+
+The [controller checks](MATRICE_SERVIZI_14A_IT.md#fase-23e) ran in isolated
+Core instances with the installed code, real template lights and virtual
+switch and bulb platforms. New `ha_state` templates keep Kelvin values
+throughout. The script and verified Matter paths retain their existing
+formats. Existing configurations require a manual template update.
+
+Local checks passed 1,075 integration tests and 69 repository tests with
+eight skips. All 19 browser suites passed using synthetic data. The isolated
+Core stress suite also passed concurrent reads, duplicate submissions,
+session expiry and recovery after a lost response.
+
+Next, compare HA reports with physical output across a power cycle on an
+approved non-Matter bulb. An optimistic HA report passed the virtual test
+without independent device confirmation. No household devices were operated.
+
 ## Phase 23D · Explicit Home Assistant state feedback
 
 **2026-12-18 · Local development only.** The [light workflow](USO_QUOTIDIANO_IT.md#verifica-tramite-home-assistant)
@@ -13,7 +35,7 @@ HA states and a simulated registry. Before distributing this change,
 check the generated template on isolated Core and exercise an approved
 non-Matter test bulb through a power cycle. Verify delayed, missing and
 optimistic reports separately. No installation or physical test in 23D.
-The lab baseline remains 22C. The manifest still identifies beta.2.
+The lab baseline at that point was 22C. The manifest still identifies beta.2.
 
 Local checks passed 1,074 integration tests and 69 repository tests with
 eight skips. Both PDFs were rendered and reviewed (42 pages, 59 validated
@@ -34,7 +56,7 @@ cannot establish that a room is empty.
 The routine catalog advertised occupancy and temperature triggers. Phase
 23C stopped after read-only checks. No routine was created, so the effect
 of a routine on sensor updates remains untested. Keep this investigation
-outside beta.3. The last installed integration baseline remains phase 22C.
+outside beta.3. The installed baseline during that investigation was 22C.
 
 **Release follow-up.** Align the manifest, project metadata, version
 assertions, release notes, guides and PDFs for `0.1.0-beta.3`. Compare the

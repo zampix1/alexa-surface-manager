@@ -53,6 +53,25 @@ class StatePlan(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "invalid_semantic_policy"):
                 bridge.declared_binding(policy(ha_state_platform=bad), MASTER, POWER, FEATURE)
 
+    def test_preserve_exact_kelvin_state_and_both_slider_endpoints(self):
+        light = yaml.safe_load(plan()["snippets"]["package_yaml"])["template"][0]["light"][0]
+        self.assertFalse({"temperature", "min_mireds", "max_mireds"}.intersection(light))
+        attrs = dict(min_color_temp_kelvin=2000, max_color_temp_kelvin=6500, color_mode="color_temp")
+        env = NativeEnvironment()
+
+        def render(key):
+            return env.from_string(light[key]).render(state_attr=lambda _, name: attrs.get(name))
+
+        self.assertEqual((render("min_kelvin"), render("max_kelvin")), (2000, 6500))
+        for value in (2000, 2700, 4321, 6500):
+            attrs["color_temp_kelvin"] = value
+            self.assertEqual(render("temperature_kelvin"), value)
+        attrs["color_mode"] = "hs"
+        self.assertIsNone(render("temperature_kelvin"))
+        attrs.clear()
+        self.assertIsNone(render("temperature_kelvin"))
+        self.assertEqual((render("min_kelvin"), render("max_kelvin")), (1801, 6535))
+
     def test_kelvin_and_legacy_mired_inputs(self):
         snippet = yaml.safe_load(plan()["snippets"]["package_yaml"])
         action = snippet["template"][0]["light"][0]["set_temperature"][0]

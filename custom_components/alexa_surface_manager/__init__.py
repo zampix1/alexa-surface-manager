@@ -4149,18 +4149,27 @@ def _master_feature_template_snippet(
     if "brightness" in supported_features:
         light["set_level"] = action("turn_on", brightness="{{ brightness }}")
     if "color_temperature" in supported_features:
-        # A higher kelvin bound corresponds to a lower mired bound. Keep
-        # the previous pair while a powered-down lamp has no valid range.
         limits = (
             f"{{% set low = state_attr('{feature_entity}', 'min_color_temp_kelvin') | int(0) %}}"
             f"{{% set high = state_attr('{feature_entity}', 'max_color_temp_kelvin') | int(0) %}}"
         )
-        light["min_mireds"] = limits + "{{ (1000000 / high) | round(0) | int if 0 < low <= high else 153 }}"
-        light["max_mireds"] = limits + "{{ (1000000 / low) | round(0) | int if 0 < low <= high else 555 }}"
         kelvin = "{{ color_temp_kelvin | default(none) }}"
         if ha_state:
+            # A round trip through integer mireds clips the high end of
+            # the slider and changes the reported white temperature.
+            for key in ("temperature", "min_mireds", "max_mireds"):
+                del light[key]
+            light["temperature_kelvin"] = (
+                f"{{% set k = state_attr('{feature_entity}', 'color_temp_kelvin') | int(0) %}}"
+                f"{{{{ k if state_attr('{feature_entity}', 'color_mode') == 'color_temp' and k > 0 else none }}}}"
+            )
+            light["min_kelvin"] = limits + "{{ low if 0 < low <= high else 1801 }}"
+            light["max_kelvin"] = limits + "{{ high if 0 < low <= high else 6535 }}"
             kelvin = ("{{ color_temp_kelvin if color_temp_kelvin is defined and color_temp_kelvin "
                       "else (1000000 / (color_temp | float)) | round(0) | int }}")
+        else:
+            light["min_mireds"] = limits + "{{ (1000000 / high) | round(0) | int if 0 < low <= high else 153 }}"
+            light["max_mireds"] = limits + "{{ (1000000 / low) | round(0) | int if 0 < low <= high else 555 }}"
         light["set_temperature"] = action(
             "turn_on", color_temp_kelvin=kelvin,
             brightness=optional_brightness,

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Phase 23E
+
+- Keep the bulb's exact white temperature and slider limits in new
+  `ha_state` templates. A 6500 K upper limit previously appeared as
+  6493 K after conversion through whole mireds. Existing YAML is unchanged.
+  See the [upgrade instructions](docs/USO_QUOTIDIANO_IT.md#verifica-tramite-home-assistant).
+
 ## Unreleased · Phase 23D
 
 - Add an optional HA state controller for a relay and a registered

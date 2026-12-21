@@ -315,6 +315,9 @@ Only an observed command can establish how Alexa interpreted a spoken request.
   direct Matter verification or **ASM con verifica tramite Home Assistant**
   for other registered bulbs. The latter waits for HA state reports. For
   tunable white only, select brightness and white temperature explicitly.
+  The [virtual light checks](docs/MATRICE_SERVIZI_14A_IT.md#fase-23e)
+  cover power recovery, brightness, white temperature and color. An
+  integration can report a change before the lamp responds physically.
   See the [Italian setup guide](docs/USO_QUOTIDIANO_IT.md#verifica-tramite-home-assistant).
 - **Compatibility.** Untested regions, new Amazon account onboarding and
   custom skill provisioning are outside the beta scope. See the
