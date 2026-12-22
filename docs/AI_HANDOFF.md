@@ -1,5 +1,23 @@
 # Beta validation record
 
+## Phase 23F · Read-only migration preparation
+
+**2026-12-22 · No deployment.** The [migration checklist](USO_QUOTIDIANO_IT.md#migrare-una-luce-già-presente-senza-accenderla)
+covers an existing tunable-white template with a switched supply. The
+creation plan proposes an identity for a new light. Preserve the existing
+registry identity when adapting the template and keep the original script
+actions available for rollback. Keep site files and backups private.
+
+The [local rehearsal](MATRICE_SERVIZI_14A_IT.md#fase-23f) checked the
+generated CCT actions and mixed policy with simulated services. The lab
+runtime remains at 23E. Before switching a live template, verify that the
+running build supports the HA state option and resolves the intended policy
+directory. The published beta.2 predates this controller.
+
+Physical feedback and power recovery remain unverified for this migration.
+Schedule them separately. A same-value report may leave no state transition
+in history, and restoring power can illuminate a bulb before it reconnects.
+
 ## Phase 23E · Virtual lights on Home Assistant
 
 **2026-12-22 · Installed development build, Core 2026.12.2.** All 54 files

@@ -461,6 +461,32 @@ Se manca la conferma, il relè può restare acceso. Controlla prima di
 ripetere. Se la lampadina non risponde allo spegnimento, ASM prova comunque
 a togliere l’alimentazione e segnala se ha potuto verificare solo il relè.
 
+### Migrare una luce già presente senza accenderla
+
+1. **Controlla la versione installata.** In Strumenti per sviluppatori
+   cerca l'azione `build_master_feature_create_plan` e verifica che abbia
+   il campo `ha_state`. La beta.2 pubblicata non lo include. Il solo
+   servizio `control_master_light` può essere presente anche su versioni
+   che gestiscono esclusivamente Matter.
+2. **Annota le dipendenze.** Controlla l'ID e il `unique_id` della luce
+   composta, il canale del relè, la piattaforma della lampadina e la
+   cartella dei dati di ASM. Una lampadina senza corrente può risultare
+   indisponibile. Leggi il registro e lo storico senza azionare la luce.
+3. **Prepara due copie locali.** Salva il package e la regola originali.
+   Adatta il template generato conservando gli identificativi esistenti.
+   Nel file delle regole mantieni gli altri abbinamenti e una sola voce
+   per questa luce. Se la lampadina offre solo bianco regolabile, escludi
+   il colore anche se il driver lo dichiara.
+4. **Rivedi le differenze.** Se Alexa vede già la luce composta e i due
+   componenti sono esclusi, lascia invariato il filtro. Verifica anche le
+   schede secondarie e i pulsanti di gruppo. Conserva gli script per il
+   ripristino. Fermati qui per una preparazione a luce spenta.
+
+Per il collaudo scegli un momento in cui sia possibile accendere la luce.
+Il relè può dare corrente prima che la lampadina riceva la luminosità
+richiesta. Confronta la luce effettiva con i riscontri di HA e verifica
+lo spegnimento finale. Vedi la [matrice delle prove](MATRICE_SERVIZI_14A_IT.md#fase-23f).
+
 ### Cosa verifica la modalità Matter
 
 Il controllo della luce continua a passare da una sola entità: accensione,

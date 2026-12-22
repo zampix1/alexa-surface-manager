@@ -1,4 +1,21 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23E
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23F
+
+## Fase 23F
+
+**22 dicembre 2026 · Preparazione in sola lettura.** Nessun comando
+fisico, riavvio, aggiornamento o modifica della configurazione attiva.
+I test sulle copie locali usano servizi simulati.
+
+| Controllo | Esito |
+|---|---|
+| Compatibilità | Il servizio di controllo esiste anche su versioni precedenti. Verificare che il piano offra `ha_state` prima di sostituire gli script. |
+| Identità e dipendenze | Conservati ID, `unique_id`, gruppo e filtro di esposizione nel piano. Verificati anche i controlli diretti della lampadina nelle viste secondarie. |
+| Servizio 27, generatore locale | Template per luminosità e bianco regolabile, senza comandi colore. Una sola nuova associazione nella copia delle regole. |
+| Servizio 59, simulazione locale | Anteprima senza invii, livello minimo e temperatura insieme, luminosità separata, bianco senza livello forzato e spegnimento. Le associazioni Matter preesistenti mantengono il proprio metodo. |
+| Storico | Le transizioni osservate aiutano a stimare la riconnessione. Valori invariati nello storico non dimostrano l'assenza di aggiornamenti. |
+
+Resta aperto il collaudo fisico dopo il ritorno della corrente. Non sono
+stati prodotti nuovi esiti HTTP per i servizi 27 e 59.
 
 ## Fase 23E
 

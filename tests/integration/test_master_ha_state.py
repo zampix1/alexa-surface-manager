@@ -44,6 +44,27 @@ class StatePlan(unittest.TestCase):
             rendered = fa._render_semantic_policy_report({"rows": [model]})
             self.assertIn("ha_state_platform", str(rendered))
 
+    def test_staged_cct_binding_leaves_existing_matter_binding_independent(self):
+        devices = yaml.safe_load(plan()["snippets"]["semantic_policy_yaml"])["semantic_devices"]
+        cct, = devices.values()
+        cct["unique_id"] = "existing_fixture_uid"
+        other = ("light.other_master", "switch.other_relay", "light.other_bulb")
+        mixed = {"semantic_devices": {"other": {
+            "master_entity": other[0], "power_entities": [other[1]],
+            "feature_entities": [other[2]], "supported_features": ["brightness", "color"],
+            "unique_id": "existing_other_uid",
+        }, **devices}}
+        policy_copy = yaml.safe_load(yaml.safe_dump(mixed))
+        target = bridge.declared_binding(policy_copy, MASTER, POWER, FEATURE)
+        self.assertEqual(target["unique_id"], "existing_fixture_uid")
+        self.assertEqual(target["ha_state_platform"], "tuya")
+        self.assertEqual(target["supported_features"], CCT)
+        prior = bridge.declared_binding(policy_copy, *other)
+        self.assertEqual(prior["unique_id"], "existing_other_uid")
+        self.assertNotIn("ha_state_platform", prior)
+        with self.assertRaisesRegex(ValueError, "master_binding_mismatch"):
+            bridge.declared_binding(policy_copy, MASTER, other[1], FEATURE)
+
     def test_invalid_or_ambiguous_controller_never_produces_actions(self):
         for row in [plan(p) for p in ("", "matter", "template", "group")] + [plan(verified_matter=True)]:
             self.assertEqual(row["status"], "blocked")
