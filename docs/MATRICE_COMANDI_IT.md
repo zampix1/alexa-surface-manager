@@ -2,6 +2,19 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 24A
+
+Nel candidato `0.1.0-beta.3`, **Dispositivi → Stato delle luci composte
+→ Aggiorna stato** legge soltanto gli stati locali. La scheda della luce
+principale offre lo stesso comando. Il riepilogo richiede un abbinamento
+esplicito. Se il file delle regole è illeggibile, correggilo e riprova.
+Vedi [come interpretare i riscontri](USO_QUOTIDIANO_IT.md#come-leggere-lo-stato-di-una-luce-composta).
+
+**Abbina relè e lampadina** prepara l'anteprima. Per una lampadina
+già inclusa in una luce composta verifica i componenti fisici prima di
+procedere. Il pannello segnala se scegli una luce composta come componente.
+Il servizio che aziona la luce resta separato da questi due comandi.
+
 ## Fase 23D
 
 Nel percorso **Luce composta** il selettore del controllo offre script,

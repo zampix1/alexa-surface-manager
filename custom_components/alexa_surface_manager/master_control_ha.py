@@ -19,7 +19,7 @@ from .const import DOMAIN
 from .master_control import MasterController, MasterControlError
 from .policy_paths import resolve_policy_path
 from .report_helpers import ServiceValidationError
-from .semantic_model import semantic_models_from_policy_payload
+from .semantic_model import semantic_models_from_policy_payload, semantic_policy_shape_errors
 
 EVENT_MASTER_CONTROL = f"{DOMAIN}_master_control"
 
@@ -103,7 +103,7 @@ def color_read_paths(modes: set[str]) -> tuple[str, ...]:
 
 def declared_binding(payload: Any, master: str, power: str, feature: str) -> dict[str, Any]:
     """Reject missing/duplicate master declarations and broadened bindings."""
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or semantic_policy_shape_errors(payload):
         raise MasterBoundaryError("invalid_semantic_policy")
     models, errors = semantic_models_from_policy_payload(payload, source_path="semantic policy")
     if errors:
@@ -158,6 +158,12 @@ def publish_read_snapshot(client: Any, node: Any, values: dict[str, Any], event_
         client._signal_event(event_type, data=value, node_id=node.node_id, attribute_path=path)
 
 
+def _observable_state(state: Any, *, relay: bool) -> bool:
+    """A restored value is not a new report. A relay must confirm actual power."""
+    return bool(state and not state.attributes.get("restored")
+                and not (relay and state.attributes.get("assumed_state")))
+
+
 class HAStatePort:
     """Observe HA reports only. Never assume a cached value is a new device read."""
 
@@ -184,7 +190,7 @@ class HAStatePort:
         if entity_id == self.feature and self._identity() != self.identity:
             raise MasterBoundaryError("ha_state_binding_invalid")
         state = self.hass.states.get(entity_id)
-        if not state:
+        if not _observable_state(state, relay=entity_id != self.feature):
             return {"state": "unknown", "attributes": {}}
         return {"state": state.state, "attributes": dict(state.attributes),
                 "reported": state.last_reported, "changed": state.last_changed}
@@ -249,7 +255,9 @@ class HAMasterPort:
 
     def state(self, entity_id: str) -> dict[str, Any]:
         state = self.hass.states.get(entity_id)
-        return {"state": state.state, "attributes": dict(state.attributes)} if state else {"state": "unknown", "attributes": {}}
+        if not _observable_state(state, relay=entity_id != self.feature):
+            return {"state": "unknown", "attributes": {}}
+        return {"state": state.state, "attributes": dict(state.attributes)}
 
     async def call(self, domain: str, service: str, data: dict[str, Any]) -> None:
         await self.hass.services.async_call(domain, service, data, blocking=True, context=self.context)

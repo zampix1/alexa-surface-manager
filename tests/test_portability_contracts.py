@@ -152,6 +152,8 @@ class ForbiddenArtifactContracts(unittest.TestCase):
                 "2e068ed33c6e514d4fcdfeeb368903892668a2a4552612b8282435646365a7be",
             "first-use.png":
                 "a41b560549aa0e8b4244a92287cc07e7a0d554013a5568e5e46957dfc42f1ca1",
+            "light-status.png":
+                "be8eb9488417c12ca43258b57364ec4e7f7f416ccbe548089f0dfbf73f022dec",
             "room-move.png":
                 "85c23c20baf270f6060cb68256d5eda4683d26a41ee62f9bc869f162e31836c8",
             "room-review.png":
@@ -270,8 +272,8 @@ class RepositoryShapeContracts(unittest.TestCase):
     def test_reviewed_pdfs_only(self) -> None:
         # A change in the source should prompt a new rendering and a PDF review.
         sources = {
-            "MANUALE_UTENTE_IT.md": "7d090257f9e1be9eaf3ec0ece35569ae5067d8ebc1fe8e17a4b4c21b0dcac8d0",
-            "RIFERIMENTO_SERVIZI_IT.md": "6a627d03600bd85dded37422caec6fec136c79a1154c5d6ecda9beb31ac8af60",
+            "MANUALE_UTENTE_IT.md": "8f12cde2e8cf49383ccf66de4e2cc0ef816ece46bc965bda4231b074b0eabadc",
+            "RIFERIMENTO_SERVIZI_IT.md": "cd2210fdb150d2e0487b0b3b20e03d73afe81d20f270dac1097bb7829320bff4",
         }
         for name, digest in sources.items():
             text = (REPO_ROOT / "docs" / name).read_text(encoding="utf-8")
@@ -281,9 +283,9 @@ class RepositoryShapeContracts(unittest.TestCase):
         # these digests. A reviewed document must never change silently.
         reviewed = {
             "docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf":
-                "7bc27a2489466ec53e72e18f1d025a30c06107b839517185e74318b99502ce92",
+                "f48f1c3331f7f52c1f0c361d9d740eeef843a3bd18a352adfb87c665d2f3ee6e",
             "docs/pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf":
-                "7d8fa968fcb2cf7a254104013e3b6fbe58ac0be4a4352a0fd48783ccf7700dec",
+                "f9f6ea004e9b0751175c04af0b6650f7b9de89d65ba6acfa4661e61c016d1ff8",
         }
         paths = {_rel(p) for p in REPO_ROOT.rglob("*")
                  if p.is_file() and p.suffix.lower() == ".pdf"

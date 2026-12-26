@@ -39,7 +39,7 @@ EXPECTED_SERVICE_COUNT = 60
 
 # Target prerelease. manifest.json is the single
 # authoritative version source; everything else must agree with it.
-INTENDED_VERSION = "0.1.0-beta.2"
+INTENDED_VERSION = "0.1.0-beta.3"
 
 # R2-B1: the pre-rename integration domain. Only its profanity prefix is
 # scanned for, so every case/separator variant is caught in one pass.
@@ -247,6 +247,10 @@ class ReleasePackageTest(unittest.TestCase):
             REPO_ROOT / "custom_components/alexa_surface_manager/CHANGELOG.md"
         ).read_text(encoding="utf-8")
         self.assertIn(f"## {INTENDED_VERSION}", component_changelog)
+        for path in ("CHANGELOG.md", "docs/MANUALE_UTENTE_IT.md", "docs/RIFERIMENTO_SERVIZI_IT.md"):
+            with self.subTest(path=path):
+                header = (REPO_ROOT / path).read_text(encoding="utf-8").splitlines()[2]
+                self.assertIn(INTENDED_VERSION, header)
 
     def test_default_zip_filename_matches_intended_version(self) -> None:
         self.assertEqual(

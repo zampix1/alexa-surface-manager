@@ -1,6 +1,6 @@
 # Riferimento dei servizi — Alexa Surface Manager
 
-> **Edizione 23D · Ramo di sviluppo dopo la beta.2.** Il manifest indica ancora `0.1.0-beta.2`. La vista guidata e le diciture di questa edizione appartengono al codice di sviluppo. Per iniziare dal pannello segui il [manuale utente](MANUALE_UTENTE_IT.md).
+> **Candidato 0.1.0-beta.3.** Questa edizione descrive i 60 servizi della versione in prova. La beta.2 pubblicata non include la verifica delle luci composte tramite gli stati di Home Assistant. Per iniziare dal pannello segui il [manuale utente](MANUALE_UTENTE_IT.md).
 
 > Le [prove del pannello](VERIFICA_PANNELLO_IT.md) e la [matrice dei comandi](MATRICE_COMANDI_IT.md) distinguono i controlli simulati dalle operazioni verificate. Consulta anche il [contratto di installazione](INSTALLATION_CONTRACT.md) e la [guida alla migrazione](../MIGRATION.md).
 
@@ -46,13 +46,17 @@ Il pannello e le chiamate dei servizi con un utente HA richiedono un amministrat
 
 **Coda.** Puoi confermare solo `rename_endpoint`, `rename_group`, `add_endpoint_to_group` e `remove_endpoint_from_group`. Servono un piano corrente di massimo 24 ore, un'anteprima monouso di massimo cinque minuti, la parola `EXECUTE` e la conferma finale. L'anteprima è legata ad amministratore, account, proposta e destinatario. Annullando la conferma conservi la bozza.
 
+**Modifiche simultanee.** Per ogni istanza HA, ASM accetta una sola chiamata amministrativa con `execute: true` alla volta. Se un'altra modifica è in corso, la seconda chiamata riceve `write_in_progress` (HTTP 409 nel pannello). Le letture restano disponibili. Il controller delle luci gestisce separatamente ogni coppia relè e lampadina.
+
+**Risposta interrotta.** La protezione copre una singola chiamata. Uno spostamento richiede più passaggi. Se perdi la connessione, rileggi il catalogo prima di agire. Se la modifica è già avvenuta, fermati. Altrimenti verifica cosa manca e genera una nuova anteprima.
+
 **Spostamento.** Prima di rimuovere il dispositivo dalla stanza iniziale, ASM verifica la sua presenza in entrambe le stanze. In caso di dubbio apri **Attività → Vedi ultimo esito** e usa **Rileggi le stanze** se disponibile. Se la rilettura lo trova soltanto nella destinazione fra le due stanze, evita di ripetere lo spostamento. L'esito iniziale rimane registrato.
 
 **Cataloghi estesi.** Il pannello legge `panel-data` con `inventory_page` da zero, `file` e `revision`. Riceve al massimo 250 righe per elenco a ogni richiesta e verifica revisione, identità mascherate e appartenenze prima di abilitare le modifiche. I filtri agiscono nel browser su pagine di 50 risultati senza interrogare di nuovo Alexa. Un ID HA esatto ha precedenza su nomi e alias.
 
 **Selezione.** In Dispositivi usa **Nomi o alias in comune**. Nell'editor il filtro si chiama **Solo nomi duplicati**. Se `inventory_current` è falso, aggiorna l'elenco prima di preparare una modifica o una rinomina di gruppo.
 
-## 5. Artefatti: report, anteprima, apply, rollback
+## 5. Report, anteprime, applicazione e ripristino
 
 - **Report.** In **Attività** controlla risultato e data. Il prefisso può differire dal servizio, per esempio `inventory_*` per `refresh_inventory`. Un controllo mancante lascia l'esito sconosciuto. Uno zero nel report va interpretato solo se la verifica è stata eseguita.
 - **Anteprima.** Esamina il piano, le voci escluse e la destinazione. L'anteprima dei file e il ripristino dal pannello sono simulazioni.
@@ -458,7 +462,7 @@ data:
 ### `validate_semantic_policy` — Verifica le regole dei dispositivi composti
 
 - **Classe:** LW · dati locali · report.
-- Controlla le regole che descrivono i componenti dello stesso dispositivo. Il file predefinito è `semantic_devices.yaml` nella cartella dati configurata per ASM. Controlla gli errori prima di preparare un nuovo modello.
+- Verifica `semantic_devices.yaml` nella cartella dati di ASM, compresi il formato delle voci e il campo facoltativo `ha_state_platform`. Correggi gli errori dell'intero file prima di usare il controller. La corrispondenza con la lampadina registrata viene controllata dal servizio di comando.
 - **Campi.** `semantic_policy_path`.
 
 ```yaml
@@ -527,8 +531,10 @@ service: alexa_surface_manager.build_master_feature_wizard
 
 - **Classe:** PX · dati locali · piano o anteprima.
 - Indica tre ID distinti per la luce virtuale, il relè di alimentazione e la lampadina. **Genera anteprima YAML** prepara il codice della luce, il collegamento dei componenti e l'esposizione ad Alexa. L'installazione dei tre frammenti resta manuale.
-- Per una luce singola registrata fuori da Matter, `ha_state` genera il controllo tramite HA e salva l’integrazione in `ha_state_platform`. Scegli una sola modalità. Per il solo bianco regolabile imposta `supported_features` a `[brightness, color_temperature]`. Una lista vuota attiva il rilevamento automatico.
-- Con `verified_matter` attivo occorre una lampadina registrata da Matter. Il modello usa i limiti in kelvin dichiarati dalla luce o i valori predefiniti se mancano o sono incoerenti. Con il modello standard verifica gli script richiesti. Rivedi le funzioni incompatibili e controlla che i componenti non siano già esposti.
+- **Scelta del controllo.** Usa `ha_state: true` per una singola lampadina registrata da un'integrazione diversa da Matter. Il piano registra l'integrazione in `ha_state_platform`. Per una lampadina Matter usa `verified_matter: true`. Le due opzioni si escludono. Se entrambe sono disattivate, il modello richiede gli script di controllo.
+- **Bianco regolabile.** L'esempio abilita luminosità e temperatura del bianco senza i comandi RGB. Una lista `supported_features` vuota attiva il rilevamento automatico. Controlla che le singole componenti non siano già esposte ad Alexa.
+- **Limiti del bianco.** I nuovi modelli con verifica HA o Matter rileggono i limiti della lampadina a ogni regolazione. Se la luce supporta da 2700 a 5000 K, una richiesta di 6500 K diventa 5000 K. In assenza di due limiti validi, il modello lascia la richiesta al controllo del servizio. I valori predefiniti del cursore valgono solo per la visualizzazione.
+- **Luce esistente.** L'aggiornamento di ASM conserva il vecchio YAML. Per adottare le nuove azioni, salva una copia e confronta l'anteprima con il modello installato. Mantieni gli identificativi della luce e aggiorna la regola esistente senza duplicarla.
 - **Campi.** `name` (`""`), `master_entity` (`""`), `power_entity` (`""`), `feature_entity` (`""`), `area` (`""`), `supported_features` (`[]`), `verified_matter` (`false`), `ha_state` (`false`), `display_category` (`LIGHT`), `package_path` (`packages/matter_shelly_master_lights.yaml`), `yaml_path` (`alexa.yaml`), `semantic_policy_path`.
 
 ```yaml
@@ -538,7 +544,8 @@ data:
   master_entity: "<id_luce_virtuale>"
   power_entity: "<id_rele>"
   feature_entity: "<id_luce_intelligente>"
-  verified_matter: false
+  ha_state: true
+  supported_features: [brightness, color_temperature]
 ```
 
 ### `build_native_discovery_preview` — Simula i dispositivi presentati ad Alexa
@@ -816,9 +823,11 @@ data:
 - **Campi obbligatori.** `master_entity`, `power_entity`, `feature_entity`, `operation` (`turn_on` oppure `turn_off`). Per Matter, ASM individua automaticamente nodo ed endpoint.
 - **Prerequisiti anche in anteprima.** Dichiara un solo abbinamento tra luce master, relè e lampadina in `semantic_devices.yaml`. Tutte le entità devono esistere. In assenza di `ha_state_platform` serve una lampadina Matter. Se presente, l’integrazione indicata deve coincidere con quella della lampadina registrata. Sono esclusi gruppi, template e Matter in questa modalità.
 - **Parametri per `turn_on`.** Puoi indicare `brightness` (1-255) e al massimo uno tra `color_temp_kelvin`, `hs_color` e `rgb_color`. Per `turn_off` ometti tutti e quattro i parametri.
-- **Capacità della lampadina.** Le funzioni richieste devono figurare nella configurazione semantica. Quando HA indica chiaramente le modalità supportate, il controller rifiuta quelle incompatibili anche in anteprima. Rispetta l’intervallo di temperatura dichiarato in kelvin. È prevista una tolleranza per gli arrotondamenti.
+- **Capacità della lampadina.** Le funzioni richieste devono figurare nella regola. Quando HA indica le modalità supportate, il controller rifiuta quelle incompatibili anche in anteprima. Una chiamata diretta deve rispettare i limiti in kelvin dichiarati dalla lampadina. Oltre il margine di arrotondamento, ASM restituisce `temperature_out_of_range`. Solo l'azione `set_temperature` dei nuovi modelli HA e Matter adatta la richiesta prima dell'invio.
 - **Esecuzione diretta.** Anteprima per impostazione predefinita. Esecuzione solo con `execute: true` e `confirm: true`. Non accetta `output_dir`, percorsi, nodo o endpoint.
-- **Stati HA.** ASM attende fino a 25 secondi un dato successivo al ritorno dell’alimentazione. Dopo il comando attende fino a 6 secondi uno stato nuovo che confermi le regolazioni insieme. Se manca, segnala `ha_feedback_timeout`. Il relè può restare acceso. Lo stato HA può essere una stima dell’integrazione.
+- **Alimentazione.** In entrambe le modalità uno stato del relè assente, stimato o ripristinato blocca l'accensione con `power_unavailable`. Con un abbinamento valido resta possibile chiedere lo spegnimento. Se il relè non lo conferma, verifica la lampada sul posto.
+- **Accensione tramite HA.** ASM attende fino a 25 secondi un dato della lampadina successivo all'accensione del relè. Se manca, segnala `readiness_timeout`. Dopo il comando attende fino a 6 secondi un nuovo stato che confermi tutte le regolazioni richieste. Se manca, segnala `ha_feedback_timeout`. Il relè può restare acceso. ASM accetta una nuova stima della lampadina e scarta gli stati ripristinati.
+- **Verifica dal pannello.** In **Dispositivi → Stato delle luci composte**, premi **Aggiorna stato**. La lettura non esegue il servizio. A relè spento, un valore «accesa» rimane solo come ultimo stato noto. Al ritorno della corrente serve un nuovo riscontro. Il pannello distingue le stime dagli stati comunicati e conserva in memoria l'ultimo riscontro osservato fino alla riconfigurazione o al riavvio.
 - **Accensione Matter.** Dopo il ritorno dell’alimentazione o se la lampadina è indisponibile a relè acceso, ASM attende la risposta Matter prima di inviare il comando. Con `brightness` controlla sia lo stato sia il livello. Le richieste per la stessa coppia sono eseguite in sequenza. Se una richiesta interrompe la riconnessione, quella successiva deve completare il controllo.
 - **Verifica.** ASM controlla lo stato finale del relè e le proprietà richieste alla lampadina. Se il colore RGB o HS oppure la luminosità all’avvio risultano discordanti, può effettuare una seconda lettura entro lo stesso limite di tempo. Se la discordanza persiste, segnala un errore. Nessun comando viene ripetuto automaticamente.
 - **Esiti.** L’evento distingue `preview`, `on`, `off`, `superseded` (richiesta superata da una più recente), `power_only_off` e `failed`. Se la lampadina è irraggiungibile ma il relè risulta spento dopo il comando, `power_only_off` segnala con un avviso che è stato verificato solo il taglio dell’alimentazione. La verifica si basa sugli stati riferiti dai dispositivi.

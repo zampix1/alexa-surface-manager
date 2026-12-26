@@ -1,5 +1,35 @@
 # Beta validation record
 
+## Phase 24A · 0.1.0-beta.3 candidate
+
+**2026-12-26 · Local release review.** The manifest, project metadata,
+changelogs, manuals and release tests target `0.1.0-beta.3`. References
+to beta.2 in earlier entries describe the builds tested at that time.
+The published download links still point to beta.2. No tag or release
+was created and this candidate has not been installed on a live system.
+
+- [Service checks](MATRICE_SERVIZI_14A_IT.md#fase-24a) cover binding
+  validation, reliable relay feedback and attribution of external devices.
+  Existing YAML remains untouched. Recheck the relay and validate the
+  whole policy file if an existing light stops accepting commands.
+- [Browser regressions](VERIFICA_PANNELLO_IT.md#fase-24a) cover the guided
+  and classic views, interrupted changes and read-only light status.
+  The manual and reference use synthetic examples. Both PDFs were rendered
+  and checked for link targets, embedded content and metadata.
+- Local results: 1,099 integration tests and 69 repository tests passed.
+  Seven cases require private fixtures excluded from this repository and
+  one Unix permission check was skipped on Windows. The 20 browser suites
+  passed serially, including all 29 stress cases. The desktop and narrow
+  layouts were checked with synthetic data. See the matrix for scope.
+- For **24B**, pin the 24A commit. Compare the manual ZIP against its
+  Git archive, then verify clean installation and upgrade from the original
+  beta.2 in the lab. Check saved options, reports, diagnostic identities,
+  panel content and the two light control paths after restart. A local
+  archive comparison cannot confirm the update offered by Marketplace.
+- Remote Tests, Hassfest and HACS checks and any public release are
+  separate steps. Recheck the offered upgrade after tagging and keep the
+  uncoached recovery exercise separate from technical tests.
+
 ## Phase 23H · Switched light status
 
 **2026-12-26 · Installed in the lab.** All 54 files and the served panel
@@ -112,13 +142,8 @@ The routine catalog advertised occupancy and temperature triggers. Phase
 of a routine on sensor updates remains untested. Keep this investigation
 outside beta.3. The installed baseline during that investigation was 22C.
 
-**Release follow-up.** Align the manifest, project metadata, version
-assertions, release notes, guides and PDFs for `0.1.0-beta.3`. Compare the
-ZIP against the [exact release commit](../CONTRIBUTING.md#versioning).
-Check Tests, HACS and Hassfest on that revision. After publication check
-the offered update from the original beta.2 tag, including saved options
-and reports. Keep the uncoached recovery exercise separate from those
-distribution checks.
+**Release follow-up.** See the phase 24A entry above and the
+[archive comparison procedure](../CONTRIBUTING.md#versioning).
 
 ## Phase 22C · Interrupted requests and concurrent tabs
 

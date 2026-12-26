@@ -10,7 +10,11 @@ what Home Assistant exposes and what Alexa has actually added.
 ASM began on **4 July 2026** as a way to check why an Echo might control
 the wrong light. The first public beta followed on **15 December 2026**.
 
-## First visit on the development branch
+## First visit with the 0.1.0-beta.3 candidate
+
+The source tree and Italian manuals describe the candidate. The download
+links below still point to the published beta.2. Check the version after
+restart before following the guided steps.
 
 The panel opens in **Casa** with five destinations. Choose **Vista classica**
 to use the original layout or **Vista guidata** to come back. ASM remembers
@@ -54,6 +58,8 @@ The light wizard prepares configuration snippets. For a specific task,
 try searching for the words you would use with Alexa.
 
 ![Relay and bulb selection with reported features](docs/screenshots/composite-wizard.png)
+
+![Switched supply off and the last bulb report](docs/screenshots/light-status.png)
 
 ![Command search for “spegni le luci”](docs/screenshots/tool-index.png)
 
@@ -109,7 +115,8 @@ Player 5.24.1. Use one account. On a test instance missing your real
 Home Assistant entities, review
 the inventory only. Reconciliation proposals could affect the shared account.
 
-**Start with read-only analysis.** The panel keeps selection references only.
+**Start with read-only analysis.** The queue keeps selection references
+and a per-tab marker for interrupted submissions. Reloading clears previews.
 Queue execution requires a fresh proposal and a matching preview. We created
 an empty Alexa group, renamed it through the queue from a manually prepared
 proposal and deleted it through ASM. Two fresh inventories matched the
@@ -225,14 +232,15 @@ Use these steps in place of copying the ZIP. Keep one installation method.
    Choose **Settings → Updates** for subsequent updates.
 
 **Already on beta.2?** Reinstalling the tag gives you the published
-interface. The guided interface shown here is still in development.
+interface. The guided interface requires the beta.3 candidate. Keep your
+current entry and light templates. They are never rewritten on upgrade.
 For version checks, rollback and the scope of the test, see the
 [installation contract](docs/INSTALLATION_CONTRACT.md#marketplace).
 The standalone HACS integration on earlier Core versions remains untested.
 
 ## First check
 
-On the development branch, open **Casa** or **Panoramica** in classic view. Opening the
+In the candidate, open **Casa** or **Panoramica** in classic view. Opening the
 panel uses local reports. The following actions read Alexa and save new
 reports locally.
 
@@ -309,8 +317,8 @@ Only an observed command can establish how Alexa interpreted a spoken request.
   must match one full email address, ignoring
   case. Missing, disabled or ambiguous selections stop the operation.
   Multi-account use remains untested end to end.
-- **Composite lights.** In **Strumenti avanzati**, search for **luce
-  composta** to pair a relay with a smart bulb. Review the three YAML
+- **Composite lights.** Select **Dispositivi → Abbina relè e lampadina**
+  to pair a relay with a smart bulb. Review the three YAML
   fragments before installing them manually. Use the existing scripts,
   direct Matter verification or **ASM con verifica tramite Home Assistant**
   for other registered bulbs. The latter waits for HA state reports. For
@@ -322,7 +330,7 @@ Only an observed command can establish how Alexa interpreted a spoken request.
   cover power recovery, brightness, white temperature and color. An
   integration can report a change before the lamp responds physically.
   See the [Italian setup guide](docs/USO_QUOTIDIANO_IT.md#verifica-tramite-home-assistant).
-- **Reading a switched light (unreleased).** Open **Dispositivi → Stato
+- **Reading a switched light.** Open **Dispositivi → Stato
   delle luci composte** and select **Aggiorna stato**. If the relay is off,
   a previous “on” reading appears only as history. After power returns,
   check the time of the next HA report. Refreshing reads local HA states
@@ -356,7 +364,7 @@ before manual cleanup. Removing ASM leaves Alexa's inventory and your
 
 ## Documentation
 
-The Italian guides and PDFs cover the development panel (edition 23D).
+The Italian guides and PDFs cover the `0.1.0-beta.3` candidate.
 For the published version see the [beta.2 documentation](https://github.com/zampix1/alexa-surface-manager/tree/0.1.0-beta.2/docs).
 The catalog has 61 cards for 59 distinct services. Some
 services have more than one preset. The remaining service is the internal

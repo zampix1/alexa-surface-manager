@@ -1,4 +1,23 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23H
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–24A
+
+## Fase 24A
+
+**26 dicembre 2026 · Candidato `0.1.0-beta.3` verificato localmente.**
+Confronto con il tag `0.1.0-beta.2`, chiamate simulate e verifica dei
+modelli. Le prove precedenti su Core e sui dispositivi restano riferite
+alle revisioni indicate nelle rispettive sezioni.
+
+| Controllo | Esito |
+|---|---|
+| Catalogo HA | Gli stessi 60 servizi. Da 252 a 253 campi nei moduli. Il solo nuovo campo è `ha_state` in `build_master_feature_create_plan`, facoltativo e disattivato per impostazione predefinita. |
+| Regole delle luci | Il validatore controlla anche `ha_state_platform`. Un elemento malformato a fianco di uno valido impedisce di impartire il comando. |
+| Riscontri di alimentazione | Entrambi i controller bloccano l'accensione se il relè è incerto. Il controllo HA scarta i valori ripristinati della lampadina. Una nuova stima della lampadina può soddisfare il controllo HA e viene distinta nel pannello. |
+| Dispositivi esterni | Un identificativo coincidente da solo non conferma la presenza della luce HA in Alexa e non basta per suggerire di rimuovere un relè da un gruppo. |
+| Riferimento dei servizi | 60 schede e 59 esempi convalidati senza esecuzione. Le due proposte di eliminazione sono commentate. Per il controller interno si descrivono i parametri senza fornire un comando da copiare. |
+
+Consulta la [verifica del pannello](VERIFICA_PANNELLO_IT.md#fase-24a).
+La fase 24B dovrà provare il pacchetto esatto su un'installazione pulita
+e in aggiornamento dalla beta.2.
 
 ## Fase 23H
 

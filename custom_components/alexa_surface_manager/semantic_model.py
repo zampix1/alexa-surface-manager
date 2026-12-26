@@ -238,6 +238,50 @@ def semantic_models_from_package_payload(
     return models
 
 
+def semantic_policy_shape_errors(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    if "semantic_devices" not in payload and "devices" not in payload:
+        if payload:
+            return [
+                {
+                    "status": "missing_semantic_devices_key",
+                    "message": "Expected top-level semantic_devices mapping or devices list.",
+                }
+            ]
+        return []
+    raw_devices = payload.get("semantic_devices", payload.get("devices"))
+    if raw_devices in (None, ""):
+        return []
+    if isinstance(raw_devices, dict):
+        return [
+            {
+                "status": "invalid_entry_type",
+                "entry_key": str(key),
+                "expected": "mapping",
+                "actual": type(value).__name__,
+            }
+            for key, value in raw_devices.items()
+            if not isinstance(value, dict)
+        ]
+    if isinstance(raw_devices, list):
+        return [
+            {
+                "status": "invalid_entry_type",
+                "entry_key": str(index),
+                "expected": "mapping",
+                "actual": type(value).__name__,
+            }
+            for index, value in enumerate(raw_devices)
+            if not isinstance(value, dict)
+        ]
+    return [
+        {
+            "status": "invalid_semantic_devices_type",
+            "expected": "mapping_or_list",
+            "actual": type(raw_devices).__name__,
+        }
+    ]
+
+
 def _semantic_policy_entries(payload: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     raw_devices = payload.get("semantic_devices", payload.get("devices", []))
     if isinstance(raw_devices, dict):
@@ -392,7 +436,7 @@ def build_semantic_device_model_report(
         if not isinstance(endpoint, dict):
             continue
         entity_id = str(endpoint.get("entity_id") or "")
-        if entity_id:
+        if entity_id and endpoint.get("manufacturer") == "Home Assistant":
             endpoints_by_entity_id[entity_id].append(endpoint)
         if endpoint.get("manufacturer") != "Home Assistant":
             external_by_normalized_name[_normalize_device_name(endpoint.get("name"))].append(endpoint)

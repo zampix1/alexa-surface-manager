@@ -1,5 +1,26 @@
 # Revisione del pannello prima della beta
 
+## Fase 24A
+
+**Candidato `0.1.0-beta.3` · Dati sintetici e servizi simulati.**
+Le 20 suite nel browser sono passate in sequenza. In una prima esecuzione
+parallela cinque suite di modifica hanno superato il tempo massimo di
+attesa. Ripetendo le stesse prove una alla volta, con i limiti originali,
+il problema non si è ripresentato. Le prove concorrenti all'interno di
+ogni scenario sono rimaste attive.
+
+| Percorso | Verifiche |
+|---|---|
+| Primo accesso e aggiornamento della pagina | Passaggio dal pannello beta.2 alla pagina candidata, con preferenza assente, classica o guidata. Nessuna chiamata di modifica al caricamento. |
+| Orientamento | 18 schermate a 320, 380 e 1366 pixel di larghezza. Ricerca estesa, secondo blocco del catalogo, nomi duplicati e ritorno alla scheda. |
+| Modifiche | 12 casi di rinomina, aggiunta e rimozione nelle due viste. Per lo spostamento, interruzione prima della rimozione se manca la conferma della destinazione. |
+| Coda e ripristino | Ripetuti tutti i 29 casi della fase 22C, inclusi doppi clic, invio interrotto, conflitti, sessione scaduta e risposte fuori ordine. |
+| Luci composte | Riepilogo e scheda mostrano l'ultimo riscontro separatamente dal relè. Dopo un errore delle regole la scheda consente di riprovare. Il modulo non preseleziona come lampadina una luce già composta. |
+| Identità del dispositivo | Un dispositivo esterno con lo stesso ID di un'entità HA resta esterno e non eredita gli avvisi di quell'entità. |
+
+Questo passaggio tra pagine riguarda il browser. L'installazione tramite
+Marketplace e il caricamento dopo riavvio sono prove distinte della fase 24B.
+
 ## Fase 23D
 
 **18 dicembre 2026 · Pannello con dati simulati.** Nel modulo per le luci

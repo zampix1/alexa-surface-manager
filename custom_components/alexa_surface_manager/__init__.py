@@ -254,7 +254,10 @@ from .native_bridge import (
 )
 from .panel import async_register_panel_views, async_unregister_panel
 from .policy_render import render_ignore_policy_report as render_ignore_policy_payload
-from .semantic_model import build_semantic_device_model_report as build_semantic_device_model_payload
+from .semantic_model import (
+    build_semantic_device_model_report as build_semantic_device_model_payload,
+    semantic_policy_shape_errors,
+)
 from .yaml_plans import (
     build_alexa_yaml_plan_report as build_alexa_yaml_plan_payload,
     build_semantic_yaml_plan_report as build_semantic_yaml_plan_payload,
@@ -2909,109 +2912,11 @@ def _semantic_models_from_package_payload(
     return models
 
 
-def _semantic_policy_entries(payload: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
-    raw_devices = payload.get("semantic_devices", payload.get("devices", []))
-    if isinstance(raw_devices, dict):
-        return [
-            (str(key), value)
-            for key, value in raw_devices.items()
-            if isinstance(value, dict)
-        ]
-    return [
-        (str(index), value)
-        for index, value in enumerate(_as_list(raw_devices))
-        if isinstance(value, dict)
-    ]
-
-
 def _semantic_models_from_policy_payload(payload: dict[str, Any], *, source_path: str) -> tuple[list[dict[str, Any]], list[str]]:
-    models: list[dict[str, Any]] = []
-    errors: list[str] = []
-    for entry_key, entry in _semantic_policy_entries(payload):
-        master_entity = str(entry.get("master_entity") or entry.get("entity_id") or "")
-        if not master_entity:
-            errors.append(f"Semantic policy {source_path} entry {entry_key} missing master_entity")
-            continue
-        if not master_entity.startswith("light."):
-            errors.append(f"Semantic policy {source_path} entry {entry_key} master_entity must be a light: {master_entity}")
-            continue
+    """Validate with the same parser used by the panel and light controller."""
+    from .semantic_model import semantic_models_from_policy_payload
 
-        power_entities = sorted(
-            set(_yaml_string_list(entry.get("power_entities") or entry.get("power_entity"))),
-            key=str.casefold,
-        )
-        feature_entities = sorted(
-            set(_yaml_string_list(entry.get("feature_entities") or entry.get("feature_entity") or entry.get("bulb_entity"))),
-            key=str.casefold,
-        )
-        supported_features = sorted(
-            {
-                str(feature).strip().casefold()
-                for feature in _yaml_string_list(entry.get("supported_features") or entry.get("features"))
-                if str(feature).strip()
-            },
-            key=str.casefold,
-        )
-        models.append(
-            {
-                "source": "semantic_policy",
-                "source_path": source_path,
-                "name": str(entry.get("name") or _title_from_slug(master_entity.split(".", 1)[-1])),
-                "area": str(entry.get("area") or ""),
-                "unique_id": str(entry.get("unique_id") or entry_key) or None,
-                "master_entity": master_entity,
-                "power_entities": power_entities,
-                "feature_entities": feature_entities,
-                "script_services": [],
-                "supported_features": supported_features,
-                "policy_note": str(entry.get("note") or ""),
-            }
-        )
-    return models, errors
-
-
-def _semantic_policy_shape_errors(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    if "semantic_devices" not in payload and "devices" not in payload:
-        if payload:
-            return [
-                {
-                    "status": "missing_semantic_devices_key",
-                    "message": "Expected top-level semantic_devices mapping or devices list.",
-                }
-            ]
-        return []
-    raw_devices = payload.get("semantic_devices", payload.get("devices"))
-    if raw_devices in (None, ""):
-        return []
-    if isinstance(raw_devices, dict):
-        return [
-            {
-                "status": "invalid_entry_type",
-                "entry_key": str(key),
-                "expected": "mapping",
-                "actual": type(value).__name__,
-            }
-            for key, value in raw_devices.items()
-            if not isinstance(value, dict)
-        ]
-    if isinstance(raw_devices, list):
-        return [
-            {
-                "status": "invalid_entry_type",
-                "entry_key": str(index),
-                "expected": "mapping",
-                "actual": type(value).__name__,
-            }
-            for index, value in enumerate(raw_devices)
-            if not isinstance(value, dict)
-        ]
-    return [
-        {
-            "status": "invalid_semantic_devices_type",
-            "expected": "mapping_or_list",
-            "actual": type(raw_devices).__name__,
-        }
-    ]
+    return semantic_models_from_policy_payload(payload, source_path=source_path)
 
 
 def _semantic_policy_validation_report(config_path: Path, raw_path: Any = None) -> dict[str, Any]:
@@ -3077,7 +2982,7 @@ def _semantic_policy_validation_report(config_path: Path, raw_path: Any = None) 
             "warnings": [],
         }
 
-    errors = _semantic_policy_shape_errors(payload)
+    errors = semantic_policy_shape_errors(payload)
     models, parser_errors = _semantic_models_from_policy_payload(payload, source_path=str(path))
     errors.extend({"status": "invalid_entry", "message": message} for message in parser_errors)
 

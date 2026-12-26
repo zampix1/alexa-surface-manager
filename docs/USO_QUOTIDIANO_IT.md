@@ -5,12 +5,12 @@ per scegliere tra Marketplace e ZIP e verificare la versione installata.
 
 ASM aiuta a confrontare ciò che esiste in Home Assistant con ciò che Alexa
 conosce, individuare una differenza e preparare una correzione. Parti
-da **Casa** nel ramo di sviluppo o da **Panoramica** nella beta.2.
+da **Casa** nel candidato `0.1.0-beta.3` o da **Panoramica** nella beta.2.
 Per controllare una luce bastano i primi tre passi qui sotto.
 
 ## Vista guidata
 
-Nel codice di sviluppo della fase 22A si parte da **Casa**. Puoi passare
+Al primo accesso si parte da **Casa**. Puoi passare
 alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
 Il browser ricorda la tua scelta se consente il salvataggio locale.
 La beta.2 distribuita su GitHub precede questa funzione.
@@ -421,10 +421,12 @@ va nei dati del servizio. Il campo di conferma della coda accetta solo `EXECUTE`
 1. In **Dispositivi** premi **Abbina relè e lampadina**. Nella vista classica
    cerca **Prepara il codice per una luce composta** e premi
    **Scegli le entità**. Indica il relè, la lampadina e un nuovo identificativo
-   per la luce unica.
+   per la luce unica. Se parti da una luce composta esistente, seleziona
+   la lampadina fisica che riceve corrente dal relè.
 2. Scegli **Con gli script di Home Assistant** se li hai predisposti. Per una
    lampadina Matter registrata puoi usare **Matter con verifica dei comandi**
-   (`verified_matter`).
+   (`verified_matter`). Per una lampadina registrata da un'altra integrazione
+   scegli **ASM con verifica tramite Home Assistant** (`ha_state`).
 3. Lascia vuote le funzioni per il rilevamento automatico. Per il bianco
    regolabile seleziona luminosità e temperatura. Aggiungi il colore solo
    se la lampadina lo supporta.
@@ -453,6 +455,9 @@ una luce principale, un relè e una lampadina. ASM conserva in memoria
 solo l'ultimo riscontro osservato a ogni lettura per quell'abbinamento.
 Al riavvio o alla riconfigurazione la memoria si azzera. Se la lampadina
 è già irraggiungibile alla prima lettura, lo storico può essere vuoto.
+Se la lettura segnala un errore nelle regole, controlla il file nella
+cartella dei report e premi di nuovo **Aggiorna stato**. Se una luce
+è scomparsa dopo la modifica del file, verifica che sia ancora abbinata.
 Il pannello non interroga periodicamente i dispositivi. Una segnalazione
 HA, anche recente, da sola non misura la luce emessa.
 
@@ -500,7 +505,9 @@ Conserva gli identificativi e convalida la configurazione prima di
 ricaricarla. L'aggiornamento di ASM lascia intatti i file YAML esistenti.
 
 ASM attende un aggiornamento della lampadina dopo il ritorno della corrente
-e una conferma dopo la regolazione. HA può riportare uno stato stimato.
+e una conferma dopo la regolazione. Il controller HA scarta gli stati
+ripristinati all'avvio e le stime del relè. Può accettare una stima della
+lampadina come risposta di HA. Il pannello la indica come tale.
 Se manca la conferma, il relè può restare acceso. Controlla prima di
 ripetere. Se la lampadina non risponde allo spegnimento, ASM prova comunque
 a togliere l’alimentazione e segnala se ha potuto verificare solo il relè.
@@ -533,13 +540,15 @@ lo spegnimento finale. Vedi la [matrice delle prove](MATRICE_SERVIZI_14A_IT.md#f
 
 ### Cosa verifica la modalità Matter
 
-Il controllo della luce continua a passare da una sola entità: accensione,
-luminosità, bianco e colore non richiedono nuovi pulsanti nel pannello.
+Una sola entità gestisce accensione, luminosità, bianco e colore.
 La relazione fra master, relè e lampadina deve essere registrata nella policy
 semantica e il template generato deve essere applicato prima dell'uso.
 
 Dopo aver ridato alimentazione, il sistema verifica che la lampadina risponda
 realmente. Se il colore riportato resta vecchio, rilegge i valori interessati.
-Un errore resta un errore anche quando il master risulta acceso; uno spegnimento
-ottenuto soltanto tagliando l'alimentazione conserva un avviso esplicito.
-Gli altri dispositivi mantengono il comportamento precedente.
+Per entrambi i controller, se il relè è irraggiungibile o il suo stato
+è stimato o ripristinato, ASM interrompe la richiesta di accensione.
+Controlla il relè in HA prima di riprovare. Con un abbinamento valido
+puoi ancora chiedere lo spegnimento. Se ASM conferma soltanto il taglio
+dell'alimentazione, segnala un avviso. Se manca anche la conferma del
+relè, verifica la luce sul posto.

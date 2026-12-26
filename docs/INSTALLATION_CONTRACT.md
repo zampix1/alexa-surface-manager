@@ -1,7 +1,9 @@
 # Installation contract
 
-These requirements cover `0.1.0-beta.2` and the development revision
-tested in [phase 22B](MATRICE_SERVIZI_14A_IT.md#fase-22b).
+These requirements cover published `0.1.0-beta.2` and candidate
+`0.1.0-beta.3`. The [22B trial](MATRICE_SERVIZI_14A_IT.md#fase-22b)
+used an earlier development revision. Testing the exact beta.3 candidate
+in a fresh install and an upgrade is scheduled for phase 24B.
 See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 ## 1. Required
@@ -31,8 +33,8 @@ reports and can be optimistic. A missing binding never enables this mode.
    - Leave `account` empty for local setup without an account or automatic
      selection of a single enabled AMP account (see section 4C).
    - `output_dir` defaults to `alexa_surface_manager` under `<config>`.
-   - `room_name_map` accepts a JSON object. The phase 21B development
-     form also offers editable rows under **Advanced**.
+   - `room_name_map` accepts a JSON object. In beta.3, the form also
+     offers editable rows under **Advanced**.
 5. Setup registers the sidebar panel, HTTP views, 60 services and two
    diagnostic entity platforms. It leaves Alexa untouched and creates
    no ASM report directory (`test_r1b_install_lifecycle`).
@@ -57,7 +59,7 @@ write to the same directory. Use one method for future updates.
    The detected category should be **Integration**.
 2. Select **Alexa Surface Manager**. Include prereleases and check the
    proposed version. If needed, use **Menu → Install another version**.
-   For this beta the expected tag is `0.1.0-beta.2`. A short commit ID
+   The latest published tag here is `0.1.0-beta.2`. A short commit ID
    identifies a revision. Confirm only the desired ref.
 3. After installation, restart when requested. Add the configuration entry
    only if it does not exist. Keep **Pre-releases included** enabled for
@@ -79,8 +81,8 @@ directory. Both installation methods use the same set of runtime files.
 
 The published beta.2 has 53 files. The [22B check](MATRICE_SERVIZI_14A_IT.md#fase-22b)
 used 54 files from `c07f649`, including `translations/it.json`. Both
-manifests say `0.1.0-beta.2`. Selecting the same version in the update
-entity cannot install the development build. Wait for a new tag if you
+manifests in that comparison say `0.1.0-beta.2`. The current 54-file candidate
+identifies itself as `0.1.0-beta.3`. Wait for a new tag if you
 follow releases. For development checks pin a commit, compare the
 [archive contents](../CONTRIBUTING.md#versioning) and check the served
 panel after restart. A fresh browser profile opens the guided **Casa**
@@ -129,7 +131,7 @@ blank whitespace, missing or duplicate matches and a disabled selected
 entry stop the request. Check the configured account and resolve duplicates
 before retrying. Multi-account use remains outside the tested scope.
 
-From phase 21A on the development branch, setup and options check the
+In the beta.3 candidate, setup and options check the
 selector against local AMP entries before saving. With AMP installed but
 no account configured, an empty field allows local setup. Once an account
 has been configured, the empty field needs
@@ -137,14 +139,14 @@ one enabled entry and no other entries. A supplied address must match one
 enabled entry exactly, ignoring case and surrounding spaces. A valid local
 match does not establish that the remote session works. Check it separately.
 
-Phase 21B suggests an address when there is a single eligible AMP account.
+The form suggests an address when there is a single eligible AMP account.
 Change the account in **Options** or use the checkbox to clear an explicit
 selection and return to automatic selection. An explicit override takes
 precedence over the original setup value. Older clients that omit this
 field keep their selection. The integration reloads after changes. Review
 new previews before confirming any pending operation.
 
-**D. Invalid configuration/options.** In phase 21B the collapsed
+**D. Invalid configuration/options.** In the beta.3 candidate, the collapsed
 **Advanced** section contains the report directory, room mapping rows
 and JSON. Each row pairs an HA area name with an Alexa room name. Duplicate
 area rows, empty names, invalid JSON and conflicting changes to both

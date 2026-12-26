@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.3 · Candidate
+
+- Check the declared bulb integration and reject malformed bindings.
+  Both verified controllers need reliable relay feedback before turn-on.
+  An unavailable, restored or estimated relay state cannot confirm power.
+  Check the relay in HA before retrying.
+
+- Start in Casa, search the catalog, compare devices, simulate a room
+  command and review pending changes. The classic layout remains available.
+- Check the destination before removing a previous room assignment.
+  Recheck interrupted submissions and reject overlapping administrative writes.
+- Distinguish a switched-off supply from the last bulb reading. Refresh
+  local Home Assistant states without sending a command.
+- Adjust white presets to the reported bulb limits in newly generated
+  HA state and verified Matter templates. Existing YAML is unchanged.
 
 - Add optional HA state feedback to the composite light wizard and
   controller. Existing lights keep their configured behavior. A generic

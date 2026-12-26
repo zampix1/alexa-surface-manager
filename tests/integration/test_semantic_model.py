@@ -56,6 +56,21 @@ SCRIPTS = {
 
 
 class AlexaSurfaceManagerSemanticModelTest(unittest.TestCase):
+    def test_external_ids_neither_confirm_adoption_nor_suggest_removing_a_relay(self):
+        report = build_semantic_device_model_report(
+            inventory={"endpoints": [
+                {"entity_id": "light.fixture", "manufacturer": "External", "endpoint_id": "other"},
+                {"entity_id": "switch.fixture", "manufacturer": "External", "endpoint_id": "relay"},
+            ], "members": [{"member_id": "relay", "group_name": "Studio"}]},
+            yaml_payload={}, package_payloads=[], policy_payload={"devices": [{
+                "master_entity": "light.fixture", "power_entity": "switch.fixture",
+                "feature_entity": "light.bulb",
+            }]}, policy_path="policy", scripts_payload={}, read_errors=[], state_lookup=lambda _: None,
+        )
+        row, = report["rows"]
+        self.assertIsNone(row["master_endpoint"])
+        self.assertEqual(row["raw_endpoint_memberships"], [])
+
     def test_package_and_policy_models_are_extracted(self) -> None:
         package_models = semantic_models_from_package_payload(
             PACKAGE,

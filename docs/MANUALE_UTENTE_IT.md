@@ -1,6 +1,6 @@
 # Manuale utente di Alexa Surface Manager
 
-**Edizione 23D · Interfaccia guidata in sviluppo dopo la beta.2**
+**Candidato 0.1.0-beta.3 · Primo accesso, controlli e modifiche**
 
 Quando dici «Alexa, spegni le luci», si muove anche una tapparella? Una lampada continua a rispondere insieme alle luci della vecchia stanza? Alexa Surface Manager (ASM) ti aiuta a capire quali dispositivi conosce Alexa, come li riconosce e in quali gruppi li ha inseriti.
 
@@ -10,7 +10,7 @@ Le immagini usano nomi e dispositivi di esempio. La lampada da lettura, prima ne
 
 ## 1. Da dove partire
 
-Controlla i pulsanti nella parte alta del pannello. La versione pubblicata **0.1.0-beta.2** si apre in **Panoramica**. Le schermate di questo manuale mostrano il ramo di sviluppo successivo. Il numero di versione nel file `manifest.json` può essere ancora lo stesso.
+Controlla prima la versione installata. La **beta.2** si apre in **Panoramica**. Le immagini mostrano il candidato **0.1.0-beta.3**, che al primo accesso si apre in **Casa**. Se hai già scelto la vista classica, il browser può ricordarla.
 
 ### Se vedi Casa
 
@@ -37,7 +37,7 @@ Salva un backup verificato di HA e scegli un solo metodo di installazione. Atten
 Su HA 2026.11 e successivi trovi le funzioni di HACS nel Marketplace.
 
 1. Apri **Impostazioni → Marketplace → Aggiungi da link**. Collega GitHub se richiesto. Incolla `https://github.com/zampix1/alexa-surface-manager` e scegli **Integrazione** se compare la richiesta.
-2. Apri **Alexa Surface Manager**. Includi le versioni preliminari. Per la beta pubblicata scegli `0.1.0-beta.2`. Se compare un codice breve, verifica la revisione nel menu **Installa un’altra versione**.
+2. Apri **Alexa Surface Manager**. Includi le versioni preliminari e controlla **Installa un’altra versione**. Finché la beta.3 è in prova, la versione pubblicata è la beta.2. Un codice breve identifica una revisione del progetto.
 3. Completa l'installazione e riavvia HA prima di aggiungere l'integrazione.
 
 ### Installazione manuale
@@ -129,7 +129,7 @@ Se scegli un altro dispositivo nell'editor, **Torna alla scheda iniziale** riapr
 
 **Annulla** chiude il riepilogo, svuota il campo di conferma e conserva la proposta. **Scarta proposta** elimina la bozza. Per una coda multipla controlla tutte le righe prima di svuotarla.
 
-L'anteprima dura al massimo cinque minuti e scade prima se il piano raggiunge le 24 ore. Se cambia la selezione o ricarichi la pagina, rivedi la proposta e ripeti l'anteprima.
+L'anteprima dura al massimo cinque minuti e scade prima se il piano raggiunge le 24 ore. Se modifichi la bozza in un'altra scheda, il riepilogo si chiude. Rivedi la proposta e ripeti l'anteprima. Se la pagina si chiude durante l'invio, verifica prima entrambe le stanze.
 
 ## 9. Verificare lo spostamento
 
@@ -187,7 +187,7 @@ Se più aree corrispondono alla stessa stanza, decidi manualmente quale sia corr
 
 Un relè dà corrente e la lampadina regola la luce. Per presentarli insieme apri **Dispositivi → Abbina relè e lampadina**, oppure scegli **Prepara una luce composta** nella scheda della luce.
 
-1. Scegli il **Relè di alimentazione** e la **Lampadina smart**. Verifica l'abbinamento fisico. Se manca una voce, puoi inserire il suo identificativo HA.
+1. Scegli il **Relè di alimentazione** e la **Lampadina smart**. Controlla che il relè dia corrente proprio a quella lampadina. Se parti da una luce già composta, scegli la lampadina fisica. Il modulo lascia vuoto quel campo.
 2. Controlla le funzioni rilevate. Per una lampadina con bianco regolabile verifica luminosità e temperatura del bianco. Attiva il colore solo quando supportato.
 3. Scegli un terzo identificativo libero per la luce unica. Dopo `light.` usa minuscole, numeri e trattini bassi. Il nome per Alexa è quello che pronuncerai.
 4. Premi **Genera anteprima YAML**. Otterrai il codice da installare separatamente. La luce rimane invariata.
@@ -216,7 +216,25 @@ Esponi ad Alexa soltanto la luce composta. Se ASM segnala che un componente è g
 
 In un momento adatto, parti con il relè spento e accendi la luce composta da HA. Attendi che la lampadina torni raggiungibile. Prova luminosità minima e massima, bianco caldo e freddo, poi il colore se previsto. Spegni e verifica anche il relè.
 
-Se la verifica Matter fallisce, osserva la luce prima di ripetere il comando. Un ritardo nello stato può nascondere una regolazione già avvenuta. Dopo la prova in HA controlla il catalogo Alexa e prova dall'Echo.
+I nuovi modelli con verifica HA o Matter adattano il bianco ai limiti dichiarati dalla lampadina. Se chiedi 7000 K e la lampadina arriva a 6500 K, ASM usa 6500 K. Per le luci esistenti confronta il blocco `set_temperature` con una nuova anteprima. L'aggiornamento lascia invariato il tuo YAML.
+
+### Perché leggo «Spenta» e «accesa» insieme?
+
+![Con il relè spento, «accesa» è il dato precedente della lampadina](screenshots/light-status.png)
+
+In **Dispositivi → Stato delle luci composte** premi **Aggiorna stato**. ASM legge Home Assistant senza inviare comandi. Trovi la stessa informazione nella scheda della luce abbinata.
+
+- **Spenta per alimentazione interrotta.** Il relè ha tolto corrente. La riga sotto mostra l'ultimo riscontro della lampadina e il suo orario. Alla prima lettura questo dato può mancare.
+- **In attesa di conferma.** Il relè è tornato acceso. Attendi la riconnessione e aggiorna lo stato. La lampadina può restare spenta anche con il relè acceso.
+- **Stato stimato.** HA ha una stima. L'ultimo riscontro rimane separato.
+- **Alimentazione incerta.** Controlla il relè in HA. Se il suo stato manca, è stimato o proviene da un ripristino, i controller HA e Matter fermano la richiesta di accensione. Puoi ancora chiedere lo spegnimento con un abbinamento valido.
+- **Stato da verificare.** Il relè è acceso. Controlla che la lampadina si sia ricollegata alla rete.
+
+Se la sezione manca, controlla il file `semantic_devices.yaml` nella cartella dei report di ASM. Serve un abbinamento con una luce principale, un relè e una lampadina. Se ASM segnala regole illeggibili, correggi il file e premi di nuovo **Aggiorna stato**.
+
+ASM conserva l'ultimo riscontro in memoria tra le letture. Un riavvio o una riconfigurazione azzera questa memoria.
+
+Se un comando sembra fallito, guarda la luce prima di riprovare. Un aggiornamento può arrivare in ritardo. Dopo la prova in HA controlla il catalogo Alexa e prova dall'Echo.
 
 ## 14. Trovare lo strumento giusto
 

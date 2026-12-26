@@ -120,6 +120,17 @@ class LightReadback(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.read())["rows"], [])
         self.assertIsNone(panel._read_light_bindings(str(self.folder), self.folder.parent))
 
+    async def test_malformed_binding_structure_is_not_an_empty_installation(self):
+        for payload in ({"other": []}, {"semantic_devices": "invalid"},
+                        {"semantic_devices": [BINDING, "invalid"]}):
+            with self.subTest(payload=payload):
+                self.policy.write_text(json.dumps(payload), encoding="utf-8")
+                data = await self.read()
+                self.assertFalse(data["available"])
+                self.assertEqual(data["rows"], [])
+        self.save()
+        self.assertTrue((await self.read())["available"])
+
     async def test_admin_and_reload_checks(self):
         self.request["hass_user"].is_admin = False
         with self.assertRaises(panel.Unauthorized):

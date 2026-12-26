@@ -1,13 +1,39 @@
 # Changelog
 
-## Unreleased · Phase 23H
+## 0.1.0-beta.3 · Candidate
+
+Start with **Casa** to compare Alexa and Home Assistant, then search for
+a device or simulate a room command. The classic interface remains available.
+Review changes in the queue and check the recorded outcome before retrying.
+Composite lights can now show why an offline bulb may simply have no power.
+
+Upgrading preserves the integration entry and existing light templates.
+Back up Home Assistant before installation. Review the
+[light migration steps](docs/USO_QUOTIDIANO_IT.md#migrare-una-luce-già-presente-senza-accenderla)
+before opting into new controls. The published beta.2 is still available.
+
+### Phase 24A
+
+- Both verified controllers stop before turn-on when the relay is
+  unavailable or its state is estimated or restored. Check the relay in
+  HA before retrying. Power-off remains possible for a valid binding.
+- Align validation and control of the declared bulb integration. A
+  malformed entry in the same policy file can prevent light control.
+  Run `validate_semantic_policy` and correct the file before retrying.
+- Keep the refresh button on a previously visible light card when the
+  binding disappears. Keep composite lights out of bulb preselection.
+- Separate external devices from Home Assistant devices that share an
+  entity ID in guided findings, the source filter and composite light checks.
+- Update both Italian guides, the service reference and illustrated PDFs.
+
+### Phase 23H
 
 - Show relay power, the latest observed bulb report and its time in
   **Dispositivi** and on the matching Home Assistant device card. The
   panel distinguishes estimates and waits for a new report after power
   returns. Refresh is read-only. Existing templates and services are unchanged.
 
-## Unreleased · Phase 23G
+### Phase 23G
 
 - New HA state and verified Matter light templates use the nearest
   supported white temperature when a request falls outside the bulb's
@@ -15,14 +41,14 @@
   requires a [manual update](docs/USO_QUOTIDIANO_IT.md#quando-il-bianco-richiesto-supera-i-limiti-della-lampadina).
   Direct service checks and script-based actions are unchanged.
 
-## Unreleased · Phase 23E
+### Phase 23E
 
 - Keep the bulb's exact white temperature and slider limits in new
   `ha_state` templates. A 6500 K upper limit previously appeared as
   6493 K after conversion through whole mireds. Existing YAML is unchanged.
   See the [upgrade instructions](docs/USO_QUOTIDIANO_IT.md#verifica-tramite-home-assistant).
 
-## Unreleased · Phase 23D
+### Phase 23D
 
 - Add an optional HA state controller for a relay and a registered
   non-Matter bulb. Choose `ha_state` in the creation plan or use the
@@ -34,7 +60,7 @@
   Existing Matter bindings and script templates retain their behavior.
   No migration runs on installation.
 
-## Unreleased · Phase 22C
+### Phase 22C
 
 - Close a pending confirmation when another tab changes the draft.
   Reloading during submission warns that Alexa may have received the
@@ -45,7 +71,7 @@
 - Ignore out-of-order panel reads and publish complete reports under
   distinct names when multiple requests finish in the same second.
 
-## Unreleased · Phase 22B
+### Phase 22B
 
 - Check the manual ZIP against the Git archive of a chosen revision,
   including file contents. Run this comparison in the test workflow.
@@ -55,7 +81,7 @@
   and [browser migration and repeated clicks](docs/VERIFICA_PANNELLO_IT.md#fase-22b).
   Runtime files are unchanged from phase 22A.
 
-## Unreleased · Phase 22A
+### Phase 22A
 
 - Refresh all five panel screenshots and illustrate first use, the device
   card and activity. Follow a reading lamp from one room to another.
@@ -69,7 +95,7 @@
   Add checks for stale selections, screenshot contents, PDF sources and
   documented examples against the registered service schemas.
 
-## Unreleased · Phase 21H
+### Phase 21H
 
 - Explain what each tool does, what it needs and when it only simulates
   an operation. Search also recognizes earlier names and common terms.
@@ -82,7 +108,7 @@
 - Check later inventory pages when pairing a relay with a bulb. Warn when
   the device list is incomplete and explain what still needs installing.
 
-## Unreleased · Phase 21G
+### Phase 21G
 
 - Start in the guided view unless this browser explicitly chose classic.
   Keep both layouts available, including when storage is disabled.
@@ -94,7 +120,7 @@
 - Improve the navigation fit on small phones and test first use by keyboard.
   No service, permission or confirmation changes.
 
-## Unreleased · Phase 21F
+### Phase 21F
 
 - Check membership counts and duplicate entries in small inventories
   with the same rules used for paginated data. Inconsistent data can no
@@ -105,7 +131,7 @@
 - Document how to reverse direct changes and how to verify the result
   in the guided view. The service schemas and execution permissions are unchanged.
 
-## Unreleased · Phase 21E
+### Phase 21E
 
 - Both layouts now show the selected device, the requested change and
   the next step together. Resume a pending review or return to all plans.
@@ -115,7 +141,7 @@
 - Moves show both steps. ASM still checks the destination before removing
   the previous membership. No service schema or execution permissions changed.
 
-## Unreleased · Phase 21D
+### Phase 21D
 
 - Search directly from Casa, return to a device card before review and
   bring the queue outcome back into focus after preview or cancellation.
@@ -128,7 +154,7 @@
   open. Discard previews that no longer match the proposed light.
 - Document the [comparison and remaining field tests](docs/VERIFICA_PANNELLO_IT.md#fase-21d).
 
-## Unreleased · Phase 21C
+### Phase 21C
 
 - Add an optional five-destination layout. Keep the classic view as the
   initial default and remember the choice locally when storage is available.
@@ -144,7 +170,7 @@
 - Keep all service schemas, approval checks and the internal controller
   unchanged. The panel now stores its JavaScript as readable source lines.
 
-## Unreleased · Phase 21B
+### Phase 21B
 
 - Suggest an eligible Alexa Media Player account during setup. Group report
   paths and area-to-room mapping under **Advanced**. Accept rows or JSON,
@@ -159,7 +185,7 @@
   current Home Assistant registry data. Open the existing editor only for
   eligible identities and keep confirmation in the queue.
 
-## Unreleased · Phase 21A
+### Phase 21A
 
 - Separate visible proposals from all filtered proposals, show every target
   before confirmation and keep unrelated drafts out of a single review.

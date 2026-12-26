@@ -17,8 +17,10 @@ See the repository README and `docs/INSTALLATION_CONTRACT.md` for setup.
 The integration exposes a config flow with explicit option labels for report
 output and Alexa room-name normalization.
 
-Start with **Panoramica** and open **Risolvi** to review one issue or device.
-Use **Strumenti avanzati** for the service catalog. For room corrections,
+Start in **Casa** with **Leggi dispositivi e stanze**. Open a card under
+**Dispositivi** to review a device, **Stanze** to simulate room commands or
+**Attività** to check outcomes. Use **Strumenti** for the service catalog.
+**Vista classica** keeps the original three sections. For room corrections,
 decide whether the Home Assistant area or Alexa group is authoritative.
 Regenerate older repair plans before applying them. A transfer requires
 verification of the destination before removing the source membership.
@@ -180,13 +182,18 @@ Sidebar panel sections:
   `feature_entity`, including package YAML, `alexa.yaml`, semantic policy
   snippets and review actions. YAML include/config/exclude actions can be
   dry-run from the action queue; package and semantic policy snippets remain
-  manual review. Opt-in `verified_matter` selects the guarded runtime controller
-  for a registered Matter feature light; legacy generation remains the default.
+  manual review. Choose `verified_matter` for a registered Matter lamp
+  or `ha_state` for a single bulb registered by another integration.
+  The latter requires a matching `ha_state_platform` in the binding.
+  Script generation remains the default. New verified templates adapt
+  white presets to the reported bulb limits. Existing files are unchanged.
 - Verified composed-light control: `control_master_light` requires an exact
   semantic-policy binding plus execute/confirm. It uses fresh device reads after
   supply restoration and corrects stale color feedback through the normal HA
-  Matter model. Pair commands are serialized; no blind actuator retries or
-  additional panel buttons. Client compatibility is checked before actuation.
+  Matter model. HA state mode checks new HA reports, which can be estimates.
+  Commands are serialized per pair. The read-only status panel separates
+  relay power from the latest observed bulb report. Refreshing this view
+  sends no device command.
 - Native discovery preview: builds a report-only Alexa Smart Home
   `Discover.Response` candidate from `alexa.yaml` and current HA state,
   including endpoint ids, friendly names, display categories and estimated

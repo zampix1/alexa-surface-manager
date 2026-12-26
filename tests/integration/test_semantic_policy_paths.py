@@ -156,6 +156,22 @@ class SemanticPolicyPathTest(unittest.TestCase):
         self.assertEqual(report["policy"]["path"], str(self.configured_policy))
         self.assertEqual(report["counts"]["policy_exists"], 1)
 
+    def test_validation_and_controller_use_same_platform_rules(self) -> None:
+        binding = dict(master_entity="light.fixture_master", power_entity="switch.relay",
+                       feature_entity="light.bulb", supported_features=["brightness"])
+        for platform in ("mqtt", "matter", "template", "group", None):
+            with self.subTest(platform=platform):
+                payload = {"semantic_devices": [dict(binding, ha_state_platform=platform)]}
+                self.configured_policy.write_text(yaml.safe_dump(payload), encoding="utf-8")
+                self._run(fa.SERVICE_VALIDATE_SEMANTIC_POLICY)
+                report = self.hass.data[fa.DOMAIN]["last_semantic_policy_validation"]
+                if platform == "mqtt":
+                    self.assertTrue(report["ok"])
+                    self.assertEqual(report["rows"][0]["ha_state_platform"], platform)
+                else:
+                    self.assertFalse(report["ok"])
+                    self.assertIn("ha_state_platform", report["errors"][0]["message"])
+
     def test_model_reads_configured_policy_and_create_plan_targets_it(self) -> None:
         model = self._model(output_dir="temporary_reports", package_paths=["packages/absent.yaml"])
         self.assertEqual(model["semantic_policy_path"], str(self.configured_policy))

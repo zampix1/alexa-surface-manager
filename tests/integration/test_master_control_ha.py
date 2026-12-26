@@ -77,6 +77,19 @@ def resolved_port(*, unique_id="fixture-device-1-MatterLight-6-0", platform="mat
 
 
 class MasterBindingTest(unittest.TestCase):
+    def test_bad_sibling_blocks_control_even_with_one_valid_binding(self):
+        data = policy()
+        data["semantic_devices"]["bad"] = "invalid"
+        with self.assertRaisesRegex(ValueError, "invalid_semantic_policy"):
+            bridge.declared_binding(data, MASTER, POWER, FEATURE)
+
+    def test_matter_relay_cannot_confirm_power_with_restored_or_estimated_state(self):
+        port, _, _, hass = resolved_port()
+        for flag in ("restored", "assumed_state"):
+            with self.subTest(flag=flag):
+                hass.states.get = lambda entity: NS(state="on", attributes={flag: True})
+                self.assertEqual(port.state(POWER)["state"], "unknown")
+
     def test_only_exact_declared_pair_is_accepted(self):
         self.assertEqual(bridge.declared_binding(policy(), MASTER, POWER, FEATURE)["master_entity"], MASTER)
         for data in (policy(power_entities=[POWER, "switch.fixture_extra"]),

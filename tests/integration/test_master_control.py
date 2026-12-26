@@ -66,6 +66,13 @@ class MasterControlTest(unittest.IsolatedAsyncioTestCase):
 
         return self.controller(clock=lambda: elapsed, sleep=sleep, state_timeout=2, read_timeout=1)
 
+    async def test_matter_refuses_to_switch_on_with_unconfirmed_power(self):
+        for value in ("unknown", "unavailable"):
+            port = Port(power=value)
+            with self.subTest(power=value), self.assertRaisesRegex(MasterControlError, "power_unavailable"):
+                await self.control(self.controller(), port)
+            self.assertEqual(port.calls, [])
+
     async def test_cached_available_does_not_bypass_fresh_read_and_only_reads_retry(self):
         port = Port()
         port.read_results = [RuntimeError("Channel is closed"), {"fresh": True}]

@@ -446,14 +446,14 @@ def _session_reading(payload: dict[str, Any]) -> str:
 
 def _read_light_bindings(config_dir: str, folder: Path) -> list[tuple[str, str, str]] | None:
     """Read the active policy off the event loop. Never infer wiring from names."""
-    from .semantic_model import semantic_models_from_policy_payload
+    from .semantic_model import semantic_models_from_policy_payload, semantic_policy_shape_errors
 
     try:
         path = (folder / "semantic_devices.yaml").resolve()
         if not path.is_relative_to(Path(config_dir).resolve()):
             return None
         payload = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
-        if not isinstance(payload, dict):
+        if not isinstance(payload, dict) or semantic_policy_shape_errors(payload):
             return None
         rows, errors = semantic_models_from_policy_payload(payload, source_path="policy")
     except FileNotFoundError:

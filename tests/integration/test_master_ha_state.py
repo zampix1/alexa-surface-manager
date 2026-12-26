@@ -218,6 +218,43 @@ class StateControl(unittest.IsolatedAsyncioTestCase):
             await self.send()
         self.assertEqual(self.calls, [])
 
+    async def test_unreliable_relay_never_authorizes_power_or_bulb_on(self):
+        self.publish("off")
+        for flag in ("restored", "assumed_state"):
+            for power in ("on", "off"):
+                with self.subTest(flag=flag, power=power):
+                    self.power.state = power
+                    self.power.attributes = {flag: True}
+                    with self.assertRaisesRegex(bridge.HomeAssistantError, "power_unavailable"):
+                        await self.send()
+        self.assertEqual(self.calls, [])
+
+    async def test_restored_bulb_cannot_confirm_readiness_or_a_command(self):
+        self.power.state = "on"
+        self.publish("off", restored=True)
+        with self.assertRaisesRegex(bridge.HomeAssistantError, "readiness_timeout"):
+            await self.send()
+        self.assertEqual(self.calls, [])
+        self.publish("off", restored=False)
+        self.feedback = False
+        asyncio.get_running_loop().call_later(.01, lambda: self.publish("on", restored=True))
+        with self.assertRaisesRegex(bridge.HomeAssistantError, "ha_feedback_timeout"):
+            await self.send()
+        self.assertEqual(len(self.calls), 1)
+
+    async def test_restored_bulb_still_allows_power_cut(self):
+        self.power.state = "on"
+        self.publish("on", restored=True)
+        self.assertEqual((await self.send("turn_off"))["status"], "power_only_off")
+        self.assertEqual(self.calls, [("switch", "turn_off", {"entity_id": POWER})])
+
+    async def test_fresh_bulb_estimate_still_counts_as_ha_feedback(self):
+        self.power.state = "on"
+        self.publish("off", assumed_state=True)
+        event = await self.send()
+        self.assertEqual((event["feedback"], event["status"]), ("ha_state", "on"))
+        self.assertEqual(len(self.calls), 1)
+
     async def test_stale_cache_and_missing_reconnect_never_send_to_bulb(self):
         self.reconnect = False
         self.bulb.state = "on"

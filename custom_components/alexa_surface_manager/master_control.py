@@ -86,7 +86,7 @@ class MasterController:
                     def powered() -> bool:
                         return port.state(power_entity).get("state") == "on"
 
-                    if observe and port.state(power_entity)["state"] not in {"on", "off"}:
+                    if port.state(power_entity)["state"] not in {"on", "off"}:
                         raise MasterControlError("power_unavailable", outcome)
                     if not powered():
                         # Remember the transition before the first await. A replacement

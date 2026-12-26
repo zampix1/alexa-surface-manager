@@ -3644,7 +3644,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     function homeDetails(device, inventory, findings) {
       const ha = device.ha || {};
       const rooms = [...(inventory?.assignments.get(device.endpoint_id_masked) || [])];
-      const source = findings.get(guidedIdentity(device));
+      const source = findings.get(guidedIdentity(hasHomeEntity(device)
+        ? device : {endpoint_id_masked:device.endpoint_id_masked}));
       const sources = source?.diagnosticSources || [];
       const since = Date.parse(reportTimestamp(overviewReport(state.data, "inventory")));
       // Older reports remain accessible in the worklist, never as current device warnings.
@@ -3707,13 +3708,15 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       return member.member_name || device?.name || "Assistente vocale senza nome";
     }
 
-    function renderLightStatus(host, master = "") {
+    function renderLightStatus(host, master = "", refreshed = false) {
       if (!host) return;
       const snap = state.data?.light_status;
       const rows = (snap?.rows || []).filter(row => !master || row.master_entity === master);
       host.replaceChildren();
       const container = master ? host : host.parentElement;
-      container.hidden = !snap || ((master || snap.available) && !rows.length);
+      // When a binding disappears during refresh, keep the explanation and retry
+      // button on the previously visible card, without adding them to every device.
+      container.hidden = !snap || (!refreshed && (master || snap.available) && !rows.length);
       if (container.hidden) return;
       const names = new Map((state.data?.light_candidates?.lights || []).map(x => [x.entity_id, x.name]));
       const moment = stamp => new Date(stamp * 1000).toLocaleString("it-IT", {
@@ -3721,6 +3724,9 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       });
       if (!snap.available) {
         host.appendChild(guidedText("p", "Stato non disponibile. Controlla le regole delle luci composte.", "home-warning"));
+      } else if (!rows.length) {
+        host.appendChild(guidedText("p", master ? "Questa luce non risulta più abbinata."
+          : "Nessun abbinamento tra relè e lampadina disponibile.", "muted"));
       }
       for (const row of rows) {
         const item = guidedText("section", "", "light-observation");
@@ -3752,10 +3758,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
           const response = await authFetch("/api/alexa_surface_manager/panel-data?light_status=1");
           if (!response.ok) throw new Error();
           const next = await readJson(response);
-          if (!Array.isArray(next?.rows)) throw new Error();
+          if (!Array.isArray(next?.rows) || typeof next.available !== "boolean" || !Number.isFinite(next.checked_at)) throw new Error();
           if (state.data !== data || data.light_status !== snap || !refresh.isConnected) return;
           data.light_status = next;
-          renderLightStatus(host, master);
+          renderLightStatus(host, master, true);
           if (master) renderLightStatus(document.getElementById("composite-list"));
         } catch {
           note.textContent = "Aggiornamento non riuscito. Dati precedenti del " + moment(snap.checked_at);
@@ -3765,6 +3771,11 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       });
       footer.append(note, refresh);
       host.appendChild(footer);
+    }
+
+    function hasHomeEntity(device) {
+      return !!device?.entity_id && device.ha?.status !== "unlinked"
+        && (!device.manufacturer || device.manufacturer === "Home Assistant");
     }
 
     function renderDeviceCard(detail, inventory) {
@@ -3807,13 +3818,13 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         ["Echo e altri assistenti nello stesso gruppo", voices.join(" · ") || "Nessuno identificato"],
         ["Altri nomi nel catalogo", aliases.join(", ")], ["Produttore", device.manufacturer]]);
       const status = {missing:"Entità non trovata",unavailable:"Non disponibile",unlinked:"Nessun collegamento identificato",unknown:"Dati non disponibili"};
-      const haState = ha.status || (device.entity_id ? "unknown" : "unlinked");
+      const haState = hasHomeEntity(device) ? ha.status || "unknown" : "unlinked";
       column("Home Assistant", [["Nome", ha.name], ["Tipo", homeAssistantType(ha)],
         ["Area", ha.area || (haState === "found" ? "Non assegnata" : "")],
         ["Piano", device.ha_floor], ["Stanza Alexa prevista", ha.desired_room !== ha.area ? ha.desired_room : ""],
-        ["Entità", device.entity_id], ["Collegamento", Object.hasOwn(status, haState) ? status[haState] : "Entità trovata"]]);
+        ["Entità", hasHomeEntity(device) ? device.entity_id : ""], ["Collegamento", Object.hasOwn(status, haState) ? status[haState] : "Entità trovata"]]);
       panel.appendChild(comparison);
-      if (device.entity_id && device.manufacturer === "Home Assistant") {
+      if (hasHomeEntity(device) && device.manufacturer === "Home Assistant") {
         const light = guidedText("div", "");
         panel.appendChild(light);
         renderLightStatus(light, device.entity_id);
@@ -3920,7 +3931,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         const {device, rooms, warnings, type} = detail;
         const row = guidedText(inventory ? "button" : "div", "", "guided-object");
         row.id = "home-row-" + (offset + index);
-        const info = [type, rooms.map(g => g.name).join(", "), device.entity_id || device.manufacturer].filter(Boolean);
+        const info = [type, rooms.map(g => g.name).join(", "), hasHomeEntity(device) ? device.entity_id : device.manufacturer].filter(Boolean);
         row.append(guidedText("strong", device.name), guidedText("span", info.join(" · "), "device-info"));
         if (warnings.length) row.appendChild(guidedText("span", warnings[0], "device-warning"));
         if (inventory) {
@@ -4009,7 +4020,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       document.getElementById("workspace-source").value = workspace.source;
       document.getElementById("workspace-duplicates").checked = workspace.duplicates;
       return results.filter(({device, type}) => (!workspace.type || type === workspace.type)
-        && (!workspace.source || (workspace.source === "ha") === !!device.entity_id)
+        && (!workspace.source || (workspace.source === "ha") === hasHomeEntity(device))
         && (!workspace.duplicates || device.duplicate));
     }
 
@@ -4027,7 +4038,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         const row = guidedText("section", "");
         row.append(guidedText("strong", d.name + (d === device ? " · in esame" : "")),
           guidedText("p", [homeTypes(d), rooms || "Senza stanza", d.manufacturer].filter(Boolean).join(" · ")),
-          guidedText("code", d.entity_id || "Senza riferimento HA"), guidedText("p", "ID Alexa mascherato · " + d.endpoint_id_masked, "muted"));
+          guidedText("code", hasHomeEntity(d) ? d.entity_id : "Senza riferimento HA"), guidedText("p", "ID Alexa mascherato · " + d.endpoint_id_masked, "muted"));
         if (d !== device) {
           const choose = guidedText("button", "Apri " + d.name);
           choose.type = "button";
@@ -8442,10 +8453,15 @@ function groupNameKey(name) {
       }));
     }
 
+    function isCompositeLight(data, id) {
+      return data?.light_status?.rows?.some(row => row.master_entity === id);
+    }
+
     function lightPlanWarnings(data, relay, bulb, master, matter, selected, haState = false) {
       const warnings = [];
       const parts = [relay, bulb].filter(Boolean);
       for (const part of parts) {
+        if (isCompositeLight(data, part.entity_id)) warnings.push(part.entity_id + " è già una luce composta. Scegli il relè e la lampadina fisici.");
         if (part.available === false) warnings.push(part.entity_id + " non è disponibile. Verifica l’alimentazione.");
         if (part.manual) warnings.push(part.entity_id + " non compare nell’elenco HA. Controlla l’ID.");
       }
@@ -8469,8 +8485,10 @@ function groupNameKey(name) {
       }
       const inventory = data?.reports?.inventory;
       const endpoints = inventory?.available && inventory.data?.endpoints;
-      const exposed = parts.filter(part => Array.isArray(endpoints) && endpoints.some(row =>
-        row?.entity_id === part.entity_id || row?.endpoint?.entity_id === part.entity_id));
+      const exposed = parts.filter(part => Array.isArray(endpoints) && endpoints.some(row => {
+        const device = row?.endpoint || row;
+        return hasHomeEntity(device) && device.entity_id === part.entity_id;
+      }));
       if (exposed.length) warnings.push("Già nel catalogo Alexa secondo l’ultimo inventario — " + exposed.map(p => p.entity_id).join(", ") + ". Rischio di comandi duplicati.");
       else if (!Array.isArray(endpoints)) warnings.push("Inventario Alexa assente. Controlla l’esposizione dei componenti prima di procedere.");
       if (inventory?.available && (inventory.endpoints_complete === false || inventory.groups_complete === false
@@ -8647,7 +8665,8 @@ function groupNameKey(name) {
         }));
       };
       const currentDevice = selectedId && deviceInventory()?.devices.find(d => d.endpoint_id_masked === selectedId);
-      if (currentDevice && devices.has(currentDevice.entity_id)) {
+      if (hasHomeEntity(currentDevice) && devices.has(currentDevice.entity_id)
+          && !isCompositeLight(state.data, currentDevice.entity_id)) {
         control(currentDevice.entity_id.startsWith("switch.") ? "power_entity" : "feature_entity").value = currentDevice.entity_id;
       }
       const refreshChoices = () => {
