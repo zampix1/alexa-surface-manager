@@ -50,5 +50,9 @@ dated **11 December 2026**.
   was the first public release. [Beta 2](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.2)
   aligned the Marketplace install with the manual ZIP and improved brightness
   and color verification on Matter lights after power returns.
+- **26 December** — [Beta 3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3)
+  introduced the guided view, room command simulations, device checks
+  after a lost reply and an optional Home Assistant state controller
+  for composite lights.
 
 For changes by version, see the [changelog](CHANGELOG.md).

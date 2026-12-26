@@ -1,6 +1,6 @@
 # Riferimento dei servizi — Alexa Surface Manager
 
-> **Candidato 0.1.0-beta.3.** Questa edizione descrive i 60 servizi della versione in prova. La beta.2 pubblicata non include la verifica delle luci composte tramite gli stati di Home Assistant. Per iniziare dal pannello segui il [manuale utente](MANUALE_UTENTE_IT.md).
+> **Versione 0.1.0-beta.3.** Questa edizione descrive i 60 servizi della beta.3. Se usi ancora la beta.2, la verifica delle luci composte tramite gli stati di Home Assistant richiede l'aggiornamento. Per iniziare dal pannello segui il [manuale utente](MANUALE_UTENTE_IT.md).
 
 > Le [prove del pannello](VERIFICA_PANNELLO_IT.md) e la [matrice dei comandi](MATRICE_COMANDI_IT.md) distinguono i controlli simulati dalle operazioni verificate. Consulta anche il [contratto di installazione](INSTALLATION_CONTRACT.md) e la [guida alla migrazione](../MIGRATION.md).
 

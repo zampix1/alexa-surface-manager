@@ -5,7 +5,7 @@ per scegliere tra Marketplace e ZIP e verificare la versione installata.
 
 ASM aiuta a confrontare ciò che esiste in Home Assistant con ciò che Alexa
 conosce, individuare una differenza e preparare una correzione. Parti
-da **Casa** nel candidato `0.1.0-beta.3` o da **Panoramica** nella beta.2.
+da **Casa** nella [beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3) o da **Panoramica** nella beta.2.
 Per controllare una luce bastano i primi tre passi qui sotto.
 
 ## Vista guidata
@@ -13,7 +13,7 @@ Per controllare una luce bastano i primi tre passi qui sotto.
 Al primo accesso si parte da **Casa**. Puoi passare
 alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
 Il browser ricorda la tua scelta se consente il salvataggio locale.
-La beta.2 distribuita su GitHub precede questa funzione.
+Se hai ancora la beta.2, aggiorna alla beta.3 per usare la vista guidata.
 
 [Primo accesso](screenshots/first-use.png) · [Scheda dispositivo](screenshots/device-card.png) · [Ultime attività](screenshots/activity.png)
 
@@ -516,7 +516,7 @@ a togliere l’alimentazione e segnala se ha potuto verificare solo il relè.
 
 1. **Controlla la versione installata.** In Strumenti per sviluppatori
    cerca l'azione `build_master_feature_create_plan` e verifica che abbia
-   il campo `ha_state`. La beta.2 pubblicata non lo include. Il solo
+   il campo `ha_state`. La beta.2 non lo include. Il solo
    servizio `control_master_light` può essere presente anche su versioni
    che gestiscono esclusivamente Matter.
 2. **Annota le dipendenze.** Controlla l'ID e il `unique_id` della luce

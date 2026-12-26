@@ -1,6 +1,6 @@
 # Manuale utente di Alexa Surface Manager
 
-**Candidato 0.1.0-beta.3 · Primo accesso, controlli e modifiche**
+**Versione 0.1.0-beta.3 · Primo accesso, controlli e modifiche**
 
 Quando dici «Alexa, spegni le luci», si muove anche una tapparella? Una lampada continua a rispondere insieme alle luci della vecchia stanza? Alexa Surface Manager (ASM) ti aiuta a capire quali dispositivi conosce Alexa, come li riconosce e in quali gruppi li ha inseriti.
 
@@ -10,7 +10,7 @@ Le immagini usano nomi e dispositivi di esempio. La lampada da lettura, prima ne
 
 ## 1. Da dove partire
 
-Controlla prima la versione installata. La **beta.2** si apre in **Panoramica**. Le immagini mostrano il candidato **0.1.0-beta.3**, che al primo accesso si apre in **Casa**. Se hai già scelto la vista classica, il browser può ricordarla.
+Controlla prima la versione installata. La **beta.2** si apre in **Panoramica**. Le immagini mostrano la **0.1.0-beta.3**, che al primo accesso si apre in **Casa**. Se hai già scelto la vista classica, il browser può ricordarla.
 
 ### Se vedi Casa
 
@@ -37,12 +37,12 @@ Salva un backup verificato di HA e scegli un solo metodo di installazione. Atten
 Su HA 2026.11 e successivi trovi le funzioni di HACS nel Marketplace.
 
 1. Apri **Impostazioni → Marketplace → Aggiungi da link**. Collega GitHub se richiesto. Incolla `https://github.com/zampix1/alexa-surface-manager` e scegli **Integrazione** se compare la richiesta.
-2. Apri **Alexa Surface Manager**. Includi le versioni preliminari e controlla **Installa un’altra versione**. Finché la beta.3 è in prova, la versione pubblicata è la beta.2. Un codice breve identifica una revisione del progetto.
+2. Apri **Alexa Surface Manager** e includi le versioni preliminari. Seleziona **0.1.0-beta.3**. Se compare un codice breve, apri **Installa un’altra versione** e cerca il numero completo prima di confermare.
 3. Completa l'installazione e riavvia HA prima di aggiungere l'integrazione.
 
 ### Installazione manuale
 
-Estrai dal pacchetto la cartella `custom_components/alexa_surface_manager`. Copiala sotto `<config>/custom_components/`. Verifica che il file `manifest.json` sia direttamente nella cartella `alexa_surface_manager` e riavvia HA.
+Scarica `alexa_surface_manager-0.1.0-beta.3.zip` e confronta la sua impronta SHA-256 con quella in `SHA256SUMS.txt`. Estrai la cartella `alexa_surface_manager` da `custom_components` e copiala sotto `<config>/custom_components/`. Verifica che `manifest.json` sia direttamente in `alexa_surface_manager` e riavvia HA.
 
 ### Aggiornare una versione esistente
 
@@ -135,7 +135,7 @@ L'anteprima dura al massimo cinque minuti e scade prima se il piano raggiunge le
 
 ![Attività e risultati delle operazioni](screenshots/activity.png)
 
-In **Attività**, quando non ci sono bozze, **Vedi ultimo esito** riapre l'ultima esecuzione della coda nella sessione. Cerca **Verificato su Alexa**. Se la risposta è incerta, premi **Rileggi le stanze** quando disponibile, oppure aggiorna l'elenco in **Casa**.
+In **Attività**, senza bozze aperte, **Vedi ultimo esito** mostra l'ultima esecuzione della sessione. Cerca **Verificato su Alexa**. Se l'esito è incerto, usa **Rileggi le stanze** per lo spostamento o **Ricontrolla il dispositivo** per una rinomina, se disponibile. Puoi anche aggiornare l'elenco in **Casa**. Se trovi già la modifica, evita di ripeterla.
 
 - **Solo Biblioteca**. La posizione è quella desiderata. Se compare **Stanze ricontrollate**, la lettura successiva ha confermato il trasferimento. Evita di ripeterlo.
 - **Entrambe le stanze**. Controlla che la voce in Biblioteca sia quella giusta. Se vuoi finire il trasferimento, rimuovi solo l'assegnazione allo Studio.

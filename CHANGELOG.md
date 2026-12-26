@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.1.0-beta.3 · Candidate
+## 0.1.0-beta.3 · 2026-12-26
+
+[GitHub prerelease](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3) · [Installation](README.md#installation) · [Checksums](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0-beta.3/SHA256SUMS.txt)
 
 Start with **Casa** to compare Alexa and Home Assistant, then search for
 a device or simulate a room command. The classic interface remains available.
@@ -399,5 +401,5 @@ account and review every proposed change.
 
 ### Before testing
 
-Use a single authenticated Alexa Media Player account. Group discovery can fail. Read the [known limits](README.md#limits-of-this-candidate)
+Use a single authenticated Alexa Media Player account. Group discovery can fail. Read the [known limits](README.md#known-limits)
 and [support scope](SUPPORT.md) before making changes.

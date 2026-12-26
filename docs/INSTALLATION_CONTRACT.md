@@ -1,6 +1,6 @@
 # Installation contract
 
-These requirements cover published `0.1.0-beta.2` and candidate
+These requirements cover the published prereleases `0.1.0-beta.2` and
 `0.1.0-beta.3`. The [22B trial](MATRICE_SERVIZI_14A_IT.md#fase-22b)
 used an earlier development revision. The [24B trial](MATRICE_SERVIZI_14A_IT.md#fase-24b)
 verified a fresh installation and an upgrade from the published beta.2
@@ -9,7 +9,8 @@ served the corrected beta.3 candidate. The [24C rerun](MATRICE_SERVIZI_14A_IT.md
 covered the revised panel, including rollback of a damaged update.
 The [24D package](AI_HANDOFF.md#phase-24d--github-validation) adds the
 `other_ecosystems` category to that build's manifest. Its ZIP has a new
-digest. A public update requires a release.
+digest. The [24E verification](AI_HANDOFF.md#phase-24e--public-prerelease)
+compared the published installation ZIP with the public tag.
 See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 ## 1. Required
@@ -65,7 +66,7 @@ write to the same directory. Use one method for future updates.
    The detected category should be **Integration**.
 2. Select **Alexa Surface Manager**. Include prereleases and check the
    proposed version. If needed, use **Menu → Install another version**.
-   The latest published tag here is `0.1.0-beta.2`. A short commit ID
+   Select the published tag `0.1.0-beta.3`. A short commit ID
    identifies a revision. Confirm only the desired ref.
 3. After installation, restart when requested. Add the configuration entry
    only if it does not exist. Keep **Pre-releases included** enabled for
@@ -87,9 +88,9 @@ directory. Both installation methods use the same set of runtime files.
 
 The published beta.2 has 53 files. The [22B check](MATRICE_SERVIZI_14A_IT.md#fase-22b)
 used 54 files from `c07f649`, including `translations/it.json`. Both
-manifests in that comparison say `0.1.0-beta.2`. The current 54-file candidate
-identifies itself as `0.1.0-beta.3`. Wait for a new tag if you
-follow releases. For development checks pin a commit, compare the
+manifests in that comparison say `0.1.0-beta.2`. The published 54-file
+[beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3)
+identifies itself as `0.1.0-beta.3`. For development checks pin a commit, compare the
 [archive contents](../CONTRIBUTING.md#versioning) and check the served
 panel after restart. A fresh browser profile opens the guided **Casa**
 view on this revision. A saved classic preference still opens **Panoramica**.
@@ -144,7 +145,7 @@ blank whitespace, missing or duplicate matches and a disabled selected
 entry stop the request. Check the configured account and resolve duplicates
 before retrying. Multi-account use remains outside the tested scope.
 
-In the beta.3 candidate, setup and options check the
+In beta.3, setup and options check the
 selector against local AMP entries before saving. With AMP installed but
 no account configured, an empty field allows local setup. Once an account
 has been configured, the empty field needs
@@ -159,7 +160,7 @@ precedence over the original setup value. Older clients that omit this
 field keep their selection. The integration reloads after changes. Review
 new previews before confirming any pending operation.
 
-**D. Invalid configuration/options.** In the beta.3 candidate, the collapsed
+**D. Invalid configuration/options.** In beta.3, the collapsed
 **Advanced** section contains the report directory, room mapping rows
 and JSON. Each row pairs an HA area name with an Alexa room name. Duplicate
 area rows, empty names, invalid JSON and conflicting changes to both
@@ -183,7 +184,7 @@ write, always under `<config>`; parent-traversal and absolute paths outside
 number of times and raise sanitized errors; HTTP 429 is surfaced as throttling
 and never retried or misread as an auth failure (`test_s4a5`).
 
-## 5. Unsupported for this candidate
+## 5. Unsupported in beta.3
 
 - Installation without Alexa Media Player.
 - Multiple Alexa accounts. The `account` selector exists and disambiguation
@@ -196,8 +197,9 @@ and never retried or misread as an auth failure (`test_s4a5`).
   others require both `execute` and `confirm`.
 - Standalone HACS on older cores and a minimum HA version remain
   unverified. The beta.2 to beta.3 lab upgrade included a new Core
-  process and a check of the panel served after restart. Automatic
-  discovery and download of the public beta.3 tag remain unverified.
+  process and a check of the panel served after restart. The published
+  files were downloaded directly from GitHub. The automatic Marketplace
+  offer and upgrade from the public beta.3 tag remain to be tested.
 
 The semantic model looks for the shared Matter/Shelly package by default.
 Supply the complete `package_paths` list to scan other wrappers as well.

@@ -1,5 +1,34 @@
 # Beta validation record
 
+## Phase 24E · Public prerelease
+
+**2026-12-26 · [0.1.0-beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3).**
+Published as a GitHub prerelease. The tag points to
+[`0a70661`](https://github.com/zampix1/alexa-surface-manager/commit/0a70661e24edb819f832b0378c3ac347005c199d).
+[Tests](https://github.com/zampix1/alexa-surface-manager/actions/runs/51883369972),
+[Hassfest](https://github.com/zampix1/alexa-surface-manager/actions/runs/51883370099)
+and [HACS](https://github.com/zampix1/alexa-surface-manager/actions/runs/51883369926)
+passed on that revision.
+
+- Downloaded the release page, metadata, notes and all four assets without
+  authentication. Compared the downloaded bytes with the reviewed files
+  and verified the three entries in [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0-beta.3/SHA256SUMS.txt).
+- The [installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0-beta.3/alexa_surface_manager-0.1.0-beta.3.zip)
+  is 415,481 bytes. Its SHA-256 is
+  `d8ff5ee50e123f8a934b66022823d2ed24dcad5424b743f98875ab6eb12ad475`.
+  The component paths and hashes match all 54 files in both the
+  downloaded GitHub tag archive and the local Git tag.
+- The tag retains the documentation available during testing. The attached
+  Italian user manual (19 pages) and service reference (25 pages) have the
+  updated beta.3 installation instructions and version labels. The
+  corresponding Markdown sources and PDF checks are on `main`.
+
+**Next · 24F.** Start with the published beta.2 in an isolated installation.
+Check the Marketplace update offer, version selection and download. Restart
+Core, verify the loaded panel and files against the public tag and confirm
+that options, diagnostics and reports survive the update. Direct downloads
+alone do not establish this behavior.
+
 ## Phase 24D · GitHub validation
 
 **2026-12-26 · Candidate `0.1.0-beta.3`.** Synced the 20 pending commits
@@ -26,9 +55,8 @@ Its SHA-256 is `d8ff5ee50e123f8a934b66022823d2ed24dcad5424b743f98875ab6eb12ad475
 Compared with the lab build installed in 24C, only the category in
 `manifest.json` changed. The 24D archive has not been installed in the lab.
 
-**Next.** Recheck the three hosted results on the exact revision selected
-for tagging. Verify the ZIP against that revision. Publishing beta.3 and
-testing the update offered to a beta.2 installation remain separate steps.
+The [24E publication](#phase-24e--public-prerelease) used this package.
+Testing the update offered to a beta.2 installation remains a separate step.
 The [24C usability exercise](#phase-24c--first-access-and-error-recovery)
 was scripted. Independent first-use feedback remains useful.
 

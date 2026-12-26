@@ -100,8 +100,9 @@ during `0.x` require a minor version bump and an explicit changelog entry.
 Installations using a legacy domain must follow the [migration guide](MIGRATION.md).
 Keep domain migrations out of ordinary releases.
 
-The manifest currently identifies the candidate as `0.1.0-beta.3`.
-Recheck the version and release notes before tagging.
+The published `0.1.0-beta.3` tag points to `0a70661`. Preserve the tagged
+files. For a new release, update the version and review the release notes
+before tagging. Verify the uploaded files through an anonymous download.
 
 ## Pull requests
 

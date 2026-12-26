@@ -5,16 +5,16 @@ Alexa's device and room inventory with Home Assistant. Use it to investigate
 duplicate device names, missing room assignments and differences between
 what Home Assistant exposes and what Alexa has actually added.
 
-[**Beta 0.1.0-beta.2**](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.2) · [Guida in italiano](docs/USO_QUOTIDIANO_IT.md) · [Project history](HISTORY.md)
+[**Beta 0.1.0-beta.3**](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3) · [Guida in italiano](docs/USO_QUOTIDIANO_IT.md) · [Project history](HISTORY.md)
 
 ASM began on **4 July 2026** as a way to check why an Echo might control
 the wrong light. The first public beta followed on **15 December 2026**.
 
-## First visit with the 0.1.0-beta.3 candidate
+## First visit with 0.1.0-beta.3
 
-The source tree and Italian manuals describe the candidate. The download
-links below still point to the published beta.2. Check the version after
-restart before following the guided steps.
+After installing or updating, restart Home Assistant and check the
+installed version. Start with **Casa → Leggi dispositivi e stanze** to
+see what Alexa knows before making changes.
 
 The panel opens in **Casa** with five destinations. Choose **Vista classica**
 to use the original layout or **Vista guidata** to come back. ASM remembers
@@ -111,9 +111,9 @@ and check the device before preparing another change.
 
 ## Getting started
 
-**Upgrading from beta.1?** Back up Home Assistant and use your existing
+**Upgrading from beta.1 or beta.2?** Back up Home Assistant and use your existing
 installation method. In Marketplace, include prereleases, refresh the
-repository and select **Update** for `0.1.0-beta.2`. Restart Home Assistant
+repository and select **Update** for `0.1.0-beta.3` when offered. Restart Home Assistant
 and check the installed version. Keep your existing integration entry.
 See the [changelog](CHANGELOG.md) for fixes to brightness and color
 verification on Matter lights with switched power.
@@ -208,7 +208,8 @@ or a policy file. The minimum Home Assistant version is still unverified.
 
 1. Install **Alexa Media Player** (`alexa_media`). If you plan to connect
    later, leave the ASM account field empty.
-2. Download [the beta ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0-beta.2/alexa_surface_manager-0.1.0-beta.2.zip).
+2. Download [the beta.3 installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0-beta.3/alexa_surface_manager-0.1.0-beta.3.zip).
+   Compare its SHA-256 with the ZIP entry in [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0-beta.3/SHA256SUMS.txt).
    Extract it and copy `custom_components/alexa_surface_manager/` into
    `<config>/custom_components/`. Keep a single `custom_components` level.
    Restart Home Assistant.
@@ -232,7 +233,7 @@ Use these steps in place of copying the ZIP. Keep one installation method.
    `https://github.com/zampix1/alexa-surface-manager`.
    [Connect GitHub](https://www.home-assistant.io/integrations/marketplace/#connecting-github)
    when prompted. Select **Integration** if asked.
-3. Open **Alexa Surface Manager**. Select the prerelease `0.1.0-beta.2`
+3. Open **Alexa Surface Manager**. Select the prerelease `0.1.0-beta.3`
    explicitly. Use **Install another version** if the default is a short
    commit ID. Check the selected tag before confirming.
 4. Install and restart Home Assistant if requested. On first installation
@@ -240,20 +241,20 @@ Use these steps in place of copying the ZIP. Keep one installation method.
    Keep prereleases enabled for beta updates.
    Choose **Settings → Updates** for subsequent updates.
 
-**Already on beta.2?** Reinstalling the tag gives you the published
-interface. The guided interface requires the beta.3 candidate. Keep your
-current entry and light templates. They are never rewritten on upgrade.
+**Already on beta.2?** Keep your current entry and light templates.
+Upgrading preserves both. After restart, refresh the inventory in **Casa**.
 The [upgrade test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24c) used the
-public beta.2 and a local source for beta.3. The candidate on `main`
-also declares the **Other ecosystems** category. Repository validation
-does not publish an update or add ASM to the default catalog.
+public beta.2 and a local source for beta.3. All 54 files in the
+[published ZIP](docs/AI_HANDOFF.md#phase-24e--public-prerelease) match
+the integration directory in the tagged GitHub archive. The Marketplace
+update offer is a separate check.
 For version checks and rollback, see the
 [installation contract](docs/INSTALLATION_CONTRACT.md#marketplace).
 The standalone HACS integration on earlier Core versions remains untested.
 
 ## First check
 
-In the candidate, open **Casa** or **Panoramica** in classic view. Opening the
+Open **Casa** or **Panoramica** in classic view. Opening the
 panel uses local reports. The following actions read Alexa and save new
 reports locally.
 
@@ -315,7 +316,7 @@ Only an observed command can establish how Alexa interpreted a spoken request.
    Recovery varies by action. Some file edits provide a local `.bak`,
    while cloud deletions and report pruning have no automatic rollback.
 
-## Limits of this candidate
+## Known limits
 
 - **Discovery.** Group discovery through the private Amazon API can fail.
   A separate, optional path uses a configured Home Assistant Smart Home
@@ -325,7 +326,7 @@ Only an observed command can establish how Alexa interpreted a spoken request.
 - **Room plans.** Ambiguous area names, retired devices and missing room
   assignments can affect suggestions. Check each target before applying
   changes. Avoid unattended bulk changes.
-- **Account selection.** Use one enabled AMP account. The development
+- **Account selection.** Use one enabled AMP account. The
   setup form suggests the single available address. An explicit selection
   must match one full email address, ignoring
   case. Missing, disabled or ambiguous selections stop the operation.
@@ -377,8 +378,8 @@ before manual cleanup. Removing ASM leaves Alexa's inventory and your
 
 ## Documentation
 
-The Italian guides and PDFs cover the `0.1.0-beta.3` candidate.
-For the published version see the [beta.2 documentation](https://github.com/zampix1/alexa-surface-manager/tree/0.1.0-beta.2/docs).
+The Italian guides and PDFs cover `0.1.0-beta.3`.
+For the previous version see the [beta.2 documentation](https://github.com/zampix1/alexa-surface-manager/tree/0.1.0-beta.2/docs).
 The catalog has 61 cards for 59 distinct services. Some
 services have more than one preset. The remaining service is the internal
 controller used by light templates.
