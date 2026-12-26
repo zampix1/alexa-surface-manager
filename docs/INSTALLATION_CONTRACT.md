@@ -10,7 +10,10 @@ covered the revised panel, including rollback of a damaged update.
 The [24D package](AI_HANDOFF.md#phase-24d--github-validation) adds the
 `other_ecosystems` category to that build's manifest. Its ZIP has a new
 digest. The [24E verification](AI_HANDOFF.md#phase-24e--public-prerelease)
-compared the published installation ZIP with the public tag.
+compared the published installation ZIP with the public tag. In the
+[24F trial](MATRICE_SERVIZI_14A_IT.md#fase-24f) the integrated Marketplace
+offered beta.3 on the published beta.2 and installed it from GitHub.
+All 54 installed files matched that ZIP.
 See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 ## 1. Required
@@ -72,9 +75,16 @@ write to the same directory. Use one method for future updates.
    only if it does not exist. Keep **Pre-releases included** enabled for
    beta notifications. Open **Settings → Updates** or the repository page
    to update. The update dialog shows the current and target versions.
-4. Restart when prompted. Refresh the repository information, check that
-   both versions match, and open the ASM panel. A successful download can
-   precede the restart that loads that code. Restore your backup if needed.
+4. Restart Home Assistant after the update. During the beta.2 upgrade
+   the update disappeared and both versions already said beta.3 while
+   the old panel was still running. After restart, check that both versions
+   match, reopen ASM and refresh the inventory in **Casa**.
+
+If beta.3 is missing, check **Pre-releases included** on the existing
+repository and refresh its information. Search for **Alexa Surface Manager**
+under **Integrations** with category filters cleared. On Core 2026.12.2
+the repository added by link had type `integration` and an empty category
+list, even after refresh. There is no need to remove and add ASM again.
 
 The [lab record](MATRICE_SERVIZI_14A_IT.md#fase-18a) covers a repository
 revision installed into an empty component directory, an update to the
@@ -196,10 +206,9 @@ and never retried or misread as an auth failure (`test_s4a5`).
   schema for its execution flags. Some actions accept only `execute`, while
   others require both `execute` and `confirm`.
 - Standalone HACS on older cores and a minimum HA version remain
-  unverified. The beta.2 to beta.3 lab upgrade included a new Core
-  process and a check of the panel served after restart. The published
-  files were downloaded directly from GitHub. The automatic Marketplace
-  offer and upgrade from the public beta.3 tag remain to be tested.
+  unverified. The Marketplace offer appeared during a beta.2 reinstall
+  and survived restart. We did not measure the delay for a running
+  installation left idle.
 
 The semantic model looks for the shared Matter/Shelly package by default.
 Supply the complete `package_paths` list to scan other wrappers as well.

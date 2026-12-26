@@ -1,4 +1,52 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–24C
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–24F
+
+## Fase 24F
+
+**26 dicembre 2026 · Core 2026.12.2 · Aggiornamento pubblico riuscito.**
+Repository aggiunto tramite link, GitHub connesso, versioni preliminari
+incluse e installazione automatica disattivata. Il laboratorio usava il
+candidato locale della beta.3, ma il Marketplace indicava ancora beta.2.
+Abbiamo salvato i file e reinstallato la beta.2 pubblicata tramite
+**Installa un'altra versione**, mantenendo la voce esistente.
+
+| Passaggio | Riscontro |
+|---|---|
+| Prima della reinstallazione | Il Marketplace indicava beta.2 sia come installata sia come disponibile. |
+| Durante la reinstallazione e dopo il riavvio | È comparsa l'offerta della beta.3. Al riavvio era già presente prima di aprire la scheda del repository. In esecuzione la beta.2 con 53 file verificati, pannello di 462.595 byte, 60 servizi e 252 campi. |
+| Dettagli dell'aggiornamento | Una sola voce per ASM. Collegamento, note e SHA-256 corrispondenti alla [pre-release pubblica](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3). |
+| Aggiornamento ordinario | `update.install` sull'entità di ASM senza indicare la versione. Il Marketplace ha scelto la beta.3. Tutti i 54 file coincidevano con lo ZIP pubblicato. |
+| Prima del riavvio | Stato `pending-restart`. Offerta scomparsa e versioni già allineate sulla beta.3. Il pannello e i 252 campi caricati erano ancora quelli della beta.2. |
+| Dopo il riavvio | Stato `installed`, beta.3 installata e disponibile, nessun altro aggiornamento per ASM. Pannello di 646.826 byte, 60 servizi e 253 campi. Verificati i nomi dei campi e la loro obbligatorietà. |
+
+Il campo aggiunto è `ha_state` in `build_master_feature_create_plan`.
+Il confronto dei due file `services.yaml` non mostra servizi rimossi,
+nuovi campi obbligatori o variazioni dei valori predefiniti esistenti.
+
+L'aggiornamento ha conservato la voce di configurazione, i 19 identificativi
+diagnostici, le opzioni e il contenuto dei report. L'inventario salvato resta leggibile
+come storico. La verifica della sessione e l'inventario richiedono una
+nuova lettura. Due letture protette e un'azione senza autenticazione
+hanno restituito HTTP 401.
+
+**Rilevamento.** Nessun aggiornamento manuale dell'elenco prima di
+installare la beta.3. La reinstallazione della beta.2 ha dato al
+Marketplace l'occasione di controllare le versioni. Il tempo di attesa
+su un sistema lasciato inattivo rimane ignoto. Un aggiornamento manuale
+delle informazioni dopo l'installazione ha confermato il risultato.
+
+**Prove separate su Core temporanei.** Installazione pulita e aggiornamento
+con opzioni personalizzate hanno usato i tag pubblici selezionati
+esplicitamente. Verificati riavvio, controllo dei permessi, ricaricamento
+e rimozione. Con un archivio di prova danneggiato, il Marketplace ha
+ripristinato tutti i 53 file della beta.2 senza perdere i report né
+richiedere il riavvio.
+
+La [verifica del pannello](VERIFICA_PANNELLO_IT.md#fase-24f) e le prove
+di concorrenza hanno usato risposte simulate di Alexa. Lampade virtuali
+Matter, RGB e CCT hanno coperto il ritorno dell'alimentazione, gli stati
+obsoleti e lo spegnimento durante la riconnessione. Il conteggio dei
+servizi descrive quanto registrato da HA. Per le singole operazioni
+effettivamente eseguite su Alexa valgono le prove indicate più avanti.
 
 ## Fase 24C
 
@@ -29,8 +77,8 @@ abbiamo usato il Marketplace incluso in Home Assistant, successore di HACS.
 Ha scaricato la beta.2 pubblicata da GitHub. Per la beta.3, ancora priva
 di tag, un catalogo temporaneo ha fornito la versione e un server locale
 ha servito i metadati e l'archivio Git corretto. L'installazione e
-l'aggiornamento usano il codice del Marketplace. Resta da verificare
-l'offerta automatica della versione pubblicata.
+l'aggiornamento usano il codice del Marketplace. La [fase 24F](#fase-24f)
+verifica l'offerta della versione pubblicata.
 
 | Prova | Risultato osservato |
 |---|---|

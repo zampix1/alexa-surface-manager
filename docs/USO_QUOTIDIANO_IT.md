@@ -15,6 +15,13 @@ alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
 Il browser ricorda la tua scelta se consente il salvataggio locale.
 Se hai ancora la beta.2, aggiorna alla beta.3 per usare la vista guidata.
 
+**Il Marketplace indica già beta.3 ma vedi ancora il vecchio pannello?**
+Se hai appena scaricato l'aggiornamento, riavvia Home Assistant e riapri
+ASM. Se compare **Vista guidata**, selezionala per tornare a **Casa**.
+Aggiorna l'inventario prima di preparare modifiche. I report salvati
+prima del riavvio restano consultabili come storico.
+Vedi la [prova di aggiornamento dalla beta.2](MATRICE_SERVIZI_14A_IT.md#fase-24f).
+
 [Primo accesso](screenshots/first-use.png) · [Scheda dispositivo](screenshots/device-card.png) · [Ultime attività](screenshots/activity.png)
 
 ### Perché Alexa accende anche un’altra luce?

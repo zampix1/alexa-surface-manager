@@ -1,5 +1,39 @@
 # Beta validation record
 
+## Phase 24F · Published Marketplace upgrade
+
+**2026-12-26 · Core 2026.12.2.** The lab now runs the published
+[`0.1.0-beta.3`](#phase-24e--public-prerelease). Marketplace, ASM and
+Alexa Media Player loaded after restart. Installed and available
+versions agree, with one repository record and no pending update.
+
+- [Reproduce the upgrade](MATRICE_SERVIZI_14A_IT.md#fase-24f). The
+  pre-test lab held a local candidate while Marketplace recorded beta.2.
+  We backed it up, reinstalled the public beta.2 through Marketplace
+  and verified its 53 files and running panel. With GitHub connected
+  and prereleases included, the offer appeared during reinstallation
+  and persisted across restart before opening the repository page.
+  No manual refresh preceded the update. Idle discovery latency is unknown.
+- Home Assistant showed the public notes, checksum and release link.
+  We targeted only ASM with `update.install` and supplied no version.
+  All 54 files matched the public ZIP. The offer cleared before the old
+  panel and service descriptions were replaced in memory. Restart Core
+  to finish the upgrade. The entry, options, 19 diagnostic IDs and saved
+  report contents survived. The loaded schemas have 60 services and
+  253 fields, including `ha_state` on `build_master_feature_create_plan`.
+- The custom repository appeared under integrations. Its
+  `integration_categories` list remained empty after a post-install
+  refresh. This Core reads that list from default catalog data. The
+  installed manifest declares `other_ecosystems`. See the
+  [search instructions](INSTALLATION_CONTRACT.md#marketplace).
+- Separate Core processes verified fresh install and upgrade with public
+  tags, custom options, recovery from a deliberately damaged local package,
+  concurrent submissions and virtual light controllers. No household
+  device commands were issued. All [22 Chromium suites](VERIFICA_PANNELLO_IT.md#fase-24f)
+  and 1,111 integration tests passed. Of 70 repository tests, 69 passed
+  on Windows and the permissions test passed as an unprivileged user on
+  Linux. No changes to the integration, release assets or tags were needed.
+
 ## Phase 24E · Public prerelease
 
 **2026-12-26 · [0.1.0-beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3).**
@@ -23,11 +57,8 @@ passed on that revision.
   updated beta.3 installation instructions and version labels. The
   corresponding Markdown sources and PDF checks are on `main`.
 
-**Next · 24F.** Start with the published beta.2 in an isolated installation.
-Check the Marketplace update offer, version selection and download. Restart
-Core, verify the loaded panel and files against the public tag and confirm
-that options, diagnostics and reports survive the update. Direct downloads
-alone do not establish this behavior.
+The [24F trial](#phase-24f--published-marketplace-upgrade) verified the
+Marketplace offer and upgrade from the published beta.2.
 
 ## Phase 24D · GitHub validation
 
@@ -56,17 +87,17 @@ Compared with the lab build installed in 24C, only the category in
 `manifest.json` changed. The 24D archive has not been installed in the lab.
 
 The [24E publication](#phase-24e--public-prerelease) used this package.
-Testing the update offered to a beta.2 installation remains a separate step.
+The [24F trial](#phase-24f--published-marketplace-upgrade) covered the update offer.
 The [24C usability exercise](#phase-24c--first-access-and-error-recovery)
 was scripted. Independent first-use feedback remains useful.
 
 ## Phase 24C · First access and error recovery
 
-**2026-12-26 · Core 2026.12.2.** The current lab build supersedes the
-24B package. Its 54 runtime files and the served panel match the local
+**2026-12-26 · Core 2026.12.2.** The 24C lab build superseded the
+24B package. Its 54 runtime files and the served panel matched the local
 beta.3 candidate, archive SHA-256
 `fb7748a00d248bba36c12977c59684e8c9bbf45be37de8d5ae194e85b4224446`.
-The main lab Marketplace record still tracks the published beta.2.
+At that point the main lab Marketplace record still tracked the published beta.2.
 
 - [Recovery walkthrough](VERIFICA_PANNELLO_IT.md#fase-24c). A failed
   first request now leaves one read-only retry. An inventory failure
@@ -110,7 +141,7 @@ and [panel checks](VERIFICA_PANNELLO_IT.md#fase-24b) distinguish three cases.
   Preserving prefilled names fixed this regression. The upgrade test
   saved the native form with a custom output directory and two such keys.
 - The primary lab Core loaded the 54 files produced by the isolated
-  Marketplace upgrade. Its Marketplace record still tracks the published
+  Marketplace upgrade. Its Marketplace record still tracked the published
   beta.2. The served panel and files match the corrected manual package,
   SHA-256 `b184b7376fd9133b5bcdf296cbbda1b5096cbee92fdc65ef5516ef208a9a07dd`.
   This package supersedes the phase 24A build. Preserve the existing
@@ -124,11 +155,9 @@ unprivileged user. All 20 Chromium suites passed, including 29 stress cases.
 The installed-code checks used virtual lights, a simulated Matter client
 and simulated Alexa responses. No physical or cloud actions were tested.
 
-**Remaining release checks.** Observe a first-time user completing a
-recovery task without coaching. Run hosted Tests, Hassfest and HACS checks
-on the release revision. After publication, check the actual update offer
-and download from a published beta.2 installation. No beta.3 tag or
-release was created in this phase.
+**Follow-up.** Phases 24D–24F covered hosted checks, publication and
+the public upgrade. Observing a first-time user completing a recovery
+task without coaching remains useful.
 
 ## Phase 24A · 0.1.0-beta.3 candidate
 
@@ -308,7 +337,7 @@ these 54 files unchanged. Keep the published beta.2 tag intact.
   Marketplace instance. The real update entity rejected the same version
   and accepted the commit. The resulting component was staged on the
   persistent lab instance. The panel and file hashes matched after restart.
-- The lab still tracks beta.2 in Marketplace. Its version string alone
+- At that stage the lab still tracked beta.2 in Marketplace. Its version string alone
   cannot identify the tested code. Check the commit, files, served panel,
   existing entry, options, 19 diagnostic IDs and saved reports. No Alexa
   commands were part of the test.

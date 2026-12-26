@@ -112,8 +112,9 @@ and check the device before preparing another change.
 ## Getting started
 
 **Upgrading from beta.1 or beta.2?** Back up Home Assistant and use your existing
-installation method. In Marketplace, include prereleases, refresh the
-repository and select **Update** for `0.1.0-beta.3` when offered. Restart Home Assistant
+installation method. In Marketplace, include prereleases and check
+**Settings → Updates**. If the offer is missing, refresh the repository.
+Select **Update** for `0.1.0-beta.3` when offered. Restart Home Assistant
 and check the installed version. Keep your existing integration entry.
 See the [changelog](CHANGELOG.md) for fixes to brightness and color
 verification on Matter lights with switched power.
@@ -242,12 +243,15 @@ Use these steps in place of copying the ZIP. Keep one installation method.
    Choose **Settings → Updates** for subsequent updates.
 
 **Already on beta.2?** Keep your current entry and light templates.
-Upgrading preserves both. After restart, refresh the inventory in **Casa**.
-The [upgrade test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24c) used the
-public beta.2 and a local source for beta.3. All 54 files in the
-[published ZIP](docs/AI_HANDOFF.md#phase-24e--public-prerelease) match
-the integration directory in the tagged GitHub archive. The Marketplace
-update offer is a separate check.
+Restart Home Assistant even if the update disappears from the list as
+soon as the download finishes. Reopen ASM and refresh the inventory in
+**Casa**. Choose **Vista guidata** if the panel opens in classic mode.
+
+In the [public upgrade test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24f),
+Marketplace offered beta.3 to a beta.2 installation with prereleases
+enabled. The default update installed all 54 files from the
+[published build](docs/AI_HANDOFF.md#phase-24e--public-prerelease).
+The new panel loaded after restart.
 For version checks and rollback, see the
 [installation contract](docs/INSTALLATION_CONTRACT.md#marketplace).
 The standalone HACS integration on earlier Core versions remains untested.

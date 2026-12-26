@@ -1,4 +1,27 @@
-# Revisione del pannello prima della beta
+# Verifica del pannello di Alexa Surface Manager
+
+## Fase 24F
+
+**26 dicembre 2026 · Pannello della beta.3 pubblicata.** Dopo
+[l'aggiornamento tramite Marketplace](MATRICE_SERVIZI_14A_IT.md#fase-24f)
+il pannello servito da Home Assistant coincide con quello del pacchetto
+pubblico. Prima del riavvio veniva ancora servita la beta.2. Chi vede
+**Panoramica** dopo il riavvio può [controllare la vista scelta](USO_QUOTIDIANO_IT.md#vista-guidata).
+
+Superate le 22 suite Chromium, inclusi i 29 casi di stress. Sul pannello
+prelevato dopo il riavvio abbiamo ripetuto queste prove con dati di
+primo accesso da un Core vuoto e risposte simulate.
+
+| Prova | Risultato |
+|---|---|
+| Primo accesso a 320, 380 e 1.366 pixel | Istruzioni per configurare Alexa Media Player e ripetere il controllo. Nessuna scrittura. |
+| Dieci scenari di errore per larghezza | Tutte le 30 prove superate. |
+| Tre risposte perse durante rinomina o spostamento | Il controllo dello stato non ripete la modifica. Se manca il riscontro, il pannello propone una nuova lettura. |
+
+Nel Core isolato abbiamo verificato anche 16 letture simultanee,
+12 tentativi di ripetere lo stesso invio, conferme legate all'utente,
+sessioni scadute e interruzioni della rete prima e dopo la scrittura.
+Nessuna modifica duplicata. Sono prove automatiche e riproducibili.
 
 ## Fase 24C
 
