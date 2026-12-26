@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Phase 23H
+
+- Show relay power, the latest observed bulb report and its time in
+  **Dispositivi** and on the matching Home Assistant device card. The
+  panel distinguishes estimates and waits for a new report after power
+  returns. Refresh is read-only. Existing templates and services are unchanged.
+
 ## Unreleased · Phase 23G
 
 - New HA state and verified Matter light templates use the nearest

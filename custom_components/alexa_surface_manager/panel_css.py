@@ -1165,6 +1165,11 @@ PANEL_CSS = """    :root {
     .tool-card:focus, #workspace-nav button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .tool-requirement { font-size:13px; margin:4px 0; }
     .workspace-links h2 { margin-right:auto; }
+    #composite-lights { flex:1 0 100%; min-width:0; }
+    #composite-lights summary { cursor:pointer; padding:10px 0; font-weight:600; }
+    .light-observation { padding:12px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+    .light-observation p, .light-observation h3 { margin:4px 0; }
+    .light-reading { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
     @media (max-width:640px) {
       .workspace-title { gap:3px; margin:10px 12px 4px; }
       .workspace-title h1 { font-size:16px; margin:0; }

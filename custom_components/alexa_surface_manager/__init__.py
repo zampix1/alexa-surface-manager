@@ -347,6 +347,7 @@ def _configure_runtime(hass: HomeAssistant, account: str | None, options: Mappin
     """Replace account-bound state, retaining registrations owned by active YAML."""
     data = hass.data.setdefault(DOMAIN, {})
     data.pop("_panel_previews", {}).clear()
+    data.pop("_light_observations", None)
     for key in list(data):
         if key.startswith("last_"):
             del data[key]

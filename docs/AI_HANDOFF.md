@@ -1,5 +1,24 @@
 # Beta validation record
 
+## Phase 23H · Switched light status
+
+**2026-12-26 · Installed in the lab.** All 54 files and the served panel
+matched the candidate after restart. The 60 services, 253 fields, 19
+diagnostic IDs and existing reports were preserved. The isolated virtual
+light checks passed again using the installed files.
+
+The [status guide](USO_QUOTIDIANO_IT.md#come-leggere-lo-stato-di-una-luce-composta)
+explains the read-only view. A reliable relay-off state takes priority over
+the bulb. While powered, a report must be newer than the relay transition.
+Restored and estimated samples cannot overwrite a previously observed
+on/off value. The panel retains one sample per binding in memory between
+reads and clears it on reconfiguration. There is no background polling.
+
+The [test matrix](MATRICE_SERVIZI_14A_IT.md#fase-23h) distinguishes lab
+coverage from a physical power cycle observed with the local reader.
+Existing light templates, control services and Alexa exposure are unchanged.
+The development manifest still identifies beta.2. No release was created.
+
 ## Phase 23G · White temperature limits
 
 **2026-12-26 · Lab installation and physical template check.** New

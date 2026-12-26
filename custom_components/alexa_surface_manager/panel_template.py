@@ -49,6 +49,10 @@ _MID = """  </style>
         <button type="button" id="workspace-light">Abbina relè e lampadina</button>
         <button type="button" data-jump="inventory">Inventario e regole</button>
         <button type="button" data-jump="actions">Modifiche e coda</button>
+        <details id="composite-lights" hidden>
+          <summary>Stato delle luci composte</summary>
+          <div id="composite-list"></div>
+        </details>
       </div>
       <div id="device-browser" hidden>
         <div class="device-tools">

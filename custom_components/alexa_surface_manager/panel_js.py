@@ -3707,6 +3707,66 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       return member.member_name || device?.name || "Assistente vocale senza nome";
     }
 
+    function renderLightStatus(host, master = "") {
+      if (!host) return;
+      const snap = state.data?.light_status;
+      const rows = (snap?.rows || []).filter(row => !master || row.master_entity === master);
+      host.replaceChildren();
+      const container = master ? host : host.parentElement;
+      container.hidden = !snap || ((master || snap.available) && !rows.length);
+      if (container.hidden) return;
+      const names = new Map((state.data?.light_candidates?.lights || []).map(x => [x.entity_id, x.name]));
+      const moment = stamp => new Date(stamp * 1000).toLocaleString("it-IT", {
+        day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit"
+      });
+      if (!snap.available) {
+        host.appendChild(guidedText("p", "Stato non disponibile. Controlla le regole delle luci composte.", "home-warning"));
+      }
+      for (const row of rows) {
+        const item = guidedText("section", "", "light-observation");
+        const value = row.bulb_state === "on" ? "Accesa" : row.bulb_state === "off" ? "Spenta" : "";
+        const [title, reason] = ({
+          power_off: ["Spenta", "Il relè ha interrotto l’alimentazione."],
+          power_unknown: ["Alimentazione incerta", "Home Assistant non conferma lo stato del relè."],
+          bulb_unavailable: ["Stato da verificare", "Il relè è acceso. La lampadina non comunica il suo stato."],
+          waiting: ["In attesa di conferma", "Il relè è acceso. Manca un nuovo stato della lampadina dopo l’accensione."],
+          estimated: ["Stato stimato", "Il relè è acceso. Home Assistant stima che la lampadina sia " + (row.estimate === "on" ? "accesa." : "spenta.")],
+          reported: [value, "Il relè è acceso. Home Assistant ha ricevuto un aggiornamento della lampadina dopo il ritorno della corrente."]
+        })[row.status] || ["Stato da verificare", ""];
+        const name = master ? "Luce composta" : names.get(row.master_entity) || row.master_entity;
+        item.append(guidedText("h3", name + " · " + title), guidedText("p", reason));
+        const when = row.reported_at ? " · " + moment(row.reported_at) : "";
+        item.appendChild(guidedText("p", row.status === "reported" ? "Ultimo riscontro HA" + when
+          : value ? "Ultimo stato noto della lampadina · " + value.toLowerCase() + when
+          : "Nessuno stato precedente disponibile", "muted"));
+        host.appendChild(item);
+      }
+      const footer = guidedText("div", "", "light-reading");
+      const note = guidedText("span", "Lettura HA · " + moment(snap.checked_at), "muted");
+      note.setAttribute("role","status");
+      const refresh = homeButton(master ? "refresh-light" : "refresh-lights", "Aggiorna stato", async () => {
+        const data = state.data;
+        refresh.disabled = true;
+        note.textContent = "Lettura in corso…";
+        try {
+          const response = await authFetch("/api/alexa_surface_manager/panel-data?light_status=1");
+          if (!response.ok) throw new Error();
+          const next = await readJson(response);
+          if (!Array.isArray(next?.rows)) throw new Error();
+          if (state.data !== data || data.light_status !== snap || !refresh.isConnected) return;
+          data.light_status = next;
+          renderLightStatus(host, master);
+          if (master) renderLightStatus(document.getElementById("composite-list"));
+        } catch {
+          note.textContent = "Aggiornamento non riuscito. Dati precedenti del " + moment(snap.checked_at);
+        } finally {
+          refresh.disabled = false;
+        }
+      });
+      footer.append(note, refresh);
+      host.appendChild(footer);
+    }
+
     function renderDeviceCard(detail, inventory) {
       const panel = document.getElementById("device-card");
       const opened = state.homeDevice;
@@ -3753,6 +3813,11 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         ["Piano", device.ha_floor], ["Stanza Alexa prevista", ha.desired_room !== ha.area ? ha.desired_room : ""],
         ["Entità", device.entity_id], ["Collegamento", Object.hasOwn(status, haState) ? status[haState] : "Entità trovata"]]);
       panel.appendChild(comparison);
+      if (device.entity_id && device.manufacturer === "Home Assistant") {
+        const light = guidedText("div", "");
+        panel.appendChild(light);
+        renderLightStatus(light, device.entity_id);
+      }
       if (workspace.enabled) workspacePeers(panel, device, inventory);
       if (voices.length) panel.appendChild(guidedText("p", "Controlla se tra gli assistenti compare l’Echo a cui parli. L’elenco non indica quale ha sentito la frase.", "muted"));
       const controls = {PowerController:"Accensione e spegnimento", BrightnessController:"Luminosità", ColorController:"Colore",
@@ -4064,6 +4129,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       nav.hidden = !active;
       document.getElementById("workspace-toggle").textContent = active ? "Vista classica" : "Vista guidata";
       document.body.dataset.space = active ? page : "";
+      renderLightStatus(document.getElementById("composite-list"));
       document.getElementById("guided-search-label").textContent = active && workspace.devices
         ? "Cerca un dispositivo" : "Cerca un dispositivo o un problema";
       document.getElementById("device-return").textContent = active ? "Torna ai dispositivi" : "Torna all’editor";

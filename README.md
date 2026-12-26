@@ -322,6 +322,11 @@ Only an observed command can establish how Alexa interpreted a spoken request.
   cover power recovery, brightness, white temperature and color. An
   integration can report a change before the lamp responds physically.
   See the [Italian setup guide](docs/USO_QUOTIDIANO_IT.md#verifica-tramite-home-assistant).
+- **Reading a switched light (unreleased).** Open **Dispositivi → Stato
+  delle luci composte** and select **Aggiorna stato**. If the relay is off,
+  a previous “on” reading appears only as history. After power returns,
+  check the time of the next HA report. Refreshing reads local HA states
+  without sending commands. See the [status guide](docs/USO_QUOTIDIANO_IT.md#come-leggere-lo-stato-di-una-luce-composta).
 - **Compatibility.** Untested regions, new Amazon account onboarding and
   custom skill provisioning are outside the beta scope. See the
   [current validation notes](docs/AI_HANDOFF.md) and [support scope](SUPPORT.md).

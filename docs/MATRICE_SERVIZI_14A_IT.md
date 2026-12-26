@@ -1,4 +1,24 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23G
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23H
+
+## Fase 23H
+
+**Lettura delle luci composte.** Il pannello legge gli stati locali di HA.
+I 60 servizi e i relativi parametri restano invariati. La lettura non
+esegue il servizio di controllo e non richiede una nuova analisi Alexa.
+
+| Prova | Riscontro |
+|---|---|
+| Laboratorio, Core 2026.12.2 | Risposta completa del pannello e aggiornamento della sola lettura. Nessun comando aggiunto alla sequenza del relè o della lampadina. |
+| Relè spento e ultimo valore acceso | La luce risulta spenta per alimentazione interrotta. Il valore precedente resta nello storico anche se la lampadina diventa irraggiungibile. |
+| Ritorno della corrente | Il dato precedente resta in attesa. Un nuovo riscontro della lampadina spenta a relè acceso è valido. |
+| Stato incerto | Il pannello distingue stime e lampadina irraggiungibile. I test locali coprono anche ripristino, relè incerto, orari incoerenti, cambio di abbinamento e cambio di account durante la lettura. |
+| Interfaccia con dati sintetici | Riepilogo, scheda dispositivo e aggiornamento in sola lettura verificati a 320, 380 e 1366 pixel di larghezza. |
+| Lampada fisica con misuratore sul relè | Dopo l'accensione il lettore passa dall'attesa al riscontro acceso con assorbimento misurato. Allo spegnimento legge 0 W e relè spento mentre la lampadina riporta ancora accesa. Alla lettura successiva anche la lampadina riporta spenta. |
+
+Per la prova fisica il codice di lettura è stato eseguito localmente
+sugli stati HA acquisiti durante il ciclo. L'impianto ha utilizzato il
+controller già installato. Il misuratore indica l'assorbimento del carico,
+senza misurare la luce emessa. Nessun test vocale in questa fase.
 
 ## Fase 23G
 

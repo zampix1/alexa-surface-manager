@@ -432,6 +432,30 @@ va nei dati del servizio. Il campo di conferma della coda accetta solo `EXECUTE`
    la relazione fra le entità e l'esposizione ad Alexa. Il wizard genera un
    piano locale. L'installazione richiede un intervento manuale.
 
+### Come leggere lo stato di una luce composta
+
+Apri **Dispositivi → Stato delle luci composte**. Premi **Aggiorna stato**
+per rileggere i dati di Home Assistant senza accendere la luce. La stessa
+lettura compare nella scheda della luce principale collegata al catalogo.
+Il pannello mostra l'ora della lettura e quella dell'ultimo riscontro.
+
+| Cosa vedi | Come interpretarlo |
+|---|---|
+| Spenta, con alimentazione interrotta | Il relè è spento. Se sotto leggi «ultimo stato noto della lampadina · accesa», si tratta del dato precedente. |
+| In attesa di conferma | Il relè è acceso. Attendi che la lampadina si ricolleghi e premi di nuovo **Aggiorna stato**. |
+| Accesa o spenta, con ultimo riscontro HA | Home Assistant ha ricevuto un aggiornamento della lampadina dopo l'accensione del relè. Anche a relè acceso la lampadina può essere spenta. |
+| Stato stimato | L'integrazione stima lo stato. L'eventuale ultimo riscontro resta separato. |
+| Stato da verificare | Il relè è acceso ma manca lo stato della lampadina. Verifica la connessione. |
+| Alimentazione incerta | Manca una lettura affidabile del relè. Controlla prima il relè in Home Assistant. |
+
+La lettura usa gli abbinamenti espliciti in `semantic_devices.yaml` con
+una luce principale, un relè e una lampadina. ASM conserva in memoria
+solo l'ultimo riscontro osservato a ogni lettura per quell'abbinamento.
+Al riavvio o alla riconfigurazione la memoria si azzera. Se la lampadina
+è già irraggiungibile alla prima lettura, lo storico può essere vuoto.
+Il pannello non interroga periodicamente i dispositivi. Una segnalazione
+HA, anche recente, da sola non misura la luce emessa.
+
 ### Quando il bianco richiesto supera i limiti della lampadina
 
 Se Alexa chiede 7000 K per il bianco freddo e la lampadina arriva a

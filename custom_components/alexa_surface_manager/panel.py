@@ -6,11 +6,13 @@ import json
 import re
 import secrets
 import time
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from aiohttp import web
+import yaml
 
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
@@ -440,6 +442,94 @@ def _session_reading(payload: dict[str, Any]) -> str:
             and not failure and not errors):
         return "ok"
     return "error" if payload else "unknown"
+
+
+def _read_light_bindings(config_dir: str, folder: Path) -> list[tuple[str, str, str]] | None:
+    """Read the active policy off the event loop. Never infer wiring from names."""
+    from .semantic_model import semantic_models_from_policy_payload
+
+    try:
+        path = (folder / "semantic_devices.yaml").resolve()
+        if not path.is_relative_to(Path(config_dir).resolve()):
+            return None
+        payload = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(payload, dict):
+            return None
+        rows, errors = semantic_models_from_policy_payload(payload, source_path="policy")
+    except FileNotFoundError:
+        return []
+    except (OSError, RuntimeError, UnicodeError, yaml.YAMLError, ValueError, TypeError, RecursionError):
+        return None
+    if errors:
+        return None
+    counts = Counter(row["master_entity"] for row in rows)
+    bindings = []
+    for row in rows:
+        master = row["master_entity"]
+        powers, bulbs = row["power_entities"], row["feature_entities"]
+        if counts[master] != 1 or len(powers) != 1 or len(bulbs) != 1:
+            continue
+        power, bulb = powers[0], bulbs[0]
+        if (len({master, power, bulb}) == 3 and re.fullmatch(r"light\.[a-z0-9_]+", master)
+                and re.fullmatch(r"light\.[a-z0-9_]+", bulb) and re.fullmatch(r"(light|switch)\.[a-z0-9_]+", power)):
+            bindings.append((master, power, bulb))
+    return bindings
+
+
+def _light_report(state: Any) -> tuple[str | None, float | None]:
+    """Return only the switch value and its HA report time, never attributes."""
+    value = getattr(state, "state", None)
+    stamp = getattr(state, "last_reported", None)
+    return (value if value in ("on", "off") else None,
+            stamp.timestamp() if isinstance(stamp, datetime) else None)
+
+
+def _light_snapshot(hass: HomeAssistant, bindings: list[tuple[str, str, str]] | None) -> dict[str, Any]:
+    """Read local states only. An open relay takes precedence over a cached bulb."""
+    runtime = hass.data[DOMAIN]
+    now = time.time()
+    previous = runtime.get("_light_observations", {})
+    observations = {}
+    rows = []
+    for master, power, bulb in bindings or ():
+        relay = hass.states.get(power)
+        lamp = hass.states.get(bulb)
+        switch, _ = _light_report(relay)
+        value, stamp = _light_report(lamp)
+        changed = getattr(relay, "last_changed", None)
+        since = changed.timestamp() if isinstance(changed, datetime) else None
+        key = (master, power, bulb)
+        # Retain only the most recent on/off sample seen by this installation,
+        # in memory, while the same binding and entity still exist.
+        sample = previous.get(key) if lamp is not None else None
+        estimated = bool(lamp and lamp.attributes.get("assumed_state"))
+        restored = bool(lamp and lamp.attributes.get("restored"))
+        if (value and not estimated and not restored and stamp is not None
+                and stamp <= now and (not sample or stamp >= sample[1])):
+            sample = (value, stamp)
+        if sample:
+            observations[key] = sample
+        if not switch or relay.attributes.get("assumed_state") or relay.attributes.get("restored"):
+            status = "power_unknown"
+        elif switch == "off":
+            status = "power_off"
+        elif not value:
+            status = "bulb_unavailable"
+        elif (since is None or stamp is None or not since < stamp <= now
+              or restored or (sample and stamp < sample[1])):
+            status = "waiting"
+        elif estimated:
+            status = "estimated"
+        else:
+            status = "reported"
+        rows.append({
+            "master_entity": master, "status": status,
+            "estimate": value if status == "estimated" else None,
+            "bulb_state": sample[0] if sample else None,
+            "reported_at": sample[1] if sample else None,
+        })
+    runtime["_light_observations"] = observations
+    return {"available": bindings is not None, "checked_at": now, "rows": rows}
 
 
 def _light_candidates(hass: HomeAssistant) -> dict[str, list[Any]]:
@@ -968,6 +1058,11 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
         client = _active_client(hass)
         query = getattr(request, "query", {})
         runtime = hass.data[DOMAIN]
+        if query.get("light_status") == "1":
+            bindings = await hass.async_add_executor_job(_read_light_bindings, hass.config.path(), _report_dir(hass))
+            _require_admin(request)
+            _require_same_client(hass, client)
+            return self.json(_light_snapshot(hass, bindings))
         if any(key in query for key in ("inventory_page", "file", "revision")):
             try:
                 args = _inventory_page_query(query)
@@ -991,8 +1086,10 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
             INVENTORY_REPORT_PREFIX: runtime.get("last_inventory"),
         }
         data = await hass.async_add_executor_job(_load_panel_data, _report_dir(hass), _summary(hass), observations)
+        bindings = await hass.async_add_executor_job(_read_light_bindings, hass.config.path(), _report_dir(hass))
         _require_admin(request)
         _require_same_client(hass, client)
+        data["light_status"] = _light_snapshot(hass, bindings)
         if runtime.get(LAST_INVENTORY_FAILED):
             old = data["reports"][INVENTORY_REPORT_PREFIX]
             if old.get("reason") != "ERROR":
