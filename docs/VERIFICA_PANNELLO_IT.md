@@ -1,5 +1,24 @@
 # Revisione del pannello prima della beta
 
+## Fase 24B
+
+**26 dicembre 2026 · Installazione e aggiornamento.** Prima del riavvio
+il pannello della beta.2 era ancora in memoria, anche dopo la sostituzione
+dei file. Al nuovo avvio il pannello servito dal Core di prova coincideva
+con quello della beta.3, sia dopo l'aggiornamento sia dopo l'installazione
+pulita. L'inventario e la sessione salvati restavano consultabili come
+storico, senza confermare lo stato attuale dell'account.
+
+In **Configura** abbiamo riaperto e salvato le opzioni della beta.2 tramite
+il modulo nativo di Home Assistant. Con la correzione, due nomi che
+differiscono solo per gli spazi iniziali o finali restano distinti.
+Il percorso personalizzato dei report rimane invariato.
+
+Ripetute le 20 suite Chromium con dati sintetici, inclusi i 29 casi di
+stress. Verificati anche la preferenza di vista salvata nella beta.2 e
+il primo accesso con un profilo vuoto. La [matrice](MATRICE_SERVIZI_14A_IT.md#fase-24b)
+descrive le prove separate del Marketplace e i limiti del catalogo locale.
+
 ## Fase 24A
 
 **Candidato `0.1.0-beta.3` · Dati sintetici e servizi simulati.**

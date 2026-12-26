@@ -12,6 +12,13 @@ Back up Home Assistant before installation. Review the
 [light migration steps](docs/USO_QUOTIDIANO_IT.md#migrare-una-luce-già-presente-senza-accenderla)
 before opting into new controls. The published beta.2 is still available.
 
+### Phase 24B
+
+- Keep literal room names from beta.2 when saving the new options form.
+  Leading and trailing spaces in existing names used to disappear, which
+  could change an assignment or prevent saving distinct areas. A change
+  to the JSON map alone now works with these prefilled rows too.
+
 ### Phase 24A
 
 - Both verified controllers stop before turn-on when the relay is

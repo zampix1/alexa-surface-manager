@@ -1,7 +1,7 @@
-"""Static contract tests for the AlexaSurfaceManager custom integration.
+"""Public contracts for the Alexa Surface Manager integration.
 
-These tests intentionally avoid importing Home Assistant. The local Codex
-runtime used for repository checks does not include the HA package.
+Policy readers use the same Home Assistant stubs as the service tests
+and only access synthetic configurations in temporary directories.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import importlib.util
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from jinja2.nativetypes import NativeEnvironment
@@ -24,25 +25,12 @@ PANEL_TEXT = "\n".join(
     (ROOT / name).read_text(encoding="utf-8")
     for name in ("panel.py", "panel_template.py", "panel_css.py", "panel_js.py")
 )
-LAB_ROOT = ROOT.parents[1]
+REPO = ROOT.parents[1]
 
 
-def _lab_path(test: unittest.TestCase, *parts: str) -> Path:
-    """Return a path from the surrounding lab checkout, or skip the test.
-
-    The full private lab checkout keeps runtime policy files and release docs
-    outside the integration folder. A public checkout omits them, so
-    the test skips while still validating a full lab checkout.
-    """
-    path = LAB_ROOT.joinpath(*parts)
-    if not path.exists():
-        test.skipTest(f"lab-only file not present in clean export: {'/'.join(parts)}")
-    return path
-
-
-def _lab_text(test: unittest.TestCase, *parts: str) -> str:
-    """Read a lab-only file's text, or skip the test if it is absent."""
-    return _lab_path(test, *parts).read_text(encoding="utf-8")
+def public_guide(name: str) -> str:
+    """Check only the documents shipped with this repository."""
+    return (REPO / "docs" / name).read_text(encoding="utf-8")
 
 
 def load_native_bridge_module():
@@ -159,52 +147,54 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertIn("## 0.1.0-beta.3", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
 
     def test_release_docs_include_service_safety_matrix(self) -> None:
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        matrix = _lab_text(self, "docs", "alexa_surface_manager_service_matrix_20260705.md")
-        self.assertIn("alexa_surface_manager_service_matrix_20260705.md", readme)
-        self.assertIn("| Service | Surface touched | Default | Execute gate | Panel behavior |", matrix)
-        for service in {
-            "refresh_inventory",
-            "rename_endpoint",
-            "delete_endpoint",
-            "apply_alexa_yaml_plan",
-            "prune_reports",
-            "run_voice_ready_check",
-        }:
-            self.assertIn(f"`{service}`", matrix)
+        readme = (REPO / "README.md").read_text(encoding="utf-8")
+        matrix = public_guide("MATRICE_SERVIZI_14A_IT.md")
+        guide = public_guide("RIFERIMENTO_SERVIZI_IT.md")
+        self.assertIn("docs/MATRICE_SERVIZI_14A_IT.md", readme)
+        self.assertIn("docs/RIFERIMENTO_SERVIZI_IT.md", readme)
+        rows = {}
+        for line in matrix.splitlines():
+            cells = line.split("|")
+            if len(cells) >= 5 and cells[1].strip().isdigit():
+                rows[cells[2].strip()] = cells[3]
+        for service, gates in {
+            "refresh_inventory": set(),
+            "run_voice_ready_check": set(),
+            "rename_endpoint": {"execute"},
+            "delete_endpoint": {"execute", "confirm"},
+            "apply_alexa_yaml_plan": {"execute", "confirm"},
+            "prune_reports": {"execute", "confirm"},
+        }.items():
+            with self.subTest(service=service):
+                fields = rows[f"`{service}`"]
+                self.assertEqual({key for key in ("execute", "confirm") if f"`{key}`" in fields}, gates)
+                card = guide.split(f"### `{service}`", 1)[1].split("\n### ", 1)[0]
+                self.assertIn("anteprima predefinita" if gates else "lettura Alexa", card)
 
     def test_release_docs_include_session_renewal_runbook(self) -> None:
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        runbook = _lab_text(self, "docs", "alexa_surface_manager_session_renewal_20260705.md")
-        self.assertIn("alexa_surface_manager_session_renewal_20260705.md", readme)
-        self.assertIn("Alexa Media Player", runbook)
-        self.assertIn("alexa_surface_manager.check_alexa_session", runbook)
-        self.assertIn("Fallback se Amazon cambia API", runbook)
+        install = public_guide("INSTALLATION_CONTRACT.md")
+        self.assertIn("Alexa Media Player", install)
+        self.assertIn("re-login in AMP, then re-run `check_alexa_session`", install)
+        self.assertIn("HTTP 429", install)
+        self.assertIn("Riapri Alexa Media Player", public_guide("MANUALE_UTENTE_IT.md"))
 
     def test_release_docs_include_first_audit_and_cleanup_runbooks(self) -> None:
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        first_audit = _lab_text(self, "docs", "alexa_surface_manager_first_audit_20260705.md")
-        cleanup = _lab_text(self, "docs", "alexa_surface_manager_cleanup_orphans_duplicates_20260705.md")
-        self.assertIn("alexa_surface_manager_first_audit_20260705.md", readme)
-        self.assertIn("alexa_surface_manager_cleanup_orphans_duplicates_20260705.md", readme)
-        self.assertIn("Run voice check", first_audit)
-        self.assertIn("alexa_surface_manager.build_attention_report", first_audit)
-        self.assertIn("duplicate_endpoint_names", cleanup)
-        self.assertIn("Delete endpoint, delete group, bulk repair", cleanup)
+        manual = public_guide("MANUALE_UTENTE_IT.md")
+        self.assertLess(manual.index("Leggi dispositivi e stanze"), manual.index("Confronta con Home Assistant"))
+        self.assertIn("Nomi o alias in comune", manual)
+        self.assertIn("produttore, stanza ed entità collegata", manual)
+        deletion = public_guide("RIFERIMENTO_SERVIZI_IT.md").split("### `delete_endpoint`", 1)[1].split("\n### ", 1)[0]
+        self.assertIn("expected_current_name", deletion)
+        self.assertIn("irreversibile", deletion)
 
     def test_release_docs_include_install_master_and_rollback_runbooks(self) -> None:
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        install = _lab_text(self, "docs", "alexa_surface_manager_private_install_20260705.md")
-        master = _lab_text(self, "docs", "alexa_surface_manager_master_shelly_feature_devices_20260705.md")
-        rollback = _lab_text(self, "docs", "alexa_surface_manager_disaster_recovery_rollback_20260705.md")
-        self.assertIn("alexa_surface_manager_private_install_20260705.md", readme)
-        self.assertIn("alexa_surface_manager_master_shelly_feature_devices_20260705.md", readme)
-        self.assertIn("alexa_surface_manager_disaster_recovery_rollback_20260705.md", readme)
+        install = public_guide("INSTALLATION_CONTRACT.md")
         self.assertIn("Alexa Media Player", install)
-        self.assertIn("master_entity", master)
-        self.assertIn("raw_endpoints_not_in_rooms", master)
-        self.assertIn("rollback_apply_report", rollback)
-        self.assertIn("bak_alexa_surface_manager", rollback)
+        self.assertIn("rollback_apply_report", install)
+        self.assertIn("backup_path", public_guide("MANUALE_UTENTE_IT.md"))
+        master = public_guide("USO_QUOTIDIANO_IT.md")
+        for marker in ("Abbina relè e lampadina", "verified_matter", "ha_state", "Genera anteprima YAML"):
+            self.assertIn(marker, master)
 
     def test_config_flow_has_strings(self) -> None:
         strings = yaml.safe_load((ROOT / "strings.json").read_text(encoding="utf-8"))
@@ -798,7 +788,27 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertNotIn("execute", services["build_semantic_yaml_plan"].get("fields", {}))
         self.assertNotIn("execute", services["build_approved_yaml_plan"].get("fields", {}))
         self.assertIn("actions", services["build_approved_yaml_plan"]["fields"])
-        self.assertTrue(_lab_path(self, "alexa_surface_manager", "semantic_devices.yaml").exists())
+        from test_c3_confirm_gating import fa
+
+        with TemporaryDirectory() as folder:
+            config = Path(folder).resolve()
+            policy = config / "alexa_surface_manager" / "semantic_devices.yaml"
+            self.assertFalse(fa._semantic_policy_validation_report(config)["policy"]["exists"])
+            self.assertFalse(policy.exists())
+            policy.parent.mkdir()
+            binding = {
+                "master_entity": "light.fixture_master",
+                "power_entity": "switch.fixture_power",
+                "feature_entity": "light.fixture_bulb",
+                "supported_features": ["brightness"],
+            }
+            body = yaml.safe_dump({"semantic_devices": {"example": binding}})
+            policy.write_text(body, encoding="utf-8")
+            report = fa._semantic_policy_validation_report(config)
+            self.assertTrue(report["ok"], report["errors"])
+            self.assertEqual(report["policy"]["path"], str(policy))
+            self.assertEqual(report["counts"]["rows"], 1)
+            self.assertEqual(policy.read_text(encoding="utf-8"), body)
 
     def test_render_alexa_yaml_is_report_only(self) -> None:
         init_text = (ROOT / "__init__.py").read_text(encoding="utf-8")
@@ -894,7 +904,6 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
     def test_external_room_policy_separates_allowed_endpoints(self) -> None:
         init_text = (ROOT / "__init__.py").read_text(encoding="utf-8")
         panel_text = PANEL_TEXT
-        ignore_text = _lab_text(self, "alexa_surface_manager", "ignore.yaml")
         self.assertIn("def _external_room_policy", init_text)
         self.assertIn("def _external_room_policy_override", init_text)
         self.assertIn("external_endpoint_allowed", init_text)
@@ -902,8 +911,14 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertIn("external_endpoint_can_affect_room_voice_commands", init_text)
         self.assertIn("allowed_external_room_names", init_text)
         self.assertIn("review_external_room_names", init_text)
-        self.assertIn("allowed_external_room_categories", ignore_text)
-        self.assertIn("review_external_room_capabilities", ignore_text)
+        from test_c3_confirm_gating import fa
+
+        policy = {"allowed_external_room_categories": ["LIGHT"],
+                  "review_external_room_capabilities": ["Alexa.PowerController"]}
+        endpoint = {"display_categories": ["LIGHT"]}
+        self.assertEqual(fa._external_room_policy(endpoint, policy)[0], "allowed")
+        endpoint["capabilities"] = ["Alexa.PowerController"]
+        self.assertEqual(fa._external_room_policy(endpoint, policy)[0], "review")
         self.assertIn("allowed_external_endpoints_in_rooms", panel_text)
         self.assertIn('"Esterni OK"', panel_text)
 
@@ -940,7 +955,6 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         init_text = (ROOT / "__init__.py").read_text(encoding="utf-8")
         const_text = (ROOT / "const.py").read_text(encoding="utf-8")
         services = yaml.safe_load((ROOT / "services.yaml").read_text(encoding="utf-8"))
-        ignore_file = _lab_path(self, "alexa_surface_manager", "ignore.yaml")
         self.assertIn('DEFAULT_IGNORE_PATH = "alexa_surface_manager/ignore.yaml"', const_text)
         self.assertIn("def _load_ignore_policy", init_text)
         self.assertIn("def _homeless_ignore_reason", init_text)
@@ -948,7 +962,18 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertIn("ignore_path", services["audit_alexa_to_ha"]["fields"])
         self.assertIn("ignore_path", services["build_room_sync_plan"]["fields"])
         self.assertIn("ignore_path", services["validate_policy"]["fields"])
-        self.assertTrue(ignore_file.exists())
+        from test_c3_confirm_gating import fa
+
+        with TemporaryDirectory() as folder:
+            config = Path(folder).resolve()
+            policy = config / "alexa_surface_manager" / "ignore.yaml"
+            self.assertFalse(fa._load_ignore_policy(config)["exists"])
+            self.assertFalse(policy.exists())
+            policy.parent.mkdir()
+            policy.write_text("homeless_names: [Example]", encoding="utf-8")
+            loaded = fa._load_ignore_policy(config)
+            self.assertEqual(loaded["path"], str(policy))
+            self.assertEqual(fa._homeless_ignore_reason({"name": "Example"}, loaded), "name_ignored")
 
     def test_validate_policy_contract_is_wired(self) -> None:
         init_text = (ROOT / "__init__.py").read_text(encoding="utf-8")

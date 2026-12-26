@@ -1,12 +1,49 @@
 # Beta validation record
 
+## Phase 24B · Marketplace installation and upgrade
+
+**2026-12-26 · Core 2026.12.2.** The corrected candidate is running in
+the lab. The [installation record](MATRICE_SERVIZI_14A_IT.md#fase-24b)
+and [panel checks](VERIFICA_PANNELLO_IT.md#fase-24b) distinguish three cases.
+
+- A fresh installation and an upgrade from the original beta.2 both
+  passed after a new Core process loaded the saved configuration.
+  Marketplace downloaded beta.2 from GitHub. A temporary local catalog
+  and loopback server supplied the unpublished beta.3 source archive.
+  The failure test restored all 53 beta.2 files after encountering a
+  missing manifest version.
+- The new options form could strip whitespace from existing literal
+  names, changing a mapping or rejecting two distinct names as duplicates.
+  Preserving prefilled names fixed this regression. The upgrade test
+  saved the native form with a custom output directory and two such keys.
+- The primary lab Core loaded the 54 files produced by the isolated
+  Marketplace upgrade. Its Marketplace record still tracks the published
+  beta.2. The served panel and files match the corrected manual package,
+  SHA-256 `b184b7376fd9133b5bcdf296cbbda1b5096cbee92fdc65ef5516ef208a9a07dd`.
+  This package supersedes the phase 24A build. Preserve the existing
+  entry and recheck the package at the release commit.
+
+The public tests now check the shipped guides and synthetic policy files
+instead of skipping seven cases tied to the original private checkout.
+All 1,107 integration tests passed. Of 70 repository tests, 69 passed on
+Windows and the permission-denied case passed separately on Linux as an
+unprivileged user. All 20 Chromium suites passed, including 29 stress cases.
+The installed-code checks used virtual lights, a simulated Matter client
+and simulated Alexa responses. No physical or cloud actions were tested.
+
+**Remaining release checks.** Observe a first-time user completing a
+recovery task without coaching. Run hosted Tests, Hassfest and HACS checks
+on the release revision. After publication, check the actual update offer
+and download from a published beta.2 installation. No beta.3 tag or
+release was created in this phase.
+
 ## Phase 24A · 0.1.0-beta.3 candidate
 
 **2026-12-26 · Local release review.** The manifest, project metadata,
 changelogs, manuals and release tests target `0.1.0-beta.3`. References
 to beta.2 in earlier entries describe the builds tested at that time.
 The published download links still point to beta.2. No tag or release
-was created and this candidate has not been installed on a live system.
+was created during 24A. The corrected build was installed in phase 24B.
 
 - [Service checks](MATRICE_SERVIZI_14A_IT.md#fase-24a) cover binding
   validation, reliable relay feedback and attribution of external devices.
@@ -21,11 +58,9 @@ was created and this candidate has not been installed on a live system.
   one Unix permission check was skipped on Windows. The 20 browser suites
   passed serially, including all 29 stress cases. The desktop and narrow
   layouts were checked with synthetic data. See the matrix for scope.
-- For **24B**, pin the 24A commit. Compare the manual ZIP against its
-  Git archive, then verify clean installation and upgrade from the original
-  beta.2 in the lab. Check saved options, reports, diagnostic identities,
-  panel content and the two light control paths after restart. A local
-  archive comparison cannot confirm the update offered by Marketplace.
+- The [24B check](#phase-24b--marketplace-installation-and-upgrade)
+  started from this revision and repeated the package comparison after
+  correcting the options flow.
 - Remote Tests, Hassfest and HACS checks and any public release are
   separate steps. Recheck the offered upgrade after tagging and keep the
   uncoached recovery exercise separate from technical tests.

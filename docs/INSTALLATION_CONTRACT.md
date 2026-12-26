@@ -2,8 +2,10 @@
 
 These requirements cover published `0.1.0-beta.2` and candidate
 `0.1.0-beta.3`. The [22B trial](MATRICE_SERVIZI_14A_IT.md#fase-22b)
-used an earlier development revision. Testing the exact beta.3 candidate
-in a fresh install and an upgrade is scheduled for phase 24B.
+used an earlier development revision. The [24B trial](MATRICE_SERVIZI_14A_IT.md#fase-24b)
+verified a fresh installation and an upgrade from the published beta.2
+with the integrated Marketplace on Core 2026.12.2. A local test catalog
+served the corrected beta.3 candidate. A public update requires a release.
 See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 ## 1. Required
@@ -87,6 +89,13 @@ follow releases. For development checks pin a commit, compare the
 [archive contents](../CONTRIBUTING.md#versioning) and check the served
 panel after restart. A fresh browser profile opens the guided **Casa**
 view on this revision. A saved classic preference still opens **Panoramica**.
+
+After upgrading, keep the existing integration entry. Check **Configure**
+for your report directory and room mappings. The two editors under
+**Advanced** represent the same map. Change one editor at a time. Saving
+the form preserves existing literal names, including spaces at either end.
+Reports already on disk are historical. Run a fresh inventory check before
+relying on them for new changes.
 
 ## 3. Optional
 
@@ -182,9 +191,9 @@ and never retried or misread as an auth failure (`test_s4a5`).
   schema for its execution flags. Some actions accept only `execute`, while
   others require both `execute` and `confirm`.
 - Standalone HACS on older cores and a minimum HA version remain
-  unverified. The isolated Marketplace update from beta.1 to beta.2
-  covered downloads and file replacement through the restart request.
-  A public update from beta.2 to the next release still needs a new tag.
+  unverified. The beta.2 to beta.3 lab upgrade included a new Core
+  process and a check of the panel served after restart. Automatic
+  discovery and download of the public beta.3 tag remain unverified.
 
 The semantic model looks for the shared Matter/Shelly package by default.
 Supply the complete `package_paths` list to scan other wrappers as well.

@@ -651,6 +651,27 @@ class ConfigFlowValidationTest(unittest.TestCase):
             self.assertFalse(result["data_schema"].schema["advanced"].options["collapsed"])
         self.assertEqual(original, {"output_dir": "checks", "room_name_map": {"A": "B"}})
 
+    def test_beta2_room_names_survive_options_round_trip(self):
+        # Older JSON maps can contain distinct literal names that differ only by whitespace.
+        original = {"output_dir": "checks", "room_name_map": {" A ": " B ", "A": "C"}}
+        flow = cf.AlexaSurfaceManagerOptionsFlow(FakeEntry(options=original))
+        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(async_entries=lambda _: []))
+        flow.async_show_form = lambda **kw: kw
+        flow.async_create_entry = lambda **kw: kw
+        schema = asyncio.run(flow.async_step_init())["data_schema"]
+        rows = [{"area": " A ", "room": " B "}, {"area": "A", "room": "C"}]
+
+        def submit(items, mapping):
+            data = schema({"advanced": {"room_rows": items, "room_name_map": json.dumps(mapping)}})
+            return asyncio.run(flow.async_step_init(data))
+
+        self.assertEqual(submit(rows, original["room_name_map"])["data"], original)
+        self.assertEqual(submit(rows, {"D": "E"})["data"]["room_name_map"], {"D": "E"})
+        edited = [rows[0], {"area": "A", "room": " D "}]
+        self.assertEqual(submit(edited, original["room_name_map"])["data"]["room_name_map"],
+                         {" A ": " B ", "A": "D"})
+        self.assertEqual(submit([rows[0], rows[0]], {})["errors"], {"base": "invalid_room_rows"})
+
     def test_valid_input_creates_single_instance_entry(self) -> None:
         result = asyncio.run(
             self._flow().async_step_user(

@@ -2,6 +2,16 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 24B
+
+Se aggiorni dalla beta.2, mantieni la voce esistente. In **Configura**
+apri le opzioni avanzate per controllare i nomi delle stanze e la
+cartella dei report. Modifica le righe oppure il testo JSON. Se li
+modifichi entrambi e le due mappe non coincidono, il modulo segnala il
+conflitto. Al primo accesso dopo il riavvio aggiorna l'inventario in
+**Casa**. I report precedenti sono disponibili come storico.
+Vedi la [prova di aggiornamento](MATRICE_SERVIZI_14A_IT.md#fase-24b).
+
 ## Fase 24A
 
 Nel candidato `0.1.0-beta.3`, **Dispositivi → Stato delle luci composte

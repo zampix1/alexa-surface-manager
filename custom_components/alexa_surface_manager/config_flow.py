@@ -146,7 +146,13 @@ def _settings(
     if _ADVANCED in values and _ROWS in advanced:
         rows = {}
         for row in advanced[_ROWS]:
-            area, room = row.get("area", "").strip(), row.get("room", "").strip()
+            area, room = row.get("area", ""), row.get("room", "")
+            # Beta.2 JSON keys and values are literal names. A prefilled row
+            # must not silently change when a different row or the JSON is edited.
+            if area not in original:
+                area, room = area.strip(), room.strip()
+            elif room != original[area]:
+                room = room.strip()
             if not area or not room or area in rows:
                 errors["base"] = "invalid_room_rows"
                 return {}

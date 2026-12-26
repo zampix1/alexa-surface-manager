@@ -2,6 +2,9 @@
 
 ## 0.1.0-beta.3 · Candidate
 
+- Preserve exact room names imported from beta.2 when saving options.
+  Previously, trimming a prefilled row could change a match or cause
+  two different area names to be rejected as duplicates.
 - Check the declared bulb integration and reject malformed bindings.
   Both verified controllers need reliable relay feedback before turn-on.
   An unavailable, restored or estimated relay state cannot confirm power.

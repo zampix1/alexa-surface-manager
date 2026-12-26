@@ -1,4 +1,66 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–24A
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–24B
+
+## Fase 24B
+
+**26 dicembre 2026 · Core 2026.12.2, Marketplace integrato.** Per le prove
+abbiamo usato il Marketplace incluso in Home Assistant, successore di HACS.
+Ha scaricato la beta.2 pubblicata da GitHub. Per la beta.3, ancora priva
+di tag, un catalogo temporaneo ha fornito la versione e un server locale
+ha servito i metadati e l'archivio Git corretto. L'installazione e
+l'aggiornamento usano il codice del Marketplace. Resta da verificare
+l'offerta automatica della versione pubblicata.
+
+| Prova | Risultato osservato |
+|---|---|
+| Prima installazione | Core temporaneo senza configurazione preesistente, AMP installato senza account. Verificati 54 file, una sola voce ASM, rifiuto del duplicato, 60 servizi e 19 entità diagnostiche. Nessun report generato. |
+| Aggiornamento dalla beta.2 | Verificati i 53 file originali. L'entità di aggiornamento ha respinto la stessa versione e installato la beta.3 proposta nel catalogo di prova. Fino al riavvio è rimasto attivo il pannello precedente. |
+| Riavvio dopo entrambi i percorsi | Un secondo processo ha riaperto la stessa configurazione. Invariati voce, opzioni e 19 coppie di ID entità e ID univoci. Il pannello servito corrisponde al candidato, 640.804 byte contro 462.595 della beta.2. Verificati anche scaricamento dalla memoria, nuovo caricamento e rimozione. |
+| Opzioni della beta.2 | Corretto un errore che eliminava spazi dai nomi precompilati e poteva produrre duplicati. Verificato il salvataggio del modulo con due chiavi distinte e cartella dei report personalizzata. |
+| Report preesistenti | L'inventario e la sessione sintetici sono leggibili come storico. Entrambi gli indicatori di lettura corrente restano falsi. Le impronte dei file sono invariate anche dopo la rimozione della voce. |
+| Pacchetto danneggiato | Mancava la versione nel manifest dell'archivio. Il Marketplace ha ripristinato tutti i 53 file della beta.2. Nessun file aggiuntivo, nessuna richiesta di riavvio, servizi ancora attivi e report invariati. |
+| Permessi | Dopo ciascun riavvio l'amministratore ha letto il riepilogo e i dati. Un utente ordinario ha ricevuto HTTP 401 per entrambe le letture e per l'azione. Le stesse tre richieste anonime sono state respinte sul Core di laboratorio. |
+
+Abbiamo trasferito sul Core di laboratorio la sola cartella del componente
+prodotta dall'aggiornamento. Dopo la verifica del backup e della configurazione,
+un solo riavvio ha attivato il candidato. Abbiamo confrontato i 54 file,
+l'HTML servito, i 60 servizi, i 253 campi con i rispettivi obblighi, i
+19 ID e le impronte dei report. Il Marketplace principale continua a
+registrare la beta.2 pubblicata. Il manifest sul disco indica beta.3.
+
+Le prove isolate usano cartelle temporanee, porte locali e un ambiente
+senza socket del Supervisor. Le prime esecuzioni hanno richiesto di
+correggere il percorso dei tag nel server di prova e di riutilizzare la
+porta HTTP al secondo avvio. Il Core principale e il suo socket sono
+rimasti invariati durante le tre prove del Marketplace.
+
+### Verifiche con i file installati
+
+I test seguenti hanno caricato copie dei file installati in Core isolati.
+Nessun comando ad Alexa o a dispositivi fisici.
+
+- **Luci virtuali HA.** Verificati accensione e spegnimento, luminosità,
+  colore, bianco regolabile, limiti di temperatura e riconnessione.
+  Provati anche mancato riscontro, stima, ultimo valore noto e
+  spegnimento durante il ritorno dell'alimentazione.
+- **Matter simulato.** Il servizio e l'adattatore reali hanno usato
+  un client e dispositivi simulati. Verificati permessi, conferma,
+  abbinamento, risposta del relè, luminosità, bianco e colore.
+  Una risposta incompleta non ha aggiornato lo stato.
+- **Coda.** Con risposte Alexa simulate, 16 letture simultanee e 12
+  tentativi di reinvio durante un'aggiunta. Verificati anche sessione
+  scaduta, perdita della risposta e controlli fra utenti e schede.
+- **Core principale.** Dopo il riavvio nessun avviso del watchdog e
+  nessun errore ASM o Marketplace nel periodo osservato.
+
+**Regressioni.** Superati 1.107 test di integrazione. Passano anche
+i 70 test del repository, 69 su Windows e quello sui permessi di
+lettura ripetuto con utente senza privilegi su Linux. Sette test prima
+esclusi dal repo pubblico verificano ora i manuali distribuiti e le
+regole di esempio in cartelle temporanee. La verifica dei 60 servizi
+confronta nomi, campi e obblighi. Le prove di esecuzione sui dispositivi
+restano quelle documentate nelle rispettive fasi.
+
+Vedi anche la [verifica del pannello](VERIFICA_PANNELLO_IT.md#fase-24b).
 
 ## Fase 24A
 
@@ -16,8 +78,8 @@ alle revisioni indicate nelle rispettive sezioni.
 | Riferimento dei servizi | 60 schede e 59 esempi convalidati senza esecuzione. Le due proposte di eliminazione sono commentate. Per il controller interno si descrivono i parametri senza fornire un comando da copiare. |
 
 Consulta la [verifica del pannello](VERIFICA_PANNELLO_IT.md#fase-24a).
-La fase 24B dovrà provare il pacchetto esatto su un'installazione pulita
-e in aggiornamento dalla beta.2.
+La [fase 24B](#fase-24b) ha verificato il pacchetto corretto dopo la
+revisione delle opzioni della beta.2.
 
 ## Fase 23H
 

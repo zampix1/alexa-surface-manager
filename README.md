@@ -39,7 +39,7 @@ uncertain results separately.
 
 See the [illustrated Italian manual](docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf),
 the [daily walkthrough](docs/USO_QUOTIDIANO_IT.md#vista-guidata)
-and the [latest panel checks](docs/VERIFICA_PANNELLO_IT.md#fase-22a).
+and the [latest panel checks](docs/VERIFICA_PANNELLO_IT.md#fase-24b).
 The [first-use comparison](docs/VERIFICA_PANNELLO_IT.md#fase-21g)
 lists the steps, the lab checks and what still needs human testing.
 
@@ -234,7 +234,9 @@ Use these steps in place of copying the ZIP. Keep one installation method.
 **Already on beta.2?** Reinstalling the tag gives you the published
 interface. The guided interface requires the beta.3 candidate. Keep your
 current entry and light templates. They are never rewritten on upgrade.
-For version checks, rollback and the scope of the test, see the
+The [upgrade test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24b) used the
+public beta.2 and a local source for beta.3. The public update will need
+verification after tagging. For version checks and rollback, see the
 [installation contract](docs/INSTALLATION_CONTRACT.md#marketplace).
 The standalone HACS integration on earlier Core versions remains untested.
 
