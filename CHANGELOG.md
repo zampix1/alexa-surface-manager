@@ -16,6 +16,12 @@ Back up Home Assistant before installation. Review the
 [light migration steps](docs/USO_QUOTIDIANO_IT.md#migrare-una-luce-già-presente-senza-accenderla)
 before opting into new controls. The published beta.2 is still available.
 
+### Phase 24D
+
+- Add the **Other ecosystems** category to the integration manifest.
+- Check committed changes for whitespace errors in GitHub Actions,
+  including pushes that contain several commits.
+
 ### Phase 24B
 
 - Keep literal room names from beta.2 when saving the new options form.

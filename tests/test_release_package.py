@@ -165,6 +165,7 @@ class ReleasePackageTest(unittest.TestCase):
         self.assertEqual(manifest["domain"], "alexa_surface_manager")
         self.assertEqual(manifest["name"], "Alexa Surface Manager")
         self.assertEqual(manifest["after_dependencies"], ["alexa", "matter"])
+        self.assertEqual(manifest["categories"], ["other_ecosystems"])
         self.assertEqual(manifest["dependencies"], ["alexa_media", "frontend", "http"])
         self.assertEqual(manifest["codeowners"], ["@zampix1"])
         self.assertEqual(

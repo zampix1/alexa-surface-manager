@@ -50,6 +50,7 @@ python -m compileall -q custom_components/alexa_surface_manager tests scripts
 python scripts/check_panel_js.py
 git diff --check
 git diff --cached --check
+git diff --check origin/main...HEAD
 ```
 
 The repository tests cover portability, privacy and deterministic packaging.
@@ -64,8 +65,12 @@ free of ancillary metadata. Link every screenshot from both the README
 and the illustrated user manual. The service tests check the reference
 examples with the registered schemas without invoking their handlers.
 
-The CI workflows also include Hassfest and HACS checks. HACS validation
-requires a public repository.
+The last command checks commits on your branch against the merge base
+with the fetched `origin/main`. On GitHub, Tests compares the previous
+branch tip with the pushed commit, or the pull request base with the
+tested merge result. It also checks for edits made during the run.
+Review the Tests, Hassfest and HACS logs for warnings on the exact
+revision before tagging. HACS validation requires a public repository.
 
 When testing with a temporary Core, use a separate config directory,
 a loopback port and a clean process environment. Check that the test

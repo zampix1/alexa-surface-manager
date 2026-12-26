@@ -2,6 +2,7 @@
   "domain": "alexa_surface_manager",
   "name": "Alexa Surface Manager",
   "after_dependencies": ["alexa", "matter"],
+  "categories": ["other_ecosystems"],
   "codeowners": ["@zampix1"],
   "config_flow": true,
   "dependencies": ["alexa_media", "frontend", "http"],
