@@ -1,8 +1,43 @@
 # Beta validation record
 
+## Phase 24C · First access and error recovery
+
+**2026-12-26 · Core 2026.12.2.** The current lab build supersedes the
+24B package. Its 54 runtime files and the served panel match the local
+beta.3 candidate, archive SHA-256
+`fb7748a00d248bba36c12977c59684e8c9bbf45be37de8d5ae194e85b4224446`.
+The main lab Marketplace record still tracks the published beta.2.
+
+- [Recovery walkthrough](VERIFICA_PANNELLO_IT.md#fase-24c). A failed
+  first request now leaves one read-only retry. An inventory failure
+  makes the next explicit attempt check the session again. Warnings about
+  an interrupted send survive repeated reloads in the same tab with
+  session storage. Only a fresh complete inventory clears the warning.
+- [Command guide](MATRICE_COMANDI_IT.md#fase-24c). An uncertain device
+  change can be checked without repeating the write. A matching readback
+  describes the observed state and retains the original uncertain receipt.
+  A move still requires evidence of the destination before source removal.
+- [Installation and failure tests](MATRICE_SERVIZI_14A_IT.md#fase-24c).
+  Repeated clean installation, rollback and upgrade from the published
+  beta.2 with a local catalog for the candidate. Verified the original
+  reports, 19 diagnostic IDs, options, 60 services and 253 fields.
+  Isolated Core tests use simulated Amazon responses and virtual lights.
+- The browser checks used the served HTML with a clean Core response
+  and synthetic faults. All 22 Chromium suites passed. The controller
+  retry test now advances a simulated clock to avoid depending on OS
+  scheduling under load. Production timing is unchanged. All 1,111
+  integration tests passed. Of 70 repository tests, 69 passed on Windows
+  and the permission case passed as an unprivileged user on Linux.
+
+**Still open.** This was a scripted usability walkthrough. Observe a
+first-time user recovering without coaching for independent feedback.
+Run hosted Tests, Hassfest and HACS on the release revision. Verify the
+actual update offer and download after publication. No tag or release
+was created in this phase.
+
 ## Phase 24B · Marketplace installation and upgrade
 
-**2026-12-26 · Core 2026.12.2.** The corrected candidate is running in
+**2026-12-26 · Core 2026.12.2.** The 24B candidate was installed in
 the lab. The [installation record](MATRICE_SERVIZI_14A_IT.md#fase-24b)
 and [panel checks](VERIFICA_PANNELLO_IT.md#fase-24b) distinguish three cases.
 

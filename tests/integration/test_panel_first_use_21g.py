@@ -73,7 +73,7 @@ class FirstVisitTests(unittest.TestCase):
           const change = {operation:"move",endpoint:{name:"Lampada"},source:{name:"Studio"},
             destination:{name:"Cucina"}};
           const action = {id:"add",deviceChange:change};
-          const row = {action,ok:false};
+          const row = {action,ok:false,error:"action_unverified"};
           const move = {addId:action.id,from:"Studio",to:"Cucina",ok:false};
           state.lastQueueResult = {execute:true,results:[row],moves:[move]};
           const show = () => {

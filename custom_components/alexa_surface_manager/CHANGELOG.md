@@ -2,6 +2,11 @@
 
 ## 0.1.0-beta.3 · Candidate
 
+- Retry opening the panel after a failed read. A failed inventory read
+  prompts a session check on the next explicit attempt.
+- Keep interrupted-send warnings across reloads. Check a device again
+  without repeating the change or replacing an uncertain receipt.
+
 - Preserve exact room names imported from beta.2 when saving options.
   Previously, trimming a prefilled row could change a match or cause
   two different area names to be rejected as duplicates.

@@ -5,7 +5,9 @@ These requirements cover published `0.1.0-beta.2` and candidate
 used an earlier development revision. The [24B trial](MATRICE_SERVIZI_14A_IT.md#fase-24b)
 verified a fresh installation and an upgrade from the published beta.2
 with the integrated Marketplace on Core 2026.12.2. A local test catalog
-served the corrected beta.3 candidate. A public update requires a release.
+served the corrected beta.3 candidate. The [24C rerun](MATRICE_SERVIZI_14A_IT.md#fase-24c)
+covered the revised panel, including rollback of a damaged update.
+A public update requires a release.
 See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 ## 1. Required

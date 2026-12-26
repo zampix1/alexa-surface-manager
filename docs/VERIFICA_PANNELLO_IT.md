@@ -1,5 +1,38 @@
 # Revisione del pannello prima della beta
 
+## Fase 24C
+
+**26 dicembre 2026 · Primo accesso e recupero dagli errori.** Prova
+guidata da scenari con profili del browser vuoti e dati sintetici.
+Abbiamo valutato quali indicazioni vede chi non conosce ASM e quale
+azione può compiere senza duplicare una modifica. Resta utile osservare
+una persona al primo utilizzo senza suggerimenti.
+
+| Problema riprodotto | Correzione | Verifica |
+|---|---|---|
+| Il primo caricamento poteva fallire lasciando i comandi senza dati | Mostrare una sola istruzione e un pulsante per riaprire il pannello. Attesa massima di 20 secondi per la richiesta iniziale. | Due clic ravvicinati fanno una sola lettura dei dati salvati. Nessun comando ad Alexa. |
+| Dopo una lettura fallita, un controllo precedente ancora valido poteva far saltare la verifica dell'accesso | Al tentativo successivo in **Casa** ricontrollare la sessione e distinguere l'accesso a Home Assistant da quello ad Alexa. | Solo su richiesta, nuova verifica e poi lettura. Il confronto rimane indisponibile finché manca l'elenco completo. |
+| Un secondo caricamento poteva cancellare l'avviso di invio interrotto | Conservare l'avviso nella stessa scheda fino a una lettura completa e attuale, quando lo spazio di sessione è disponibile. | L'avviso sopravvive a più ricaricamenti e a una lettura fallita. Dopo la lettura occorre ancora controllare il dispositivo. |
+| Il pannello poteva suggerire di riprovare anche quando il risultato era già visibile | Separare la risposta ricevuta all'invio dallo stato letto dopo. Offrire una nuova lettura se manca il riscontro. | Rinomina già applicata, rilettura iniziale interrotta e spostamento riuscito con risposta finale persa. Una sola scrittura per passaggio. |
+
+Le 22 suite Chromium includono i 29 casi di stress già esistenti, tre
+prove di modifica con risposta persa e dieci scenari ripetuti a 320,
+380 e 1.366 pixel. I dieci scenari coprono rete interrotta, pagina HTML
+al posto dei dati, risposta malformata, accesso mancante, errori 401,
+403, 404 e 503, ricaricamento dopo un invio e lettura fallita del catalogo.
+Le risposte di Alexa erano simulate. Abbiamo poi ripetuto i nuovi casi
+sull'HTML servito dal laboratorio. Con la risposta di un Core vuoto,
+senza Alexa Media Player, **Casa** propone **Apri le integrazioni** e
+**Ricontrolla configurazione**. Verificati anche l'uso da tastiera e
+l'assenza di scritture alle tre larghezze.
+
+Per ripetere la prova, apri **Casa** con un profilo vuoto e segui la
+[matrice dei comandi](MATRICE_COMANDI_IT.md#fase-24c). Usa un ambiente di
+prova con risposte simulate. Interrompi la connessione dopo la modifica e
+prima della risposta. Controlla che l'esito originale rimanga incerto,
+che l'eventuale rilettura usi dati correnti e che il numero di scritture
+resti invariato. In caso di spostamento controlla entrambe le stanze.
+
 ## Fase 24B
 
 **26 dicembre 2026 · Installazione e aggiornamento.** Prima del riavvio

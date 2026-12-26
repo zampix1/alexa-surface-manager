@@ -1,4 +1,26 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–24B
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–24C
+
+## Fase 24C
+
+**26 dicembre 2026 · Core 2026.12.2.** Il [pannello corretto](VERIFICA_PANNELLO_IT.md#fase-24c)
+mantiene le stesse operazioni e conferme. La rilettura di un dispositivo
+usa `refresh_inventory`. Il pulsante di apertura richiede soltanto i dati
+del pannello salvati in Home Assistant.
+
+| Prova | Risultato osservato |
+|---|---|
+| Marketplace in un Core temporaneo | Installazione pulita e aggiornamento dalla beta.2 pubblicata al candidato locale riusciti. Dopo il riavvio coincidono tutti i 54 file, i 19 identificativi diagnostici e le opzioni. Pannello di 646.826 byte. |
+| Errore durante l'aggiornamento | Ripristinati 53 file su 53 della beta.2 dopo il rifiuto di un pacchetto senza versione. Report conservati e nessun riavvio richiesto. |
+| Concorrenza | 16 letture simultanee hanno generato report distinti. Durante un'aggiunta in attesa sono stati respinti 12 tentativi di ripetizione. Una sola aggiunta e una sola rimozione verificata. |
+| Caduta della connessione | Simulata prima e dopo la scrittura. Il tentativo di riusare la conferma è stato respinto. Dopo la risposta persa, una nuova lettura ha trovato il nome richiesto senza ulteriori scritture. |
+| Sessione scaduta | Riconosciuta in lettura e in scrittura. Nessun riuso della conferma. |
+| Core di laboratorio dopo il riavvio | 54 file e pannello identici al pacchetto, 60 servizi con 253 campi, 19 identificativi e report conservati. Accessi anonimi respinti. Nessun errore di ASM o del Marketplace rilevato al riavvio. |
+| Luci virtuali | Verificati i percorsi Matter simulato, RGB e bianco regolabile, inclusi il ritorno dell'alimentazione e la distinzione tra lettura recente, valore precedente e stato stimato. |
+
+Il catalogo temporaneo ha fornito il candidato. La beta.2 proviene da
+GitHub. Per le interruzioni abbiamo usato il servizio ASM e risposte
+Amazon simulate. La prova non estende le verifiche di comandi reali
+riportate nelle fasi precedenti.
 
 ## Fase 24B
 

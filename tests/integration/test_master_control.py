@@ -76,7 +76,8 @@ class MasterControlTest(unittest.IsolatedAsyncioTestCase):
     async def test_cached_available_does_not_bypass_fresh_read_and_only_reads_retry(self):
         port = Port()
         port.read_results = [RuntimeError("Channel is closed"), {"fresh": True}]
-        result = await self.control(self.controller(), port)
+        # Test the retry sequence independently of OS scheduling latency.
+        result = await self.control(self.feedback_controller(), port)
         self.assertTrue(result["readiness_verified"])
         self.assertEqual(len(port.reads), 2)
         self.assertEqual([call[:2] for call in port.calls], [("switch", "turn_on"), ("light", "turn_on")])

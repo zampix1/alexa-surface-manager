@@ -7,6 +7,10 @@ a device or simulate a room command. The classic interface remains available.
 Review changes in the queue and check the recorded outcome before retrying.
 Composite lights can now show why an offline bulb may simply have no power.
 
+If Home Assistant does not answer, retry opening the panel in place. If a
+device change loses its reply, check the current name or room without
+resending the change. The original uncertain outcome remains visible.
+
 Upgrading preserves the integration entry and existing light templates.
 Back up Home Assistant before installation. Review the
 [light migration steps](docs/USO_QUOTIDIANO_IT.md#migrare-una-luce-già-presente-senza-accenderla)

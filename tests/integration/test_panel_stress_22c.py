@@ -121,5 +121,27 @@ class InterruptedQueue(unittest.TestCase):
           assert.deepEqual(selected(),[]);
           assert.equal(queuePreviews.size,0);
           assert.match(state.interruptedQueue,/Invio interrotto/);
+          // A failed startup or second reload must not erase the warning.
+          assert.equal(storage.get(QUEUE_SENDING_KEY),"1");
+          loadQueueState();reconcileQueueWithPlanRows();
+          assert.match(state.interruptedQueue,/Invio interrotto/);
+          assert.deepEqual(selected(),[]);
+          setStatus = ()=>{};
+          let complete = false;
+          authFetch = async () => ({ok:true,text:async()=>JSON.stringify({
+            ok:true, report_file:"read.json",report_revision:complete?"b":"a"
+          })});
+          loadData = async () => {
+            state.data.reports.inventory = {
+              available:true, generated_at:new Date().toISOString(), file:"read.json",revision:complete?"b":"a",
+              groups_complete:complete,endpoints_complete:true,counts:{endpoints:0,groups:0,members:0},
+              data:{endpoints:[],groups:[],members:[]}
+            };
+          };
+          await runAction("refresh_inventory");
+          assert.equal(storage.get(QUEUE_SENDING_KEY),"1");
+          complete=true;
+          await runAction("refresh_inventory");
           assert(!storage.has(QUEUE_SENDING_KEY));
+          assert.equal(state.interruptedQueue,"");
         """)

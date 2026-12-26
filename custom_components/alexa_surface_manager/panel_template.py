@@ -17,7 +17,7 @@ _HEAD = """<!doctype html>
 """
 _MID = """  </style>
 </head>
-<body>
+<body data-starting>
   <header>
     <div class="workspace-title">
       <h1>Alexa Surface Manager</h1>
@@ -39,6 +39,11 @@ _MID = """  </style>
       <nav id="view-tabs" class="view-tabs" role="tablist" aria-label="Sezioni"></nav>
     </details>
   </header>
+  <section id="panel-start" aria-labelledby="panel-start-title" aria-live="polite">
+    <h2 id="panel-start-title">Apertura del pannello…</h2>
+    <p id="panel-start-help">Leggo i dati salvati in Home Assistant.</p>
+    <button id="panel-retry" class="primary" type="button" hidden>Riprova ad aprire il pannello</button>
+  </section>
   <main>
     <section id="overview" class="overview" data-views="dashboard">
       <article id="device-card" aria-labelledby="device-card-title" hidden></article>

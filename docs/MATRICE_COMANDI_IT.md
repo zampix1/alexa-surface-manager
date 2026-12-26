@@ -2,6 +2,20 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 24C
+
+| Cosa vedi | Cosa fare | Effetto |
+|---|---|---|
+| «Il pannello non si è aperto» | Segui l'indicazione su accesso, integrazione o connessione. Premi **Riprova ad aprire il pannello**. | Rilegge i dati salvati in Home Assistant. |
+| Lettura dell'elenco fallita | In **Casa** premi **Leggi dispositivi e stanze**. Se serve, ricollega prima Alexa Media Player. | Ricontrolla l'accesso e, se riesce, legge l'elenco. Il confronto richiede dati completi. |
+| «Invio interrotto» dopo aver ricaricato la pagina | Aggiorna l'elenco in **Casa**, cerca il dispositivo e controlla nome e stanze. | Una lettura completa e attuale toglie l'avviso. Verifica tu il risultato della modifica. |
+| Una rinomina, un'aggiunta o una rimozione è rimasta incerta | Se disponibile, premi **Ricontrolla il dispositivo** nell'esito della modifica. | Legge di nuovo l'elenco. Se il risultato coincide, **Attività** mostra «Stato ricontrollato» e conserva l'incertezza della risposta originale. |
+| Spostamento incerto | Usa **Rileggi le stanze** se proposto. | Verifica partenza e destinazione. Se il dispositivo compare in entrambe, controlla quale appartenenza conservare. |
+
+Nessuno di questi pulsanti ripete una modifica. Se trovi già il nome o la
+stanza richiesti, fermati. Se la verifica resta incompleta, controlla
+anche nell'app Alexa prima di preparare una nuova proposta.
+
 ## Fase 24B
 
 Se aggiorni dalla beta.2, mantieni la voce esistente. In **Configura**

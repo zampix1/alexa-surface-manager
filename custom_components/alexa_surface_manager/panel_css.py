@@ -999,6 +999,17 @@ PANEL_CSS = """    :root {
     }
 
     [hidden] { display: none !important; }
+    body[data-starting] main,
+    body[data-starting] header > :not(.workspace-title),
+    body[data-starting] .workspace-title > :not(h1) { display:none !important; }
+    #panel-start {
+      max-width: 36rem; margin: clamp(16px, 6vh, 60px) auto; padding: 20px;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+    }
+    #panel-start h2 { margin: 0; font-size: 19px; }
+    #panel-start p { line-height: 1.55; }
+    #panel-retry { min-height: 44px; }
+    @media (max-width: 620px) { #panel-start { margin: 16px 12px; } }
     .overview { max-width: 1180px; margin: 0 auto; }
     .overview-path { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 18px 0 28px; list-style: none; }
     .overview-path li { border-top: 2px solid var(--line); padding: 12px 0; }

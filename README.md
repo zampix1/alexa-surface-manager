@@ -21,6 +21,9 @@ to use the original layout or **Vista guidata** to come back. ASM remembers
 explicit choices in this browser when local storage is available. The
 published beta.2 predates the guided layout.
 
+If opening fails, follow the message about access or connectivity, then
+choose **Riprova ad aprire il pannello**. This only reads saved reports.
+
 Select **Leggi dispositivi e stanze**, then **Confronta con Home Assistant**
 to compare room assignments. Both save reports without changing Alexa.
 Search by name or entity ID to open a device. In **Stanze**, pick a room and
@@ -99,6 +102,12 @@ through new, independently reviewed changes. During a move ASM checks that
 the device is in the destination before removing the old membership.
 If the catalog is inconsistent, refresh it and inspect both rooms before
 retrying. See the [recovery steps](docs/MANUALE_UTENTE_IT.md#tornare-alla-situazione-precedente).
+
+If a reply is lost, check **Attività**. Use **Ricontrolla il dispositivo**
+for an uncertain rename or single room edit, or **Rileggi le stanze** for a
+move, when offered. Both read the inventory. If it already shows the
+requested result, stop there. After a reload, refresh the list in **Casa**
+and check the device before preparing another change.
 
 ## Getting started
 
