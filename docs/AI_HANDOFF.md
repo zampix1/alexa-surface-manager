@@ -1,5 +1,22 @@
 # Beta validation record
 
+## Phase 23G · White temperature limits
+
+**2026-12-26 · Lab installation and physical template check.** New
+HA state and verified Matter actions read both bulb limits on each
+request. Positive integer Kelvin requests outside a valid range use the
+nearest endpoint. Missing or invalid limits leave the original request
+for service validation. Script actions and direct service checks are
+unchanged. See the [upgrade instructions](USO_QUOTIDIANO_IT.md#quando-il-bianco-richiesto-supera-i-limiti-della-lampadina).
+
+The [test matrix](MATRICE_SERVIZI_14A_IT.md#fase-23g) separates virtual
+Core checks from physical HA feedback. The lab runs the new generator.
+For the physical test only the generated temperature expression was
+updated, with the previous controller still installed. A local preset
+override is no longer needed. This completes the deferred switched-bulb
+exercise from 23F. There is no automatic rewrite of existing YAML.
+The development manifest still identifies beta.2.
+
 ## Phase 23F · Read-only migration preparation
 
 **2026-12-22 · No deployment.** The [migration checklist](USO_QUOTIDIANO_IT.md#migrare-una-luce-già-presente-senza-accenderla)

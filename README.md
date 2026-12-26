@@ -315,6 +315,9 @@ Only an observed command can establish how Alexa interpreted a spoken request.
   direct Matter verification or **ASM con verifica tramite Home Assistant**
   for other registered bulbs. The latter waits for HA state reports. For
   tunable white only, select brightness and white temperature explicitly.
+  New HA state and verified Matter templates adapt white presets to the
+  bulb's reported Kelvin range. To update an existing light, follow the
+  [temperature guide](docs/USO_QUOTIDIANO_IT.md#quando-il-bianco-richiesto-supera-i-limiti-della-lampadina).
   The [virtual light checks](docs/MATRICE_SERVIZI_14A_IT.md#fase-23e)
   cover power recovery, brightness, white temperature and color. An
   integration can report a change before the lamp responds physically.

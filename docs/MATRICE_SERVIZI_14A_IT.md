@@ -1,4 +1,26 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23F
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–23G
+
+## Fase 23G
+
+**26 dicembre 2026 · Limiti del bianco.** Il servizio 27 genera l'azione
+`set_temperature` per i controller HA e Matter. L'azione legge i limiti
+della lampadina prima di inviare la richiesta al servizio 59. Il servizio
+continua a verificare i comandi diretti. Le prove precedenti restano
+valide per le versioni indicate.
+
+| Prova | Riscontro |
+|---|---|
+| Laboratorio, Core 2026.12.2 | Installazione verificata dopo il riavvio. 54 file, 60 servizi, 253 campi, 19 ID diagnostici e report conservati. |
+| Luce virtuale da 2000 a 6500 K | Alla prima accensione 7000 K diventano 6500 K. A luce accesa 1500 K diventano 2000 K. Il valore 4321 K resta invariato. Un invio per richiesta. |
+| Cambio dei limiti durante la prova | La stessa luce passa a 2700–5000 K. Le richieste di 2200 e 6500 K diventano rispettivamente 2700 e 5000 K. |
+| Protezioni | La richiesta diretta di 1500 K al servizio 59 resta bloccata. Le prove locali coprono anche limiti assenti o incoerenti e valori in mired. |
+| Luce fisica con verifica HA | Richiesti 7100, 1700 e 4000 K. Il dispositivo riporta 6500, 2000 e 3999 K. Livello costante a 20/255. |
+| Echo tramite comandi testuali | Bianco freddo 6500 K, bianco caldo 2199 K. Nessun comando ad altre luci o tapparelle durante le richieste. Spegnimento finale e assorbimento di 0 W. |
+
+Il riscontro dei Kelvin proviene dall'integrazione della lampadina.
+Il misuratore sul relè conferma l'assorbimento. Non sono state eseguite
+misure ottiche o prove del microfono. Per il percorso Matter la nuova
+conversione è stata verificata con simulazioni locali.
 
 ## Fase 23F
 

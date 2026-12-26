@@ -233,6 +233,7 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
             {"1/768/8": 2, "1/768/0": 0, "1/768/1": 254, "1/768/7": 286},
         ]
         env = NativeEnvironment()
+        env.globals["state_attr"] = lambda entity, key: states[entity].attributes.get(key)
         with tempfile.TemporaryDirectory() as root, patch.object(bridge, "HAMasterPort", return_value=port):
             hass.config = NS(config_dir=root)
             directory = Path(root) / "fixture"

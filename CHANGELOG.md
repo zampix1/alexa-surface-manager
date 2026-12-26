@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased · Phase 23G
+
+- New HA state and verified Matter light templates use the nearest
+  supported white temperature when a request falls outside the bulb's
+  reported range. This also covers legacy mired inputs. Existing YAML
+  requires a [manual update](docs/USO_QUOTIDIANO_IT.md#quando-il-bianco-richiesto-supera-i-limiti-della-lampadina).
+  Direct service checks and script-based actions are unchanged.
+
 ## Unreleased · Phase 23E
 
 - Keep the bulb's exact white temperature and slider limits in new

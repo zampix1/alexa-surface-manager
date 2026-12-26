@@ -93,8 +93,13 @@ class VerifiedMatterCreatePlanTest(unittest.TestCase):
                 self.assertIs(data["confirm"], True)
                 self.assertEqual(data["operation"], "turn_off" if name == "turn_off" else "turn_on")
         self.assertNotIn("brightness", light["turn_off"][0]["data"])
-        self.assertEqual(light["set_temperature"][0]["data"]["color_temp_kelvin"],
-                         "{{ color_temp_kelvin | default(none) }}")
+        temp = NativeEnvironment().from_string(light["set_temperature"][0]["data"]["color_temp_kelvin"])
+        def limits(entity, key):
+            self.assertEqual(entity, self.data["feature_entity"])
+            return {"min_color_temp_kelvin": 2700, "max_color_temp_kelvin": 5000}[key]
+
+        for requested, expected in ((2200, 2700), (4321, 4321), (7000, 5000)):
+            self.assertEqual(temp.render(color_temp_kelvin=requested, state_attr=limits), expected)
         self.assertEqual(light["set_hs"][0]["data"]["hs_color"], ["{{ h }}", "{{ s }}"])
         self.assertEqual(light["set_rgb"][0]["data"]["rgb_color"], ["{{ r }}", "{{ g }}", "{{ b }}"])
         self.assertNotIn("script.matter_shelly_master", row["snippets"]["package_yaml"])

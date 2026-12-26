@@ -4153,7 +4153,18 @@ def _master_feature_template_snippet(
             f"{{% set low = state_attr('{feature_entity}', 'min_color_temp_kelvin') | int(0) %}}"
             f"{{% set high = state_attr('{feature_entity}', 'max_color_temp_kelvin') | int(0) %}}"
         )
-        kelvin = "{{ color_temp_kelvin | default(none) }}"
+        # Voice presets can be outside the bulb's range. Normalize only
+        # generated actions, leaving direct service validation unchanged.
+        # Never use the slider's presentation defaults as device limits.
+        kelvin = (
+            f"{{% set low = state_attr('{feature_entity}', 'min_color_temp_kelvin') %}}"
+            f"{{% set high = state_attr('{feature_entity}', 'max_color_temp_kelvin') %}}"
+            "{% set k = color_temp_kelvin if color_temp_kelvin is defined and color_temp_kelvin is not none "
+            "else (1000000 / (color_temp | float)) | round(0) | int %}"
+            "{{ [[k, low] | max, high] | min "
+            "if k is integer and k > 0 and low is integer and high is integer and 0 < low <= high "
+            "else k }}"
+        )
         if ha_state:
             # A round trip through integer mireds clips the high end of
             # the slider and changes the reported white temperature.
@@ -4165,8 +4176,6 @@ def _master_feature_template_snippet(
             )
             light["min_kelvin"] = limits + "{{ low if 0 < low <= high else 1801 }}"
             light["max_kelvin"] = limits + "{{ high if 0 < low <= high else 6535 }}"
-            kelvin = ("{{ color_temp_kelvin if color_temp_kelvin is defined and color_temp_kelvin "
-                      "else (1000000 / (color_temp | float)) | round(0) | int }}")
         else:
             light["min_mireds"] = limits + "{{ (1000000 / high) | round(0) | int if 0 < low <= high else 153 }}"
             light["max_mireds"] = limits + "{{ (1000000 / low) | round(0) | int if 0 < low <= high else 555 }}"

@@ -98,8 +98,32 @@ class StatePlan(unittest.TestCase):
         action = snippet["template"][0]["light"][0]["set_temperature"][0]
         self.assertEqual(action["service"], "alexa_surface_manager.control_master_light")
         temp = NativeEnvironment().from_string(action["data"]["color_temp_kelvin"])
+        limits = {"min_color_temp_kelvin": 2000, "max_color_temp_kelvin": 6500}
+        temp.globals["state_attr"] = lambda _, key: limits[key]
         self.assertEqual(temp.render(color_temp=250), 4000)
         self.assertEqual(temp.render(color_temp_kelvin=2700, color_temp=250), 2700)
+        self.assertEqual(temp.render(color_temp=143), 6500)
+        self.assertEqual(temp.render(color_temp=600), 2000)
+
+    def test_white_presets_follow_current_bulb_limits_without_implicit_defaults(self):
+        light = yaml.safe_load(plan()["snippets"]["package_yaml"])["template"][0]["light"][0]
+        temp = NativeEnvironment().from_string(light["set_temperature"][0]["data"]["color_temp_kelvin"])
+        attrs = {}
+
+        def state_attr(entity, key):
+            self.assertEqual(entity, FEATURE)
+            return attrs.get(key)
+
+        for low, high in ((2000, 6500), (2700, 4500), (3500, 3500), (1800, 8000)):
+            attrs.update(min_color_temp_kelvin=low, max_color_temp_kelvin=high)
+            for value in (1500, low, 4321, high, 7000):
+                self.assertEqual(temp.render(state_attr=state_attr, color_temp_kelvin=value),
+                                 min(high, max(low, value)))
+            for invalid in (0, -1, True, 4000.5):
+                self.assertEqual(temp.render(state_attr=state_attr, color_temp_kelvin=invalid), invalid)
+        for low, high in ((None, None), (0, 5000), (7000, 2000), (None, 4500), (2000, "bad")):
+            attrs.update(min_color_temp_kelvin=low, max_color_temp_kelvin=high)
+            self.assertEqual(temp.render(state_attr=state_attr, color_temp_kelvin=7100), 7100)
 
 
 class StateControl(unittest.IsolatedAsyncioTestCase):
@@ -163,6 +187,7 @@ class StateControl(unittest.IsolatedAsyncioTestCase):
     async def test_real_generated_action_with_delayed_reconnect_and_off(self):
         action = self.light["set_temperature"][0]["data"]
         env = NativeEnvironment()
+        env.globals["state_attr"] = lambda entity, key: self.states[entity].attributes.get(key)
         data = {k: env.from_string(v).render(color_temp=250, brightness=20) if isinstance(v, str) else v
                 for k, v in action.items()}
         await bridge.handle_control_master_light(self.hass, NS(

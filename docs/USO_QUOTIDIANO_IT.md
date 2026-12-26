@@ -432,6 +432,26 @@ va nei dati del servizio. Il campo di conferma della coda accetta solo `EXECUTE`
    la relazione fra le entità e l'esposizione ad Alexa. Il wizard genera un
    piano locale. L'installazione richiede un intervento manuale.
 
+### Quando il bianco richiesto supera i limiti della lampadina
+
+Se Alexa chiede 7000 K per il bianco freddo e la lampadina arriva a
+6500 K, la luce composta usa 6500 K. Vale anche per il bianco caldo.
+Una richiesta di 2200 K su una lampadina che parte da 2700 K diventa
+2700 K. I valori già compresi nell'intervallo restano invariati.
+
+I nuovi template con verifica tramite Home Assistant o Matter leggono
+il minimo e il massimo dichiarati dalla lampadina a ogni comando.
+Se manca un limite o la coppia è incoerente, il template passa il
+valore originale al controller per i controlli previsti. Le chiamate
+dirette al servizio e gli script esistenti conservano le proprie regole.
+
+Per una luce già gestita dal controller ASM, salva il package, genera
+un'anteprima con gli stessi componenti e la stessa modalità e confronta
+il blocco `set_temperature`. Sostituisci solo l'espressione
+`data.color_temp_kelvin` di quell'azione, conservando nome, ID e
+`unique_id`. Convalida la configurazione e ricarica i template.
+L'aggiornamento di ASM da solo lascia invariati i file già creati.
+
 ### Verifica tramite Home Assistant
 
 Seleziona **ASM con verifica tramite Home Assistant** per una lampadina
