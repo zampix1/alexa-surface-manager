@@ -243,9 +243,11 @@ Use these steps in place of copying the ZIP. Keep one installation method.
 **Already on beta.2?** Reinstalling the tag gives you the published
 interface. The guided interface requires the beta.3 candidate. Keep your
 current entry and light templates. They are never rewritten on upgrade.
-The [upgrade test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24b) used the
-public beta.2 and a local source for beta.3. The public update will need
-verification after tagging. For version checks and rollback, see the
+The [upgrade test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24c) used the
+public beta.2 and a local source for beta.3. The candidate on `main`
+also declares the **Other ecosystems** category. Repository validation
+does not publish an update or add ASM to the default catalog.
+For version checks and rollback, see the
 [installation contract](docs/INSTALLATION_CONTRACT.md#marketplace).
 The standalone HACS integration on earlier Core versions remains untested.
 

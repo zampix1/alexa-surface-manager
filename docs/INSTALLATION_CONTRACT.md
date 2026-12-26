@@ -7,7 +7,9 @@ verified a fresh installation and an upgrade from the published beta.2
 with the integrated Marketplace on Core 2026.12.2. A local test catalog
 served the corrected beta.3 candidate. The [24C rerun](MATRICE_SERVIZI_14A_IT.md#fase-24c)
 covered the revised panel, including rollback of a damaged update.
-A public update requires a release.
+The [24D package](AI_HANDOFF.md#phase-24d--github-validation) adds the
+`other_ecosystems` category to that build's manifest. Its ZIP has a new
+digest. A public update requires a release.
 See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 ## 1. Required

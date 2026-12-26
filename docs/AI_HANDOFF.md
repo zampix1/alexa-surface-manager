@@ -1,5 +1,37 @@
 # Beta validation record
 
+## Phase 24D · GitHub validation
+
+**2026-12-26 · Candidate `0.1.0-beta.3`.** Synced the 20 pending commits
+to the public `main` branch through `184dc17`. All three hosted checks
+passed. [HACS reported a missing category](https://github.com/zampix1/alexa-surface-manager/actions/runs/51882630155).
+The [corrected revision](https://github.com/zampix1/alexa-surface-manager/commit/7e337428244f1973b1eef7793c00f19fc8d2c76c)
+declares [Other ecosystems](https://contributors.home-assistant.io/core/integrations/categories/#other-ecosystems).
+The package test checks this field in the ZIP.
+
+| Hosted check on `7e33742` | Result |
+|---|---|
+| [Tests](https://github.com/zampix1/alexa-surface-manager/actions/runs/51883171454) | Passed on Linux. All 1,111 integration tests and 69 of 70 repository tests passed. The Windows path test was skipped here and passed locally on Windows. The Unix permission test passed on Linux. |
+| [Hassfest](https://github.com/zampix1/alexa-surface-manager/actions/runs/51883171482) | Passed. |
+| [HACS](https://github.com/zampix1/alexa-surface-manager/actions/runs/51883171443) | Passed, including category validation. The warning was resolved. |
+
+The previous whitespace check examined only uncommitted edits. A local
+fixture reproduced a false pass on a clean checkout with committed trailing
+spaces. The new check rejected it and passed after correction. The hosted
+job checked `184dc17..7e33742`. The initial `5c0cc77..184dc17` range was
+also checked locally.
+
+The manual archive matches all 54 integration files in the tested commit.
+Its SHA-256 is `d8ff5ee50e123f8a934b66022823d2ed24dcad5424b743f98875ab6eb12ad475`.
+Compared with the lab build installed in 24C, only the category in
+`manifest.json` changed. The 24D archive has not been installed in the lab.
+
+**Next.** Recheck the three hosted results on the exact revision selected
+for tagging. Verify the ZIP against that revision. Publishing beta.3 and
+testing the update offered to a beta.2 installation remain separate steps.
+The [24C usability exercise](#phase-24c--first-access-and-error-recovery)
+was scripted. Independent first-use feedback remains useful.
+
 ## Phase 24C · First access and error recovery
 
 **2026-12-26 · Core 2026.12.2.** The current lab build supersedes the
@@ -29,11 +61,9 @@ The main lab Marketplace record still tracks the published beta.2.
   integration tests passed. Of 70 repository tests, 69 passed on Windows
   and the permission case passed as an unprivileged user on Linux.
 
-**Still open.** This was a scripted usability walkthrough. Observe a
-first-time user recovering without coaching for independent feedback.
-Run hosted Tests, Hassfest and HACS on the release revision. Verify the
-actual update offer and download after publication. No tag or release
-was created in this phase.
+**Scope.** This was a scripted usability walkthrough. Hosted validation
+followed in [24D](#phase-24d--github-validation). No tag or release
+was created in 24C.
 
 ## Phase 24B · Marketplace installation and upgrade
 
