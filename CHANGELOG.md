@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 · Unreleased
+## 0.1.0 · 2026-12-28
 
 First regular release, prepared from [beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3).
 The integration code, panel, 60 services, 253 fields and confirmation
@@ -12,13 +12,13 @@ entry in the bundled changelog differ inside the installation package.
 - **From beta.1 or beta.2** read the [beta.3 changes](#010-beta3--2026-12-26)
   for the guided panel, recovery checks and composite light controls.
 - **Installation** follows the [regular release channel](README.md#marketplace-hacs).
-  Once published, choose `0.1.0` with prereleases disabled. Back up
+  Choose `0.1.0` with prereleases disabled. Back up
   Home Assistant, use your existing installation method, restart and
   refresh the inventory in **Casa**.
 
 The [public Marketplace test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24f)
-covered beta.2 to beta.3. Verification of the public 0.1.0 download and
-upgrade will follow publication.
+covered beta.2 to beta.3. See the [validation record](docs/AI_HANDOFF.md)
+for the checks performed on each build.
 
 ## 0.1.0-beta.3 · 2026-12-26
 

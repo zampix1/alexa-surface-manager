@@ -114,9 +114,9 @@ and check the device before preparing another change.
 **Upgrading from a beta?** Back up Home Assistant and keep your existing
 installation method, configuration entry and light templates. Version
 `0.1.0` uses the same integration code as beta.3. You can leave prereleases
-disabled. Check [Releases](https://github.com/zampix1/alexa-surface-manager/releases)
-for the published version before installing. If you already use beta.3,
-you can continue using it until `0.1.0` appears.
+disabled. In **Settings → Updates**, check that **Alexa Surface Manager**
+offers `0.1.0`. After updating, restart Home Assistant and refresh the
+inventory in **Casa**.
 
 The manual ZIP and the built-in Marketplace were tested on a separate
 Home Assistant OS 18.4 instance with Core 2026.12.2 and Alexa Media
@@ -239,7 +239,7 @@ Use these steps in place of copying the ZIP. Keep one installation method.
    and check that the proposed version is `0.1.0`. If a short commit ID
    appears, open **Install another version** and check for the release tag.
    If missing, refresh the repository information and check Releases.
-4. Install and restart Home Assistant if requested. On first installation
+4. Install and restart Home Assistant. On first installation
    add ASM under **Devices & services**. On upgrade keep the existing entry.
    Choose **Settings → Updates** for subsequent updates.
 
