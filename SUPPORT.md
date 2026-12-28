@@ -1,7 +1,7 @@
 # Support
 
-This is a public beta. Support is best-effort, with no
-guaranteed response time.
+Support is best-effort, with no guaranteed response time. Include the
+installed ASM version and whether you used Marketplace or the manual ZIP.
 
 ## Test scope
 

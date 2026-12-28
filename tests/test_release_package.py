@@ -15,6 +15,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 import zipfile
 from pathlib import Path
@@ -37,9 +38,9 @@ _check_spec.loader.exec_module(check_release_zip)
 
 EXPECTED_SERVICE_COUNT = 60
 
-# Target prerelease. manifest.json is the single
+# Target release. manifest.json is the single
 # authoritative version source; everything else must agree with it.
-INTENDED_VERSION = "0.1.0-beta.3"
+INTENDED_VERSION = "0.1.0"
 
 # R2-B1: the pre-rename integration domain. Only its profanity prefix is
 # scanned for, so every case/separator variant is caught in one pass.
@@ -234,24 +235,27 @@ class ReleasePackageTest(unittest.TestCase):
                 )
 
     def test_version_is_consistent_everywhere(self) -> None:
-        # manifest.json (authoritative), pyproject.toml, the component
-        # changelog and the default ZIP filename must all agree on the
-        # intended prerelease version.
+        # A substring match for 0.1.0 would also accept 0.1.0-beta.3.
         with zipfile.ZipFile(self.zip_path) as zf:
             manifest = json.loads(
                 zf.read("custom_components/alexa_surface_manager/manifest.json")
             )
         self.assertEqual(manifest["version"], INTENDED_VERSION)
         pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn(f'version = "{INTENDED_VERSION}"', pyproject)
-        component_changelog = (
-            REPO_ROOT / "custom_components/alexa_surface_manager/CHANGELOG.md"
-        ).read_text(encoding="utf-8")
-        self.assertIn(f"## {INTENDED_VERSION}", component_changelog)
-        for path in ("CHANGELOG.md", "docs/MANUALE_UTENTE_IT.md", "docs/RIFERIMENTO_SERVIZI_IT.md"):
+        self.assertEqual(tomllib.loads(pyproject)["project"]["version"], INTENDED_VERSION)
+        headers = {
+            "CHANGELOG.md": f"## {INTENDED_VERSION}",
+            "custom_components/alexa_surface_manager/CHANGELOG.md": f"## {INTENDED_VERSION}",
+            "docs/MANUALE_UTENTE_IT.md": f"**Versione {INTENDED_VERSION} ",
+            "docs/RIFERIMENTO_SERVIZI_IT.md": f"> **Versione {INTENDED_VERSION}.**",
+        }
+        for path, prefix in headers.items():
             with self.subTest(path=path):
                 header = (REPO_ROOT / path).read_text(encoding="utf-8").splitlines()[2]
-                self.assertIn(INTENDED_VERSION, header)
+                if prefix.startswith("##"):
+                    self.assertEqual(header.partition(" · ")[0], prefix)
+                else:
+                    self.assertTrue(header.startswith(prefix), header)
 
     def test_default_zip_filename_matches_intended_version(self) -> None:
         self.assertEqual(

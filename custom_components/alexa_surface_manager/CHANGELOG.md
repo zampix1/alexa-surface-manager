@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0
+
+- First regular release with the same integration code, panel, service
+  schemas and confirmation rules as 0.1.0-beta.3.
+- Keep your existing configuration and light templates. Restart Home
+  Assistant after upgrading and refresh the inventory in **Casa**.
+
 ## 0.1.0-beta.3 · Candidate
 
 - Retry opening the panel after a failed read. A failed inventory read

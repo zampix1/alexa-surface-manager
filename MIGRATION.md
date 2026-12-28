@@ -72,7 +72,7 @@ Mode-B differences at a glance:
 - You have admin access to Home Assistant and file-level access to
   `<config>` (SSH, Samba or console).
 - The new component version to install is at hand: the release ZIP built by
-  `scripts/build_release_zip.py` (prerelease `0.1.0-beta.3`) or a
+  `scripts/build_release_zip.py` for the target version or a
   checkout of this repository at the corresponding commit.
 - A maintenance window: Alexa-related automations can be left broken until
   section 12 is finished.

@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        The **technical preview** prioritizes reliability, safeguards and portability.
-        Feature requests are welcome but may wait until after the public beta.
+        Describe the task you want to complete and how you handle it today.
+        Use fictional device and room names in examples.
   - type: textarea
     id: problem
     attributes:

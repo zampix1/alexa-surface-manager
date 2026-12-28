@@ -94,7 +94,7 @@ It reports missing, extra and changed files even when both manifests
 have the same version. The check runs locally and in the test workflow.
 Use a new version for a release so that the update entity can offer it.
 
-During the beta, setup flows and internal contracts may change. Read the
+During 0.x, setup flows and internal contracts may change. Read the
 [changelog](CHANGELOG.md) before upgrading. Breaking public service changes
 during `0.x` require a minor version bump and an explicit changelog entry.
 Installations using a legacy domain must follow the [migration guide](MIGRATION.md).

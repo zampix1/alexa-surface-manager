@@ -5,12 +5,12 @@ Alexa's device and room inventory with Home Assistant. Use it to investigate
 duplicate device names, missing room assignments and differences between
 what Home Assistant exposes and what Alexa has actually added.
 
-[**Beta 0.1.0-beta.3**](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3) · [Guida in italiano](docs/USO_QUOTIDIANO_IT.md) · [Project history](HISTORY.md)
+[**0.1.0 release notes**](CHANGELOG.md) · [Published versions](https://github.com/zampix1/alexa-surface-manager/releases) · [Guida in italiano](docs/USO_QUOTIDIANO_IT.md) · [Project history](HISTORY.md)
 
 ASM began on **4 July 2026** as a way to check why an Echo might control
 the wrong light. The first public beta followed on **15 December 2026**.
 
-## First visit with 0.1.0-beta.3
+## First visit with 0.1.0
 
 After installing or updating, restart Home Assistant and check the
 installed version. Start with **Casa → Leggi dispositivi e stanze** to
@@ -111,13 +111,12 @@ and check the device before preparing another change.
 
 ## Getting started
 
-**Upgrading from beta.1 or beta.2?** Back up Home Assistant and use your existing
-installation method. In Marketplace, include prereleases and check
-**Settings → Updates**. If the offer is missing, refresh the repository.
-Select **Update** for `0.1.0-beta.3` when offered. Restart Home Assistant
-and check the installed version. Keep your existing integration entry.
-See the [changelog](CHANGELOG.md) for fixes to brightness and color
-verification on Matter lights with switched power.
+**Upgrading from a beta?** Back up Home Assistant and keep your existing
+installation method, configuration entry and light templates. Version
+`0.1.0` uses the same integration code as beta.3. You can leave prereleases
+disabled. Check [Releases](https://github.com/zampix1/alexa-surface-manager/releases)
+for the published version before installing. If you already use beta.3,
+you can continue using it until `0.1.0` appears.
 
 The manual ZIP and the built-in Marketplace were tested on a separate
 Home Assistant OS 18.4 instance with Core 2026.12.2 and Alexa Media
@@ -209,8 +208,10 @@ or a policy file. The minimum Home Assistant version is still unverified.
 
 1. Install **Alexa Media Player** (`alexa_media`). If you plan to connect
    later, leave the ASM account field empty.
-2. Download [the beta.3 installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0-beta.3/alexa_surface_manager-0.1.0-beta.3.zip).
-   Compare its SHA-256 with the ZIP entry in [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0-beta.3/SHA256SUMS.txt).
+2. Open [Releases](https://github.com/zampix1/alexa-surface-manager/releases)
+   and look for `0.1.0`. Under **Assets**, download
+   `alexa_surface_manager-0.1.0.zip` and `SHA256SUMS.txt` from the same
+   release. Compare the ZIP's SHA-256 with its entry in that file.
    Extract it and copy `custom_components/alexa_surface_manager/` into
    `<config>/custom_components/`. Keep a single `custom_components` level.
    Restart Home Assistant.
@@ -234,15 +235,15 @@ Use these steps in place of copying the ZIP. Keep one installation method.
    `https://github.com/zampix1/alexa-surface-manager`.
    [Connect GitHub](https://www.home-assistant.io/integrations/marketplace/#connecting-github)
    when prompted. Select **Integration** if asked.
-3. Open **Alexa Surface Manager**. Select the prerelease `0.1.0-beta.3`
-   explicitly. Use **Install another version** if the default is a short
-   commit ID. Check the selected tag before confirming.
+3. Open **Alexa Surface Manager**. Leave **Pre-releases included** off
+   and check that the proposed version is `0.1.0`. If a short commit ID
+   appears, open **Install another version** and check for the release tag.
+   If missing, refresh the repository information and check Releases.
 4. Install and restart Home Assistant if requested. On first installation
    add ASM under **Devices & services**. On upgrade keep the existing entry.
-   Keep prereleases enabled for beta updates.
    Choose **Settings → Updates** for subsequent updates.
 
-**Already on beta.2?** Keep your current entry and light templates.
+**After an update** keep your current entry and light templates.
 Restart Home Assistant even if the update disappears from the list as
 soon as the download finishes. Reopen ASM and refresh the inventory in
 **Casa**. Choose **Vista guidata** if the panel opens in classic mode.
@@ -354,7 +355,7 @@ Only an observed command can establish how Alexa interpreted a spoken request.
   check the time of the next HA report. Refreshing reads local HA states
   without sending commands. See the [status guide](docs/USO_QUOTIDIANO_IT.md#come-leggere-lo-stato-di-una-luce-composta).
 - **Compatibility.** Untested regions, new Amazon account onboarding and
-  custom skill provisioning are outside the beta scope. See the
+  custom skill provisioning are outside the supported scope. See the
   [current validation notes](docs/AI_HANDOFF.md) and [support scope](SUPPORT.md).
 
 ## Settings and removal
@@ -382,8 +383,8 @@ before manual cleanup. Removing ASM leaves Alexa's inventory and your
 
 ## Documentation
 
-The Italian guides and PDFs cover `0.1.0-beta.3`.
-For the previous version see the [beta.2 documentation](https://github.com/zampix1/alexa-surface-manager/tree/0.1.0-beta.2/docs).
+The Italian guides and PDFs cover `0.1.0`. The same panel and service
+examples work with [beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3).
 The catalog has 61 cards for 59 distinct services. Some
 services have more than one preset. The remaining service is the internal
 controller used by light templates.

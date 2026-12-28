@@ -5,7 +5,8 @@ per scegliere tra Marketplace e ZIP e verificare la versione installata.
 
 ASM aiuta a confrontare ciò che esiste in Home Assistant con ciò che Alexa
 conosce, individuare una differenza e preparare una correzione. Parti
-da **Casa** nella [beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3) o da **Panoramica** nella beta.2.
+da **Casa** nella versione `0.1.0` o nella beta.3. Se usi ancora la beta.2,
+parti da **Panoramica**.
 Per controllare una luce bastano i primi tre passi qui sotto.
 
 ## Vista guidata
@@ -13,9 +14,11 @@ Per controllare una luce bastano i primi tre passi qui sotto.
 Al primo accesso si parte da **Casa**. Puoi passare
 alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
 Il browser ricorda la tua scelta se consente il salvataggio locale.
-Se hai ancora la beta.2, aggiorna alla beta.3 per usare la vista guidata.
+Se hai ancora la beta.2, aggiorna ASM per usare la vista guidata.
+Per passare dalla beta.3 alla `0.1.0` conserva la configurazione e gli
+abbinamenti. Puoi disattivare le versioni preliminari nel Marketplace.
 
-**Il Marketplace indica già beta.3 ma vedi ancora il vecchio pannello?**
+**Il Marketplace indica la nuova versione ma vedi ancora il vecchio pannello?**
 Se hai appena scaricato l'aggiornamento, riavvia Home Assistant e riapri
 ASM. Se compare **Vista guidata**, selezionala per tornare a **Casa**.
 Aggiorna l'inventario prima di preparare modifiche. I report salvati

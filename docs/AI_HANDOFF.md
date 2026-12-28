@@ -1,4 +1,32 @@
-# Beta validation record
+# Release validation record
+
+## Phase 25A · Preparing 0.1.0
+
+**2026-12-28 · Regular release candidate.** The
+[HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6531309095)
+requested a regular release so that users can install ASM with
+prereleases disabled. The [reply](https://github.com/hacs/default/pull/16458#issuecomment-8159365655)
+confirms preparation. Catalog inclusion is still pending.
+
+- Compared all 54 package files with the published `0.1.0-beta.3` tag
+  at `0a70661`. Only the manifest version and bundled changelog differ.
+  The panel, service definitions, permissions and light controllers
+  are unchanged. Version tests distinguish `0.1.0` from its betas.
+- Updated the [installation instructions](INSTALLATION_CONTRACT.md#marketplace),
+  [Italian guide](MANUALE_UTENTE_IT.md) and [service reference](RIFERIMENTO_SERVIZI_IT.md).
+  Reviewed both PDFs (19 and 25 pages), their links and all 59 YAML
+  examples against the service schemas without executing any actions.
+- All 1,111 integration tests and 22 Chromium suites passed locally.
+  The 70 repository tests had one platform skip on Windows for file
+  permissions. Check it on Linux. Browser scenarios used synthetic data
+  and a saved first-use response. The lab upgrade recorded below
+  covers the two published betas.
+
+**Before tagging** verify the final commit, checksums, publication date
+and hosted checks. Publish `0.1.0` as a regular release. Verify public
+downloads, a clean installation and the upgrade from beta.3 with
+prereleases disabled before updating the submission links and reporting
+the results in the existing HACS pull request.
 
 ## Phase 24F · Published Marketplace upgrade
 

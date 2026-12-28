@@ -1,6 +1,6 @@
 # Manuale utente di Alexa Surface Manager
 
-**Versione 0.1.0-beta.3 · Primo accesso, controlli e modifiche**
+**Versione 0.1.0 · Primo accesso, controlli e modifiche**
 
 Quando dici «Alexa, spegni le luci», si muove anche una tapparella? Una lampada continua a rispondere insieme alle luci della vecchia stanza? Alexa Surface Manager (ASM) ti aiuta a capire quali dispositivi conosce Alexa, come li riconosce e in quali gruppi li ha inseriti.
 
@@ -10,7 +10,7 @@ Le immagini usano nomi e dispositivi di esempio. La lampada da lettura, prima ne
 
 ## 1. Da dove partire
 
-Controlla prima la versione installata. La **beta.2** si apre in **Panoramica**. Le immagini mostrano la **0.1.0-beta.3**, che al primo accesso si apre in **Casa**. Se hai già scelto la vista classica, il browser può ricordarla.
+Al primo accesso la **0.1.0** si apre in **Casa**, come la beta.3. Se hai già scelto la vista classica, il browser può ricordarla. Le immagini mostrano la stessa interfaccia in entrambe le versioni.
 
 ### Se vedi Casa
 
@@ -24,7 +24,7 @@ Controlla prima la versione installata. La **beta.2** si apre in **Panoramica**.
 
 Se trovi il pulsante **Vista guidata**, premilo per tornare a **Casa**. **Vista classica** ripristina le tre modalità. Il browser ricorda la scelta quando il salvataggio locale è consentito.
 
-Se manca il pulsante, nella beta.2 usa **Panoramica** per le analisi, **Risolvi → Gestisci un dispositivo Alexa** per modificare una stanza e **Strumenti avanzati** per i servizi. Le nuove funzioni guidate richiedono il codice successivo alla beta.2.
+Se manca il pulsante, verifica la versione installata. La beta.2 si apre in **Panoramica** e richiede un aggiornamento per usare la vista guidata.
 
 ## 2. Installazione e aggiornamento
 
@@ -37,16 +37,16 @@ Salva un backup verificato di HA e scegli un solo metodo di installazione. Atten
 Su HA 2026.11 e successivi trovi le funzioni di HACS nel Marketplace.
 
 1. Apri **Impostazioni → Marketplace → Aggiungi da link**. Collega GitHub se richiesto. Incolla `https://github.com/zampix1/alexa-surface-manager` e scegli **Integrazione** se compare la richiesta.
-2. Apri **Alexa Surface Manager** e includi le versioni preliminari. Seleziona **0.1.0-beta.3**. Se compare un codice breve, apri **Installa un’altra versione** e cerca il numero completo prima di confermare.
+2. Apri **Alexa Surface Manager**. Lascia disattivate le versioni preliminari. Seleziona **0.1.0**. Se compare un codice breve, apri **Installa un’altra versione** e controlla il numero completo prima di confermare.
 3. Completa l'installazione e riavvia HA prima di aggiungere l'integrazione.
 
 ### Installazione manuale
 
-Scarica `alexa_surface_manager-0.1.0-beta.3.zip` e confronta la sua impronta SHA-256 con quella in `SHA256SUMS.txt`. Estrai la cartella `alexa_surface_manager` da `custom_components` e copiala sotto `<config>/custom_components/`. Verifica che `manifest.json` sia direttamente in `alexa_surface_manager` e riavvia HA.
+Dalla pagina delle release su GitHub scarica `alexa_surface_manager-0.1.0.zip` e confronta la sua impronta SHA-256 con quella in `SHA256SUMS.txt`. Estrai la cartella `alexa_surface_manager` da `custom_components` e copiala sotto `<config>/custom_components/`. Verifica che `manifest.json` sia direttamente in `alexa_surface_manager` e riavvia HA.
 
 ### Aggiornare una versione esistente
 
-Mantieni la voce già configurata e usa lo stesso metodo di installazione. Con Marketplace aggiorna le informazioni del repository, controlla il numero proposto in **Impostazioni → Aggiornamenti**, aggiorna e riavvia HA. Verifica che la barra laterale e i report siano ancora disponibili.
+Conserva la voce esistente e usa lo stesso metodo di installazione. Se arrivi dalla beta.3, mantieni anche gli abbinamenti delle luci. In **Impostazioni → Aggiornamenti** cerca **0.1.0**. Se manca, aggiorna le informazioni del repository e verifica che la release sia pubblicata. Dopo il download riavvia HA anche se l'avviso è già scomparso. Riapri ASM e aggiorna l'inventario in **Casa**.
 
 ## 3. Collegare l'account giusto
 

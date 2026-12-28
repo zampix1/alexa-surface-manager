@@ -7,7 +7,7 @@ information about your household, devices or credentials.
 ## Reporting a vulnerability
 
 Use **Security → Report a vulnerability** on GitHub if available. Otherwise
-use the private contact channel provided to beta testers. If neither is
+use a private contact channel provided by the maintainer. If neither is
 available, request a private contact without posting any vulnerability details.
 Keep security reports out of public issues, discussions and pull requests.
 

@@ -1,7 +1,11 @@
 # Installation contract
 
-These requirements cover the published prereleases `0.1.0-beta.2` and
-`0.1.0-beta.3`. The [22B trial](MATRICE_SERVIZI_14A_IT.md#fase-22b)
+This guide covers `0.1.0`, the first regular release prepared from
+`0.1.0-beta.3`. Keep your existing entry and light templates. Verify
+that the desired version appears in [Releases](https://github.com/zampix1/alexa-surface-manager/releases)
+before installing. The following installation evidence covers the betas.
+
+The [22B trial](MATRICE_SERVIZI_14A_IT.md#fase-22b)
 used an earlier development revision. The [24B trial](MATRICE_SERVIZI_14A_IT.md#fase-24b)
 verified a fresh installation and an upgrade from the published beta.2
 with the integrated Marketplace on Core 2026.12.2. A local test catalog
@@ -43,7 +47,7 @@ reports and can be optimistic. A missing binding never enables this mode.
    - Leave `account` empty for local setup without an account or automatic
      selection of a single enabled AMP account (see section 4C).
    - `output_dir` defaults to `alexa_surface_manager` under `<config>`.
-   - `room_name_map` accepts a JSON object. In beta.3, the form also
+   - `room_name_map` accepts a JSON object. The form also
      offers editable rows under **Advanced**.
 5. Setup registers the sidebar panel, HTTP views, 60 services and two
    diagnostic entity platforms. It leaves Alexa untouched and creates
@@ -67,21 +71,20 @@ write to the same directory. Use one method for future updates.
    the [Home Assistant device flow](https://www.home-assistant.io/integrations/marketplace/#connecting-github).
    Paste `https://github.com/zampix1/alexa-surface-manager`.
    The detected category should be **Integration**.
-2. Select **Alexa Surface Manager**. Include prereleases and check the
-   proposed version. If needed, use **Menu → Install another version**.
-   Select the published tag `0.1.0-beta.3`. A short commit ID
-   identifies a revision. Confirm only the desired ref.
+2. Select **Alexa Surface Manager**. Leave **Pre-releases included**
+   off for regular releases. Look for `0.1.0`. If a short commit ID
+   appears, use **Menu → Install another version** and confirm only
+   the desired release tag.
 3. After installation, restart when requested. Add the configuration entry
-   only if it does not exist. Keep **Pre-releases included** enabled for
-   beta notifications. Open **Settings → Updates** or the repository page
+   only if it does not exist. Open **Settings → Updates** or the repository page
    to update. The update dialog shows the current and target versions.
 4. Restart Home Assistant after the update. During the beta.2 upgrade
    the update disappeared and both versions already said beta.3 while
    the old panel was still running. After restart, check that both versions
    match, reopen ASM and refresh the inventory in **Casa**.
 
-If beta.3 is missing, check **Pre-releases included** on the existing
-repository and refresh its information. Search for **Alexa Surface Manager**
+If the update is missing, check the published versions and refresh the
+existing repository's information. Search for **Alexa Surface Manager**
 under **Integrations** with category filters cleared. On Core 2026.12.2
 the repository added by link had type `integration` and an empty category
 list, even after refresh. There is no need to remove and add ASM again.
@@ -100,7 +103,9 @@ The published beta.2 has 53 files. The [22B check](MATRICE_SERVIZI_14A_IT.md#fas
 used 54 files from `c07f649`, including `translations/it.json`. Both
 manifests in that comparison say `0.1.0-beta.2`. The published 54-file
 [beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3)
-identifies itself as `0.1.0-beta.3`. For development checks pin a commit, compare the
+identifies itself as `0.1.0-beta.3`. Version `0.1.0` has the same panel and
+file count. Check the exact version in `manifest.json`. For development
+checks pin a commit, compare the
 [archive contents](../CONTRIBUTING.md#versioning) and check the served
 panel after restart. A fresh browser profile opens the guided **Casa**
 view on this revision. A saved classic preference still opens **Panoramica**.
@@ -155,7 +160,7 @@ blank whitespace, missing or duplicate matches and a disabled selected
 entry stop the request. Check the configured account and resolve duplicates
 before retrying. Multi-account use remains outside the tested scope.
 
-In beta.3, setup and options check the
+Setup and options check the
 selector against local AMP entries before saving. With AMP installed but
 no account configured, an empty field allows local setup. Once an account
 has been configured, the empty field needs
@@ -170,7 +175,7 @@ precedence over the original setup value. Older clients that omit this
 field keep their selection. The integration reloads after changes. Review
 new previews before confirming any pending operation.
 
-**D. Invalid configuration/options.** In beta.3, the collapsed
+**D. Invalid configuration/options.** The collapsed
 **Advanced** section contains the report directory, room mapping rows
 and JSON. Each row pairs an HA area name with an Alexa room name. Duplicate
 area rows, empty names, invalid JSON and conflicting changes to both
@@ -194,7 +199,7 @@ write, always under `<config>`; parent-traversal and absolute paths outside
 number of times and raise sanitized errors; HTTP 429 is surfaced as throttling
 and never retried or misread as an auth failure (`test_s4a5`).
 
-## 5. Unsupported in beta.3
+## 5. Unsupported in 0.1.0
 
 - Installation without Alexa Media Player.
 - Multiple Alexa accounts. The `account` selector exists and disambiguation

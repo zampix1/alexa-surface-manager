@@ -143,8 +143,9 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertIn('"frontend"', manifest)
         self.assertIn('"http"', manifest)
         self.assertIn('"config_flow": true', manifest)
-        self.assertIn('"version": "0.1.0-beta.3"', manifest)
-        self.assertIn("## 0.1.0-beta.3", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+        self.assertEqual(json.loads(manifest)["version"], "0.1.0")
+        notes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertEqual(notes.splitlines()[2].split()[:2], ["##", "0.1.0"])
 
     def test_release_docs_include_service_safety_matrix(self) -> None:
         readme = (REPO / "README.md").read_text(encoding="utf-8")
