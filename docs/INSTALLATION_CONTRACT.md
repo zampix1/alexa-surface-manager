@@ -1,9 +1,10 @@
 # Installation contract
 
-This guide covers `0.1.0`, the first regular release prepared from
-`0.1.0-beta.3`. Keep your existing entry and light templates. Verify
-that the desired version appears in [Releases](https://github.com/zampix1/alexa-surface-manager/releases)
-before installing. The following installation evidence covers the betas.
+This guide covers [0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0),
+the first regular release prepared from `0.1.0-beta.3`. Keep your existing
+entry and light templates. The [download check](AI_HANDOFF.md#phase-25c--public-release)
+verified the package against the public tag. The following installation
+evidence covers the betas.
 
 The [22B trial](MATRICE_SERVIZI_14A_IT.md#fase-22b)
 used an earlier development revision. The [24B trial](MATRICE_SERVIZI_14A_IT.md#fase-24b)

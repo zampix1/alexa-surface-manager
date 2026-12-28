@@ -1,5 +1,34 @@
 # Release validation record
 
+## Phase 25C · Public release
+
+**2026-12-28 · [Alexa Surface Manager 0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0).**
+GitHub published the first regular release at 18:13 UTC. The public
+latest-release API returned `0.1.0` with both `draft` and `prerelease`
+set to `false`. The tag points to
+[`4f715db`](https://github.com/zampix1/alexa-surface-manager/commit/4f715dbe06bcd594cd2383b5193a0d466751644e).
+
+- [Tests](https://github.com/zampix1/alexa-surface-manager/actions/runs/52355255444),
+  [Hassfest](https://github.com/zampix1/alexa-surface-manager/actions/runs/52355255414)
+  and [HACS](https://github.com/zampix1/alexa-surface-manager/actions/runs/52355255451)
+  passed on the tagged commit before publication. All 1,111 integration
+  tests passed. Windows and Linux together covered all 70 repository tests.
+- Anonymous downloads of all four assets returned HTTP 200. The ZIP, both
+  Italian PDFs and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/SHA256SUMS.txt)
+  matched the local files byte for byte and agreed with GitHub's asset
+  digests. The three entries in the downloaded checksum file also matched.
+- The [public tag archive](https://github.com/zampix1/alexa-surface-manager/archive/refs/tags/0.1.0.zip)
+  contained 228 files. All 54 installation paths and contents matched the
+  [manual ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/alexa_surface_manager-0.1.0.zip).
+  Both attached PDFs matched their copies in the tag.
+
+**Next · 25D.** Test a clean install and the upgrade from beta.3 in
+Marketplace with prereleases disabled. Verify the offered version, restart,
+loaded panel, service schemas, diagnostics, options and reports. The
+[HACS submission](https://github.com/hacs/default/pull/16458) is separate
+from publication on GitHub. Update its links and report the installation
+results in 25E.
+
 ## Phase 25B · Package verification
 
 **2026-12-28.** A clean build reproduced the 0.1.0 candidate from
@@ -32,10 +61,6 @@ confirms preparation. Catalog inclusion is still pending.
   passed that case. Its Windows path test passed locally. Browser scenarios used synthetic data
   and a saved first-use response. The lab upgrade recorded below
   covers the two published betas.
-
-**Follow-up.** Verify a clean installation and an upgrade from beta.3
-with prereleases disabled before updating the submission links and
-reporting results in the existing HACS pull request.
 
 ## Phase 24F · Published Marketplace upgrade
 

@@ -5,7 +5,7 @@ Alexa's device and room inventory with Home Assistant. Use it to investigate
 duplicate device names, missing room assignments and differences between
 what Home Assistant exposes and what Alexa has actually added.
 
-[**0.1.0 release notes**](CHANGELOG.md) · [Published versions](https://github.com/zampix1/alexa-surface-manager/releases) · [Guida in italiano](docs/USO_QUOTIDIANO_IT.md) · [Project history](HISTORY.md)
+[**0.1.0 release notes**](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0) · [Installation](#installation) · [Guida in italiano](docs/USO_QUOTIDIANO_IT.md) · [Project history](HISTORY.md)
 
 ASM began on **4 July 2026** as a way to check why an Echo might control
 the wrong light. The first public beta followed on **15 December 2026**.
@@ -208,10 +208,10 @@ or a policy file. The minimum Home Assistant version is still unverified.
 
 1. Install **Alexa Media Player** (`alexa_media`). If you plan to connect
    later, leave the ASM account field empty.
-2. Open [Releases](https://github.com/zampix1/alexa-surface-manager/releases)
-   and look for `0.1.0`. Under **Assets**, download
-   `alexa_surface_manager-0.1.0.zip` and `SHA256SUMS.txt` from the same
-   release. Compare the ZIP's SHA-256 with its entry in that file.
+2. Download the [0.1.0 installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/alexa_surface_manager-0.1.0.zip)
+   and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/SHA256SUMS.txt).
+   Compare the ZIP's SHA-256 with its entry in that file. GitHub's
+   **Source code** archives include the entire repository.
    Extract it and copy `custom_components/alexa_surface_manager/` into
    `<config>/custom_components/`. Keep a single `custom_components` level.
    Restart Home Assistant.

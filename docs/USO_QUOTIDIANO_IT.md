@@ -2,6 +2,10 @@
 
 Prima installazione? Segui il [manuale](MANUALE_UTENTE_IT.md#installazione-con-marketplace)
 per scegliere tra Marketplace e ZIP e verificare la versione installata.
+La [0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0)
+è la prima versione ordinaria. Per l'installazione manuale scarica
+[lo ZIP dell'integrazione](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/alexa_surface_manager-0.1.0.zip)
+e controlla la sua impronta in [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/SHA256SUMS.txt).
 
 ASM aiuta a confrontare ciò che esiste in Home Assistant con ciò che Alexa
 conosce, individuare una differenza e preparare una correzione. Parti

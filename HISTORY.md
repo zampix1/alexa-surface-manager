@@ -55,4 +55,12 @@ dated **11 December 2026**.
   after a lost reply and an optional Home Assistant state controller
   for composite lights.
 
+## First regular release
+
+On **28 December 2026**, [0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0)
+brought the beta.3 integration to the regular release channel. Existing
+users could keep their configuration and light templates. The
+[download verification](docs/AI_HANDOFF.md#phase-25c--public-release)
+compared the published installation ZIP with the tagged source.
+
 For changes by version, see the [changelog](CHANGELOG.md).

@@ -2,6 +2,8 @@
 
 ## 0.1.0 · 2026-12-28
 
+[GitHub release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0) · [Installation](README.md#installation) · [Checksums](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/SHA256SUMS.txt)
+
 First regular release, prepared from [beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3).
 The integration code, panel, 60 services, 253 fields and confirmation
 rules are unchanged. Only the version in the manifest and this release's
@@ -16,9 +18,10 @@ entry in the bundled changelog differ inside the installation package.
   Home Assistant, use your existing installation method, restart and
   refresh the inventory in **Casa**.
 
-The [public Marketplace test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24f)
-covered beta.2 to beta.3. See the [validation record](docs/AI_HANDOFF.md)
-for the checks performed on each build.
+The [public download check](docs/AI_HANDOFF.md#phase-25c--public-release)
+verified the ZIP, both Italian PDFs and their checksums. The previous
+[Marketplace upgrade test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24f)
+covered beta.2 to beta.3.
 
 ## 0.1.0-beta.3 · 2026-12-26
 
