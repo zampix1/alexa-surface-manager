@@ -20,14 +20,18 @@ alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
 Il browser ricorda la tua scelta se consente il salvataggio locale.
 Se hai ancora la beta.2, aggiorna ASM per usare la vista guidata.
 Per passare dalla beta.3 alla `0.1.0` conserva la configurazione e gli
-abbinamenti. Puoi disattivare le versioni preliminari nel Marketplace.
+abbinamenti. Disattiva le versioni preliminari nella scheda di ASM
+del Marketplace e apri **Impostazioni → Aggiornamenti**. Se l'offerta
+manca, aggiorna le informazioni del repository.
 
-**Il Marketplace indica la nuova versione ma vedi ancora il vecchio pannello?**
-Se hai appena scaricato l'aggiornamento, riavvia Home Assistant e riapri
-ASM. Se compare **Vista guidata**, selezionala per tornare a **Casa**.
+**Come capisco se l'aggiornamento è terminato?** La beta.3 e la 0.1.0
+mostrano lo stesso pannello. Dopo il download riavvia Home Assistant
+anche se la notifica è già sparita. Controlla che il Marketplace mostri
+la 0.1.0 installata e che non richieda più il riavvio. Riapri ASM.
+Se compare **Vista guidata**, selezionala per tornare a **Casa**.
 Aggiorna l'inventario prima di preparare modifiche. I report salvati
 prima del riavvio restano consultabili come storico.
-Vedi la [prova di aggiornamento dalla beta.2](MATRICE_SERVIZI_14A_IT.md#fase-24f).
+Vedi la [prova di aggiornamento dalla beta.3](MATRICE_SERVIZI_14A_IT.md#fase-25d).
 
 [Primo accesso](screenshots/first-use.png) · [Scheda dispositivo](screenshots/device-card.png) · [Ultime attività](screenshots/activity.png)
 

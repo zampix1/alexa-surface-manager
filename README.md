@@ -248,11 +248,12 @@ Restart Home Assistant even if the update disappears from the list as
 soon as the download finishes. Reopen ASM and refresh the inventory in
 **Casa**. Choose **Vista guidata** if the panel opens in classic mode.
 
-In the [public upgrade test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24f),
-Marketplace offered beta.3 to a beta.2 installation with prereleases
-enabled. The default update installed all 54 files from the
-[published build](docs/AI_HANDOFF.md#phase-24e--public-prerelease).
-The new panel loaded after restart.
+With prereleases disabled, the built-in Marketplace selected `0.1.0`
+for both a [clean install and an upgrade from beta.3](docs/MATRICE_SERVIZI_14A_IT.md#fase-25d)
+on Core 2026.12.2. Both tests used the custom repository. All 54 files
+matched the published ZIP. Home Assistant loaded `0.1.0` after restart.
+The [earlier beta.2 upgrade](docs/MATRICE_SERVIZI_14A_IT.md#fase-24f)
+used the prerelease channel.
 For version checks and rollback, see the
 [installation contract](docs/INSTALLATION_CONTRACT.md#marketplace).
 The standalone HACS integration on earlier Core versions remains untested.

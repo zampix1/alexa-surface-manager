@@ -19,9 +19,9 @@ entry in the bundled changelog differ inside the installation package.
   refresh the inventory in **Casa**.
 
 The [public download check](docs/AI_HANDOFF.md#phase-25c--public-release)
-verified the ZIP, both Italian PDFs and their checksums. The previous
-[Marketplace upgrade test](docs/MATRICE_SERVIZI_14A_IT.md#fase-24f)
-covered beta.2 to beta.3.
+verified the ZIP, both Italian PDFs and their checksums. With prereleases
+disabled, Marketplace selected 0.1.0 for a [clean install and an upgrade
+from beta.3](docs/MATRICE_SERVIZI_14A_IT.md#fase-25d).
 
 ## 0.1.0-beta.3 · 2026-12-26
 

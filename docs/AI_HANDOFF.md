@@ -1,5 +1,38 @@
 # Release validation record
 
+## Phase 25E · HACS submission
+
+**2026-12-28.** Updated the [existing submission](https://github.com/hacs/default/pull/16458)
+with the regular release, the two Marketplace results and passing
+[HACS](https://github.com/zampix1/alexa-surface-manager/actions/runs/52355255451)
+and [Hassfest](https://github.com/zampix1/alexa-surface-manager/actions/runs/52355255414)
+runs on the tagged commit. Verified the edited description and the
+[reply to the reviewer](https://github.com/hacs/default/pull/16458#issuecomment-8161033288).
+At the time of the reply the PR was open. The installation tests used
+the custom repository. Inclusion in the default catalog requires a
+separate decision by HACS.
+
+## Phase 25D · Marketplace with prereleases disabled
+
+**2026-12-28 · Core 2026.12.2.** Both [installation paths](MATRICE_SERVIZI_14A_IT.md#fase-25d)
+selected `0.1.0` without a version override. All 54 files matched
+the public ZIP and both Core processes loaded the release after restart.
+
+- **Clean install.** In an isolated Core without accounts, the built-in
+  Marketplace manager registered the custom repository and read the public
+  releases from GitHub. Only 0.1.0 was offered. The test exercised the
+  manager directly, excluding the graphical GitHub connection flow. Using
+  the manager already started by Core fixed a storage conflict in the test
+  harness. Verified persistence, permissions, unload, reload and removal.
+- **Upgrade.** On an existing beta.3 installation with GitHub connected,
+  disabling prereleases refreshed the repository and surfaced the update.
+  Home Assistant showed the release link, notes and ZIP checksum.
+  `update.install` selected the offered version. Before restart the loaded
+  manifest still said beta.3. After restart it said 0.1.0. Confirmed one
+  repository record, the existing configuration and update entity, 19
+  diagnostic IDs, saved reports, 60 services and 253 fields. Prereleases
+  stayed disabled. No further ASM update was pending.
+
 ## Phase 25C · Public release
 
 **2026-12-28 · [Alexa Surface Manager 0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0).**
@@ -22,12 +55,8 @@ set to `false`. The tag points to
   [manual ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/alexa_surface_manager-0.1.0.zip).
   Both attached PDFs matched their copies in the tag.
 
-**Next · 25D.** Test a clean install and the upgrade from beta.3 in
-Marketplace with prereleases disabled. Verify the offered version, restart,
-loaded panel, service schemas, diagnostics, options and reports. The
-[HACS submission](https://github.com/hacs/default/pull/16458) is separate
-from publication on GitHub. Update its links and report the installation
-results in 25E.
+The [Marketplace trials](#phase-25d--marketplace-with-prereleases-disabled)
+and [HACS follow-up](#phase-25e--hacs-submission) followed publication.
 
 ## Phase 25B · Package verification
 

@@ -1,4 +1,64 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–24F
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–25D
+
+## Fase 25D
+
+**28 dicembre 2026 · Home Assistant Core 2026.12.2.** Due prove con il
+Marketplace integrato e il repository personalizzato
+[`zampix1/alexa-surface-manager`](https://github.com/zampix1/alexa-surface-manager).
+Versioni preliminari disattivate in entrambe le installazioni. Il tag
+atteso è stato usato per il confronto dei file. Il Marketplace ha scelto
+la versione da installare.
+
+### Prima installazione
+
+Un Core temporaneo è partito con una cartella di configurazione vuota
+e il codice di Alexa Media Player disponibile, senza account Amazon.
+Il gestore del Marketplace di quel Core ha registrato il repository
+personalizzato e ha letto le release pubbliche da GitHub senza credenziali.
+Questa prova via codice copre la selezione della versione e l'installazione.
+Il collegamento di GitHub dall'interfaccia e l'inclusione nel catalogo
+predefinito sono passaggi separati.
+
+| Controllo | Esito |
+|---|---|
+| Versioni proposte | Solo `0.1.0`. Installazione senza passare una versione. |
+| File e pannello | 54 file identici allo ZIP pubblico. Pannello di 646.826 byte. |
+| Nuovo processo Core | Il Marketplace ha riletto la versione installata e mantenuto le pre-release disattivate. Stessa voce, 19 coppie di identificativi diagnostici e 60 servizi. |
+| Autorizzazioni | Due letture amministrative riuscite. Tre richieste senza permessi amministrativi respinte con HTTP 401. |
+| Ciclo di vita | Scaricamento dalla memoria, ricaricamento e rimozione della voce riusciti nel solo ambiente temporaneo. Nessun report generato. |
+
+Una prima prova creava un secondo gestore del Marketplace nello stesso
+Core. I due gestori salvavano elenchi diversi e al riavvio mancava la
+voce di ASM. Abbiamo corretto il test usando l'unico gestore avviato da
+Home Assistant e ripetuto l'intera installazione da zero.
+
+### Aggiornamento dalla beta.3
+
+La seconda prova è partita da un'installazione della beta.3 pubblicata,
+con GitHub collegato e aggiornamenti automatici disattivati. Prima del
+cambio di canale il Marketplace indicava ancora la beta.3 come ultima
+versione. Disattivare le pre-release ha aggiornato le informazioni del
+repository e ha fatto comparire la proposta della `0.1.0`.
+
+| Passaggio | Esito |
+|---|---|
+| Offerta | Home Assistant mostrava il collegamento, le note e lo SHA-256 della [release ordinaria](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0). |
+| Download | `update.install` sull'entità di ASM senza indicare la versione. Tutti i 54 file coincidevano con lo ZIP della 0.1.0. |
+| Prima del riavvio | Il Marketplace indicava `pending-restart` e versione installata 0.1.0. Il manifest letto dal Core tramite `manifest/get` riportava ancora 0.1.0-beta.3. |
+| Dopo il riavvio | Il Core ha caricato la 0.1.0. Il Marketplace indicava `installed`, con pre-release disattivate e nessun aggiornamento in sospeso. |
+
+Verificati una sola voce di ASM, la stessa entità di aggiornamento, le
+opzioni predefinite, i 19 identificativi diagnostici e i contenuti dei
+report. I 60 servizi e i 253 campi corrispondono alle definizioni
+pubblicate, inclusi i vincoli sui campi obbligatori. L'inventario rimane
+consultabile come storico. Per preparare nuove operazioni serve una
+lettura aggiornata.
+
+Il pannello è identico nelle due versioni. Per distinguere la versione
+scaricata da quella caricata abbiamo confrontato i file e interrogato
+il Core prima e dopo il riavvio. La prova non misura il tempo di
+rilevamento su un'installazione lasciata inattiva. Non sono stati
+inviati comandi ai dispositivi Alexa.
 
 ## Fase 24F
 

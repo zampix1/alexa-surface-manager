@@ -3,8 +3,12 @@
 This guide covers [0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0),
 the first regular release prepared from `0.1.0-beta.3`. Keep your existing
 entry and light templates. The [download check](AI_HANDOFF.md#phase-25c--public-release)
-verified the package against the public tag. The following installation
-evidence covers the betas.
+verified the package against the public tag. In the [0.1.0 installation
+tests](MATRICE_SERVIZI_14A_IT.md#fase-25d) on Core 2026.12.2, Marketplace
+selected the regular release for a clean install and the upgrade from
+beta.3 with prereleases disabled. Both used the custom repository.
+
+### Earlier beta tests
 
 The [22B trial](MATRICE_SERVIZI_14A_IT.md#fase-22b)
 used an earlier development revision. The [24B trial](MATRICE_SERVIZI_14A_IT.md#fase-24b)
@@ -79,10 +83,11 @@ write to the same directory. Use one method for future updates.
 3. After installation, restart when requested. Add the configuration entry
    only if it does not exist. Open **Settings → Updates** or the repository page
    to update. The update dialog shows the current and target versions.
-4. Restart Home Assistant after the update. During the beta.2 upgrade
-   the update disappeared and both versions already said beta.3 while
-   the old panel was still running. After restart, check that both versions
-   match, reopen ASM and refresh the inventory in **Casa**.
+4. Restart Home Assistant after the update. In the beta.3 upgrade,
+   Marketplace already showed 0.1.0 as installed while Core was still
+   running beta.3. Both versions have the same panel. After restart,
+   check the installed version, reopen ASM and refresh the inventory in
+   **Casa**.
 
 If the update is missing, check the published versions and refresh the
 existing repository's information. Search for **Alexa Surface Manager**
@@ -212,9 +217,8 @@ and never retried or misread as an auth failure (`test_s4a5`).
   schema for its execution flags. Some actions accept only `execute`, while
   others require both `execute` and `confirm`.
 - Standalone HACS on older cores and a minimum HA version remain
-  unverified. The Marketplace offer appeared during a beta.2 reinstall
-  and survived restart. We did not measure the delay for a running
-  installation left idle.
+  unverified. Changing the prerelease setting refreshed the repository
+  and surfaced 0.1.0. We did not measure the delay on an idle system.
 
 The semantic model looks for the shared Matter/Shelly package by default.
 Supply the complete `package_paths` list to scan other wrappers as well.
