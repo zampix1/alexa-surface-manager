@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from http.cookies import SimpleCookie
 from types import SimpleNamespace
 import unittest
+from urllib.parse import parse_qs, urlsplit
 from unittest.mock import AsyncMock, Mock, patch
 
 from test_s4b3b_import_flow import cf
@@ -24,7 +25,10 @@ class _Enrollment:
     def __init__(self, domain):
         self.domain = domain
         self.serial = "a" * 32
-        self.oauth_url = f"https://www.{domain}/ap/register?challenge=test"
+        self.oauth_url = (
+            f"https://www.{domain}/ap/register?openid.return_to=https://www.{domain}/ap/maplanding"
+            "&language=en_US&openid.oa2.code_challenge=synthetic&openid.oa2.scope=a+b"
+        )
 
     def parse_redirect_url(self, url):
         if not url.endswith("?code=synthetic"):
@@ -75,7 +79,7 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         self.flow.hass = object()
         self.flow.async_abort = lambda **kwargs: kwargs
         self.flow.async_update_and_abort = Mock(return_value={"type": "abort"})
-        self.redirect = {"redirect_url": "https://www.amazon.it/ap/maplanding?code=synthetic"}
+        self.redirect = {"redirect_url": "https://www.amazon.com/ap/maplanding?code=synthetic"}
 
     async def start(self):
         return await self.flow.async_step_user({"marketplace": "amazon_it"})
@@ -90,15 +94,59 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["options"]["room_name_map"], {})
         self.assertIsNone(self.flow._attempt)
 
+    async def test_italian_login_uses_amazon_com_with_localized_sdk_link(self):
+        step = await self.start()
+        display = step["description_placeholders"]
+        url = urlsplit(display["login_url"])
+        self.assertEqual(display["marketplace"], "amazon.it")
+        self.assertEqual(display["login_host"], "www.amazon.com")
+        self.assertEqual((url.scheme, url.netloc, url.path), ("https", "www.amazon.com", "/ap/register"))
+        original = parse_qs(urlsplit(self.flow._attempt.oauth_url).query)
+        self.assertEqual(parse_qs(url.query), dict(original, language=["it_IT"]))
+        self.assertEqual(original["openid.return_to"], ["https://www.amazon.com/ap/maplanding"])
+
+    async def test_other_market_keeps_its_original_link_and_redirect(self):
+        step = await self.flow.async_step_user({"marketplace": "amazon_de"})
+        display = step["description_placeholders"]
+        self.assertEqual(display["login_url"], self.flow._attempt.oauth_url)
+        self.assertEqual(display["login_host"], "www.amazon.de")
+        pending = await self.flow.async_step_amazon(self.redirect)
+        self.assertEqual(pending["errors"], {"base": "invalid_redirect"})
+        self.http.assert_not_called()
+        result = await self.flow.async_step_amazon({"redirect_url": "https://www.amazon.de/ap/maplanding?code=synthetic"})
+        self.assertEqual(result["data"]["amazon_auth"]["domain"], "amazon.de")
+
+    async def test_rejects_mismatched_sdk_callback_and_unexpected_market(self):
+        flow = _Enrollment("amazon.com")
+        flow.oauth_url += "&openid.return_to=https://example.invalid/"
+        with self.assertRaises(ValueError):
+            auth.login_url(flow, "amazon.it")
+        with self.assertRaises(ValueError):
+            auth.enrollment_domain("example.invalid")
+
+    async def test_italian_device_token_and_cookie_destinations_are_distinct(self):
+        library = auth.alexapy
+        with patch.object(library, "DeviceCredentials", SimpleNamespace), patch.object(
+            library, "TokenManager", side_effect=lambda device: device
+        ):
+            self.assertEqual(auth._manager(_device()).domain, "amazon.com")
+            self.assertEqual(auth._manager(_device(), regional=True).domain, "amazon.it")
+        transport = auth._AuthTransport(Mock(), "amazon.it")
+        self.assertEqual(transport.endpoints, {
+            "https://api.amazon.com/auth/register", "https://api.amazon.com/auth/token",
+            "https://api.amazon.com/auth/deregister", "https://www.amazon.it/ap/exchangetoken/cookies",
+        })
+
     async def test_invalid_urls_never_contact_amazon_or_reappear_in_forms(self):
         await self.start()
         for url in (
-            "https://www.amazon.it.example.org/ap/maplanding?code=synthetic",
-            "https://www.amazon.com/ap/maplanding?code=synthetic",
-            "http://www.amazon.it/ap/maplanding?code=synthetic",
-            "https://:@www.amazon.it/ap/maplanding?code=synthetic",
-            "https://www.amazon.it/elsewhere?code=synthetic",
-            "https://www.amazon.it/ap/maplanding?unknown",
+            "https://www.amazon.com.example.org/ap/maplanding?code=synthetic",
+            "https://www.amazon.it/ap/maplanding?code=synthetic",
+            "http://www.amazon.com/ap/maplanding?code=synthetic",
+            "https://:@www.amazon.com/ap/maplanding?code=synthetic",
+            "https://www.amazon.com/elsewhere?code=synthetic",
+            "https://www.amazon.com/ap/register?openid.return_to=https://www.amazon.com/ap/maplanding?code=synthetic",
+            "https://www.amazon.com/ap/maplanding?unknown",
         ):
             previous = self.flow._attempt
             result = await self.flow.async_step_amazon({"redirect_url": url})
@@ -240,8 +288,10 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             transport.post("https://example.org/auth/token")
         http.post.assert_not_called()
-        transport.post("https://api.amazon.it/auth/token")
-        http.post.assert_called_once_with("https://api.amazon.it/auth/token", allow_redirects=False)
+        with self.assertRaises(ValueError):
+            transport.post("https://api.amazon.it/auth/token")
+        transport.post("https://api.amazon.com/auth/token")
+        http.post.assert_called_once_with("https://api.amazon.com/auth/token", allow_redirects=False)
 
     async def test_missing_cookies_missing_csrf_and_wrong_domain_fail_closed(self):
         for cookies in ({}, {".amazon.com": {"session": "x", "csrf": "y"}},

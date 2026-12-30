@@ -32,8 +32,8 @@
         }
       },
       "amazon": {
-        "title": "Sign in to {marketplace}",
-        "description": "1. [Open Amazon]({login_url}) in a new tab and sign in. Enter passwords and codes only on Amazon.\n2. Copy the full address of the last page from the browser address bar, even if the page is blank. It must contain /ap/maplanding.\n3. Paste it here within 10 minutes. Keep it private. Amazon will register this sign-in as a device. Home Assistant will store the refresh token in the Alexa Surface Manager configuration entry.",
+        "title": "Link Alexa for {marketplace}",
+        "description": "1. [Open Amazon]({login_url}) in a new tab. Sign in on {login_host} with your Alexa account for {marketplace}. Enter passwords and codes only on Amazon.\n2. Copy the full address of the last page from the browser address bar, even if the page is blank. It must start with `https://{login_host}/ap/maplanding?`\n3. Paste it here within 10 minutes. Keep it private. Amazon will register this sign-in as a device. Home Assistant will store the refresh token in the Alexa Surface Manager configuration entry.",
         "data": {
           "redirect_url": "Final Amazon address"
         }

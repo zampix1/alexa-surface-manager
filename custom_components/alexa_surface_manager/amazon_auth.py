@@ -8,7 +8,7 @@ from contextlib import contextmanager
 import re
 import time
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 import alexapy
 from homeassistant.exceptions import HomeAssistantError
@@ -22,6 +22,29 @@ MARKETPLACES = (
 )
 _TIMEOUT = 30
 _COOKIE_TTL = 600
+
+
+def enrollment_domain(market: str) -> str:
+    """The Alexa sign-in form returns HTTP 404 on the Italian storefront."""
+    if market not in MARKETPLACES:
+        raise ValueError("Unsupported marketplace")
+    return "amazon.com" if market == "amazon.it" else market
+
+
+def login_url(flow: Any, market: str) -> str:
+    """Keep the SDK-generated challenge and callback together on the sign-in host."""
+    host = f"www.{enrollment_domain(market)}"
+    url = urlsplit(flow.oauth_url)
+    query = parse_qsl(url.query, keep_blank_values=True)
+    callbacks = [v for k, v in query if k == "openid.return_to"]
+    if (url.scheme != "https" or url.netloc != host or url.path != "/ap/register"
+            or url.fragment or callbacks != [f"https://{host}/ap/maplanding"]):
+        raise ValueError("Unexpected sign-in destination")
+    if market == "amazon.it":
+        query = [(k, v) for k, v in query if k != "language"]
+        query.append(("language", "it_IT"))
+        return url._replace(query=urlencode(query, safe=":/")).geturl()
+    return flow.oauth_url
 
 
 def supported_library() -> bool:
@@ -49,10 +72,11 @@ class _AuthTransport:
 
     def __init__(self, http: Any, domain: str) -> None:
         self.http = http
+        issuer = enrollment_domain(domain)
         self.endpoints = {
-            f"https://api.{domain}/auth/register",
-            f"https://api.{domain}/auth/token",
-            f"https://api.{domain}/auth/deregister",
+            f"https://api.{issuer}/auth/register",
+            f"https://api.{issuer}/auth/token",
+            f"https://api.{issuer}/auth/deregister",
             f"https://www.{domain}/ap/exchangetoken/cookies",
         }
 
@@ -84,10 +108,10 @@ class InvalidRedirect(ValueError):
     """The pasted URL was rejected locally, before contacting the provider."""
 
 
-async def async_register(hass: Any, flow: Any, pasted: str) -> dict[str, Any]:
+async def async_register(hass: Any, flow: Any, pasted: str, *, market: str) -> dict[str, Any]:
     """Accept only the redirect for this enrollment. Never request the pasted URL."""
     try:
-        if not isinstance(pasted, str) or len(pasted) > 16384:
+        if flow.domain != enrollment_domain(market) or not isinstance(pasted, str) or len(pasted) > 16384:
             raise ValueError
         url = urlsplit(pasted.strip())
         if (url.scheme != "https" or url.netloc != f"www.{flow.domain}"
@@ -96,12 +120,12 @@ async def async_register(hass: Any, flow: Any, pasted: str) -> dict[str, Any]:
         code = flow.parse_redirect_url(pasted)
     except (ValueError, TypeError, alexapy.EnrollmentError):
         raise InvalidRedirect("invalid_redirect") from None
-    with _transport(hass, flow.domain) as transport:
+    with _transport(hass, market) as transport:
         async with asyncio.timeout(_TIMEOUT):
             device = await flow.async_register(transport, code)
     # mac_dms is not required for the GraphQL API. Never persist it.
     auth = {
-        "domain": flow.domain,
+        "domain": market,
         "serial": flow.serial,
         "customer_id": device.customer_id,
         "refresh_token": device.refresh_token,
@@ -111,9 +135,11 @@ async def async_register(hass: Any, flow: Any, pasted: str) -> dict[str, Any]:
     return auth
 
 
-def _manager(auth: Mapping[str, Any]) -> Any:
+def _manager(auth: Mapping[str, Any], *, regional: bool = False) -> Any:
+    """Use the issuer for device tokens and the selected marketplace for cookies."""
+    domain = auth["domain"] if regional else enrollment_domain(auth["domain"])
     credentials = alexapy.DeviceCredentials(
-        refresh_token=auth["refresh_token"], domain=auth["domain"],
+        refresh_token=auth["refresh_token"], domain=domain,
         serial=auth["serial"], customer_id=auth.get("customer_id"),
     )
     return alexapy.TokenManager(credentials)
@@ -182,6 +208,8 @@ class AmazonSessions:
         manager = _manager(auth)
         with _transport(hass, domain) as transport:
             await manager.async_refresh_access_token(transport)
+            if enrollment_domain(domain) != domain:
+                manager = _manager(auth, regional=True)
             received = await manager.async_exchange_cookies(transport)
         cookies = received.get(f".{domain}", {})
         if not any(k != "csrf" and v for k, v in cookies.items()):

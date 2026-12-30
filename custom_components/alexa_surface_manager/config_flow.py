@@ -15,7 +15,8 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import ObjectSelector, SelectSelector, TextSelector
 
 from .amazon_auth import (
-    AUTH, MARKETPLACES, InvalidRedirect, async_register, async_revoke, supported_library, valid_auth,
+    AUTH, MARKETPLACES, InvalidRedirect, async_register, async_revoke, enrollment_domain,
+    login_url, supported_library, valid_auth,
 )
 from .const import CONF_ACCOUNT, CONF_OUTPUT_DIR, CONF_ROOM_NAME_MAP, DEFAULT_OUTPUT_DIR, DOMAIN
 
@@ -221,7 +222,9 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 attempt, self._attempt = self._attempt, None
                 self._linking = True
                 try:
-                    auth = await async_register(self.hass, attempt, user_input.get(_REDIRECT, ""))
+                    auth = await async_register(
+                        self.hass, attempt, user_input.get(_REDIRECT, ""), market=self._market,
+                    )
                 except InvalidRedirect:
                     errors["base"] = "invalid_redirect"
                 except Exception:  # noqa: BLE001 - never forward raw provider details
@@ -231,11 +234,14 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 finally:
                     self._linking = False
         # A new verifier for every attempt, including failed exchanges.
-        self._attempt = alexapy.EnrollmentFlow(domain=self._market)
+        self._attempt = alexapy.EnrollmentFlow(domain=enrollment_domain(self._market))
         self._expires = time.monotonic() + _FLOW_TTL
         return self.async_show_form(
             step_id="amazon", errors=errors,
-            description_placeholders={"login_url": self._attempt.oauth_url, "marketplace": self._market},
+            description_placeholders={
+                "login_url": login_url(self._attempt, self._market), "marketplace": self._market,
+                "login_host": f"www.{self._attempt.domain}",
+            },
             data_schema=vol.Schema({
                 vol.Required(_REDIRECT): TextSelector({"type": "password", "autocomplete": "off"}),
             }),

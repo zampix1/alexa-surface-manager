@@ -67,6 +67,26 @@ Both HA dependencies, frontend and HTTP, loaded. No AMP domain was active.
   tests with one platform-specific skip each. No live Amazon credentials
   or physical devices were used.
 
+### Phase 26H · Italian sign-in, before account authorization
+
+- Reproduced HTTP 404 before the login form on both Italian sign-in
+  paths in fresh browser sessions. The equivalent Amazon.com pages
+  returned HTTP 200 and a sign-in form. The browser test used newly
+  generated links without submitting any account data.
+- For the Italian marketplace, the SDK now uses Amazon.com for the
+  browser, exact return URL, registration, token refresh and revocation.
+  The language is Italian. Cookie exchange and Alexa queries still use
+  the Italian marketplace. Other marketplace routes remain unchanged.
+- Windows and Linux each passed 1,147 integration tests and 69 repository
+  tests with one platform-specific skip. An isolated Core run checked
+  the actual SDK and HTTP destinations using simulated responses.
+- After the lab upgrade, all 54 files matched the package. The 60 service
+  schemas, 19 entity IDs and previous reports passed verification. Opening
+  the link from the rendered Italian HA dialog in an empty browser session
+  returned HTTP 200 with a visible login field. A malformed return address
+  was rejected. Live authorization, account identity and catalog access
+  remain pending.
+
 ### Before requesting review
 
 1. Test a fresh HA OS installation separately from this upgrade, then

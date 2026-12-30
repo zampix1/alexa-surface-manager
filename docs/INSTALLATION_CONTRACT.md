@@ -56,10 +56,13 @@ Use a separate Home Assistant instance when testing this branch.
 3. At first setup, choose **Local only** to review saved reports. For
    Alexa access, select the Amazon site for your account and open the
    sign-in link in a new tab. Enter passwords and codes only on Amazon.
-   Use the original site and account when renewing a previous ASM login.
+   For an Italian Alexa account, select **amazon.it**. The browser sign-in
+   and return address use **www.amazon.com** in Italian. The Alexa catalog
+   stays on **amazon.it**. Keep the same marketplace and account on renewal.
 4. Copy the entire final address, including the query string, from the
-   browser into the masked field in ASM. The address should contain
-   `/ap/maplanding` even if the page is blank. Keep it private. After a
+   browser into the masked field in ASM. Check the exact address prefix
+   displayed by ASM. An `/ap/register` page with `/ap/maplanding` inside
+   its query is still an intermediate step. Keep the address private. After a
    failed attempt or ten-minute timeout, use the new link in ASM.
 5. Under **Configure → Advanced**, review your report folder and room
    mappings. Test `check_alexa_session`, then `refresh_inventory`. Confirm
