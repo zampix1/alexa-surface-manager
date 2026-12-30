@@ -14,6 +14,9 @@
   keeps existing policy files in use. A previously customized folder still
   requires review. Cloud reads without a linked account now return a
   setup error and the panel directs users to Amazon sign-in.
+- If Amazon does not confirm cleanup of a replaced or unused sign-in,
+  ASM now logs a warning without exposing account details. Reloading ASM
+  preserves the registration. Removing the entry requests deregistration.
 - Light control uses Home Assistant actions and reported states only,
   including Matter bulbs. Check physical behavior after power restoration.
   The targeted Alexa adoption operation has been removed. Rebuild old plans.

@@ -13,8 +13,13 @@ before testing it.
 - Treat the ASM config entry and Home Assistant backups as credentials.
   ASM stores its own Amazon refresh token and registration identifiers.
   It does not import credentials, two-step secrets or cookies from AMP.
-- Removing a linked entry attempts to revoke that registration. If this
-  fails, review registered devices in your Amazon account.
+- Reloading an entry preserves its registration. Removing a linked entry
+  requests deregistration from Amazon. Replacing a sign-in also attempts
+  to revoke the displaced registration. If cleanup fails, Home Assistant
+  logs a warning. Review the registered devices in your Amazon account
+  and remove only the unused registration you can identify.
+- Removing the local entry cannot guarantee remote revocation during an
+  outage. Restoring a backup does not reactivate an invalidated registration.
 - Reports, logs and support attachments may reveal household details.
   Keep them private and remove sensitive fields before sharing.
 

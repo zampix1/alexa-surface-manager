@@ -26,6 +26,15 @@ For missing policies, manual YAML edits or unconfirmed light commands,
 see [migration from 0.1.0](MIGRATION.md#upgrading-from-010). If a light
 command times out, check the device before retrying.
 
+### Removing or replacing a sign-in
+
+Reloading ASM keeps the current sign-in. Removing the integration requests
+revocation and leaves local reports in place. If Home Assistant warns about
+an unused registration after removal or reconfiguration, check the devices
+registered with Amazon. Keep the current ASM and AMP registrations. If you
+cannot identify the old registration, avoid removing devices by guesswork.
+Adding ASM again in local mode starts without a linked account.
+
 ## Published releases and earlier test scope
 
 Published **0.1.0** requires Alexa Media Player (AMP). The following

@@ -243,7 +243,7 @@ Supply the complete `package_paths` list to scan other wrappers as well.
 | Failed platform unload | Keep the current runtime and registrations intact. |
 | Last configuration removed or disabled | Detach the coordinator, 60 services and sidebar. The retained handlers refuse requests, including the static HTML. An authenticated administrator gets HTTP 404. Re-adding ASM activates the routes without a restart. |
 | Explicit legacy YAML still present | Local YAML configuration resumes when the last enabled entry is removed or disabled. |
-| Files and cloud state | Removal preserves reports, policies, `alexa.yaml` and device inventory. ASM tries to revoke its own Amazon registration when you remove a linked entry. Check Amazon's registered devices if this fails. |
+| Files and cloud state | Removal preserves reports, policies, `alexa.yaml` and device inventory. ASM requests revocation of its own registration when removing a linked entry. Reloading preserves the registration. See [cleanup warnings](../SUPPORT.md#removing-or-replacing-a-sign-in) if Amazon does not confirm revocation. |
 
 The lifecycle suite exercises fallback and unload failures with synthetic
 settings. Earlier instance tests covered entry-only disable, re-enable,

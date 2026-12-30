@@ -334,6 +334,36 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         self.flow.async_update_and_abort.assert_called_once()
         revoke.assert_awaited_once_with(self.flow.hass, old)
 
+    async def test_failed_cleanup_warns_without_undoing_a_successful_reconfiguration(self):
+        old = _device(refresh_token="private-former", serial="b" * 32)
+        entry = SimpleNamespace(data={"amazon_auth": old}, options={})
+        self.flow._get_reconfigure_entry = lambda: entry
+        await self.flow.async_step_reconfigure({"marketplace": "amazon_it"})
+        with patch.object(cf, "async_revoke", return_value=False) as revoke:
+            with self.assertLogs(cf.__name__, level="WARNING") as logs:
+                result = await self.flow.async_step_amazon(self.redirect)
+        self.assertEqual(result["type"], "abort")
+        self.flow.async_update_and_abort.assert_called_once()
+        revoke.assert_awaited_once_with(self.flow.hass, old)
+        self.assertEqual(len(logs.records), 1)
+        self.assertIn("Amazon", logs.output[0])
+        for private in ("private-former", "fixture", "account-a", old["serial"]):
+            self.assertNotIn(private, logs.output[0])
+
+    async def test_failed_cleanup_of_wrong_account_warns_and_preserves_original(self):
+        original = _device(customer_id="other")
+        entry = SimpleNamespace(data={"amazon_auth": original}, options={})
+        self.flow._get_reauth_entry = lambda: entry
+        await self.flow.async_step_reauth(entry.data)
+        with patch.object(cf, "async_revoke", return_value=False) as revoke:
+            with self.assertLogs(cf.__name__, level="WARNING") as logs:
+                result = await self.flow.async_step_amazon(self.redirect)
+        self.assertEqual(result["reason"], "wrong_account")
+        self.flow.async_update_and_abort.assert_not_called()
+        revoke.assert_awaited_once_with(self.flow.hass, _device())
+        self.assertNotIn("fixture", logs.output[0])
+        self.assertNotIn("account-a", logs.output[0])
+
     async def test_auth_posts_never_follow_redirects_or_use_an_unapproved_host(self):
         http = Mock()
         transport = auth._AuthTransport(http, "amazon.it")
@@ -421,6 +451,24 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
                 await auth.AmazonSessions().open(self.flow.hass, _device(), None)
         for http in sessions:
             http.detach.assert_called_once()
+
+    async def test_revoke_requires_remote_acceptance_and_closes_transport(self):
+        manager = AsyncMock()
+        manager.async_deregister.return_value = False
+        with patch.object(auth, "_manager", return_value=manager):
+            self.assertFalse(await auth.async_revoke(self.flow.hass, _device()))
+        manager.async_refresh_access_token.assert_awaited_once()
+        transport = manager.async_refresh_access_token.await_args.args[0]
+        manager.async_deregister.assert_awaited_once_with(transport)
+        transport.http.detach.assert_called_once()
+
+    async def test_revoke_stops_on_failed_refresh_and_closes_transport(self):
+        manager = AsyncMock()
+        manager.async_refresh_access_token.side_effect = _Terminal("private message")
+        with patch.object(auth, "_manager", return_value=manager):
+            self.assertFalse(await auth.async_revoke(self.flow.hass, _device()))
+        manager.async_deregister.assert_not_awaited()
+        manager.async_refresh_access_token.await_args.args[0].http.detach.assert_called_once()
 
     async def test_revoke_rejects_malformed_domains_and_is_best_effort(self):
         self.assertTrue(await auth.async_revoke(self.flow.hass, None))

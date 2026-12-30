@@ -23,6 +23,7 @@ import tempfile
 import types
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from asm_test_paths import COMPONENT as ROOT
 
@@ -195,6 +196,36 @@ class ConfigEntryUnloadTest(unittest.IsolatedAsyncioTestCase):
         config_dir = Path(self.tempdir.name) / "config"
         config_dir.mkdir(exist_ok=True)
         return FakeHass(str(config_dir), unload_result=unload_result)
+
+    async def test_unload_preserves_enrollment_and_removal_revokes_only_that_entry(self) -> None:
+        hass = self._make_hass()
+        entry = hass.entry
+        registration = {"refresh_token": "fixture-only"}
+        entry.data = {"amazon_auth": registration}
+        with patch("alexa_surface_manager.amazon_auth.async_revoke", return_value=True) as revoke:
+            self.assertTrue(await fa.async_unload_entry(hass, entry))
+            revoke.assert_not_awaited()
+            await fa.async_remove_entry(hass, entry)
+            revoke.assert_awaited_once_with(hass, registration)
+
+    async def test_removal_without_registration_never_revokes(self) -> None:
+        hass = self._make_hass()
+        with patch("alexa_surface_manager.amazon_auth.async_revoke") as revoke:
+            for data in ({}, {"account": "old"}, {"amazon_auth": None}):
+                hass.entry.data = data
+                await fa.async_remove_entry(hass, hass.entry)
+            revoke.assert_not_awaited()
+
+    async def test_failed_remote_removal_logs_only_recovery_advice(self) -> None:
+        hass = self._make_hass()
+        hass.entry.data = {"amazon_auth": {"refresh_token": "fixture-only"}}
+        with patch("alexa_surface_manager.amazon_auth.async_revoke", return_value=False) as revoke:
+            with self.assertLogs(fa.__name__, level="WARNING") as logs:
+                await fa.async_remove_entry(hass, hass.entry)
+        revoke.assert_awaited_once_with(hass, hass.entry.data["amazon_auth"])
+        self.assertEqual(len(logs.records), 1)
+        self.assertIn("Amazon", logs.output[0])
+        self.assertNotIn("fixture-only", logs.output[0])
 
     async def test_async_unload_entry_exists(self) -> None:
         self.assertTrue(callable(getattr(fa, "async_unload_entry", None)))

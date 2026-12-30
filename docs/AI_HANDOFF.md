@@ -176,19 +176,51 @@ in the temporary installations.
   The original 26I build and AMP 5.27.2 loaded with alexapy 1.41.0.
   All media players were available. ASM renewed its session and read the
   catalog with no structural changes. No playback or Alexa writes were
-  requested. The lab remains on the pre-test build.
+  requested. The rollback restored the pre-test build.
 - **Regression coverage.** Windows and Linux each passed 1,155 integration
   tests and 69 repository tests with one complementary platform skip.
   All six isolated alexapy variants from 26I passed again.
 
+### Phase 26K · Removal of a disposable Amazon registration
+
+**2026-12-30 · Core 2026.12.2, alexapy 1.41.0.** Ran the 26J build in
+a second Core process on the lab host with a new in-memory configuration,
+a loopback listener, no Supervisor socket and no AMP entry. A tester linked
+Amazon through the ASM reconfiguration flow. The regular instance retained
+both sign-ins throughout the exercise.
+
+- A fresh token request succeeded, the ASM session check passed and a
+  reload retained the entry and its registration. Another renewal succeeded.
+- Removing that entry through Core made one deregistration request.
+  Amazon returned HTTP 200. The local entry, its entities and services
+  disappeared. A new local setup did not inherit Amazon access.
+- Three fresh requests to renew the removed registration returned HTTP 400
+  over about a minute. None produced an access token. The response was
+  outside the recognized terminal error codes. This confirms rejection
+  during the trial. It does not establish a specific error code, permanent
+  revocation or the status of previously issued access tokens.
+- Removed the temporary configuration. Reloading the original lab entry
+  produced a fresh working session and an unchanged catalog. AMP retained
+  its entity IDs and all media players were available. No device controls,
+  group edits or playback requests were issued.
+- The removal path already warned on failure. The configuration flow
+  previously ignored unsuccessful cleanup of a replaced or discarded
+  registration. Added a warning without account data. Tested failures
+  with synthetic clients, including an account mismatch. A successful
+  reconfiguration remains in effect even if cleanup of the old one fails.
+- Verified the updated build on the lab host. All 54 files matched
+  the package. Opening and cancelling reconfiguration preserved access.
+  Session and inventory checks succeeded and no structural changes were
+  reported. The live deregistration above preceded the warning change.
+  Windows and Linux each passed 1,162 integration tests and 69 repository
+  tests with one complementary platform skip. The six isolated alexapy
+  variants passed with simulated responses.
+
 ### Before requesting review
 
-1. Verify live revocation with a disposable registration. The current lab
-   registration was retained. Revocation has only been simulated. Keep
-   credentials, cookies and reports out of issues.
-2. Check physical light feedback after loss of power with a designated test
+1. Check physical light feedback after loss of power with a designated test
    device. Verify actual brightness and color separately from HA feedback.
-3. After review and authorization, publish the changes, run Tests, Hassfest
+2. After review and authorization, publish the changes, run Tests, Hassfest
    and HACS on GitHub, verify the new release download and request review
    on the existing PR. Default catalog testing remains conditional on inclusion.
 

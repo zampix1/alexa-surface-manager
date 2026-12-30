@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections.abc import Mapping
 from typing import Any
@@ -27,6 +28,15 @@ _MARKET = "marketplace"
 _LOCAL = "local"
 _REDIRECT = "redirect_url"
 _FLOW_TTL = 600
+_LOGGER = logging.getLogger(__name__)
+
+
+async def _revoke_unused(hass: Any, registration: Mapping[str, Any]) -> None:
+    """Warn if an unused registration may remain active. Keep account data private."""
+    if not await async_revoke(hass, registration):
+        _LOGGER.warning(
+            "Could not revoke an unused ASM sign-in. Review registered devices in your Amazon account"
+        )
 
 
 def _parse_room_map(value: str | None) -> dict[str, str]:
@@ -251,7 +261,7 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def _finish_enrollment(self, auth: dict[str, Any]) -> config_entries.FlowResult:
         """Link exactly one account. Preserve the existing config entry and options."""
         if not auth.get("customer_id") or not auth["customer_id"].strip():
-            await async_revoke(self.hass, auth)
+            await _revoke_unused(self.hass, auth)
             return self.async_abort(reason="missing_identity")
         data = {CONF_ACCOUNT: "", AUTH: auth}
         if self._target is None:
@@ -259,7 +269,7 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
             except Exception:
                 # A concurrent setup may have won while the browser was open.
-                await async_revoke(self.hass, auth)
+                await _revoke_unused(self.hass, auth)
                 raise
             return self.async_create_entry(
                 title="Alexa Surface Manager", data={**data, _FIXED_POLICIES: True}, options=self._options,
@@ -268,18 +278,18 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         old = entry.data.get(AUTH)
         if old != self._initial_auth:
             # Another reauth/reconfigure completed with a newer enrollment.
-            await async_revoke(self.hass, auth)
+            await _revoke_unused(self.hass, auth)
             return self.async_abort(reason="stale_enrollment")
         if valid_auth(old) and (
             old["domain"] != auth["domain"] or old.get("customer_id") != auth.get("customer_id")
         ):
-            await async_revoke(self.hass, auth)
+            await _revoke_unused(self.hass, auth)
             return self.async_abort(reason="wrong_account")
         # Never reuse the old selector. Options continue to belong to this entry.
         options = {k: v for k, v in entry.options.items() if k != CONF_ACCOUNT}
         result = self.async_update_and_abort(entry, data={**entry.data, **data}, options=options)
         if valid_auth(old) and old["refresh_token"] != auth["refresh_token"]:
-            await async_revoke(self.hass, old)
+            await _revoke_unused(self.hass, old)
         return result
 
     async def async_step_import(self, import_config: dict[str, Any] | None = None) -> config_entries.FlowResult:
