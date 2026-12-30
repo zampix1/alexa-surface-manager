@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import heapq
 import json
 import re
 import secrets
@@ -26,7 +27,8 @@ from .client import (
 )
 from .panel_evidence import PanelRejected, capture_panel_report, revision
 from .policy_render import POLICY_KEY_META
-from .report_helpers import ServiceValidationError
+from .policy_paths import fixed_policy_path
+from .report_helpers import ServiceValidationError, _report_directory, _report_mtime
 from .service_handlers_inventory import LAST_INVENTORY_FAILED
 from .const import (
     DATA_CLIENT,
@@ -194,7 +196,7 @@ PANEL_REPORTS = {
     SERVICE_BUILD_APPROVED_POLICY_PLAN: ("rows", "rendered_yaml", "warnings", "invalid_values", "unknown_keys"),
     SERVICE_APPLY_POLICY: ("results", "errors", "status", "recommended_expected_source_hash"),
     SERVICE_APPLY_REPAIR_PLAN: ("results",),
-    SERVICE_APPLY_ALEXA_YAML_PLAN: ("results", "status", "recommended_expected_source_hash"),
+    SERVICE_APPLY_ALEXA_YAML_PLAN: ("results", "status", "recommended_expected_source_hash", "manual_edit_required", "edits"),
     SERVICE_APPLY_AUTOFIX_PLAN: ("results",),
     SERVICE_APPLY_HA_AREA_SUGGESTIONS: ("results",),
     SERVICE_ROLLBACK_APPLY_REPORT: ("results",),
@@ -416,9 +418,15 @@ def _summary(hass: HomeAssistant) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _report_dir(hass: HomeAssistant) -> Path:
+async def _async_report_job(hass: HomeAssistant, job: Any, *args: Any) -> Any:
+    """Validate the configured report directory in the same worker as the read."""
     output_dir = str(hass.data.get(DOMAIN, {}).get(CONF_OUTPUT_DIR) or DEFAULT_OUTPUT_DIR)
-    return Path(hass.config.path()) / output_dir
+    root = Path(hass.config.path())
+
+    def run() -> Any:
+        return job(_report_directory(root, output_dir), *args)
+
+    return await hass.async_add_executor_job(run)
 
 
 def _session_reading(payload: dict[str, Any]) -> str:
@@ -444,21 +452,19 @@ def _session_reading(payload: dict[str, Any]) -> str:
     return "error" if payload else "unknown"
 
 
-def _read_light_bindings(config_dir: str, folder: Path) -> list[tuple[str, str, str]] | None:
+def _read_light_bindings(config_dir: str) -> list[tuple[str, str, str]] | None:
     """Read the active policy off the event loop. Never infer wiring from names."""
     from .semantic_model import semantic_models_from_policy_payload, semantic_policy_shape_errors
 
     try:
-        path = (folder / "semantic_devices.yaml").resolve()
-        if not path.is_relative_to(Path(config_dir).resolve()):
-            return None
+        path = fixed_policy_path(Path(config_dir), None, "semantic_devices.yaml")
         payload = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
         if not isinstance(payload, dict) or semantic_policy_shape_errors(payload):
             return None
         rows, errors = semantic_models_from_policy_payload(payload, source_path="policy")
     except FileNotFoundError:
         return []
-    except (OSError, RuntimeError, UnicodeError, yaml.YAMLError, ValueError, TypeError, RecursionError):
+    except (HomeAssistantError, OSError, RuntimeError, UnicodeError, yaml.YAMLError, ValueError, TypeError, RecursionError):
         return None
     if errors:
         return None
@@ -575,30 +581,6 @@ def _light_candidates(hass: HomeAssistant) -> dict[str, list[Any]]:
     return result
 
 
-def _amp_state(hass: HomeAssistant, selector: str | None) -> str:
-    """Resolve the configured AMP entry locally. Its state cannot prove cloud access."""
-    manager = getattr(hass, "config_entries", None)
-    if manager is None:
-        return "unknown"
-    entries = manager.async_entries("alexa_media")
-    if not entries:
-        return "missing"
-    if selector:
-        address = selector.strip().casefold()
-        entries = [entry for entry in entries if address
-                   and str(entry.data.get("email") or "").strip().casefold() == address]
-    if not entries:
-        return "unmatched"
-    if len(entries) > 1:
-        return "ambiguous"
-    entry = entries[0]
-    if entry.disabled_by is not None:
-        return "disabled"
-    # Core exposes a ConfigEntryState enum here, while its REST API uses the value.
-    state = getattr(entry.state, "value", entry.state)
-    return "loaded" if state == "loaded" else "unloaded"
-
-
 def _load_panel_data(
     report_dir: Path, summary: dict[str, Any], observations: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -710,8 +692,7 @@ def _load_panel_data(
 
 
 def _latest_report(report_dir: Path, prefix: str) -> Path | None:
-    reports = sorted(report_dir.glob(f"{prefix}_*.json"), key=lambda path: path.stat().st_mtime, reverse=True)
-    return reports[0] if reports else None
+    return max(report_dir.glob(f"{prefix}_*.json"), key=_report_mtime, default=None)
 
 
 _INVENTORY_FIELDS = {
@@ -844,7 +825,7 @@ def _inventory_page_query(query: Any) -> tuple[int, str, str]:
 
 def _inventory_snapshot(report_dir: Path, file: str) -> tuple[Path, int]:
     """Resolve a unique latest report from disk, never from a caller-supplied path."""
-    latest = sorted(((path.stat().st_mtime_ns, path) for path in report_dir.glob("inventory_*.json")), reverse=True)
+    latest = heapq.nlargest(2, ((_report_mtime(path), path) for path in report_dir.glob("inventory_*.json")))
     if not latest or latest[0][1].name != file:
         raise PanelRejected("inventory_changed")
     stamp, path = latest[0]
@@ -918,9 +899,9 @@ def _check_rollback_path(report_dir: Path, data: dict) -> None:
 
 
 def _report_history(report_dir: Path, prefix: str, limit: int = 8) -> list[dict[str, Any]]:
-    reports = sorted(report_dir.glob(f"{prefix}_*.json"), key=lambda path: path.stat().st_mtime, reverse=True)
+    reports = heapq.nlargest(limit, report_dir.glob(f"{prefix}_*.json"), key=_report_mtime)
     history: list[dict[str, Any]] = []
-    for path in reports[:limit]:
+    for path in reports:
         payload = _read_json(path)
         history.append(
             {
@@ -1059,7 +1040,7 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
         query = getattr(request, "query", {})
         runtime = hass.data[DOMAIN]
         if query.get("light_status") == "1":
-            bindings = await hass.async_add_executor_job(_read_light_bindings, hass.config.path(), _report_dir(hass))
+            bindings = await hass.async_add_executor_job(_read_light_bindings, hass.config.path())
             _require_admin(request)
             _require_same_client(hass, client)
             return self.json(_light_snapshot(hass, bindings))
@@ -1071,8 +1052,8 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
             if runtime.get(LAST_INVENTORY_FAILED):
                 return self.json({"ok": False, "error": "inventory_changed"}, status_code=409)
             try:
-                data = await hass.async_add_executor_job(_load_inventory_page, _report_dir(hass), *args)
-            except (OSError, PanelRejected, UnicodeError) as err:
+                data = await _async_report_job(hass, _load_inventory_page, *args)
+            except (OSError, PanelRejected, ServiceValidationError, UnicodeError) as err:
                 reason = str(err) if isinstance(err, PanelRejected) else "inventory_changed"
                 return self.json({"ok": False, "error": reason}, status_code=409)
             _require_admin(request)
@@ -1085,8 +1066,11 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
             SERVICE_CHECK_ALEXA_SESSION: runtime.get("last_check_alexa_session"),
             INVENTORY_REPORT_PREFIX: runtime.get("last_inventory"),
         }
-        data = await hass.async_add_executor_job(_load_panel_data, _report_dir(hass), _summary(hass), observations)
-        bindings = await hass.async_add_executor_job(_read_light_bindings, hass.config.path(), _report_dir(hass))
+        try:
+            data = await _async_report_job(hass, _load_panel_data, _summary(hass), observations)
+        except (OSError, ServiceValidationError):
+            return self.json({"ok": False, "error": "reports_unavailable"}, status_code=409)
+        bindings = await hass.async_add_executor_job(_read_light_bindings, hass.config.path())
         _require_admin(request)
         _require_same_client(hass, client)
         data["light_status"] = _light_snapshot(hass, bindings)
@@ -1100,10 +1084,14 @@ class AlexaSurfaceManagerPanelDataView(HomeAssistantView):
         if inventory["available"]:
             _add_ha_context(hass, inventory["data"])
         session = data["reports"][SERVICE_CHECK_ALEXA_SESSION]
-        selector = getattr(client, "account", None)
+        from . import _ACTIVE_ENTRY
+
+        linked = bool(getattr(client, "has_amazon_auth", False))
         data["light_candidates"] = _light_candidates(hass)
         data["setup"] = {
-            "amp": _amp_state(hass, selector), "account_selected": bool(selector),
+            "amazon": "linked" if linked else "missing",
+            "account_selected": linked,  # Legacy selectors cannot authorize ASM.
+            "has_config_entry": runtime.get(_ACTIVE_ENTRY) is not None,
             "session": session.get("session_state", "unknown"), "session_at": session.get("generated_at"),
             "session_current": session.get("from_runtime", False),
             "inventory_current": inventory.get("from_runtime", False),
@@ -1152,7 +1140,7 @@ def _check_plan(report_dir: Path, key: dict, service: str, data: dict) -> tuple[
     prefix = key.get("report_key")
     if not isinstance(prefix, str) or prefix not in _PLAN_SECTIONS:
         raise PanelRejected("plan_required")
-    paths = sorted(report_dir.glob(f"{prefix}_*.json"), key=lambda p: p.stat().st_mtime_ns, reverse=True)
+    paths = heapq.nlargest(2, report_dir.glob(f"{prefix}_*.json"), key=_report_mtime)
     if not paths or paths[0].name != key.get("file"):
         raise PanelRejected("plan_changed")
     if len(paths) > 1 and paths[0].stat().st_mtime_ns == paths[1].stat().st_mtime_ns:
@@ -1267,7 +1255,7 @@ async def _dispatch_panel(hass, request, payload, service, data, execute):
     client = _active_client(hass)
     _validate_plan_input(service, data)
     if service == SERVICE_ROLLBACK_APPLY_REPORT:
-        await hass.async_add_executor_job(_check_rollback_path, _report_dir(hass), data)
+        await _async_report_job(hass, _check_rollback_path, data)
     key = payload.get("plan_key")
     account = expected = binding = ""
     group_mask = ""
@@ -1314,7 +1302,7 @@ async def _dispatch_panel(hass, request, payload, service, data, execute):
             if ticket[1] != binding:
                 raise PanelRejected("preview_changed")
             expected = ticket[2]
-        group_mask, change = await hass.async_add_executor_job(_check_plan, _report_dir(hass), key, service, dry_data)
+        group_mask, change = await _async_report_job(hass, _check_plan, key, service, dry_data)
         if not _is_admin_request(request) or (ticket and ticket[0] <= time.monotonic()):
             raise PanelRejected("preview_expired")
     _require_same_client(hass, client)

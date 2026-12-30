@@ -156,98 +156,13 @@ class DeleteEndpointAuthFailureTest(unittest.TestCase):
             calls.append((method, path))
             return None
 
-        cm.AlexaAPI._static_request = _spy
+        cm._send_request = _spy
         client = FakeClient(_endpoints(status=401, ok=False, body_present=False), _groups())
         with self.assertRaises(HAError):
             asyncio.run(client.async_delete_endpoint(
                 {"name": "Lampada"}, expected_current_name="Lampada", confirm=True, execute=True, allow_multiple=False))
         self.assertEqual(calls, [], "a Phoenix DELETE was emitted despite an auth failure")
 
-
-# --- login-level: no session cookies must fail closed -----------------------
-
-class _FakeCookieJar:
-    def update_cookies(self, cookies, url):
-        return None
-
-
-class _FakeSession:
-    def __init__(self):
-        self.cookie_jar = _FakeCookieJar()
-
-
-class FakeAlexaLogin:
-    cookies_to_return: object = None
-
-    def __init__(self, **kwargs):
-        self.url = kwargs.get("url")
-        self.status: dict = {}
-        self._headers: dict = {}
-        self.session = _FakeSession()
-
-    async def load_cookie(self):
-        return FakeAlexaLogin.cookies_to_return
-
-    async def get_csrf(self):
-        return None
-
-
-class FakeAlexaAPI:
-    def __init__(self, *args, **kwargs):
-        pass
-
-
-class _LoginHass:
-    def __init__(self):
-        self.config = types.SimpleNamespace(path=lambda *p: str(Path("/tmp/cfg", *p)))
-
-    async def async_add_executor_job(self, fn, *a):
-        return fn(*a)
-
-
-class LoginClient(cm.AlexaCloudClient):
-    def __init__(self, hass, snapshot):
-        super().__init__(hass)
-        self._snapshot = snapshot
-
-    def _find_alexa_media_entry(self):
-        return {"data": {"email": "fixture-session@example.org", "url": "amazon.com"}}
-
-    def _load_json_cookie_snapshot(self, email):
-        return self._snapshot
-
-
-class LoginNoCookieTest(unittest.TestCase):
-    def setUp(self):
-        self._orig_login = cm.AlexaLogin
-        self._orig_api = cm.AlexaAPI
-        cm.AlexaLogin = FakeAlexaLogin
-        cm.AlexaAPI = FakeAlexaAPI
-
-    def tearDown(self):
-        cm.AlexaLogin = self._orig_login
-        cm.AlexaAPI = self._orig_api
-
-    def test_no_cookies_fails_closed(self):
-        FakeAlexaLogin.cookies_to_return = None
-        client = LoginClient(_LoginHass(), snapshot={})
-        try:
-            asyncio.run(client._async_login())
-            self.fail("expected HomeAssistantError")
-        except HAError as err:
-            self.assertIn("session unavailable", str(err).lower())
-
-    def test_cookies_present_proceeds(self):
-        FakeAlexaLogin.cookies_to_return = {"session-id": "x"}
-        client = LoginClient(_LoginHass(), snapshot={})
-        login = asyncio.run(client._async_login())
-        self.assertTrue(login.status.get("login_successful"))
-
-    def test_snapshot_only_proceeds(self):
-        FakeAlexaLogin.cookies_to_return = None
-        client = LoginClient(_LoginHass(), snapshot={"session-id": "y"})
-        login = asyncio.run(client._async_login())
-        self.assertTrue(login.status.get("login_successful"))
 
 
 if __name__ == "__main__":

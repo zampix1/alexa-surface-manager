@@ -143,9 +143,9 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertIn('"frontend"', manifest)
         self.assertIn('"http"', manifest)
         self.assertIn('"config_flow": true', manifest)
-        self.assertEqual(json.loads(manifest)["version"], "0.1.0")
+        self.assertEqual(json.loads(manifest)["version"], "0.2.0-beta.1")
         notes = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertEqual(notes.splitlines()[2].split()[:2], ["##", "0.1.0"])
+        self.assertEqual(notes.splitlines()[2].split()[:2], ["##", "0.2.0-beta.1"])
 
     def test_release_docs_include_service_safety_matrix(self) -> None:
         readme = (REPO / "README.md").read_text(encoding="utf-8")
@@ -175,9 +175,10 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
     def test_release_docs_include_session_renewal_runbook(self) -> None:
         install = public_guide("INSTALLATION_CONTRACT.md")
         self.assertIn("Alexa Media Player", install)
-        self.assertIn("re-login in AMP, then re-run `check_alexa_session`", install)
+        self.assertIn("run `check_alexa_session` again", install)
+        self.assertNotIn("re-login in AMP", install)
         self.assertIn("HTTP 429", install)
-        self.assertIn("Riapri Alexa Media Player", public_guide("MANUALE_UTENTE_IT.md"))
+        self.assertIn("Riconfigura", public_guide("MANUALE_UTENTE_IT.md"))
 
     def test_release_docs_include_first_audit_and_cleanup_runbooks(self) -> None:
         manual = public_guide("MANUALE_UTENTE_IT.md")
@@ -838,7 +839,9 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertIn("_yaml_build_yaml_cleanup_plan", init_text)
         self.assertIn("async def apply_alexa_yaml_plan", init_text)
         self.assertIn("execute_requires_confirm_true", init_text)
-        self.assertIn("_backup_before_write(yaml_path, original_bytes)", init_text)
+        self.assertNotIn("_backup_before_write(yaml_path", init_text)
+        self.assertNotIn("_atomic_write_text(yaml_path", init_text)
+        self.assertIn("manual_yaml_edit_required", init_text)
         self.assertIn("bak_alexa_surface_manager", (ROOT / "write_helpers.py").read_text(encoding="utf-8"))
         self.assertIn("unified_diff", init_text)
         self.assertIn("yaml_add_exclude_entity", init_text)

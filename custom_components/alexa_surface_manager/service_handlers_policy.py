@@ -8,7 +8,6 @@ registration with ``functools.partial``; this module never imports
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable
@@ -49,7 +48,7 @@ async def validate_policy(hass: HomeAssistant, ctx: PolicyHandlerContext, call: 
     inventory = await client.async_fetch_inventory()
     policy, read_errors = await hass.async_add_executor_job(
         ctx.read_ignore_policy_for_validation,
-        client.config_path.resolve(),
+        client.config_path,
         call.data.get(CONF_IGNORE_PATH),
     )
     report = {
@@ -64,51 +63,44 @@ async def validate_policy(hass: HomeAssistant, ctx: PolicyHandlerContext, call: 
     )
 
 
+def _read_policy_and_triage(
+    ctx: PolicyHandlerContext, client: Any, call: ServiceCall, output_dir: str
+) -> tuple[dict[str, Any], list[dict[str, Any]], str, dict[str, Any], list[dict[str, Any]]]:
+    """Resolve and load both the policy and optional triage source in one worker."""
+    policy, errors = ctx.read_ignore_policy_for_validation(client.config_path, call.data.get(CONF_IGNORE_PATH))
+    if not call.data.get("include_suggestions", True):
+        return policy, errors, "", {}, []
+    source = ""
+    try:
+        raw = call.data.get("triage_report_path")
+        if raw:
+            path = ctx.report_path_from_raw(client, raw)
+        else:
+            matches = _latest_report_paths(client.config_path.resolve(), output_dir, SERVICE_BUILD_HOMELESS_TRIAGE, 1)
+            if not matches:
+                return policy, errors, "", {}, [{
+                    "status": "missing_homeless_triage_report",
+                    "message": "Run build_homeless_triage to include suggested ignore entries.",
+                }]
+            path = matches[0]
+        source = str(path)
+        report = _read_json_path(path)
+        if not isinstance(report, dict):
+            raise ValueError("Expected a JSON object in the triage report.")
+        return policy, errors, source, report, []
+    except HomeAssistantError as err:
+        warning = {"status": "triage_report_unavailable", "message": str(err)}
+    except (OSError, ValueError) as err:
+        warning = {"status": "triage_report_read_error", "message": str(err)}
+    return policy, errors, source, {}, [warning]
+
+
 async def build_policy_editor(hass: HomeAssistant, ctx: PolicyHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
     inventory = await client.async_fetch_inventory()
-    include_suggestions = bool(call.data.get("include_suggestions", True))
-    source_warnings: list[dict[str, Any]] = []
-    source_triage_path = ""
-
-    def read_policy_and_triage() -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
-        nonlocal source_triage_path
-        policy, read_errors = ctx.read_ignore_policy_for_validation(
-            client.config_path.resolve(),
-            call.data.get(CONF_IGNORE_PATH),
-        )
-        triage_report: dict[str, Any] = {}
-        if not include_suggestions:
-            return policy, read_errors, triage_report
-        try:
-            raw_triage_path = call.data.get("triage_report_path")
-            if raw_triage_path:
-                triage_path = ctx.report_path_from_raw(client, raw_triage_path)
-            else:
-                matches = _latest_report_paths(
-                    client.config_path.resolve(),
-                    ctx.output_dir(hass, call),
-                    SERVICE_BUILD_HOMELESS_TRIAGE,
-                    1,
-                )
-                triage_path = matches[0] if matches else None
-            if triage_path is None:
-                source_warnings.append(
-                    {
-                        "status": "missing_homeless_triage_report",
-                        "message": "Run build_homeless_triage to include suggested ignore entries.",
-                    }
-                )
-                return policy, read_errors, triage_report
-            source_triage_path = str(triage_path)
-            triage_report = _read_json_path(triage_path)
-        except HomeAssistantError as err:
-            source_warnings.append({"status": "triage_report_unavailable", "message": str(err)})
-        except (OSError, json.JSONDecodeError) as err:
-            source_warnings.append({"status": "triage_report_read_error", "message": str(err)})
-        return policy, read_errors, triage_report
-
-    policy, read_errors, triage_report = await hass.async_add_executor_job(read_policy_and_triage)
+    policy, read_errors, source_triage_path, triage_report, source_warnings = await hass.async_add_executor_job(
+        _read_policy_and_triage, ctx, client, call, ctx.output_dir(hass, call)
+    )
     report = {
         "generated_at": inventory["generated_at"],
         "source_triage_path": source_triage_path,
@@ -127,53 +119,21 @@ async def build_policy_editor(hass: HomeAssistant, ctx: PolicyHandlerContext, ca
 
 async def render_policy(hass: HomeAssistant, ctx: PolicyHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    policy, read_errors = await hass.async_add_executor_job(
-        ctx.read_ignore_policy_for_validation,
-        client.config_path.resolve(),
-        call.data.get(CONF_IGNORE_PATH),
+    policy, read_errors, source_triage_path, triage_report, source_warnings = await hass.async_add_executor_job(
+        _read_policy_and_triage, ctx, client, call, ctx.output_dir(hass, call)
     )
-    include_suggestions = bool(call.data.get("include_suggestions", True))
-    source_warnings: list[dict[str, Any]] = []
     suggested_ignore_entries: list[dict[str, Any]] = []
-    source_triage_path = ""
-
-    if include_suggestions:
-        try:
-            raw_triage_path = call.data.get("triage_report_path")
-            if raw_triage_path:
-                triage_path = ctx.report_path_from_raw(client, raw_triage_path)
-            else:
-                matches = _latest_report_paths(
-                    client.config_path.resolve(),
-                    ctx.output_dir(hass, call),
-                    SERVICE_BUILD_HOMELESS_TRIAGE,
-                    1,
-                )
-                triage_path = matches[0] if matches else None
-            if triage_path is None:
-                source_warnings.append(
-                    {
-                        "status": "missing_homeless_triage_report",
-                        "message": "Run build_homeless_triage to include suggested ignore entries.",
-                    }
-                )
-            else:
-                source_triage_path = str(triage_path)
-                triage_report = await hass.async_add_executor_job(_read_json_path, triage_path)
-                raw_suggestions = triage_report.get("suggested_ignore_entries")
-                if isinstance(raw_suggestions, list):
-                    suggested_ignore_entries = raw_suggestions
-                else:
-                    source_warnings.append(
-                        {
-                            "status": "missing_suggested_ignore_entries",
-                            "message": "Homeless triage report does not contain suggested_ignore_entries.",
-                        }
-                    )
-        except HomeAssistantError as err:
-            source_warnings.append({"status": "triage_report_unavailable", "message": str(err)})
-        except (OSError, json.JSONDecodeError) as err:
-            source_warnings.append({"status": "triage_report_read_error", "message": str(err)})
+    if source_triage_path and not source_warnings:
+        raw_suggestions = triage_report.get("suggested_ignore_entries")
+        if isinstance(raw_suggestions, list):
+            suggested_ignore_entries = raw_suggestions
+        else:
+            source_warnings.append(
+                {
+                    "status": "missing_suggested_ignore_entries",
+                    "message": "Homeless triage report does not contain suggested_ignore_entries.",
+                }
+            )
 
     report = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -198,7 +158,6 @@ async def build_approved_policy_plan(hass: HomeAssistant, ctx: PolicyHandlerCont
     if not isinstance(entries, list) or not entries:
         raise ServiceValidationError("Select at least one suggested policy entry.")
     client = ctx.get_client(hass)
-    config_path = client.config_path.resolve()
 
     def read_policy_and_selected_entries() -> dict[str, Any]:
         try:
@@ -221,7 +180,7 @@ async def build_approved_policy_plan(hass: HomeAssistant, ctx: PolicyHandlerCont
         ):
             raise ServiceValidationError("The policy editor report is invalid. Rebuild it before selecting entries.")
         policy, read_errors = ctx.read_ignore_policy_for_validation(
-            config_path,
+            client.config_path,
             call.data.get(CONF_IGNORE_PATH),
         )
         source_policy = editor.get("policy", {})

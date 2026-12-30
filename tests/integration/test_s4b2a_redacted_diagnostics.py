@@ -78,7 +78,12 @@ class DiagnosticsExportTest(unittest.TestCase):
         self.assertEqual(result["integration"]["name"], "Alexa Surface Manager")
         self.assertIn("version", result["integration"])
         self.assertEqual(result["entry"]["option_keys"], ["account", "output_dir"])
-        self.assertTrue(result["entry"]["account_configured"])
+        self.assertFalse(result["entry"]["account_configured"])  # Old selector only.
+        entry.data["amazon_auth"] = {"refresh_token": "private-example", "customer_id": "opaque-id"}
+        linked = _run(_Hass(), entry)
+        self.assertTrue(linked["entry"]["account_configured"])
+        self.assertNotIn("private-example", json.dumps(linked))
+        self.assertNotIn("opaque-id", json.dumps(linked))
         self.assertTrue(result["entry"]["output_dir_configured"])
 
     def test_includes_sanitized_coordinator_summary(self):

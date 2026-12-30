@@ -1,4 +1,4 @@
-"""Policy services use the configured data directory, independent of report staging."""
+"""Policy services use a fixed directory, independent of report staging."""
 
 from __future__ import annotations
 
@@ -58,10 +58,10 @@ class ConfiguredIgnorePathsTest(unittest.TestCase):
         path.write_text(f"homeless_names:\n  - {value}\n", encoding="utf-8")
         return path.resolve()
 
-    def test_policy_builders_read_existing_legacy_data_not_report_staging(self):
+    def test_policy_builders_use_fixed_location_despite_legacy_data_and_staging(self):
         hass, client, config_dir, handlers = self.make_handlers("legacy_data")
-        existing = self.policy(config_dir, "legacy_data/ignore.yaml", "Existing Device")
-        wrong_default = self.policy(config_dir, f"{fa.DEFAULT_OUTPUT_DIR}/ignore.yaml", "Other Device")
+        existing = self.policy(config_dir, "alexa_surface_manager/ignore.yaml", "Existing Device")
+        wrong_default = self.policy(config_dir, "legacy_data/ignore.yaml", "Other Device")
         snapshots = {path: path.read_bytes() for path in (existing, wrong_default)}
         entries = [{"key": "homeless_names", "value": "Another Device"}]
         triage = config_dir / "triage.json"
@@ -90,8 +90,8 @@ class ConfiguredIgnorePathsTest(unittest.TestCase):
 
     def test_audits_share_configured_ignore_policy(self):
         hass, client, config_dir, handlers = self.make_handlers("legacy_data")
-        existing = self.policy(config_dir, "legacy_data/ignore.yaml", "Existing Device")
-        self.policy(config_dir, f"{fa.DEFAULT_OUTPUT_DIR}/ignore.yaml", "Other Device")
+        existing = self.policy(config_dir, "alexa_surface_manager/ignore.yaml", "Existing Device")
+        self.policy(config_dir, "legacy_data/ignore.yaml", "Other Device")
         client.inventory["endpoints"] = [{
             "endpoint_id": "endpoint-one", "name": "Existing Device",
             "entity_id": "light.example", "manufacturer": "Home Assistant",
@@ -113,28 +113,28 @@ class ConfiguredIgnorePathsTest(unittest.TestCase):
 
     def test_new_install_default_and_reloaded_configuration(self):
         hass, client, config_dir, handlers = self.make_handlers()
-        default = self.policy(config_dir, f"{fa.DEFAULT_OUTPUT_DIR}/ignore.yaml", "New Device")
+        default = self.policy(config_dir, "alexa_surface_manager/ignore.yaml", "New Device")
         legacy = self.policy(config_dir, "legacy_data/ignore.yaml", "Existing Device")
         service = handlers[fa.SERVICE_VALIDATE_POLICY]
         asyncio.run(service(FakeCall({})))
         self.assertEqual(Path(client.reports[fa.SERVICE_VALIDATE_POLICY][0]["policy"]["path"]), default)
         hass.data[fa.DOMAIN][fa.CONF_OUTPUT_DIR] = "legacy_data"
         asyncio.run(service(FakeCall({})))
-        self.assertEqual(Path(client.reports[fa.SERVICE_VALIDATE_POLICY][0]["policy"]["path"]), legacy)
+        self.assertEqual(Path(client.reports[fa.SERVICE_VALIDATE_POLICY][0]["policy"]["path"]), default)
 
-    def test_explicit_override_takes_precedence(self):
+    def test_explicit_override_rejected(self):
         _hass, client, config_dir, handlers = self.make_handlers("legacy_data")
         override = self.policy(config_dir, "custom/policy.yaml", "Explicit Device")
-        self.policy(config_dir, "legacy_data/ignore.yaml", "Existing Device")
+        self.policy(config_dir, "alexa_surface_manager/ignore.yaml", "Existing Device")
         asyncio.run(handlers[fa.SERVICE_VALIDATE_POLICY](FakeCall({"ignore_path": str(override)})))
         report = client.reports[fa.SERVICE_VALIDATE_POLICY][0]
-        self.assertEqual(Path(report["policy"]["path"]), override)
-        self.assertEqual(report["stale_entries"][0]["value"], "Explicit Device")
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["errors"][0]["status"], "invalid_path")
 
-    def test_apply_dry_run_selects_legacy_policy_without_writing(self):
+    def test_apply_dry_run_selects_fixed_policy_without_writing(self):
         _hass, client, config_dir, handlers = self.make_handlers("legacy_data")
-        target = self.policy(config_dir, "legacy_data/ignore.yaml", "Existing Device")
-        wrong_default = self.policy(config_dir, f"{fa.DEFAULT_OUTPUT_DIR}/ignore.yaml", "Other Device")
+        target = self.policy(config_dir, "alexa_surface_manager/ignore.yaml", "Existing Device")
+        wrong_default = self.policy(config_dir, "legacy_data/ignore.yaml", "Other Device")
         render = config_dir / "render.json"
         render.write_text(json.dumps({"rendered_yaml": "homeless_names:\n  - Changed Device\n"}), encoding="utf-8")
         snapshots = {path: path.read_bytes() for path in (target, wrong_default)}
@@ -165,15 +165,14 @@ class ConfiguredIgnorePathsTest(unittest.TestCase):
             with self.subTest(service=service):
                 field = metadata[service]["fields"]["ignore_path"]
                 self.assertNotIn("default", field)
-                self.assertIn("configured data directory", field["description"])
-                self.assertIn("output_dir affects reports only", field["description"])
+                self.assertIn("alexa_surface_manager/ignore.yaml", field["description"])
                 required = {"entries": []} if service == fa.SERVICE_BUILD_APPROVED_POLICY_PLAN else {}
                 self.assertNotIn("ignore_path", hass.services.schemas[service](required))
 
     def test_apply_writes_configured_policy_and_redirects_reports_only(self):
         hass, client, config_dir, handlers = self.make_handlers("legacy_data")
-        target = self.policy(config_dir, "legacy_data/ignore.yaml", "Existing Device")
-        public = self.policy(config_dir, f"{fa.DEFAULT_OUTPUT_DIR}/ignore.yaml", "Other Device")
+        target = self.policy(config_dir, "alexa_surface_manager/ignore.yaml", "Existing Device")
+        public = self.policy(config_dir, "legacy_data/ignore.yaml", "Other Device")
         staging = self.policy(config_dir, "staging/reports/ignore.yaml", "Staging Device")
         original = target.read_bytes()
         untouched = {path: path.read_bytes() for path in (public, staging)}
@@ -197,35 +196,26 @@ class ConfiguredIgnorePathsTest(unittest.TestCase):
         self.assertEqual(Path(client.reports[fa.SERVICE_VALIDATE_POLICY][0]["policy"]["path"]), target)
         self.assertEqual(client.membership_calls, [])
 
-    def test_apply_explicit_target_overrides_configured_policy_and_report_directory(self):
+    def test_legacy_and_configuration_file_targets_blocked_even_when_confirmed(self):
         hass, client, config_dir, handlers = self.make_handlers("legacy_data")
-        configured = self.policy(config_dir, "legacy_data/ignore.yaml", "Configured Device")
-        public = self.policy(config_dir, f"{fa.DEFAULT_OUTPUT_DIR}/ignore.yaml", "Public Device")
-        staging = self.policy(config_dir, "staging/reports/ignore.yaml", "Staging Device")
-        override = self.policy(config_dir, "custom/policy.yaml", "Explicit Device")
-        original = override.read_bytes()
-        untouched = {path: path.read_bytes() for path in (configured, public, staging)}
         render = config_dir / "render.json"
-        render.write_text(json.dumps({"rendered_yaml": "homeless_names:\n  - Explicit Change\n"}), encoding="utf-8")
-        data = {"report_path": str(render), "ignore_path": "custom/policy.yaml",
-                "output_dir": "staging/reports", "execute": True, "confirm": True}
-        self.run_service(hass, handlers, fa.SERVICE_APPLY_POLICY, data)
-        applied, output_dir = client.reports[fa.SERVICE_APPLY_POLICY]
-        self.assertEqual(applied["status"], "EXECUTED")
-        self.assertEqual(Path(applied["ignore_path"]), override)
-        self.assertEqual(output_dir, "staging/reports")
-        self.assertEqual(yaml.safe_load(override.read_text(encoding="utf-8")), {"homeless_names": ["Explicit Change"]})
-        self.assertEqual(Path(applied["backup_path"]).read_bytes(), original)
-        for path, previous in untouched.items():
-            self.assertEqual(path.read_bytes(), previous)
-        self.run_service(hass, handlers, fa.SERVICE_VALIDATE_POLICY,
-                         {"ignore_path": "custom/policy.yaml", "output_dir": "staging/reports"})
-        self.assertEqual(Path(client.reports[fa.SERVICE_VALIDATE_POLICY][0]["policy"]["path"]), override)
-        self.assertEqual(client.membership_calls, [])
+        render.write_text(json.dumps({"rendered_yaml": "homeless_names: []"}), encoding="utf-8")
+        for filename in ("custom/policy.yaml", "configuration.yaml", "alexa.yaml", "legacy_data/ignore.yaml",
+                         "alexa_surface_manager/semantic_devices.yaml", "alexa_surface_manager/../configuration.yaml"):
+            with self.subTest(filename=filename):
+                target = self.policy(config_dir, filename, "Unchanged")
+                original = target.read_bytes()
+                with self.assertRaises(fa.HomeAssistantError):
+                    self.run_service(hass, handlers, fa.SERVICE_APPLY_POLICY, {
+                        "report_path": str(render), "ignore_path": filename, "execute": True, "confirm": True,
+                    })
+                self.assertEqual(target.read_bytes(), original)
+                self.assertNotIn(fa.SERVICE_APPLY_POLICY, client.reports)
+                self.assertEqual(list(target.parent.glob("*.bak*")), [])
 
     def test_apply_explicit_escape_is_rejected_without_changing_policies(self):
         hass, client, config_dir, handlers = self.make_handlers("legacy_data")
-        target = self.policy(config_dir, "legacy_data/ignore.yaml", "Configured Device")
+        target = self.policy(config_dir, "alexa_surface_manager/ignore.yaml", "Configured Device")
         original = target.read_bytes()
         render = config_dir / "render.json"
         render.write_text(json.dumps({"rendered_yaml": "homeless_names:\n  - Rejected Device\n"}), encoding="utf-8")
@@ -240,13 +230,10 @@ class ConfiguredIgnorePathsTest(unittest.TestCase):
 
     def test_invalid_configured_or_explicit_paths_fail_closed(self):
         hass, client, config_dir, handlers = self.make_handlers("../outside")
-        asyncio.run(handlers[fa.SERVICE_VALIDATE_POLICY](FakeCall({})))
-        report = client.reports[fa.SERVICE_VALIDATE_POLICY][0]
-        self.assertFalse(report["ok"])
-        self.assertEqual(report["errors"][0]["status"], "invalid_path")
-        with self.assertRaises(fa.HomeAssistantError):
-            asyncio.run(handlers[fa.SERVICE_AUDIT_ALEXA_TO_HA](FakeCall({})))
-        hass.data[fa.DOMAIN][fa.CONF_OUTPUT_DIR] = "legacy_data"
+        # Report redirection never sets the target for a policy.
+        asyncio.run(handlers[fa.SERVICE_VALIDATE_POLICY](FakeCall({"output_dir": "reports"})))
+        self.assertEqual(Path(client.reports[fa.SERVICE_VALIDATE_POLICY][0]["policy"]["path"]),
+                         config_dir.resolve() / fa.DEFAULT_OUTPUT_DIR / "ignore.yaml")
         for raw_path in ("../outside/ignore.yaml", str(config_dir.parent / "outside/ignore.yaml")):
             with self.subTest(raw_path=raw_path):
                 asyncio.run(handlers[fa.SERVICE_VALIDATE_POLICY](FakeCall({"ignore_path": raw_path})))

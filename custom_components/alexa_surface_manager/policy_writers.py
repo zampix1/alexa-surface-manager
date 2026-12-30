@@ -1,6 +1,6 @@
 """AlexaSurfaceManager policy writers (M4D extraction).
 
-Closed cluster moved verbatim from __init__.py; behavior unchanged. Writes only
+Writes only
 alexa_surface_manager/ignore.yaml and alexa_surface_manager/semantic_devices.yaml via the atomic
 helper, keeping the C3 confirm gate and C5 containment. No hass/client/Alexa,
 no alexa.yaml, no source_hash, no rollback.
@@ -18,19 +18,13 @@ import yaml
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import DEFAULT_IGNORE_PATH, SERVICE_APPLY_POLICY, SERVICE_APPLY_SEMANTIC_POLICY
-from .report_helpers import _config_child_path
+from .const import SERVICE_APPLY_POLICY, SERVICE_APPLY_SEMANTIC_POLICY
+from .policy_paths import fixed_policy_path
 from .write_helpers import _atomic_write_text, _backup_before_write, _read_original
 
 
 def _ignore_policy_path(config_path: Path, raw_path: Any = None) -> Path:
-    candidate = Path(str(raw_path or DEFAULT_IGNORE_PATH))
-    if not candidate.is_absolute():
-        candidate = config_path / candidate
-    candidate = candidate.resolve()
-    if config_path not in candidate.parents and candidate != config_path:
-        raise HomeAssistantError(f"Ignore path must be under {config_path}")
-    return candidate
+    return fixed_policy_path(config_path, raw_path, "ignore.yaml")
 
 
 _POLICY_KEY_META = {
@@ -122,12 +116,7 @@ def _apply_semantic_policy_report(
         if not isinstance(payload, dict) or not isinstance(payload.get("semantic_devices"), dict):
             errors.append({"status": "invalid_rendered_yaml", "message": "rendered_yaml must contain semantic_devices mapping"})
 
-    policy_path = _config_child_path(
-        config_path,
-        raw_policy_path,
-        default_name="alexa_surface_manager/semantic_devices.yaml",
-        label="Semantic policy YAML",
-    )
+    policy_path = fixed_policy_path(config_path, raw_policy_path, "semantic_devices.yaml")
     original_bytes, original_text = _read_original(policy_path) if policy_path.exists() else (None, "")
     updated_text = rendered_yaml if rendered_yaml.endswith("\n") else rendered_yaml + "\n"
     changed = updated_text != original_text
@@ -160,6 +149,7 @@ def _apply_semantic_policy_report(
         status = "EXECUTED" if changed else "NO_CHANGE"
         if changed:
             policy_path.parent.mkdir(parents=True, exist_ok=True)
+            fixed_policy_path(config_path, raw_policy_path, policy_path.name)
             backup_path = _backup_before_write(policy_path, original_bytes)
             _atomic_write_text(policy_path, updated_text)
         result["status"] = status
@@ -249,6 +239,7 @@ def _apply_ignore_policy_report(
         status = "EXECUTED" if changed else "NO_CHANGE"
         if changed:
             policy_path.parent.mkdir(parents=True, exist_ok=True)
+            fixed_policy_path(config_path, raw_policy_path, policy_path.name)
             backup_path = _backup_before_write(policy_path, original_bytes)
             _atomic_write_text(policy_path, updated_text)
         result["status"] = status

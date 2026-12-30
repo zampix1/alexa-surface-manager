@@ -2,7 +2,7 @@
 
 Reuses the C3 test bootstrap (HA/alexapy/aiohttp stubs, fakes) and verifies
 the extracted cluster is registered via functools.partial to module-level
-functions, with unchanged behavior and no mutation.
+functions. Session reports omit sensitive exception messages.
 """
 
 from __future__ import annotations
@@ -100,7 +100,8 @@ class S5AInventoryHandlerTest(unittest.TestCase):
         rep = hass2.data[fa.DOMAIN]["last_check_alexa_session"]
         self.assertEqual(rep["status"], "error")
         self.assertEqual(rep["ok"], False)
-        self.assertEqual(rep["error"], "boom")
+        self.assertEqual(rep["error"], "Amazon session check failed")
+        self.assertNotIn("boom", str(bad.written))
 
 
 if __name__ == "__main__":

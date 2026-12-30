@@ -16,10 +16,6 @@ class MasterControlPort(Protocol):
     async def call(self, domain: str, service: str, data: dict[str, Any]) -> None: ...
 
 
-class ReadingPort(MasterControlPort, Protocol):
-    async def read(self, feature_entity: str, kind: str) -> dict[str, Any]: ...
-
-
 class MasterControlError(Exception):
     """A failed operation, retaining its cause and structured outcome."""
 
@@ -36,34 +32,29 @@ class _Superseded(Exception):
 class MasterController:
     """Serialize each physical pair; a newer request invalidates older work.
 
-    Matter can request fresh reads. Other integrations must report new
-    states to HA. No command is retried after an uncertain result.
+    Every bulb must report its state to HA. No device reads are forced
+    and no command is retried after an uncertain result.
     """
 
     def __init__(self, *, readiness_timeout: float = 25.0, read_timeout: float = 4.0,
-                 retry_interval: float = 0.25, state_timeout: float = 2.0,
+                 state_timeout: float = 2.0,
                  feedback_timeout: float = 6.0, clock=time.monotonic, sleep=asyncio.sleep) -> None:
         if any(not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0
-               for value in (readiness_timeout, read_timeout, retry_interval, state_timeout, feedback_timeout)):
-            raise ValueError("timeouts and retry interval must be positive")
+               for value in (readiness_timeout, read_timeout, state_timeout, feedback_timeout)):
+            raise ValueError("timeouts must be positive")
         self.readiness_timeout = readiness_timeout
         self.read_timeout = read_timeout
-        self.retry_interval = retry_interval
         self.state_timeout = state_timeout
         self.feedback_timeout = feedback_timeout
         self._clock = clock
         self._sleep = sleep
         self._locks: dict[tuple[str, str], asyncio.Lock] = {}
         self._generations: dict[tuple[str, str], int] = {}
-        self._pending_readiness: set[tuple[str, str]] = set()
 
     async def control(self, master_entity: str, power_entity: str, feature_entity: str,
                       operation: str, payload: dict[str, Any], port: MasterControlPort) -> dict[str, Any]:
-        outcome = {"status": "pending", "refreshed": False,
+        outcome = {"status": "pending", "refreshed": False, "feedback": "ha_state",
                    "readiness_verified": False, "warnings": []}
-        observe = getattr(port, "feedback", None) == "ha_state"
-        if observe:
-            outcome["feedback"] = "ha_state"
         self._validate(master_entity, power_entity, feature_entity, operation, payload, outcome)
         payload = {key: list(value) if isinstance(value, (list, tuple)) else value
                    for key, value in payload.items()}
@@ -79,8 +70,6 @@ class MasterController:
             async with self._locks.setdefault(pair, asyncio.Lock()):
                 current()
                 if operation == "turn_off":
-                    # Power may return externally before HA invalidates the bulb cache.
-                    self._pending_readiness.add(pair)
                     await self._off(power_entity, feature_entity, port, current, outcome)
                 else:
                     def powered() -> bool:
@@ -89,31 +78,12 @@ class MasterController:
                     if port.state(power_entity)["state"] not in {"on", "off"}:
                         raise MasterControlError("power_unavailable", outcome)
                     if not powered():
-                        # Remember the transition before the first await. A replacement
-                        # request must finish the probe even after failure or cancellation.
-                        self._pending_readiness.add(pair)
                         await port.call(power_entity.split(".", 1)[0], "turn_on", {"entity_id": power_entity})
                         if not await self._settled(powered, current):
                             raise MasterControlError("power_on_verification_failed", outcome)
-                    elif port.state(feature_entity).get("state") not in {"on", "off"}:
-                        self._pending_readiness.add(pair)
-                    if observe:
-                        await self._ha_on(power_entity, feature_entity, payload, port, current, outcome)
-                        outcome["status"] = "on"
-                        return outcome
-                    if pair in self._pending_readiness:
-                        # The level probe also reads OnOff. A reconnecting bulb
-                        # must answer for the requested level cluster before use.
-                        probe = "level" if "brightness" in payload else "ready"
-                        await self._ready(feature_entity, probe, port, current, outcome)
-                        if not powered():
-                            raise MasterControlError("power_on_verification_failed", outcome)
-                        self._pending_readiness.discard(pair)
-                    await port.call("light", "turn_on", {"entity_id": feature_entity, **payload})
-                    current()
-                    await self._sleep(0)
-                    current()
-                    await self._verify_on(power_entity, feature_entity, payload, port, current, outcome)
+                    # Always require a bulb report later than the current
+                    # power transition, including after cancellation or restart.
+                    await self._ha_on(power_entity, feature_entity, payload, port, current, outcome)
                     outcome["status"] = "on"
                 return outcome
         except _Superseded:
@@ -139,7 +109,6 @@ class MasterController:
         if not await self._settled(ready, current, deadline=self._clock() + self.readiness_timeout):
             raise MasterControlError("readiness_timeout", outcome)
         outcome["readiness_verified"] = True
-        self._pending_readiness.discard((power, feature))
         previous = port.state(feature)["reported"]
         await port.call("light", "turn_on", {"entity_id": feature, **payload})
 
@@ -155,93 +124,9 @@ class MasterController:
         if not await self._settled(confirmed, current, deadline=self._clock() + self.feedback_timeout):
             raise MasterControlError("ha_feedback_timeout", outcome)
 
-    async def _verify_on(self, power: str, feature: str, payload: dict[str, Any],
-                         port: ReadingPort, current, outcome: dict[str, Any]) -> None:
-        after_startup = outcome["readiness_verified"]
-        checks = [("ready", "on_verification_failed", lambda state: state.get("state") == "on")]
-        if any(key in payload for key in ("hs_color", "rgb_color", "color_temp_kelvin")):
-            checks.append(("color", "color_verification_failed", lambda state: self._matches_color(state, payload)))
-        if "brightness" in payload:
-            checks.append(("level", "level_verification_failed", lambda state: self._matches_level(state, payload)))
-        for kind, code, matches in checks:
-            if not matches(port.state(feature)):
-                await self._refresh(feature, kind, port, current, outcome)
-                if kind == "ready":
-                    outcome["readiness_verified"] = True
-
-                def confirmed() -> bool:
-                    return matches(port.state(feature))
-
-                deadline = self._clock() + self.state_timeout
-                if (kind == "color" and "color_temp_kelvin" not in payload) or (kind == "level" and after_startup):
-                    # A first sample can still have pre-reconnect brightness
-                    # or the saturation from white mode. Allow notifications
-                    # half the window, then sample once more. Never resend.
-                    midpoint = deadline - self.state_timeout / 2
-                    if not await self._settled(confirmed, current, deadline=midpoint):
-                        if port.state(power).get("state") != "on":
-                            raise MasterControlError("power_on_verification_failed", outcome)
-                        if self._clock() < deadline:
-                            await self._refresh(feature, kind, port, current, outcome, deadline=deadline)
-                if not await self._settled(confirmed, current, deadline=deadline):
-                    raise MasterControlError(code, outcome)
-
-        # A later read can invalidate earlier feedback (e.g. level also reads OnOff).
-        if port.state(power).get("state") != "on":
-            raise MasterControlError("power_on_verification_failed", outcome)
-        final = port.state(feature)
-        for _, code, matches in checks:
-            if not matches(final):
-                raise MasterControlError(code, outcome)
-
-    async def _ready(self, feature: str, probe: str, port: ReadingPort, current,
-                     outcome: dict[str, Any]) -> None:
-        deadline = self._clock() + self.readiness_timeout
-        last_error: Exception | None = None
-        while (remaining := deadline - self._clock()) > 0:
-            current()
-            try:
-                fresh = await asyncio.wait_for(port.read(feature, probe), min(self.read_timeout, remaining))
-                current()
-                if not isinstance(fresh, dict) or not fresh:
-                    raise ValueError("empty fresh read")
-                await self._sleep(0)
-                current()
-                if port.state(feature).get("state") not in {"on", "off"}:
-                    raise ValueError("feature not ready in Home Assistant")
-                outcome["readiness_verified"] = True
-                return
-            except _Superseded:
-                raise
-            except Exception as err:
-                last_error = err
-                current()
-            remaining = deadline - self._clock()
-            if remaining > 0:
-                await self._sleep(min(self.retry_interval, remaining))
-                current()
-        raise MasterControlError("readiness_timeout", outcome) from last_error
-
-    async def _refresh(self, feature: str, kind: str, port: ReadingPort, current,
-                       outcome: dict[str, Any], *, deadline: float | None = None) -> None:
-        try:
-            timeout = self.read_timeout if deadline is None else min(self.read_timeout, deadline - self._clock())
-            fresh = await asyncio.wait_for(port.read(feature, kind), timeout)
-            current()
-            if not isinstance(fresh, dict) or not fresh:
-                raise ValueError("empty fresh read")
-            await self._sleep(0)
-            current()
-        except _Superseded:
-            raise
-        except Exception as err:
-            current()
-            raise MasterControlError("refresh_failed", outcome) from err
-        outcome["refreshed"] = True
-
     async def _settled(self, matches: Callable[[], bool], current: Callable[[], None],
                        *, deadline: float | None = None) -> bool:
-        """Allow HA's debounced state publication to follow the fresh device read."""
+        """Wait for HA state publication while allowing a newer operation to supersede this one."""
         if deadline is None:
             deadline = self._clock() + self.state_timeout
         while True:
@@ -256,23 +141,22 @@ class MasterController:
     async def _off(self, power: str, feature: str, port: MasterControlPort, current,
                    outcome: dict[str, Any]) -> None:
         failed = False
-        observe = outcome.get("feedback") == "ha_state"
         try:
             initial = port.state(feature)
-            unavailable = initial.get("state") == "unavailable"
-            if unavailable or (observe and initial.get("state") not in {"on", "off"}):
+            if initial.get("state") not in {"on", "off"}:
                 failed = True
                 outcome["warnings"].append({"code": "bulb_unavailable", "outcome_uncertain": True})
             else:
                 await asyncio.wait_for(port.call("light", "turn_off", {"entity_id": feature}), self.read_timeout)
-                if observe:
-                    def confirmed_off() -> bool:
-                        state = port.state(feature)
-                        return (state.get("state") == "off" and state.get("reported") is not None
-                                and state["reported"] > initial["reported"])
-                    if not await self._settled(confirmed_off, current):
-                        failed = True
-                        outcome["warnings"].append({"code": "bulb_off_unconfirmed", "outcome_uncertain": True})
+
+                def confirmed_off() -> bool:
+                    state = port.state(feature)
+                    return (state.get("state") == "off" and state.get("reported") is not None
+                            and initial.get("reported") is not None and state["reported"] > initial["reported"])
+
+                if not await self._settled(confirmed_off, current):
+                    failed = True
+                    outcome["warnings"].append({"code": "bulb_off_unconfirmed", "outcome_uncertain": True})
         except _Superseded:
             raise
         except Exception as err:

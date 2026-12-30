@@ -40,7 +40,7 @@ EXPECTED_SERVICE_COUNT = 60
 
 # Target release. manifest.json is the single
 # authoritative version source; everything else must agree with it.
-INTENDED_VERSION = "0.1.0"
+INTENDED_VERSION = "0.2.0-beta.1"
 
 # R2-B1: the pre-rename integration domain. Only its profanity prefix is
 # scanned for, so every case/separator variant is caught in one pass.
@@ -165,9 +165,12 @@ class ReleasePackageTest(unittest.TestCase):
             manifest = json.loads(zf.read("custom_components/alexa_surface_manager/manifest.json"))
         self.assertEqual(manifest["domain"], "alexa_surface_manager")
         self.assertEqual(manifest["name"], "Alexa Surface Manager")
-        self.assertEqual(manifest["after_dependencies"], ["alexa", "matter"])
+        self.assertNotIn("after_dependencies", manifest)
         self.assertEqual(manifest["categories"], ["other_ecosystems"])
-        self.assertEqual(manifest["dependencies"], ["alexa_media", "frontend", "http"])
+        self.assertEqual(manifest["dependencies"], ["frontend", "http"])
+        self.assertEqual(manifest["requirements"], ["alexapy==1.42.0"])
+        self.assertIn("custom_components/alexa_surface_manager/amazon_auth.py", self.names)
+        self.assertNotIn("custom_components/alexa_surface_manager/physical_adoption.py", self.names)
         self.assertEqual(manifest["codeowners"], ["@zampix1"])
         self.assertEqual(
             manifest["documentation"],

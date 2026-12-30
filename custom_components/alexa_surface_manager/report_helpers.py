@@ -1,18 +1,19 @@
-"""AlexaSurfaceManager read-only report helpers (M3 extraction).
-
-Mechanically extracted from __init__.py; behavior unchanged. Stateless: no hass,
-client, Alexa or protected-file writes.
-"""
+"""Read-only report helpers. Run all filesystem work in an executor."""
 
 from __future__ import annotations
 
 import hashlib
+import heapq
 import json
+import re
+import stat
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from homeassistant.core import ServiceCall
 from homeassistant.exceptions import HomeAssistantError
+
+if TYPE_CHECKING:
+    from homeassistant.core import ServiceCall
 
 try:
     from homeassistant.exceptions import ServiceValidationError as _HAValidationError
@@ -41,20 +42,69 @@ def _missing_optional_file(path: Path) -> bool:
 
 
 def _latest_report_paths(config_path: Path, output_dir: str, prefix: str, count: int) -> list[Path]:
-    report_dir = (config_path / output_dir).resolve()
-    if config_path not in report_dir.parents and report_dir != config_path:
-        raise HomeAssistantError(f"Output directory must be under {config_path}")
-    matches = sorted(report_dir.glob(f"{prefix}_*.json"), key=lambda path: path.stat().st_mtime, reverse=True)
-    return matches[:count]
+    """Keep only the newest files, without sorting the entire report history."""
+    if not re.fullmatch(r"[a-zA-Z0-9_.-]+", prefix):
+        raise ServiceValidationError("Use a report prefix without wildcards or directory separators.")
+    report_dir = _report_directory(config_path, output_dir)
+    return heapq.nlargest(count, report_dir.glob(f"{prefix}_*.json"), key=_report_mtime)
 
 
-def _config_child_path(config_path: Path, raw_path: Any, *, default_name: str, label: str) -> Path:
-    candidate = Path(str(raw_path or default_name))
-    if not candidate.is_absolute():
-        candidate = config_path / candidate
-    candidate = candidate.resolve()
-    if config_path not in candidate.parents and candidate != config_path:
-        raise HomeAssistantError(f"{label} path must be under {config_path}")
+def _report_mtime(path: Path) -> int:
+    """Reject symbolic links, hard links and special files before reading a report."""
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ServiceValidationError("Expected a regular, unlinked report file.")
+    return info.st_mtime_ns
+
+
+def _checked_location(config_path: Path, raw_path: Any, label: str) -> Path:
+    """Keep caller-selected files away from HA storage, including via aliases."""
+    root = config_path.resolve()
+    candidate = Path(str(raw_path))
+    if candidate.is_absolute():
+        if not candidate.is_relative_to(root):
+            raise ServiceValidationError(f"{label} must be inside the configuration directory.")
+        candidate = candidate.relative_to(root)
+    if candidate.anchor or any(
+        part.startswith(".") or ":" in part or part.rstrip(" .") != part
+        for part in candidate.parts
+    ):
+        raise ServiceValidationError(f"Invalid or private {label} path.")
+    candidate = root / candidate
+    try:
+        if candidate.resolve() != candidate or candidate.is_symlink() or candidate.is_junction():
+            raise ServiceValidationError(f"{label} path must not use links.")
+    except (OSError, RuntimeError, ValueError):
+        raise ServiceValidationError(f"Cannot check {label} path.") from None
+    return candidate
+
+
+def _report_directory(config_path: Path, raw_dir: Any) -> Path:
+    """Resolve report locations in an executor before listing or publishing files."""
+    directory = _checked_location(config_path, raw_dir, "report directory")
+    if directory.exists() and not directory.is_dir():
+        raise ServiceValidationError("Expected a report directory.")
+    # Keep HA's configured spelling for paths displayed by the panel.
+    original = config_path / str(raw_dir)
+    return original if original == directory else directory
+
+
+def _config_child_path(
+    config_path: Path, raw_path: Any, *, default_name: str, label: str,
+    suffixes: tuple[str, ...] = (".yaml", ".yml"),
+) -> Path:
+    candidate = _checked_location(config_path, raw_path or default_name, label)
+    if candidate.suffix.lower() not in suffixes or candidate.stem.casefold() == "secrets":
+        raise ServiceValidationError(f"Invalid or private {label} file.")
+    try:
+        info = candidate.lstat()
+    except FileNotFoundError:
+        # The reader decides whether a missing file is optional.
+        return candidate
+    except OSError:
+        raise ServiceValidationError(f"Cannot verify {label} file.") from None
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ServiceValidationError(f"Expected a regular, unlinked {label} file.")
     return candidate
 
 

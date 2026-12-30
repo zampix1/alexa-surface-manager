@@ -1,6 +1,49 @@
-# Migrating from the legacy `fuck_alexa` domain
+# Migrating Alexa Surface Manager
 
-Only use this guide if you already run an older development version.
+## Upgrading from 0.1.0
+
+This section covers **0.2.0-beta.1**, an unpublished development candidate.
+For a legacy domain rename, follow the separate instructions below. If you
+already use `alexa_surface_manager`, **keep the existing configuration entry**.
+
+1. Back up Home Assistant, the existing component, reports and policy
+   files. Pause automations that submit changes. Test in isolation.
+2. Install the [development build](README.md#development-build) and restart.
+   Check the version loaded by Core. If Alexa Media Player (AMP) is installed, check its
+   `alexapy` requirement for compatibility with the new manifest.
+3. Existing entries start with local access only. Choose **Settings →
+   Devices & services → Alexa Surface Manager → Reconfigure** to link
+   Amazon separately. Follow the [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).
+   Do not copy AMP credentials or cookies. For legacy YAML-only setup,
+   use an ASM entry to link Amazon and preserve your area and report options.
+4. Policies now have fixed paths under `<config>/alexa_surface_manager/`.
+   If you used another folder, review `ignore.yaml` and `semantic_devices.yaml`
+   and copy each needed file there manually. If a target already exists,
+   compare the files before merging. Keep the originals. Remove custom
+   `ignore_path` and `semantic_policy_path` overrides from service calls.
+   Changing `output_dir` only affects reports. No automatic copy takes place.
+   With an old custom folder, confirm your review in **Configure** on the
+   ASM entry. Policy writes and composite-light commands stay blocked until
+   you do. For YAML-only setups, after review restore the default report
+   folder or create a configuration entry with the intended settings.
+5. Check automations that set `execute` on `apply_alexa_yaml_plan` or
+   `remove_room_mapping` plans. These changes now require a manual edit.
+   Remove requests for `adopt_ha_entity` and use your existing discovery
+   process. Rebuild affected plans before trying any new actions.
+6. Keep your existing composite-light templates. Each binding without
+   `ha_state_platform` still requires a registered Matter bulb. The controller
+   uses HA state reports for all bulbs. If a command lacks confirmation,
+   check the actual light before sending another one.
+7. Run the [read-only checks](README.md#first-check) and validate the area
+   assignments and policy results before re-enabling your automations.
+
+To roll back, restore the matching pre-upgrade backup. A local restore
+cannot reverse remote actions or revoke a registration with Amazon.
+Review your Amazon account if you stop using the candidate.
+
+## Migrating from the legacy `fuck_alexa` domain
+
+Use the remaining sections only for the historical domain change to 0.1.0.
 New installations use `alexa_surface_manager` directly. There are no
 automatic migrations or service aliases. Back up your configuration first.
 

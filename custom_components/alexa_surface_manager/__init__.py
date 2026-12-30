@@ -125,7 +125,7 @@ from .policy_writers import (
     _ignore_policy_path,
     _policy_values_for_validation,
 )
-from .policy_paths import resolve_policy_path
+from .policy_paths import fixed_policy_path, resolve_policy_path
 from .voice_graph import build_voice_room_scopes
 from .write_helpers import _atomic_write_text, _backup_before_write, _read_original
 from .yaml_logic import (
@@ -149,6 +149,8 @@ from .report_helpers import (
     _latest_report_paths,
     _read_apply_source,
     _read_json_path,
+    _report_directory,
+    _report_mtime,
     _source_report_fingerprint,
 )
 from .export_helpers import (
@@ -346,6 +348,16 @@ def _group_selector_from_call(call: ServiceCall) -> dict[str, Any]:
     }
 
 
+def _policy_review_required(runtime: Mapping[str, Any]) -> bool:
+    """An old custom folder might mask different rules at the new fixed path."""
+    if (runtime.get(CONF_OUTPUT_DIR) or DEFAULT_OUTPUT_DIR) == DEFAULT_OUTPUT_DIR:
+        return False
+    entry = runtime.get(_ACTIVE_ENTRY)
+    if entry is None:
+        return bool(runtime.get(_YAML_PLATFORMS))
+    return entry.data.get("fixed_policies") is not True and entry.options.get("fixed_policies") is not True
+
+
 def _configure_runtime(hass: HomeAssistant, account: str | None, options: Mapping[str, Any]) -> None:
     """Replace account-bound state, retaining registrations owned by active YAML."""
     data = hass.data.setdefault(DOMAIN, {})
@@ -356,7 +368,7 @@ def _configure_runtime(hass: HomeAssistant, account: str | None, options: Mappin
             del data[key]
     data[CONF_OUTPUT_DIR] = options.get(CONF_OUTPUT_DIR) or DEFAULT_OUTPUT_DIR
     data[CONF_ROOM_NAME_MAP] = dict(options.get(CONF_ROOM_NAME_MAP) or {})
-    data[DATA_CLIENT] = AlexaCloudClient(hass, account or None)
+    data[DATA_CLIENT] = AlexaCloudClient(hass, account or None, entry=data.get(_ACTIVE_ENTRY))
     _async_register_panel(hass)
     _async_register_services(hass)
 
@@ -390,6 +402,7 @@ async def _async_entry_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     data = hass.data.get(DOMAIN, {})
     if data.get(_ACTIVE_ENTRY) is entry and entry.disabled_by is None:
         data.pop("_panel_previews", {}).clear()
+        # One listener owns reloads for options, reconfigure and reauth.
         await hass.config_entries.async_reload(entry.entry_id)
 
 
@@ -407,7 +420,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return data[_ACTIVE_ENTRY] is entry
     data[_ACTIVE_ENTRY] = entry
     try:
-        account = entry.options.get(CONF_ACCOUNT, entry.data.get(CONF_ACCOUNT))
+        account = entry.data.get(CONF_ACCOUNT)
+        if not entry.data.get("amazon_auth"):
+            account = entry.options.get(CONF_ACCOUNT, account)
         _configure_runtime(hass, account, entry.options)
         if data.get(_YAML_PLATFORMS):
             await _async_refresh_yaml_diagnostics(hass)
@@ -455,6 +470,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Resume deferred YAML after removal, never on a normal entry reload."""
+    if entry.data.get("amazon_auth"):
+        from .amazon_auth import async_revoke
+
+        if not await async_revoke(hass, entry.data["amazon_auth"]):
+            _LOGGER.warning("Unable to revoke ASM sign-in. Review registered devices in your Amazon account")
     _maybe_start_yaml(hass, removed=entry)
 
 
@@ -592,36 +612,29 @@ def _public_area(area: Any) -> dict[str, Any]:
 
 
 def _report_path_from_call(client: AlexaCloudClient, call: ServiceCall, prefix: str) -> Path:
+    """Resolve the explicit or most recent source in the caller's executor job."""
     raw_path = call.data.get("plan_path") or call.data.get("report_path")
-    config_path = client.config_path.resolve()
     if raw_path:
-        candidate = Path(str(raw_path))
-        if not candidate.is_absolute():
-            candidate = config_path / candidate
-        candidate = candidate.resolve()
-        if config_path not in candidate.parents and candidate != config_path:
-            raise HomeAssistantError(f"Report path must be under {config_path}")
-        return candidate
+        return _report_path_from_raw(client, raw_path)
 
+    config_path = client.config_path.resolve()
     output_dir = _output_dir(client.hass, call)
-    report_dir = (config_path / output_dir).resolve()
-    if config_path not in report_dir.parents and report_dir != config_path:
-        raise HomeAssistantError(f"Output directory must be under {config_path}")
-    matches = sorted(report_dir.glob(f"{prefix}_*.json"), key=lambda path: path.stat().st_mtime, reverse=True)
+    matches = _latest_report_paths(config_path, output_dir, prefix, 1)
     if not matches:
-        raise HomeAssistantError(f"No {prefix} report found under {report_dir}")
+        raise HomeAssistantError(f"No {prefix} report found under {config_path / output_dir}")
     return matches[0]
 
 
+def _read_service_report(client: AlexaCloudClient, call: ServiceCall, prefix: str) -> tuple[Path, dict[str, Any]]:
+    """Select and read the same source in a single executor job."""
+    path = _report_path_from_call(client, call, prefix)
+    return path, _read_json_path(path)
+
+
 def _report_path_from_raw(client: AlexaCloudClient, raw_path: Any) -> Path:
-    config_path = client.config_path.resolve()
-    candidate = Path(str(raw_path))
-    if not candidate.is_absolute():
-        candidate = config_path / candidate
-    candidate = candidate.resolve()
-    if config_path not in candidate.parents and candidate != config_path:
-        raise HomeAssistantError(f"Report path must be under {config_path}")
-    return candidate
+    return _config_child_path(
+        client.config_path, raw_path, default_name="", label="Report", suffixes=(".json",)
+    )
 
 
 def _rollback_action_from_apply_result(result: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
@@ -2921,12 +2934,7 @@ def _semantic_models_from_policy_payload(payload: dict[str, Any], *, source_path
 
 def _semantic_policy_validation_report(config_path: Path, raw_path: Any = None) -> dict[str, Any]:
     try:
-        path = _config_child_path(
-            config_path,
-            raw_path,
-            default_name="alexa_surface_manager/semantic_devices.yaml",
-            label="Semantic policy YAML",
-        )
+        path = fixed_policy_path(config_path, raw_path, "semantic_devices.yaml")
     except HomeAssistantError as err:
         errors = [{"status": "invalid_path", "message": str(err)}]
         return {
@@ -4185,7 +4193,7 @@ def _master_feature_create_plan_report(
     if ha_state and verified_matter:
         errors.append("conflicting_light_controllers")
     if ha_state and (not re.fullmatch(r"[a-z0-9_]+", feature_platform)
-                     or feature_platform in {"matter", "template", "group"}):
+                     or feature_platform in {"template", "group"}):
         errors.append("ha_state_requires_registered_bulb")
     if verified_matter and feature_platform != "matter":
         errors.append("verified_matter_requires_matter_feature")
@@ -5189,12 +5197,12 @@ def _async_register_services(hass: HomeAssistant) -> None:
 
     async def apply_semantic_policy(call: ServiceCall) -> None:
         client = _client(hass)
-        render_path = _report_path_from_call(client, call, SERVICE_RENDER_SEMANTIC_POLICY)
-        config_path = client.config_path.resolve()
         execute = bool(call.data.get("execute", False))
         confirm = bool(call.data.get("confirm", False))
 
         def read_render_and_apply() -> dict[str, Any]:
+            render_path = _report_path_from_call(client, call, SERVICE_RENDER_SEMANTIC_POLICY)
+            config_path = client.config_path.resolve()
             render_report = _read_json_path(render_path)
             render_report["path"] = str(render_path)
             return _apply_semantic_policy_report(
@@ -5216,9 +5224,9 @@ def _async_register_services(hass: HomeAssistant) -> None:
         execute = bool(call.data.get("execute", False))
         confirm = bool(call.data.get("confirm", False))
         max_actions = int(call.data.get("max_actions", 10))
-        config_path = client.config_path.resolve()
 
         def apply_plan() -> dict[str, Any]:
+            config_path = client.config_path.resolve()
             if call.data.get("plan_path") or call.data.get("report_path"):
                 plan_path = _report_path_from_call(client, call, SERVICE_BUILD_ALEXA_YAML_PLAN)
             else:
@@ -5244,7 +5252,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 _validated_yaml_actions(plan_report, plan_report.get("safe_actions"), allow_review=False)
             raw_yaml_path = call.data.get("yaml_path") or plan_report.get("source_yaml_path") or plan_report.get("yaml_path") or "alexa.yaml"
             yaml_path = _config_child_path(config_path, raw_yaml_path, default_name="alexa.yaml", label="Alexa YAML")
-            original_bytes, original_text = _read_original(yaml_path)
+            _, original_text = _read_original(yaml_path)
             updated_text, results = _apply_alexa_yaml_plan_to_text(
                 original_text,
                 plan_report,
@@ -5258,37 +5266,24 @@ def _async_register_services(hass: HomeAssistant) -> None:
                     updated_text.splitlines(),
                     fromfile=str(yaml_path),
                     tofile=f"{yaml_path} (planned)",
-                    lineterm="",
+                    lineterm="", n=0,
                 )
             )
-            backup_path = None
-            status = "DRY_RUN"
-            if execute and not confirm:
-                status = "BLOCKED"
-                for result in results:
-                    if result.get("status") == "PLANNED":
-                        result["status"] = "BLOCKED"
-                        result["reason"] = "execute_requires_confirm_true"
-            elif execute and confirm:
-                status = "EXECUTED" if changed else "NO_CHANGE"
-                if changed:
-                    backup_path = _backup_before_write(yaml_path, original_bytes)
-                    _atomic_write_text(yaml_path, updated_text)
-                for result in results:
-                    if result.get("status") == "PLANNED":
-                        result["status"] = "EXECUTED" if changed else "NO_CHANGE"
-            else:
-                for result in results:
-                    if result.get("status") == "PLANNED":
-                        result["status"] = "DRY_RUN"
+            # Legacy calls may still send execute + confirm. Never write user YAML.
+            status = "BLOCKED" if execute else "DRY_RUN"
+            for result in results:
+                if result.get("status") == "PLANNED":
+                    result["status"] = status
+                    if execute:
+                        result["reason"] = "manual_yaml_edit_required"
 
             counts = {
                 "results": len(results),
-                "planned": sum(1 for result in results if result.get("status") in {"DRY_RUN", "EXECUTED", "NO_CHANGE"}),
-                "applied": sum(1 for result in results if result.get("status") == "EXECUTED"),
+                "planned": sum(1 for result in results if result.get("status") == "DRY_RUN"),
+                "applied": 0,
                 "blocked": sum(1 for result in results if result.get("status") == "BLOCKED"),
                 "skipped": sum(1 for result in results if result.get("status") == "SKIPPED"),
-                "changed": 1 if changed else 0,
+                "changed": 0,
             }
             return {
                 "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -5301,8 +5296,13 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 "source_report": source_report,
                 "recommended_expected_source_hash": source_report["sha256"],
                 "yaml_path": str(yaml_path),
-                "backup_path": backup_path,
-                "changed": changed,
+                "backup_path": None,
+                "changed": False,
+                "would_change": changed,
+                "manual_edit_required": changed,
+                "edits": diff[2:],  # No paths or unrelated lines in the panel.
+                "execute_allowed": False,
+                "reason": "manual_yaml_edit_required" if execute else None,
                 "counts": counts,
                 "results": results,
                 "unified_diff": diff,
@@ -5325,9 +5325,12 @@ def _async_register_services(hass: HomeAssistant) -> None:
         if execute and not confirm:
             raise HomeAssistantError("apply_repair_plan requires confirm=true when execute=true")
 
-        path = _report_path_from_call(client, call, SERVICE_BUILD_REPAIR_PLAN)
+        def read_repair_source() -> tuple[Path, dict[str, Any], dict[str, str]]:
+            path = _report_path_from_call(client, call, SERVICE_BUILD_REPAIR_PLAN)
+            plan, source = _read_apply_source(path, call)
+            return path, plan, source
 
-        plan, source = await hass.async_add_executor_job(_read_apply_source, path, call)
+        path, plan, source = await hass.async_add_executor_job(read_repair_source)
         if "physical_contract_version" in plan:
             from .physical_plan import apply_physical_plan
             if sections != {"physical_changes"}:
@@ -5627,12 +5630,9 @@ def _async_register_services(hass: HomeAssistant) -> None:
         if max_actions < 1:
             raise HomeAssistantError("max_actions must be at least 1")
 
-        path = _report_path_from_call(client, call, SERVICE_APPLY_REPAIR_PLAN)
-
-        def read_report() -> dict[str, Any]:
-            return json.loads(path.read_text(encoding="utf-8"))
-
-        apply_report = await hass.async_add_executor_job(read_report)
+        path, apply_report = await hass.async_add_executor_job(
+            _read_service_report, client, call, SERVICE_APPLY_REPAIR_PLAN
+        )
         source_results = apply_report.get("results") if isinstance(apply_report.get("results"), list) else []
         if not sections:
             sections = {
@@ -5864,12 +5864,9 @@ def _async_register_services(hass: HomeAssistant) -> None:
         if execute and not confirm:
             raise HomeAssistantError("apply_autofix_plan requires confirm=true when execute=true")
 
-        plan_path = _report_path_from_call(client, call, SERVICE_BUILD_AUTOFIX_PLAN)
-
-        def read_plan() -> dict[str, Any]:
-            return _read_json_path(plan_path)
-
-        plan = await hass.async_add_executor_job(read_plan)
+        plan_path, plan = await hass.async_add_executor_job(
+            _read_service_report, client, call, SERVICE_BUILD_AUTOFIX_PLAN
+        )
         source_actions = list(plan.get("safe_actions") or [])
         if include_manual_review:
             source_actions.extend(plan.get("manual_review_actions") or [])
@@ -6402,12 +6399,9 @@ def _async_register_services(hass: HomeAssistant) -> None:
         max_actions = int(call.data.get("max_actions", 50))
         if max_actions < 1:
             raise HomeAssistantError("max_actions must be at least 1")
-        path = _report_path_from_call(client, call, SERVICE_SUGGEST_HA_AREAS_FROM_ALEXA)
-
-        def read_report() -> dict[str, Any]:
-            return _read_json_path(path)
-
-        source_report = await hass.async_add_executor_job(read_report)
+        path, source_report = await hass.async_add_executor_job(
+            _read_service_report, client, call, SERVICE_SUGGEST_HA_AREAS_FROM_ALEXA
+        )
         source_rows = source_report.get("rows") if isinstance(source_report.get("rows"), list) else []
         entity_registry = er.async_get(hass)
         device_registry = dr.async_get(hass)
@@ -6599,11 +6593,11 @@ def _async_register_services(hass: HomeAssistant) -> None:
 
     async def apply_policy(call: ServiceCall) -> None:
         client = _client(hass)
-        config_path = client.config_path.resolve()
         execute = bool(call.data.get("execute", False))
         confirm = bool(call.data.get("confirm", False))
 
         def read_render_and_apply() -> dict[str, Any]:
+            config_path = client.config_path.resolve()
             if call.data.get("plan_path") or call.data.get("report_path"):
                 render_path = _report_path_from_call(client, call, SERVICE_RENDER_POLICY)
             else:
@@ -6654,14 +6648,10 @@ def _async_register_services(hass: HomeAssistant) -> None:
         if export_format not in {"csv", "markdown"}:
             raise HomeAssistantError("format must be csv or markdown")
         sections = {str(section) for section in call.data.get("sections", []) if str(section)}
-        source_path = _report_path_from_call(client, call, report_prefix)
-        config_path = client.config_path.resolve()
-        export_dir = (config_path / output_dir).resolve()
-        if config_path not in export_dir.parents and export_dir != config_path:
-            raise HomeAssistantError(f"Output directory must be under {config_path}")
 
         def write_export() -> dict[str, Any]:
-            payload = _read_json_path(source_path)
+            export_dir = _report_directory(client.config_path, output_dir)
+            source_path, payload = _read_service_report(client, call, report_prefix)
             rows = _exportable_report_rows(payload, sections)
             suffix = "csv" if export_format == "csv" else "md"
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -6691,9 +6681,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
 
     async def prune_reports(call: ServiceCall) -> None:
         client = _client(hass)
-        config_path = client.config_path.resolve()
         output_dir = _output_dir(hass, call)
-        report_dir = _config_child_path(config_path, output_dir, default_name=DEFAULT_OUTPUT_DIR, label="Output directory")
         keep_latest = int(call.data.get("keep_latest", 5))
         keep_days = int(call.data.get("keep_days", 14))
         if keep_latest < 1:
@@ -6701,23 +6689,42 @@ def _async_register_services(hass: HomeAssistant) -> None:
         if keep_days < 0:
             raise HomeAssistantError("keep_days must be zero or greater")
         prefixes = {str(prefix) for prefix in call.data.get("prefixes", []) if str(prefix)}
+        report_prefixes = {"inventory", *registered} - {SERVICE_CONTROL_MASTER_LIGHT, SERVICE_REFRESH_INVENTORY}
         execute = bool(call.data.get("execute", False))
         confirm = bool(call.data.get("confirm", False))
 
         def build_and_maybe_prune() -> dict[str, Any]:
+            report_dir = _report_directory(client.config_path, output_dir)
+            # Report filenames alone cannot establish ownership in a shared
+            # directory. Custom destinations outside ASM are preview-only.
+            owned_root = client.config_path.resolve() / DEFAULT_OUTPUT_DIR
+            preview_only = not report_dir.is_relative_to(owned_root)
+            if execute and preview_only:
+                raise ServiceValidationError(
+                    f"Report deletion is limited to {DEFAULT_OUTPUT_DIR}/ and its subfolders."
+                )
             now = time.time()
             cutoff = now - (keep_days * 86400)
-            files = sorted(report_dir.glob("*.json"), key=lambda path: path.stat().st_mtime, reverse=True) if report_dir.exists() else []
-            grouped: dict[str, list[Path]] = defaultdict(list)
-            for path in files:
+            # A user-selected folder may also contain files created by HA or
+            # other integrations. Only consider ASM's published report names.
+            grouped: dict[str, list[tuple[int, Path]]] = defaultdict(list)
+            file_count = 0
+            for path in report_dir.glob("*.json"):
                 prefix = _report_prefix_from_path(path)
+                if prefix == path.stem or prefix not in report_prefixes:
+                    continue
+                try:
+                    stamp = _report_mtime(path)
+                except (FileNotFoundError, ServiceValidationError):
+                    continue
+                file_count += 1
                 if prefixes and prefix not in prefixes:
                     continue
-                grouped[prefix].append(path)
+                grouped[prefix].append((stamp, path))
 
             rows: list[dict[str, Any]] = []
             counts = {
-                "files_total": len(files),
+                "files_total": file_count,
                 "prefixes": len(grouped),
                 "candidates": 0,
                 "kept": 0,
@@ -6726,10 +6733,11 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 "errors": 0,
             }
             for prefix, paths in sorted(grouped.items()):
-                for index, path in enumerate(paths):
-                    stat = path.stat()
-                    age_days = max(0, int((now - stat.st_mtime) // 86400))
-                    old_enough = stat.st_mtime < cutoff
+                paths.sort(key=lambda item: item[0], reverse=True)
+                for index, (stamp, path) in enumerate(paths):
+                    mtime = stamp / 1_000_000_000
+                    age_days = max(0, int((now - mtime) // 86400))
+                    old_enough = mtime < cutoff
                     beyond_keep = index >= keep_latest
                     candidate = old_enough and beyond_keep
                     result = {
@@ -6753,8 +6761,12 @@ def _async_register_services(hass: HomeAssistant) -> None:
                             counts["blocked"] += 1
                         elif execute and confirm:
                             try:
+                                if _report_directory(client.config_path, output_dir) != report_dir:
+                                    raise ServiceValidationError("Report directory changed during cleanup.")
+                                if _report_mtime(path) != stamp:
+                                    raise ServiceValidationError("Report changed during cleanup.")
                                 path.unlink()
-                            except OSError as err:
+                            except (OSError, ServiceValidationError) as err:
                                 result["status"] = "ERROR"
                                 result["error"] = str(err)
                                 counts["errors"] += 1
@@ -6772,6 +6784,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 "execute": execute,
                 "confirm": confirm,
                 "output_dir": str(report_dir),
+                "preview_only": preview_only,
                 "prefixes_filter": sorted(prefixes),
                 "status": status,
                 "counts": counts,
@@ -6807,6 +6820,15 @@ def _async_register_services(hass: HomeAssistant) -> None:
                     raise Unauthorized()
             if hass.data.get(DOMAIN) is not runtime or runtime.get(DATA_CLIENT) is not client:
                 raise HomeAssistantError("AlexaSurfaceManager configuration changed")
+            if (
+                call.data.get("execute")
+                and service in (SERVICE_CONTROL_MASTER_LIGHT, SERVICE_APPLY_POLICY, SERVICE_APPLY_SEMANTIC_POLICY)
+                and _policy_review_required(runtime)
+            ):
+                raise ServiceValidationError(
+                    "Review ignore.yaml and semantic_devices.yaml in alexa_surface_manager/ "
+                    "and confirm the policy files in ASM options before continuing."
+                )
             # Direct services and both panel views share this event loop. Fail
             # before the first inventory read rather than queuing an old intent.
             # The light controller already serializes commands per physical pair.

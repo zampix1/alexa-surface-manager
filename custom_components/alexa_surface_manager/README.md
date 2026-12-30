@@ -9,7 +9,7 @@ smart-home state with the private Alexa app APIs.
 > R2-B1 (repository-wide, before any public release); it is now frozen.
 
 The integration can work with an existing AASKA/HAASKA Smart Home skill and
-`alexa.yaml`. It reuses one Alexa Media Player account. A skill is optional for
+`alexa.yaml`. Connect Amazon in ASM or use local mode. A skill is optional for
 inventory and room analysis.
 Component changes are tracked in `custom_components/alexa_surface_manager/CHANGELOG.md`.
 See the repository README and `docs/INSTALLATION_CONTRACT.md` for setup.
@@ -182,15 +182,12 @@ Sidebar panel sections:
   `feature_entity`, including package YAML, `alexa.yaml`, semantic policy
   snippets and review actions. YAML include/config/exclude actions can be
   dry-run from the action queue; package and semantic policy snippets remain
-  manual review. Choose `verified_matter` for a registered Matter lamp
-  or `ha_state` for a single bulb registered by another integration.
-  The latter requires a matching `ha_state_platform` in the binding.
-  Script generation remains the default. New verified templates adapt
-  white presets to the reported bulb limits. Existing files are unchanged.
-- Verified composed-light control: `control_master_light` requires an exact
-  semantic-policy binding plus execute/confirm. It uses fresh device reads after
-  supply restoration and corrects stale color feedback through the normal HA
-  Matter model. HA state mode checks new HA reports, which can be estimates.
+  manual review. Select `ha_state` for one registered light, including Matter.
+  Legacy `verified_matter` bindings still require a registered Matter bulb.
+  Both paths use regular HA light actions and HA reports. Script generation
+  remains available. New templates adapt white presets to the reported limits.
+- Composed-light control requires an exact semantic binding plus both execution
+  flags. A reported state alone cannot establish the physical light output.
   Commands are serialized per pair. The read-only status panel separates
   relay power from the latest observed bulb report. Refreshing this view
   sends no device command.
@@ -248,11 +245,8 @@ Sidebar panel sections:
 - Alexa YAML editor data: turns the YAML audit plus the latest YAML plan into
   editor rows with current metadata, Alexa endpoint count and pending YAML
   actions.
-- Alexa YAML plan: turns YAML audit warnings into conservative report-only
-  suggested edits before any future writer is allowed to touch the file.
-- Semantic YAML plan: converts master Shelly + bulb/feature semantic findings
-  into guarded YAML buckets, so safe raw-entity excludes can flow into the same
-  backup/diff writer while exposure changes remain review-first.
+- Alexa YAML plans show the lines to edit by hand. Neither the panel nor a
+  confirmed service call can rewrite the user’s Alexa or HA configuration.
 - Alexa YAML preview: renders a normalized `smart_home.entity_config`
   candidate block from the latest YAML audit without writing files.
 - Alexa YAML apply: applies only safe YAML plan actions, dry-run by default,
@@ -289,26 +283,9 @@ Sidebar panel sections:
 - Semantic policy: `alexa_surface_manager/semantic_devices.yaml` can declare explicit
   master light, power entities, feature entities and supported Alexa features
   when the relationship cannot be inferred from template packages.
-- Semantic YAML apply path: `build_semantic_yaml_plan` reports can be passed to
-  `apply_alexa_yaml_plan.report_path`; the writer skips unsafe conflicts such as
-  adding an exclude while the same entity is still explicitly included.
-- Targeted YAML dry-run: YAML plan rows can be selected in the action queue; the
-  panel wraps selected `yaml_*` actions into `apply_alexa_yaml_plan` with
-  `actions: [...]`, so review items can be inspected one by one before any
-  explicit service-level execute.
-- Missing HA entity cleanup: `build_alexa_yaml_plan` turns stale
-  `alexa.yaml` entries into review-only `yaml_remove_entity_config` and
-  `yaml_remove_include_entity` actions, so removed sensors can be cleaned with
-  the same dry-run/approval writer.
-- YAML cleanup plan: `build_yaml_cleanup_plan` promotes only missing-HA-entity
-  cleanup actions into a dedicated plan that can be dry-run or explicitly
-  applied with the guarded YAML writer. High-value voice domains such as
-  `cover`, `light`, `switch`, `climate`, `fan` and `lock` stay in review.
-- Approved YAML plan: selected YAML actions from one source report can be
-  persisted as a new `build_approved_yaml_plan` report with the selected actions
-  promoted to `safe_actions`, ready for the normal dry-run/apply writer.
-  `apply_alexa_yaml_plan` uses the newest approved YAML plan by default when no
-  explicit report path is supplied.
+- `apply_alexa_yaml_plan` shows a comparison of approved or selected lines.
+  Add or remove them by hand, check your configuration, then repeat the audit.
+  Old calls requesting a write report `BLOCKED`.
 - Approved policy plan: selected `build_policy_editor.suggested_entries` can be
   rendered into a `build_approved_policy_plan` report. `apply_policy` can then
   dry-run or explicitly write that report to `alexa_surface_manager/ignore.yaml`.
@@ -335,5 +312,6 @@ Review the preview before executing a change. Reports are written under
 `/config/alexa_surface_manager` by default. Keep them private. The internal
 light controller reports its outcome via an event.
 
-This integration reuses the existing Alexa Media Player session from
-`.storage/core.config_entries`; it does not implement a standalone Amazon login.
+Sign in through the ASM config flow. Existing entries require Reconfigure
+to access Amazon. Never share the sign-in link or returned URL. Keep both
+policy files in the fixed ASM folder even if reports are directed elsewhere.

@@ -3,11 +3,25 @@
 Support is best-effort, with no guaranteed response time. Include the
 installed ASM version and whether you used Marketplace or the manual ZIP.
 
-## Test scope
+## Development candidate 0.2.0-beta.1
 
-Use the [manual installation procedure](README.md#installation) on an isolated
-Home Assistant instance with one authenticated Alexa Media Player (AMP)
-account and administrator access. Start with [session and inventory checks](README.md#first-check).
+This candidate is unpublished. Test it on an isolated Home Assistant
+instance. For Amazon access, open **Alexa Surface Manager → Reconfigure**
+and follow the [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).
+AMP is optional. If you also use AMP, check for conflicting `alexapy`
+requirements. Never attach a sign-in URL or an Amazon return URL.
+
+Run the [session and inventory checks](README.md#first-check) after linking.
+For missing policies, manual YAML edits or unconfirmed light commands,
+see [migration from 0.1.0](MIGRATION.md#upgrading-from-010). If a light
+command times out, check the device before retrying.
+
+## Published releases and earlier test scope
+
+Published **0.1.0** requires Alexa Media Player (AMP). The following
+observations predate the candidate and do not establish that its new
+sign-in or light control have passed live tests.
+
 The manual installation and a representative set of access checks passed
 on Home Assistant OS 18.4 with Core 2026.12.2 and AMP 5.24.1. The checks
 covered administrator, standard and anonymous requests to panel endpoints,
@@ -48,7 +62,7 @@ interfaces at any time.
 
 ## Outside the test scope
 
-- Multiple AMP accounts, untested Amazon regions or Amazon account setup.
+- Multiple Amazon accounts, untested Amazon regions or creating a new Amazon account.
 - Provisioning a Smart Home skill or configuring AWS.
 - Partial installations, modified forks and installations still using a
   legacy domain. See the [migration guide](MIGRATION.md).
@@ -59,8 +73,8 @@ interfaces at any time.
 1. Read the [installation contract](docs/INSTALLATION_CONTRACT.md) for
    failure modes and recovery steps.
 2. For ordinary bugs, search existing issues when the tracker is available.
-   Use the issue template for a new report. Include Home Assistant, AMP and
-   ASM versions, steps with synthetic data, the expected result and the
+   Use the issue template for a new report. Include Home Assistant and ASM
+   versions, AMP version if installed, steps with synthetic data, the expected result and the
    actual result.
 3. Review the [redaction checklist](SECURITY.md#redaction-checklist).
    Never attach raw reports, credentials or Alexa payloads.

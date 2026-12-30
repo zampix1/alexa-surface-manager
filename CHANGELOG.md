@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.0-beta.1 · Unreleased
+
+- ASM now has its own Amazon sign-in and declares `alexapy==1.42.0`.
+  Existing installations start in local mode. Use **Reconfigure** on the
+  existing entry to link Amazon. Verify compatible pins before using AMP
+  alongside ASM. No AMP login or cookie import is available.
+- Light control uses Home Assistant actions and reported states only,
+  including Matter bulbs. Check physical behavior after power restoration.
+  The targeted Alexa adoption operation has been removed. Rebuild old plans.
+- **Breaking change.** `apply_alexa_yaml_plan` is a comparison only.
+  Review the lines and edit the file yourself. Executing a plan that removes
+  a YAML room mapping is blocked before any action runs.
+- The only policy destinations are `alexa_surface_manager/ignore.yaml` and
+  `alexa_surface_manager/semantic_devices.yaml` under the configuration folder.
+  Review any custom locations and copy the intended files by hand. Changing
+  the report directory no longer moves the policy location.
+- Report discovery and disk access run outside the Home Assistant event loop.
+  Cleanup is limited to recognized, timestamped reports under
+  `alexa_surface_manager/`. Other report folders support previews only.
+- An HTTP success without a valid device list fails the session check.
+  Session reports preserve error categories and omit provider messages.
+
 ## 0.1.0 · 2026-12-28
 
 [GitHub release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0) · [Installation](README.md#installation) · [Checksums](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/SHA256SUMS.txt)

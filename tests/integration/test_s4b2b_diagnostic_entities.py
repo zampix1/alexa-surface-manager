@@ -172,6 +172,15 @@ class DiagnosticEntitiesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(summary["alexa_session_counts"], counts)
         self.assertEqual(summary["last_report_counts"], counts)
 
+    async def test_private_output_directory_is_never_scanned(self):
+        hass = FakeHass(str(self.report_dir.parent))
+        hass.data[fa.DOMAIN][diag.CONF_OUTPUT_DIR] = ".storage"
+        with patch.object(Path, "glob", side_effect=AssertionError("Private folder scanned")):
+            summary = await diag._async_load_diagnostic_summary(hass)
+        self.assertFalse(summary["available"])
+        self.assertIsNone(summary["last_report_counts"])
+        self.assertIsNone(summary["output_dir"])
+
     async def test_untrusted_strings_and_detailed_values_cannot_be_states(self):
         self.report("private_fixture", {"counts": {"detail": "private"}})
         await self.assert_states({}, None)

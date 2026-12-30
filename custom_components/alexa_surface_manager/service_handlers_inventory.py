@@ -3,9 +3,8 @@
 Module-level handlers extracted from ``_async_register_services`` in
 ``__init__.py``. They take their infrastructure dependencies explicitly
 (``get_client``/``get_output_dir``) and are wired via ``functools.partial`` at
-registration time, so this module never imports ``__init__`` and no closure
-over local registration state remains. Behavior — report keys, report
-filenames, events, exceptions — is identical to the original nested handlers.
+registration time. Session failures expose only sanitized categories, never
+the original network or provider exception.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ from typing import Any, Callable
 
 from homeassistant.core import HomeAssistant, ServiceCall
 
-from .client import AlexaCloudClient, public_endpoint, public_group, public_member
+from .client import AlexaCloudClient, public_endpoint, public_group, public_member, session_unavailable
 from .const import (
     CONF_OUTPUT_DIR,
     DATA_CLIENT,
@@ -87,13 +86,18 @@ async def check_alexa_session(
     try:
         report = await client.async_check_session()
     except Exception as err:  # noqa: BLE001
+        message = "Amazon session check failed"
+        if session_unavailable(err):
+            message = "Alexa session unavailable: reconfigure Alexa Surface Manager"
+        elif str(err).startswith("Alexa throttled the "):
+            message = "Alexa throttled the session check"
         report = {
             "generated_at": datetime.now().isoformat(timespec="seconds"),
             "status": "error",
             "ok": False,
             "http_status": None,
             "counts": {"endpoints": 0, "errors": 1},
-            "error": str(err),
+            "error": message,
         }
     if runtime.get(DATA_CLIENT) is not client or hass.data.get(DOMAIN) is not runtime:
         return

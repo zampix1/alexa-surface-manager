@@ -130,7 +130,7 @@ class DeleteOnPartialInventoryTest(unittest.TestCase):
             calls.append((method, path))
             return None
 
-        cm.AlexaAPI._static_request = _fake_static_request
+        cm._send_request = _fake_static_request
         endpoint = {"id": "endpoint-1", "friendlyName": "Lampada", "legacyAppliance": {"applianceId": "AAA#light.x"}}
         client = FakeClient(_ok_endpoints([endpoint]), _groups([], complete=False))
         with self.assertRaises(HAError):

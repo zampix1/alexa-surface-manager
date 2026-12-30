@@ -8,8 +8,7 @@ These tests pin the supported-installation contract documented in
   login/network call and creates no files or directories;
 - legacy YAML setup still works and loads the same platforms via discovery;
 - panel/service registration is idempotent across unload -> setup (reload);
-- the Alexa Media Player dependency is declared in the manifest, and a
-  missing/ambiguous AMP config entry fails with an explicit error;
+- independent Amazon sign-in does not access other integrations;
 - a missing ``alexa.yaml`` fails with a clear error and is never auto-created;
 - there is no code dependency on HAASKA;
 - the report directory is created only on the first report write, contained
@@ -159,13 +158,13 @@ class FakeEntry:
 
 
 class _ForbiddenLogin:
-    """AlexaLogin stand-in that fails the test if setup ever logs in."""
+    """Session stand-in that fails the test if setup ever logs in."""
 
     calls: list[tuple] = []
 
     def __init__(self, *args, **kwargs) -> None:
         _ForbiddenLogin.calls.append((args, kwargs))
-        raise AssertionError("AlexaLogin must never be constructed during setup/unload")
+        raise AssertionError("AmazonSession.open must never be called during setup/unload")
 
 
 class _TempConfigCase(unittest.IsolatedAsyncioTestCase):
@@ -186,9 +185,9 @@ class CleanEntrySetupTest(_TempConfigCase):
         hass = FakeHass(str(self.config_dir))
         entry = FakeEntry(data={"account": ""}, options={})
 
-        original_login = client_mod.AlexaLogin
+        original_login = client_mod.AmazonSessions.open
         _ForbiddenLogin.calls = []
-        client_mod.AlexaLogin = _ForbiddenLogin
+        client_mod.AmazonSessions.open = _ForbiddenLogin
         try:
             result = await fa.async_setup_entry(hass, entry)
             self.assertIn(fa.DATA_CLIENT, hass.data[DOMAIN])
@@ -197,7 +196,7 @@ class CleanEntrySetupTest(_TempConfigCase):
             unloaded = await hass.config_entries.async_unload(entry)
             await fa.async_remove_entry(hass, entry)
         finally:
-            client_mod.AlexaLogin = original_login
+            client_mod.AmazonSessions.open = original_login
 
         self.assertTrue(result)
         self.assertTrue(unloaded)
@@ -435,42 +434,20 @@ class YamlSetupTest(_TempConfigCase):
         self.assertEqual(len(hass.services.registered), EXPECTED_SERVICE_COUNT)
 
 
-class MissingAlexaMediaPlayerTest(_TempConfigCase):
-    """AMP is a hard prerequisite and its absence fails explicitly."""
-
-    def test_manifest_declares_alexa_media_dependency(self) -> None:
+class IndependentEnrollmentTest(_TempConfigCase):
+    def test_manifest_declares_direct_dependency(self) -> None:
         manifest = json.loads((COMPONENT_ROOT / "manifest.json").read_text(encoding="utf-8"))
-        self.assertIn("alexa_media", manifest.get("dependencies", []))
+        self.assertNotIn("alexa_media", manifest.get("dependencies", []))
+        self.assertIn("alexapy==1.42.0", manifest["requirements"])
 
-    def _client_with_entries(self, entries: list[dict]) -> object:
-        storage = self.config_dir / ".storage"
-        storage.mkdir(exist_ok=True)
-        (storage / "core.config_entries").write_text(
-            json.dumps({"data": {"entries": entries}}), encoding="utf-8"
-        )
+    async def test_old_entries_do_not_gain_implicit_access(self) -> None:
         hass = FakeHass(str(self.config_dir))
-        return client_mod.AlexaCloudClient(hass, None)
-
-    def test_no_alexa_media_entry_raises_clear_error(self) -> None:
-        client = self._client_with_entries(
-            [{"domain": "other_integration", "data": {}}]
-        )
-        err_type = HAError
-        with self.assertRaises(err_type) as ctx:
-            client._find_alexa_media_entry()
-        self.assertIn("No alexa_media config entry found", str(ctx.exception))
-
-    def test_multiple_entries_without_account_raise_actionable_error(self) -> None:
-        client = self._client_with_entries(
-            [
-                {"domain": "alexa_media", "title": "Account A", "data": {"email": "a@example.com"}},
-                {"domain": "alexa_media", "title": "Account B", "data": {"email": "b@example.com"}},
-            ]
-        )
-        err_type = HAError
-        with self.assertRaises(err_type) as ctx:
-            client._find_alexa_media_entry()
-        self.assertIn("set account", str(ctx.exception))
+        for account in (None, "first@example.org"):
+            entry = FakeEntry(data={"account": account})
+            client = client_mod.AlexaCloudClient(hass, account, entry=entry)
+            self.assertFalse(client.has_amazon_auth)
+            with self.assertRaisesRegex(HAError, "reconfigure Alexa Surface Manager"):
+                await client._async_login()
 
 
 class MissingAlexaYamlTest(_TempConfigCase):
@@ -551,41 +528,21 @@ class ConfigFlowValidationTest(unittest.TestCase):
         flow._existing = False
         return flow
 
-    def test_account_errors_and_optional_setup_before_login(self):
+    def test_no_external_account_selector_or_unsigned_host(self):
         flow = self._flow()
-        accounts = []
-        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(
-            async_entries=lambda domain: accounts if domain == "alexa_media" else []))
-        def submit(selector):
-            return asyncio.run(flow.async_step_user({"account": selector}))
-        self.assertEqual(submit("")["type"], "create_entry")
-        self.assertEqual(submit("unknown")["errors"]["account"], "account_not_found")
-        accounts.append(FakeEntry(data={"email": "Example"}))
-        self.assertEqual(submit(" example ")["data"]["account"], "example")
-        accounts[0].disabled_by = "user"
-        self.assertEqual(submit("example")["errors"]["account"], "account_disabled")
-        accounts.append(FakeEntry(data={"email": "EXAMPLE"}))
-        for selector in ("", "example"):
-            self.assertEqual(submit(selector)["errors"]["account"], "account_ambiguous")
+        legacy = asyncio.run(flow.async_step_user({"account": "first@example.org"}))
+        self.assertEqual(legacy["errors"], {"base": "mixed_settings"})
+        invalid = asyncio.run(flow.async_step_user({"marketplace": "amazon.com.example.org"}))
+        self.assertEqual(invalid["errors"], {"marketplace": "invalid_marketplace"})
 
-    def test_correct_selector_in_options_without_losing_saved_settings(self):
-        entry = FakeEntry(data={"account": "old"}, options={"output_dir": "reports", "room_name_map": {"A": "B"}})
-        flow = cf.AlexaSurfaceManagerOptionsFlow(entry)
-        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(
-            async_entries=lambda _: [FakeEntry(data={"email": "example"})]))
+    def test_options_cannot_override_a_linked_account(self):
+        options = {"output_dir": "reports", "room_name_map": {"A": "B"}}
+        flow = cf.AlexaSurfaceManagerOptionsFlow(FakeEntry(options=options))
         flow.async_show_form = lambda **kw: kw
         flow.async_create_entry = lambda **kw: kw
-        self.assertEqual(asyncio.run(flow.async_step_init({"account": "bad"}))["errors"],
-                         {"account": "account_not_found"})
-        updated = asyncio.run(flow.async_step_init({"account": "example"}))["data"]
-        self.assertEqual(updated, {**entry.options, "account": "example"})
-        entry.options = updated
-        self.assertEqual(asyncio.run(flow.async_step_init({"account": ""}))["data"]["account"], "")
-        schema = asyncio.run(flow.async_step_init())["data_schema"]
-        cleared = schema({"account": "example", "clear_account": True})
-        self.assertEqual(asyncio.run(flow.async_step_init(cleared))["data"], {**entry.options, "account": ""})
-        self.assertEqual(asyncio.run(flow.async_step_init({"output_dir": "reports"}))["data"], updated)
-        self.assertEqual(entry.data["account"], "old")
+        for changes in ({"account": "example"}, {"clear_account": True}, {"amazon_auth": {}}):
+            self.assertEqual(asyncio.run(flow.async_step_init(changes))["errors"], {"base": "mixed_settings"})
+        self.assertEqual(asyncio.run(flow.async_step_init({"output_dir": "reports"}))["data"], options)
 
     def test_invalid_room_map_json_shows_error_and_creates_nothing(self) -> None:
         result = asyncio.run(
@@ -594,25 +551,14 @@ class ConfigFlowValidationTest(unittest.TestCase):
         self.assertEqual(result["type"], "form")
         self.assertEqual(result["errors"], {cf.CONF_ROOM_NAME_MAP: "invalid_room_name_map"})
 
-    def test_native_account_choices_and_default_without_amp(self):
+    def test_local_setup_is_explicit_and_needs_no_registry_or_login(self):
         flow = self._flow()
-        entries = []
-        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(
-            async_entries=lambda domain: entries if domain == "alexa_media" else []))
-        def schema():
-            return asyncio.run(flow.async_step_user())["data_schema"]
-        self.assertEqual(set(schema().schema), {"advanced"})
-        self.assertTrue(schema().schema["advanced"].options["collapsed"])
-        self.assertEqual(asyncio.run(flow.async_step_user(schema()({})))["data"], {"account": ""})
-        entries.append(FakeEntry(data={"email": " Beta "}))
-        field = next(field for field in schema().schema if field == "account")
-        self.assertEqual(field.description["suggested_value"], "Beta")
-        entries.extend(FakeEntry(data={"email": x}) for x in ("Alpha", "Dup", "dup", "Off"))
-        entries[-1].disabled_by = "user"
-        self.assertEqual(schema().schema["account"].config["options"], ["Alpha", "Beta"])
-        field = next(field for field in schema().schema if field == "account")
-        self.assertFalse(field.description["suggested_value"])
-        self.assertEqual(asyncio.run(flow.async_step_user(schema()({})))["errors"]["account"], "account_ambiguous")
+        schema = asyncio.run(flow.async_step_user())["data_schema"]
+        self.assertEqual(set(schema.schema), {"marketplace", "advanced"})
+        self.assertTrue(schema.schema["advanced"].options["collapsed"])
+        result = asyncio.run(flow.async_step_user(schema({"marketplace": "local"})))
+        self.assertEqual(result["data"], {"account": "", "fixed_policies": True})
+        self.assertEqual(result["options"]["room_name_map"], {})
 
     def test_legacy_flat_and_nested_forms_keep_same_storage(self):
         flow = self._flow()
@@ -620,10 +566,10 @@ class ConfigFlowValidationTest(unittest.TestCase):
         flat = {"output_dir": "checks", "room_name_map": '{"A":"B"}'}
         nested = {"advanced": {"output_dir": "checks", "room_rows": [{"area": " A ", "room": "B"}]}}
         for request in (flat, nested):
-            result = asyncio.run(flow.async_step_user(schema(request)))
+            result = asyncio.run(flow.async_step_user(schema({**request, 'marketplace':'local'})))
             self.assertEqual(result["options"], {"output_dir": "checks", "room_name_map": {"A": "B"}})
         for request in ({**flat, **nested}, {"unexpected": True}, {"output_dir": []}, {"room_name_map": []}):
-            self.assertEqual(asyncio.run(flow.async_step_user(schema(request)))["type"], "form")
+            self.assertEqual(asyncio.run(flow.async_step_user(schema({**request, 'marketplace':'local'})))["type"], "form")
 
     def test_options_edit_rows_or_json_and_report_conflicts(self):
         original = {"output_dir": "checks", "room_name_map": {"A": "B"}}

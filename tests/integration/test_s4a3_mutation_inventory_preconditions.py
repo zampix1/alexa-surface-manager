@@ -85,7 +85,7 @@ class SelfFetchingHelperTest(unittest.TestCase):
         async def _spy(method, login, path, *a, **k):
             self.calls.append((method, path))
             return None
-        cm.AlexaAPI._static_request = _spy
+        cm._send_request = _spy
         self.client = InventoryDownClient()
 
     def _assert_blocked(self, coro):

@@ -2,7 +2,7 @@
 
 Loads client.py in isolation (stubs for yarl/alexapy/homeassistant) and drives
 the real _async_gql / _request_with_retry / async_delete_endpoint with a fake
-AlexaAPI._static_request. Backoff sleeps are stubbed to zero, so no real time
+_send_request. Backoff sleeps are stubbed to zero, so no real time
 passes. No real Home Assistant or Alexa call is made; no real ids/tokens/bodies.
 
 Contract: read-only calls (retry_safe=True) retry a bounded number of times on
@@ -105,7 +105,7 @@ class GqlRetryTest(unittest.TestCase):
 
     def _set(self, behaviors):
         self.spy = Spy(behaviors)
-        cm.AlexaAPI._static_request = self.spy
+        cm._send_request = self.spy
 
     def test_read_retries_then_succeeds_on_5xx(self):
         self._set([FakeResponse(500), FakeResponse(200, '{"data":{}}')])
@@ -186,7 +186,7 @@ class PhoenixDeleteNoRetryTest(unittest.TestCase):
         # Phoenix delete is a passthrough: a 5xx is reported as a failed row
         # (behavior unchanged) and issued exactly once (no retry).
         spy = Spy([FakeResponse(500, "boom"), FakeResponse(500, "boom")])
-        cm.AlexaAPI._static_request = spy
+        cm._send_request = spy
 
         class DeleteClient(RetryClient):
             async def async_fetch_inventory(self):

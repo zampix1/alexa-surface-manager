@@ -98,7 +98,7 @@ class YamlSelectionTest(unittest.TestCase):
             with self.subTest(source=source):
                 self.assert_rejected(self.write("source", source), [{**self.action, "source_bucket": "safe_actions"}])
 
-    def test_manual_review_requires_approval_before_execution(self):
+    def test_approval_is_review_only_even_with_both_legacy_flags(self):
         selection = [{**self.review, "source_bucket": "safe_actions", "reason": "not from source"}]
         with self.assertRaisesRegex(fa.ServiceValidationError, "Approve"):
             self.call("apply_alexa_yaml_plan", report_path=self.path, actions=selection, execute=True, confirm=True)
@@ -115,9 +115,14 @@ class YamlSelectionTest(unittest.TestCase):
         self.assertEqual(preview["counts"]["planned"], 1)
         result = self.call("apply_alexa_yaml_plan", plan_path=path, actions=[authorized],
                            expected_source_hash=preview["recommended_expected_source_hash"], execute=True, confirm=True)
-        self.assertEqual(result["counts"]["applied"], 1)
-        self.assertIn("light.master", self.yaml.read_text(encoding="utf-8"))
-        self.assertEqual(Path(result["backup_path"]).read_text(encoding="utf-8"), self.original)
+        self.assertEqual(result["counts"]["applied"], 0)
+        self.assertEqual(result["reason"], "manual_yaml_edit_required")
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["changed"])
+        self.assertIsNone(result["backup_path"])
+        self.assertTrue(preview["manual_edit_required"])
+        self.assertIn("light.master", str(preview["unified_diff"]))
+        self.assertEqual(self.yaml.read_text(encoding="utf-8"), self.original)
 
     def test_default_apply_selects_safe_actions_only(self):
         source = self.write("source", {**self.plan, "safe_actions": [self.action]})

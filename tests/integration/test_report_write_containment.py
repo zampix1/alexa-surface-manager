@@ -95,6 +95,12 @@ class ReportWriteContainmentTest(unittest.TestCase):
         escaped = self.config_dir.parent / "escape"
         self.assertFalse(escaped.exists(), "report escaped the config directory")
 
+    def test_rejects_private_storage_before_creating_a_directory(self) -> None:
+        for output in (".storage", ".storage/reports", str(self.config_dir / ".storage")):
+            with self.subTest(output=output), self.assertRaises(self.error_type):
+                self._write(output)
+        self.assertFalse((self.config_dir / ".storage").exists())
+
     def test_rejects_absolute_output_dir(self) -> None:
         outside = Path(self._tmp.name) / "outside"
         with self.assertRaises(self.error_type):

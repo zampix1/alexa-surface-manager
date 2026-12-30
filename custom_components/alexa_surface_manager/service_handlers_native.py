@@ -49,9 +49,9 @@ class NativeHandlerContext:
 
 async def build_native_discovery_preview(hass: HomeAssistant, ctx: NativeHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    config_path = client.config_path.resolve()
 
     def read_yaml() -> tuple[str, dict[str, Any]]:
+        config_path = client.config_path.resolve()
         yaml_path = _config_child_path(
             config_path,
             call.data.get("yaml_path"),
@@ -75,9 +75,9 @@ async def build_native_discovery_preview(hass: HomeAssistant, ctx: NativeHandler
 
 async def build_native_readiness_report(hass: HomeAssistant, ctx: NativeHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    preview_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_NATIVE_DISCOVERY_PREVIEW)
 
     def read_preview_and_build() -> dict[str, Any]:
+        preview_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_NATIVE_DISCOVERY_PREVIEW)
         preview_report = _read_json_path(preview_path)
         preview_report["path"] = str(preview_path)
         return {
@@ -96,9 +96,9 @@ async def build_native_readiness_report(hass: HomeAssistant, ctx: NativeHandlerC
 
 async def build_native_directive_plan(hass: HomeAssistant, ctx: NativeHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    preview_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_NATIVE_DISCOVERY_PREVIEW)
 
     def read_preview_and_build() -> dict[str, Any]:
+        preview_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_NATIVE_DISCOVERY_PREVIEW)
         preview_report = _read_json_path(preview_path)
         preview_report["path"] = str(preview_path)
         return {
@@ -117,9 +117,9 @@ async def build_native_directive_plan(hass: HomeAssistant, ctx: NativeHandlerCon
 
 async def build_native_handler_fixtures(hass: HomeAssistant, ctx: NativeHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    plan_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_NATIVE_DIRECTIVE_PLAN)
 
     def read_plan_and_build() -> dict[str, Any]:
+        plan_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_NATIVE_DIRECTIVE_PLAN)
         directive_plan = _read_json_path(plan_path)
         directive_plan["path"] = str(plan_path)
         return {
@@ -206,9 +206,9 @@ async def build_native_dispatch_dry_run(hass: HomeAssistant, ctx: NativeHandlerC
 
 async def build_native_state_report_preview(hass: HomeAssistant, ctx: NativeHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    preview_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_NATIVE_DISCOVERY_PREVIEW)
 
     def read_preview() -> dict[str, Any]:
+        preview_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_NATIVE_DISCOVERY_PREVIEW)
         preview_report = _read_json_path(preview_path)
         preview_report["path"] = str(preview_path)
         return preview_report

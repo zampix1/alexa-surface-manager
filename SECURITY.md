@@ -1,8 +1,22 @@
 # Security policy
 
-Alexa Surface Manager reuses Alexa Media Player (AMP) session material to
-access an Amazon account. Reports, logs and support attachments may reveal
-information about your household, devices or credentials.
+The published **0.1.0** uses Alexa Media Player (AMP) session material
+and supports direct changes to user YAML. The **0.2.0-beta.1** development
+candidate changes those behaviors. See the [migration checklist](MIGRATION.md#upgrading-from-010)
+before testing it.
+
+## Amazon access in the development candidate
+
+- Link one Amazon account through ASM or stay local. Enter passwords
+  and verification codes only on Amazon. Never share the sign-in link
+  or the full return URL, even in a screenshot.
+- Treat the ASM config entry and Home Assistant backups as credentials.
+  ASM stores its own Amazon refresh token and registration identifiers.
+  It does not import credentials, two-step secrets or cookies from AMP.
+- Removing a linked entry attempts to revoke that registration. If this
+  fails, review registered devices in your Amazon account.
+- Reports, logs and support attachments may reveal household details.
+  Keep them private and remove sensitive fields before sharing.
 
 ## Reporting a vulnerability
 
@@ -19,7 +33,7 @@ testing, with no guaranteed response time.
 
 Remove the following from any shared material.
 
-- Cookies, CSRF values, tokens, authorization headers and session files.
+- Sign-in links, return URLs, cookies, tokens, authorization headers and session files.
 - Email addresses, account identifiers, endpoint IDs, appliance IDs and group IDs.
 - Real device and room names, addresses, local paths and network details.
 - Raw Amazon payloads and report files from your configured output directory.
@@ -58,8 +72,13 @@ before sharing. Provide a minimal synthetic example whenever possible.
   use `execute: true` alone. Other actions, including deletion, require
   `confirm: true` as well. The panel requires `EXECUTE` for execution.
   These flags record intent. They do not authenticate the caller.
+- The candidate presents manual changes for user YAML. Review the diff
+  and back up your files before editing. ASM writes its own policies only
+  to `<config>/alexa_surface_manager/ignore.yaml` and
+  `<config>/alexa_surface_manager/semantic_devices.yaml`. The report
+  directory has no effect on those paths.
 - Report any bypass of an action's documented checks, exposure of secrets,
-  unexpected edits to AMP-owned session files or unauthorized changes during
+  access to another integration's credentials or unauthorized changes during
   setup, reload or removal.
 
 Changes to Amazon's private interfaces can cause ordinary compatibility

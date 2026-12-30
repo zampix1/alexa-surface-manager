@@ -1,10 +1,11 @@
 """Exercise the real HA boundary using local HA stubs and synthetic devices."""
 
+import ast
+import asyncio
 import copy
 import importlib
-import sys
 import tempfile
-import types
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace as NS
@@ -13,6 +14,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from jinja2.nativetypes import NativeEnvironment
 import yaml
 
+from asm_test_paths import COMPONENT
 from test_c3_confirm_gating import fa
 
 bridge = importlib.import_module("alexa_surface_manager.master_control_ha")
@@ -25,58 +27,41 @@ def policy(**changes):
     return {"semantic_devices": {"fixture": binding}}
 
 
-class Node:
-    def __init__(self):
-        self.node_id = 17
-        self.available = True
-        self.endpoints = {1: NS(endpoint_id=1)}
-        self.values = {}
-
-    def update_attribute(self, path, value):
-        self.values[path] = value
-
-
-class Client:
-    def __init__(self, node):
-        self.node = node
-        self.server_info = NS()
-        self.events = []
-        self.read_attribute = AsyncMock()
-
-    def get_node(self, node_id):
-        return self.node
-
-    def _signal_event(self, event, data=None, node_id=None, attribute_path=None):
-        self.events.append((event, data, node_id, attribute_path, dict(self.node.values)))
-
-
-def resolved_port(*, unique_id="fixture-device-1-MatterLight-6-0", platform="matter", same_node=True):
-    node = Node()
-    client = Client(node)
-    entity = NS(platform=platform, config_entry_id="fixture-entry", device_id="fixture-device", unique_id=unique_id)
-    registry = NS(async_get=lambda entity_id: entity)
-    entry = NS(runtime_data=NS(adapter=NS(matter_client=client)))
-    hass = NS(config_entries=NS(async_get_entry=lambda entry_id: entry),
-              states=NS(get=lambda entity_id: NS(state="on", attributes={"supported_color_modes": ["hs", "color_temp"]})),
-              services=NS(async_call=AsyncMock()))
+def resolved_port(**changes):
+    entity = NS(**{"platform": "matter", "config_entry_id": "fixture-entry",
+                   "device_id": "fixture-device", "unique_id": "fixture-light", "disabled_by": None,
+                   **changes})
+    registry = NS(async_get=lambda entity_id: entity if entity_id == FEATURE else None)
+    # No Matter server or integration objects are available to the controller.
+    hass = NS(states=NS(get=lambda entity_id: NS(
+        state="on", attributes={"supported_color_modes": ["hs", "color_temp"]}, last_changed=1, last_reported=2)),
+        services=NS(async_call=AsyncMock()))
     er = importlib.import_module("homeassistant.helpers.entity_registry")
-    matter = types.ModuleType("homeassistant.components.matter")
-    helpers = types.ModuleType("homeassistant.components.matter.helpers")
-    helpers.get_device_id = lambda server_info, endpoint: "fixture-device"
-    helpers.node_from_ha_device_id = lambda hass, device_id: node if same_node else Node()
-    models = types.ModuleType("matter_server.common.models")
-    models.EventType = NS(ATTRIBUTE_UPDATED="attribute_updated")
-    modules = {"homeassistant.components.matter": matter,
-               "homeassistant.components.matter.helpers": helpers,
-               "matter_server": types.ModuleType("matter_server"),
-               "matter_server.common": types.ModuleType("matter_server.common"),
-               "matter_server.common.models": models}
-    with patch.dict(sys.modules, modules), patch.object(er, "async_get", return_value=registry):
-        port = bridge.HAMasterPort(hass, "fixture-context", FEATURE)
-    return port, client, node, hass
+    with patch.object(er, "async_get", return_value=registry):
+        port = bridge.HAStatePort(hass, "fixture-context", FEATURE, "matter")
+    return port, entity, hass
 
 
 class MasterBindingTest(unittest.TestCase):
+    def test_integration_uses_public_ha_surfaces_for_matter_and_alexa(self):
+        forbidden = ("homeassistant.components.matter", "homeassistant.components.alexa", "matter_server")
+        for path in COMPONENT.rglob("*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    imports = [name.name for name in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    imports = [f"{node.module}.{name.name}" for name in node.names]
+                else:
+                    imports = []
+                for name in imports:
+                    if any(name == prefix or name.startswith(prefix + ".") for prefix in forbidden):
+                        self.fail(f"{path.name}:{node.lineno} imports {name}")
+                if isinstance(node, ast.Attribute) and node.attr in {
+                    "matter_client", "_signal_event", "update_attribute", "async_send_add_or_update_message",
+                }:
+                    self.fail(f"{path.name}:{node.lineno} uses {node.attr}")
+
     def test_bad_sibling_blocks_control_even_with_one_valid_binding(self):
         data = policy()
         data["semantic_devices"]["bad"] = "invalid"
@@ -84,7 +69,7 @@ class MasterBindingTest(unittest.TestCase):
             bridge.declared_binding(data, MASTER, POWER, FEATURE)
 
     def test_matter_relay_cannot_confirm_power_with_restored_or_estimated_state(self):
-        port, _, _, hass = resolved_port()
+        port, _, hass = resolved_port()
         for flag in ("restored", "assumed_state"):
             with self.subTest(flag=flag):
                 hass.states.get = lambda entity: NS(state="on", attributes={flag: True})
@@ -104,89 +89,60 @@ class MasterBindingTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             bridge.declared_binding(data, MASTER, POWER, FEATURE)
 
-    def test_resolver_rejects_foreign_node_endpoint_and_platform(self):
-        for values in ({"same_node": False}, {"unique_id": "fixture-device-2-MatterLight-6-0"},
-                       {"platform": "template"}):
-            with self.subTest(values=values), self.assertRaises(ValueError):
+    def test_resolver_rejects_ambiguous_disabled_or_wrong_platform(self):
+        for values in ({"unique_id": ""}, {"config_entry_id": None}, {"device_id": None},
+                       {"disabled_by": "user"}, {"platform": "template"}, {"platform": "mqtt"}):
+            with self.subTest(values=values), self.assertRaises(bridge.MasterBoundaryError):
                 resolved_port(**values)
 
 
 class MasterMatterPortTest(unittest.IsolatedAsyncioTestCase):
-    async def test_fresh_read_is_atomic_before_every_native_notification(self):
-        port, client, node, _ = resolved_port()
-        expected = {"1/768/8": 0, "1/768/7": 370, "1/768/0": 0, "1/768/1": 254}
-        client.read_attribute.return_value = expected
-        result = await port.read(FEATURE, "color")
-        self.assertEqual(result, expected)
-        client.read_attribute.assert_awaited_once_with(17, list(expected))
-        self.assertEqual(len(client.events), 4)
-        self.assertTrue(all(event[4] == expected for event in client.events))
-        self.assertEqual(node.values, expected)
+    async def test_only_ha_reports_are_consulted_for_matter(self):
+        port, _, hass = resolved_port()
+        self.assertEqual(port.state(FEATURE), {
+            "state": "on", "attributes": {"supported_color_modes": ["hs", "color_temp"]},
+            "reported": 2, "changed": 1})
+        self.assertFalse(hasattr(port, "read"))
+        hass.services.async_call.assert_not_called()
 
-    async def test_cct_only_device_is_not_read_as_hs_capable(self):
-        port, client, _, hass = resolved_port()
-        hass.states.get = lambda entity_id: NS(state="on", attributes={"supported_color_modes": ["color_temp"]})
-        expected = {"1/768/8": 2, "1/768/7": 370}
-        client.read_attribute.return_value = expected
-        self.assertEqual(await port.read(FEATURE, "color"), expected)
-        client.read_attribute.assert_awaited_once_with(17, list(expected))
+    async def test_disabled_or_replaced_entity_cannot_receive_command(self):
+        for field in ("unique_id", "device_id", "config_entry_id", "platform", "disabled_by"):
+            port, entry, hass = resolved_port()
+            setattr(entry, field, "other")
+            with self.subTest(field=field), self.assertRaises(bridge.MasterBoundaryError):
+                await port.call("light", "turn_on", {"entity_id": FEATURE})
+            hass.services.async_call.assert_not_called()
 
-    async def test_xy_device_uses_full_width_coordinates(self):
-        port, client, _, hass = resolved_port()
-        hass.states.get = lambda entity_id: NS(state="on", attributes={"supported_color_modes": ["xy"]})
-        expected = {"1/768/8": 1, "1/768/3": 65535, "1/768/4": 32768}
-        client.read_attribute.return_value = expected
-        self.assertEqual(await port.read(FEATURE, "color"), expected)
-        client.read_attribute.assert_awaited_once_with(17, list(expected))
+    async def test_changed_device_cannot_confirm_a_command(self):
+        port, entry, _ = resolved_port()
+        entry.device_id = "other"
+        with self.assertRaises(bridge.MasterBoundaryError):
+            port.state(FEATURE)
 
-    async def test_invalid_or_incomplete_read_publishes_nothing(self):
-        for values in ({}, {"1/6/0": 1}, {"1/6/0": None}, {"1/6/0": "on"}):
-            port, client, node, _ = resolved_port()
-            client.read_attribute.return_value = values
-            with self.subTest(values=values), self.assertRaises(ValueError):
-                await port.read(FEATURE, "ready")
-            self.assertEqual(node.values, {})
-            self.assertEqual(client.events, [])
+    async def test_independent_power_cut_remains_possible_when_bulb_disappears(self):
+        port, entry, hass = resolved_port()
+        entry.disabled_by = "user"
+        await port.call("switch", "turn_off", {"entity_id": POWER})
+        hass.services.async_call.assert_awaited_once_with("switch", "turn_off", {"entity_id": POWER},
+                                                         blocking=True, context="fixture-context")
 
-    async def test_active_color_mode_requires_its_own_complete_values(self):
-        for mode, kelvin_mireds in ((1, 370), (2, None)):
-            port, client, node, _ = resolved_port()
-            client.read_attribute.return_value = {
-                "1/768/8": mode, "1/768/7": kelvin_mireds, "1/768/0": 0, "1/768/1": 254,
-            }
-            with self.subTest(mode=mode), self.assertRaises(bridge.MasterBoundaryError):
-                await port.read(FEATURE, "color")
-            self.assertEqual(node.values, {})
-            self.assertEqual(client.events, [])
+    async def test_cct_only_device_cannot_receive_hs_command(self):
+        port, _, hass = resolved_port()
+        hass.states.get = lambda entity_id: NS(state="on", attributes={"supported_color_modes": ["color_temp"]},
+                                                last_changed=1, last_reported=2)
+        with self.assertRaisesRegex(bridge.MasterBoundaryError, "unsupported_light_feature"):
+            await port.call("light", "turn_on", {"entity_id": FEATURE, "hs_color": [0, 100]})
+        hass.services.async_call.assert_not_called()
 
-    async def test_typed_bounds_reject_bad_color_without_partial_publication(self):
-        valid = {"1/768/0": 0, "1/768/1": 254, "1/768/7": 370, "1/768/8": 0}
-        for path, value in (("1/768/0", True), ("1/768/1", 255),
-                            ("1/768/7", 0), ("1/768/8", 3)):
-            port, client, node, _ = resolved_port()
-            client.read_attribute.return_value = {**valid, path: value}
-            with self.subTest(path=path, value=value), self.assertRaises(ValueError):
-                await port.read(FEATURE, "color")
-            self.assertEqual(node.values, {})
-            self.assertEqual(client.events, [])
-
-    async def test_foreign_feature_and_unknown_kind_never_reach_matter(self):
-        port, client, _, _ = resolved_port()
-        for entity, kind in (("light.fixture_other", "ready"), (FEATURE, "arbitrary")):
-            with self.subTest(entity=entity, kind=kind), self.assertRaises(ValueError):
-                await port.read(entity, kind)
-        client.read_attribute.assert_not_awaited()
-
-    async def test_read_failure_propagates_without_fabricated_values(self):
-        port, client, node, _ = resolved_port()
-        client.read_attribute.side_effect = RuntimeError("Channel is closed")
-        with self.assertRaises(RuntimeError):
-            await port.read(FEATURE, "ready")
-        self.assertEqual(node.values, {})
-        self.assertEqual(client.events, [])
+    async def test_restored_or_absent_bulb_is_not_observable(self):
+        for raw in (None, NS(state="on", attributes={"restored": True})):
+            port, _, hass = resolved_port()
+            hass.states.get = lambda entity_id: raw
+            self.assertEqual(port.state(FEATURE), {"state": "unknown", "attributes": {}})
+            hass.services.async_call.assert_not_called()
 
     async def test_action_preserves_context_and_propagates_failure(self):
-        port, _, _, hass = resolved_port()
+        port, _, hass = resolved_port()
         hass.services.async_call.side_effect = RuntimeError("fixture failure")
         with self.assertRaises(RuntimeError):
             await port.call("light", "turn_on", {"entity_id": FEATURE})
@@ -201,6 +157,34 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
         hass = NS(data={}, bus=NS(async_fire=Mock()), states=NS(get=lambda entity: NS(state="on")))
         return hass, NS(data=data, context="fixture-context")
 
+    async def test_fixed_policy_resolution_and_read_run_in_executor(self):
+        hass, call = self.make(execute=False, confirm=False)
+        main_thread = threading.get_ident()
+        resolve = bridge.fixed_policy_path
+        read = Path.read_text
+        observations = []
+
+        def guarded_resolve(*args):
+            observations.append(("resolve", threading.get_ident()))
+            return resolve(*args)
+
+        def guarded_read(*args, **kwargs):
+            observations.append(("read", threading.get_ident()))
+            return read(*args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as root:
+            hass.config = NS(config_dir=root)
+            hass.async_add_executor_job = asyncio.to_thread
+            directory = Path(root) / fa.DEFAULT_OUTPUT_DIR
+            directory.mkdir()
+            (directory / "semantic_devices.yaml").write_text(yaml.safe_dump(policy()), encoding="utf-8")
+            with patch.object(bridge, "fixed_policy_path", new=guarded_resolve), \
+                    patch.object(Path, "read_text", new=guarded_read):
+                result = await bridge._binding_from_policy(hass, call.data)
+            self.assertEqual(result["master_entity"], MASTER)
+            self.assertEqual([name for name, _ in observations], ["resolve", "read"])
+            self.assertTrue(all(thread != main_thread for _, thread in observations))
+
     async def test_generated_actions_use_generated_policy_and_actual_controller_with_simulated_matter(self):
         schemas = importlib.import_module("alexa_surface_manager.service_schemas")
         snippets = fa._master_feature_create_plan_report(
@@ -211,10 +195,10 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
             verified_matter=True, feature_platform="matter",
         )["rows"][0]["snippets"]
         light = yaml.safe_load(snippets["package_yaml"])["template"][0]["light"][0]
-        port, client, node, hass = resolved_port()
+        _, entry, hass = resolved_port()
         attrs = {"supported_color_modes": ["hs", "color_temp"]}
-        states = {POWER: NS(state="off", attributes={}), MASTER: NS(state="off", attributes={}),
-                  FEATURE: NS(state="unavailable", attributes=attrs)}
+        states = {POWER: NS(state="off", attributes={}, last_changed=1, last_reported=1), MASTER: NS(state="off", attributes={}),
+                  FEATURE: NS(state="unavailable", attributes=attrs, last_changed=1, last_reported=1)}
         hass.states.get = states.get
         hass.bus = NS(async_fire=Mock())
         hass.data = {fa.DOMAIN: {"output_dir": "fixture"}}
@@ -225,31 +209,25 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(blocking)
             self.assertEqual(context, "fixture-context")
             commands.append((domain, service, data))
-            states[data["entity_id"]].state = "on" if service == "turn_on" else "off"
-
-        def publish(event, data, node_id, attribute_path):
-            if attribute_path == "1/6/0":
-                states[FEATURE].state = "on" if data else "off"
-            if attribute_path == "1/768/8" and data == 0:
-                attrs.update(color_mode="hs", hs_color=[node.values["1/768/0"], node.values["1/768/1"] * 100 / 254])
-            if attribute_path == "1/768/8" and data == 2:
-                attrs.update(color_mode="color_temp", color_temp_kelvin=round(1000000 / node.values["1/768/7"]))
-            if attribute_path == "1/8/0":
-                attrs.update(brightness=data)
+            target = states[data["entity_id"]]
+            target.state = "on" if service == "turn_on" else "off"
+            target.last_changed = target.last_reported = 10 * len(commands)
+            if data["entity_id"] == POWER and service == "turn_on":
+                states[FEATURE].state = "off"
+                states[FEATURE].last_reported = target.last_changed + 1
+            if "rgb_color" in data:
+                attrs.update(color_mode="hs", hs_color=[0, 100], brightness=123)
+            if "color_temp_kelvin" in data:
+                attrs.update(color_mode="color_temp", color_temp_kelvin=3497)
 
         hass.services.async_call.side_effect = command
-        client._signal_event = publish
-        client.read_attribute.side_effect = [
-            {"1/6/0": False, "1/8/0": 96},
-            {"1/768/8": 0, "1/768/0": 0, "1/768/1": 254, "1/768/7": None},
-            {"1/6/0": True, "1/8/0": 123},
-            {"1/768/8": 2, "1/768/0": 0, "1/768/1": 254, "1/768/7": 286},
-        ]
         env = NativeEnvironment()
         env.globals["state_attr"] = lambda entity, key: states[entity].attributes.get(key)
-        with tempfile.TemporaryDirectory() as root, patch.object(bridge, "HAMasterPort", return_value=port):
+        er = importlib.import_module("homeassistant.helpers.entity_registry")
+        registry = NS(async_get=lambda entity: entry if entity == FEATURE else None)
+        with tempfile.TemporaryDirectory() as root, patch.object(er, "async_get", return_value=registry):
             hass.config = NS(config_dir=root)
-            directory = Path(root) / "fixture"
+            directory = Path(root) / fa.DEFAULT_OUTPUT_DIR
             directory.mkdir()
             (directory / "semantic_devices.yaml").write_text(snippets["semantic_policy_yaml"], encoding="utf-8")
             for name, inputs, status in (
@@ -265,8 +243,8 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
                 await bridge.handle_control_master_light(hass, NS(data=data, context="fixture-context"))
                 event = hass.bus.async_fire.call_args.args[1]
                 self.assertEqual(event["status"], status)
-                self.assertEqual(event["refreshed"], status == "on")
-        self.assertEqual(client.read_attribute.await_count, 4)
+                self.assertEqual(event["feedback"], "ha_state")
+                self.assertFalse(event["refreshed"])
         self.assertEqual(commands, [
             ("switch", "turn_on", {"entity_id": POWER}),
             ("light", "turn_on", {"entity_id": FEATURE, "rgb_color": [255, 0, 0], "brightness": 123}),
@@ -277,12 +255,12 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_policy_setup_errors_are_actionable_and_do_not_leak_file_contents(self):
         hass, call = self.make(execute=False, confirm=False)
-        with tempfile.TemporaryDirectory() as root, patch.object(bridge, "HAMasterPort") as port:
+        with tempfile.TemporaryDirectory() as root, patch.object(bridge, "HAStatePort") as port:
             hass.config = NS(config_dir=root)
             hass.async_add_executor_job = AsyncMock(side_effect=lambda fn: fn())
-            directory = Path(root) / "private_test_directory"
+            directory = Path(root) / fa.DEFAULT_OUTPUT_DIR
             directory.mkdir()
-            hass.data[fa.DOMAIN] = {"output_dir": directory.name}
+            hass.data[fa.DOMAIN] = {"output_dir": "private_test_directory"}
             target = directory / "semantic_devices.yaml"
             for content, code in (
                 (None, "semantic_policy_missing"),
@@ -299,7 +277,7 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(event["error"], code)
                 self.assertIn("semantic_devices.yaml", event["message"])
                 self.assertEqual(event["message"], str(caught.exception))
-                self.assertNotIn(directory.name, str(event))
+                self.assertNotIn(root, str(event))
                 self.assertNotIn("secret_example", str(event))
             port.assert_not_called()
 
@@ -319,7 +297,7 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
     async def test_missing_confirmation_is_rejected_before_resolving_or_writing(self):
         hass, call = self.make(confirm=False)
         with patch.object(bridge, "_binding_from_policy", new=AsyncMock()) as binding, \
-             patch.object(bridge, "HAMasterPort") as port:
+             patch.object(bridge, "HAStatePort") as port:
             with self.assertRaises(bridge.HomeAssistantError):
                 await bridge.handle_control_master_light(hass, call)
             binding.assert_not_awaited()
@@ -328,7 +306,7 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
     async def test_preview_never_constructs_or_runs_controller(self):
         hass, call = self.make(execute=False, confirm=False)
         with patch.object(bridge, "_binding_from_policy", new=AsyncMock(return_value={"supported_features": []})), \
-             patch.object(bridge, "HAMasterPort"), patch.object(bridge, "MasterController") as controller:
+             patch.object(bridge, "HAStatePort"), patch.object(bridge, "MasterController") as controller:
             await bridge.handle_control_master_light(hass, call)
             controller.assert_not_called()
         self.assertEqual(hass.bus.async_fire.call_args.args[1]["status"], "preview")
@@ -337,7 +315,7 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
         for binding in ({"supported_features": []}, ValueError("master_binding_mismatch")):
             hass, call = self.make(hs_color=[0, 100])
             resolve = AsyncMock(side_effect=binding) if isinstance(binding, Exception) else AsyncMock(return_value=binding)
-            with patch.object(bridge, "_binding_from_policy", new=resolve), patch.object(bridge, "HAMasterPort") as port:
+            with patch.object(bridge, "_binding_from_policy", new=resolve), patch.object(bridge, "HAStatePort") as port:
                 with self.assertRaises(bridge.HomeAssistantError):
                     await bridge.handle_control_master_light(hass, call)
                 port.assert_not_called()
@@ -360,7 +338,7 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
                 hass.states.get = lambda entity: NS(state="on", attributes=attrs if entity == FEATURE else {})
                 with self.subTest(execute=execute, payload=payload), patch.object(
                     bridge, "_binding_from_policy", new=AsyncMock(return_value=declared)
-                ), patch.object(bridge, "HAMasterPort"), patch.object(bridge, "MasterController") as controller:
+                ), patch.object(bridge, "HAStatePort"), patch.object(bridge, "MasterController") as controller:
                     with self.assertRaises(bridge.ServiceValidationError):
                         await bridge.handle_control_master_light(hass, call)
                     self.assertEqual(hass.bus.async_fire.call_args.args[1]["error"], expected)
@@ -382,7 +360,7 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
             hass.states.get = lambda entity: NS(state="off", attributes=attrs if entity == FEATURE else {})
             with self.subTest(modes=modes), patch.object(
                 bridge, "_binding_from_policy", new=AsyncMock(return_value=declared)
-            ), patch.object(bridge, "HAMasterPort"), patch.object(bridge, "MasterController") as controller:
+            ), patch.object(bridge, "HAStatePort"), patch.object(bridge, "MasterController") as controller:
                 await bridge.handle_control_master_light(hass, call)
                 self.assertEqual(hass.bus.async_fire.call_args.args[1]["status"], "preview")
                 controller.assert_not_called()
@@ -394,7 +372,7 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
         controller = NS(control=AsyncMock(return_value=outcome))
         hass.data[fa.DOMAIN] = {"master_controller": controller}
         with patch.object(bridge, "_binding_from_policy", new=AsyncMock(return_value={"supported_features": []})), \
-             patch.object(bridge, "HAMasterPort", return_value="fixture-port"):
+             patch.object(bridge, "HAStatePort", return_value="fixture-port"):
             await bridge.handle_control_master_light(hass, call)
         controller.control.assert_awaited_once_with(MASTER, POWER, FEATURE, "turn_off", {}, "fixture-port")
         self.assertEqual(hass.data[fa.DOMAIN]["last_master_outcomes"][MASTER], outcome)
@@ -403,7 +381,7 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
     async def test_sdk_valueerror_does_not_expose_private_identifiers(self):
         hass, call = self.make()
         with patch.object(bridge, "_binding_from_policy", new=AsyncMock(return_value={"supported_features": []})), \
-             patch.object(bridge, "HAMasterPort", side_effect=ValueError("private_fixture_identifier")):
+             patch.object(bridge, "HAStatePort", side_effect=ValueError("private_fixture_identifier")):
             with self.assertRaises(bridge.HomeAssistantError) as caught:
                 await bridge.handle_control_master_light(hass, call)
         self.assertNotIn("private_fixture_identifier", str(caught.exception))

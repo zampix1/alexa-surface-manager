@@ -11,6 +11,7 @@ import tempfile
 import time
 import unicodedata
 import uuid
+from collections.abc import Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
@@ -20,13 +21,10 @@ from threading import Lock
 from typing import Any
 from urllib.parse import quote
 
-from yarl import URL
-
-from alexapy import AlexaAPI, AlexaLogin
-
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
+from .amazon_auth import AUTH, AmazonSession, AmazonSessions, valid_auth
 from .const import (
     SERVICE_ADD_ENDPOINT_TO_GROUP,
     SERVICE_BUILD_RENAME_ADVISOR,
@@ -552,7 +550,7 @@ def _graphql_errors_indicate_auth(errors: Any) -> bool:
         code = str(
             error.get("errorType")
             or error.get("code")
-            or (error.get("extensions") or {}).get("code")
+            or mapping_value(error.get("extensions")).get("code")
             or ""
         ).replace("_", "").replace("-", "").lower()
         if code in _AUTH_ERROR_CODES:
@@ -579,7 +577,7 @@ def _raise_auth_failure(context: str, *, status: Any = None, has_graphql_errors:
     raise HomeAssistantError(
         f"Alexa session expired or unauthorized during {context}. "
         f"http_status={status} has_graphql_errors={bool(has_graphql_errors)}. "
-        "Re-authenticate Alexa Media Player and retry."
+        "Reconfigure Alexa Surface Manager and retry."
     )
 
 
@@ -632,13 +630,42 @@ _inventory_snapshot: ContextVar[_InventorySnapshot | None] = ContextVar(
 )
 
 
+async def _send_request(method: str, login: AmazonSession, path: str, *, data: Any) -> Any:
+    """Transport boundary. Never expose a raw API or credential exception."""
+    try:
+        return await login.request(method, path, data)
+    except HomeAssistantError:
+        raise
+    except Exception:  # noqa: BLE001 - read retry classification happens in the caller
+        raise ConnectionError("Amazon request failed") from None
+
+
 class AlexaCloudClient:
     """Small private Alexa cloud API client."""
 
-    def __init__(self, hass: HomeAssistant, account: str | None = None) -> None:
+    def __init__(self, hass: HomeAssistant, account: str | None = None, *, entry: Any = None) -> None:
         self.hass = hass
         self.account = account
         self._account_key = uuid.uuid4().bytes
+        self._entry = entry
+        self._auth = self._entry_auth()
+        self._sessions = AmazonSessions()
+
+    def _entry_auth(self) -> dict[str, Any] | None:
+        data = getattr(self._entry, "data", None)
+        auth = data.get(AUTH) if isinstance(data, Mapping) else None
+        if valid_auth(auth) and (auth.get("customer_id") or "").strip():
+            return dict(auth)
+        return None
+
+    @property
+    def has_auth_changed(self) -> bool:
+        return self._entry_auth() != self._auth
+
+    @property
+    def has_amazon_auth(self) -> bool:
+        return (self._auth is not None and not self.has_auth_changed
+                and getattr(self._entry, "disabled_by", None) is None)
 
     @property
     def config_path(self) -> Path:
@@ -792,6 +819,8 @@ class AlexaCloudClient:
             ("group inventory", groups_result, groups_body),
         ):
             if _is_auth_failure_status(result.get("status")) or _graphql_errors_indicate_auth(body.get("errors")):
+                if isinstance(login, AmazonSession):
+                    login.source.clear()
                 _raise_auth_failure(
                     context,
                     status=result.get("status"),
@@ -890,9 +919,27 @@ class AlexaCloudClient:
             await login.close()
 
         endpoints_body = endpoints_result.get("body") if isinstance(endpoints_result.get("body"), dict) else {}
-        endpoint_items = list_value(mapping_value(mapping_value(endpoints_body.get("data")).get("endpoints")).get("items"))
+        # A sign-in page can be HTTP 200 too. Only a real GraphQL list proves access.
+        endpoint_items = mapping_value(mapping_value(endpoints_body.get("data")).get("endpoints")).get("items")
         errors = endpoints_body.get("errors")
-        ok = bool(endpoints_result.get("ok")) and not errors
+        valid = isinstance(endpoint_items, list) and all(isinstance(item, dict) for item in endpoint_items)
+        ok = endpoints_result.get("ok") is True and endpoints_result.get("status") == 200 and valid and not errors
+        error_count = len(errors) if isinstance(errors, list) else 0
+        # Session reports must not persist provider messages or identifiers.
+        safe_errors = None
+        if not ok:
+            if isinstance(errors, list) and any(
+                isinstance(row, dict)
+                and mapping_value(row.get("extensions")).get("errorCode") == "UNOFFICIAL_CLIENT_TOO_MANY_REQUESTS"
+                for row in errors
+            ):
+                safe_errors = [{"extensions": {"errorCode": "UNOFFICIAL_CLIENT_TOO_MANY_REQUESTS"}}]
+            elif _is_auth_failure_status(endpoints_result.get("status")) or _graphql_errors_indicate_auth(errors):
+                if isinstance(login, AmazonSession):
+                    login.source.clear()
+                safe_errors = [{"code": "UNAUTHENTICATED"}]
+            else:
+                safe_errors = [{"code": "SESSION_CHECK_FAILED"}]
         return {
             "generated_at": datetime.now().isoformat(timespec="seconds"),
             "status": "ok" if ok else "error",
@@ -900,10 +947,10 @@ class AlexaCloudClient:
             "http_status": endpoints_result.get("status"),
             "duration_ms": int((datetime.now() - started).total_seconds() * 1000),
             "counts": {
-                "endpoints": len(endpoint_items) if isinstance(endpoint_items, list) else 0,
-                "errors": len(errors) if isinstance(errors, list) else 1 if errors else 0,
+                "endpoints": len(endpoint_items) if ok else 0,
+                "errors": 0 if ok else max(1, error_count),
             },
-            "errors": errors,
+            "errors": safe_errors,
         }
 
     async def async_rename_endpoint(
@@ -1408,10 +1455,9 @@ class AlexaCloudClient:
         root = self.config_path
 
         def write_file() -> str:
-            config_path = root.resolve()
-            target_dir = (config_path / output_dir).resolve()
-            if config_path not in target_dir.parents and target_dir != config_path:
-                raise HomeAssistantError(f"Output directory must be under {config_path}")
+            from .report_helpers import _report_directory
+
+            target_dir = _report_directory(root, output_dir)
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             text = json.dumps(payload, ensure_ascii=False, indent=2)
             return str(_publish_report(target_dir, f"{safe_prefix}_{timestamp}", "json", text))
@@ -1421,69 +1467,20 @@ class AlexaCloudClient:
         return path
 
     async def async_account_identity(self) -> str:
-        """Resolve the current AMP account for a short-lived preview without logging in."""
-        entry = await self.hass.async_add_executor_job(self._find_alexa_media_entry)
-        return self._account_identity(entry)
-
-    def _account_identity(self, entry: dict[str, Any]) -> str:
-        """Bind previews to this client and the selected entry, excluding credentials."""
-        data = entry.get("data")
-        if not isinstance(data, dict) or not all(
-            isinstance(data.get(field), str) and data[field].strip() for field in ("email", "url")
-        ):
-            raise HomeAssistantError("alexa_media entry is missing email/url")
-        identity = json.dumps([entry.get("entry_id"), data["email"], data["url"]]).encode()
+        """Bind previews to this client and its own enrollment, without disclosing secrets."""
+        if not self.has_amazon_auth:
+            raise HomeAssistantError("Alexa session unavailable: reconfigure Alexa Surface Manager")
+        identity = json.dumps([
+            self._entry.entry_id, self._auth["domain"], self._auth["serial"], self._auth.get("customer_id"),
+        ]).encode()
         return hashlib.blake2b(identity, key=self._account_key, digest_size=32).hexdigest()
 
-    async def _async_login(self) -> AlexaLogin:
-        entry = await self.hass.async_add_executor_job(self._find_alexa_media_entry)
-        guard_panel_account(self._account_identity(entry))
-        entry_data = entry["data"]
-        email = entry_data["email"]
-        url = entry_data["url"]
-        password = entry_data.get("password") or ""
-        oauth = entry_data.get("oauth") or {}
-        otp_secret = entry_data.get("otp_secret") or ""
-
-        def outputpath(relative: str) -> str:
-            return str(self.config_path / relative)
-
-        login = AlexaLogin(
-            url=url,
-            email=email,
-            password=password,
-            outputpath=outputpath,
-            debug=False,
-            otp_secret=otp_secret,
-            oauth=oauth,
-            oauth_login=True,
-        )
-        cookies = await login.load_cookie()
-        have_cookies = bool(cookies)
-        if cookies:
-            login.session.cookie_jar.update_cookies(cookies, URL(f"https://alexa.{login.url}"))
-        json_cookies = await self.hass.async_add_executor_job(self._load_json_cookie_snapshot, email)
-        if json_cookies:
-            have_cookies = True
-            for host in {login.url, f"www.{login.url}", f"alexa.{login.url}", "amazon.com", "www.amazon.com", "alexa.amazon.com"}:
-                login.session.cookie_jar.update_cookies(json_cookies, URL(f"https://{host}"))
-        # AlexaSurfaceManager reuses the Alexa Media Player session cookies instead of
-        # running alexapy's interactive login, so login_successful is set
-        # manually here (it would otherwise stay False and block requests).
-        # Session validity is therefore verified at request time (401/403 and
-        # auth GraphQL errors -> _raise_auth_failure). But with no session
-        # cookies at all the session is definitely unusable, so fail closed now
-        # instead of firing doomed requests that would look like a generic
-        # failure. This does not read or modify .storage.
-        if not have_cookies:
-            raise HomeAssistantError(
-                "Alexa session unavailable: no Alexa Media Player session cookies were found. "
-                "Re-authenticate Alexa Media Player and retry."
-            )
-        login.status["login_successful"] = True
-        login._headers["Referer"] = f"https://alexa.{login.url}/spa/index.html"
-        await login.get_csrf()
-        AlexaAPI({}, login)
+    async def _async_login(self) -> AmazonSession:
+        guard_panel_account(await self.async_account_identity())
+        login = await self._sessions.open(self.hass, self._auth, self._entry)
+        if not self.has_amazon_auth:
+            await login.close()
+            raise HomeAssistantError("Alexa session unavailable: reconfigure Alexa Surface Manager")
         return login
 
     async def _sleep(self, seconds: float) -> None:
@@ -1492,7 +1489,7 @@ class AlexaCloudClient:
 
     async def _request_with_retry(
         self,
-        login: AlexaLogin,
+        login: AmazonSession,
         method: str,
         path: str,
         *,
@@ -1500,7 +1497,7 @@ class AlexaCloudClient:
         retry_safe: bool = False,
         context: str = "request",
     ):
-        """Wrap AlexaAPI._static_request with a bounded timeout and explicit
+        """Wrap _send_request with a bounded timeout and explicit
         throttle/transient classification.
 
         Only read-only calls (``retry_safe=True``) get the bounded timeout,
@@ -1512,12 +1509,15 @@ class AlexaCloudClient:
         raised as throttling and never retried, and never treated as auth.
         """
         if not retry_safe:
-            return await AlexaAPI._static_request(method, login, path, data=data)
+            try:
+                return await _send_request(method, login, path, data=data)
+            except ConnectionError:
+                raise HomeAssistantError("Amazon request failed. Check the current state before retrying.") from None
         max_attempts = MAX_READ_ATTEMPTS
         for attempt in range(1, max_attempts + 1):
             try:
                 async with asyncio.timeout(REQUEST_TIMEOUT_SECONDS):
-                    response = await AlexaAPI._static_request(method, login, path, data=data)
+                    response = await _send_request(method, login, path, data=data)
             except HomeAssistantError:
                 raise
             except asyncio.TimeoutError:
@@ -1549,7 +1549,7 @@ class AlexaCloudClient:
 
     async def _async_gql(
         self,
-        login: AlexaLogin,
+        login: AmazonSession,
         query: str,
         variables: dict[str, Any] | None = None,
         *,
@@ -1569,72 +1569,6 @@ class AlexaCloudClient:
         except json.JSONDecodeError:
             body = {"raw": text}
         return {"ok": 200 <= response.status < 300, "status": response.status, "body": body}
-
-    def _find_alexa_media_entry(self) -> dict[str, Any]:
-        """Select exactly one AMP entry, matching only a complete configured email."""
-        try:
-            path = self.config_path / ".storage" / "core.config_entries"
-            entries = json.loads(path.read_text(encoding="utf-8"))["data"]["entries"]
-        except (OSError, ValueError, KeyError, TypeError):
-            raise HomeAssistantError("Cannot read Home Assistant config entries") from None
-        if not isinstance(entries, list):
-            raise HomeAssistantError("Invalid Home Assistant config entries")
-        selector = self.account
-        if selector not in (None, ""):
-            if not isinstance(selector, str) or not selector.strip():
-                raise HomeAssistantError("Set account to the full Alexa Media Player email")
-            selector = selector.strip().casefold()
-        matches = []
-        for entry in entries:
-            if not isinstance(entry, dict) or entry.get("domain") != "alexa_media":
-                continue
-            if selector:
-                data = entry.get("data")
-                email = data.get("email") if isinstance(data, dict) else None
-                if not isinstance(email, str) or email.strip().casefold() != selector:
-                    continue
-            matches.append(entry)
-        if not matches:
-            raise HomeAssistantError("No alexa_media config entry found")
-        if len(matches) > 1:
-            raise HomeAssistantError(
-                "Multiple alexa_media entries found. Resolve duplicates or set account to a unique full email."
-            )
-        if matches[0].get("disabled_by"):
-            raise HomeAssistantError("The selected alexa_media entry is disabled")
-        return matches[0]
-
-    def _load_json_cookie_snapshot(self, email: str) -> dict[str, str]:
-        cookies: dict[str, str] = {}
-        candidates = [
-            self.config_path / ".storage" / f"alexa_media.{email}.pickle",
-            self.config_path / ".storage" / f"alexa_media.{email}.cookies",
-        ]
-
-        def walk(node: Any) -> None:
-            if isinstance(node, dict):
-                if isinstance(node.get("key"), str) and "value" in node:
-                    cookies[node["key"]] = str(node["value"])
-                    return
-                if isinstance(node.get("name"), str) and "value" in node:
-                    cookies[node["name"]] = str(node["value"])
-                    return
-                for value in node.values():
-                    walk(value)
-            elif isinstance(node, list):
-                for value in node:
-                    walk(value)
-
-        for path in candidates:
-            if not path.exists():
-                continue
-            try:
-                text = path.read_text(encoding="utf-8")
-                if text.lstrip().startswith("{"):
-                    walk(json.loads(text))
-            except (OSError, json.JSONDecodeError, UnicodeDecodeError):
-                continue
-        return cookies
 
     def _compact_endpoint_item(self, item: dict[str, Any]) -> dict[str, Any]:
         legacy = item.get("legacyAppliance") if isinstance(item.get("legacyAppliance"), dict) else {}

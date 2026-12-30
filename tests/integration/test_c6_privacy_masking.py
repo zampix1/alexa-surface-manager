@@ -107,7 +107,7 @@ class DeleteEndpointBodyTest(unittest.TestCase):
         async def _fake_static_request(method, login, path, *a, **k):
             return _Resp()
 
-        cm.AlexaAPI._static_request = _fake_static_request
+        cm._send_request = _fake_static_request
 
         class FakeClient(cm.AlexaCloudClient):
             def __init__(self):

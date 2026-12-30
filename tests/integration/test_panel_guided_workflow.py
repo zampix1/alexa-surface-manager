@@ -5,7 +5,6 @@ No Home Assistant, Alexa account, browser session or cloud request is used.
 
 from __future__ import annotations
 
-import ast
 import json
 import runpy
 import shutil
@@ -31,7 +30,7 @@ class GuidedPanelBehaviour(unittest.TestCase):
     def run_js(self, body):
         dom = """
         class Element {
-          constructor(tag) {this.tagName=tag; this.children=[]; this.events={}; this.attrs={}; this.disabled=false; this.dataset={}; this.textContent='';}
+          constructor(tag) {this.tagName=tag; this.children=[]; this.events={}; this.attrs={}; this.disabled=false; this.dataset={}; this.style={}; this.textContent='';}
           append(...nodes) {this.children.push(...nodes);}
           appendChild(node) {this.children.push(node); return node;}
           replaceChildren(...nodes) {this.children=[...nodes];}
@@ -52,6 +51,22 @@ class GuidedPanelBehaviour(unittest.TestCase):
             result = subprocess.run(["node", str(target), json.dumps(FIXTURES)], capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr[-4000:])
         return json.loads(result.stdout)
+
+    def test_manual_yaml_dialog_is_text_only_and_never_opens_on_truncated_diffs(self):
+        result = self.run_js("""
+          const dialogs = [];
+          document.body = {appendChild:d=>dialogs.push(d)};
+          Element.prototype.showModal = function(){ this.open = true; };
+          const data = {manual_edit_required:true, edits:["@@ -12,0 +13 @@", "+    name: <example>"]};
+          setStatus = ()=>{};
+          showYamlEdits({data, truncated_sections:["edits"]});
+          showYamlEdits({data:{...data,manual_edit_required:false}});
+          showYamlEdits({data});
+          process.stdout.write(JSON.stringify([dialogs.length, dialogs[0].open,
+            dialogs[0].children.find(el=>el.tagName==="PRE" || el.tag==="pre")?.textContent ||
+            dialogs[0].children[2].textContent]));
+        """)
+        self.assertEqual(result, [1, True, "Riga originale 12 · nuova riga 13\n+    name: <example>"])
 
     def test_light_and_policy_forms_never_submit_empty_requests(self):
         result = self.run_js("""
@@ -228,9 +243,9 @@ class GuidedPanelBehaviour(unittest.TestCase):
     def test_first_read_is_explicit_and_stops_without_verified_session(self):
         result = self.run_js("""
           const attempts=[];
-          const test = async (amp,session,observed=true) => {
+          const test = async (amazon,session,observed=true) => {
             const calls=[];
-            state.data={setup:{amp,session},reports:{}};
+            state.data={setup:{amazon,session},reports:{}};
             runAction=async service=>{
               calls.push(service);
               return {observed,outcome:"complete"};
@@ -242,21 +257,46 @@ class GuidedPanelBehaviour(unittest.TestCase):
             attempts.push({calls,text:start.map(el=>el.textContent).join(" ")});
           };
           await test("missing","unknown");
-          await test("ambiguous","unknown");
-          await test("loaded","expired",false);
-          await test("loaded","rate_limited",false);
-          await test("loaded","unknown",false);
-          await test("loaded","unknown");
+          await test("missing","ok");
+          await test("linked","expired",false);
+          await test("linked","rate_limited",false);
+          await test("linked","unknown",false);
+          await test("linked","unknown");
           process.stdout.write(JSON.stringify(attempts));
         """)
-        self.assertIn("Alexa Media Player", result[0]["text"])
-        self.assertIn("più account", result[1]["text"])
+        self.assertIn("Riconfigura", result[0]["text"])
+        self.assertIn("Riconfigura", result[1]["text"])
         self.assertEqual([x["calls"] for x in result[:2]], [[], []])
         self.assertIn("Ricollega", result[2]["text"])
         self.assertIn("limitato", result[3]["text"])
         for attempt in result[2:5]:
             self.assertEqual(attempt["calls"], ["check_alexa_session"])
         self.assertEqual(result[-1]["calls"], ["check_alexa_session", "refresh_inventory"])
+
+    def test_first_read_routes_yaml_and_existing_entries_to_their_own_setup(self):
+        result = self.run_js("""
+          const routes = [false, true].map(has_config_entry => {
+            state.data={setup:{amazon:"missing",has_config_entry,session:"rate_limited"},reports:{}};
+            renderHomeStart();
+            const nodes=flatten(elements.get("guided-start"));
+            const link=nodes.find(el=>el.tagName==="a");
+            return {text:nodes.map(el=>el.textContent).join(" "),href:link.href,target:link.target,
+                    read:nodes.some(el=>el.id==="start-read"),reload:nodes.some(el=>el.id==="start-reload")};
+          });
+          process.stdout.write(JSON.stringify(routes));
+        """)
+        yaml, entry = result
+        self.assertIn("Aggiungi integrazione", yaml["text"])
+        self.assertIn("Avanzate", yaml["text"])
+        self.assertIn("riattivala", yaml["text"])
+        self.assertEqual(yaml["href"], "/config/integrations")
+        self.assertIn("Riconfigura", entry["text"])
+        self.assertNotIn("Aggiungi integrazione", entry["text"])
+        self.assertEqual(entry["href"], "/config/integrations/integration/alexa_surface_manager")
+        for route in result:
+            self.assertEqual(route["target"], "_top")
+            self.assertFalse(route["read"])
+            self.assertTrue(route["reload"])
 
     def test_device_card_is_read_only_until_editor_and_preserves_return_state(self):
         result = self.run_js("""
@@ -274,7 +314,7 @@ class GuidedPanelBehaviour(unittest.TestCase):
               {member_id_masked:mask(4),group_id_masked:mask(11),member_name:"Echo altrove",voice_enabled:true}]}};
           inventory.data.groups.push({name:"Altro",group_id_masked:mask(11),member_count:1});
           inventory.counts.groups++;
-          state.data={setup:{amp:"loaded",session:"ok",inventory_current:true},reports:{inventory}};
+          state.data={setup:{amazon:"linked",session:"ok",inventory_current:true},reports:{inventory}};
           state.deviceReviewOnly=true; state.guidedSearch="biblioteca";
           let calls=0;runAction=()=>{calls++};
           renderGuidedWorklist();
@@ -670,17 +710,12 @@ class GuidedPanelBehaviour(unittest.TestCase):
 
 class PanelObservationMetadata(unittest.TestCase):
     def test_panel_preserves_observation_without_exporting_response_bodies(self):
-        source = ast.parse((PKG / "panel.py").read_text(encoding="utf-8"))
-        functions = [node for node in source.body if isinstance(node, ast.FunctionDef) and node.name in {"_load_panel_data", "_latest_report", "_read_json", "_limit_section"}]
-        ns = {"Path": Path, "Any": object, "json": json, "MAX_PANEL_ROWS": 250,
-              "PANEL_REPORTS": {"start_discovery": ()}, "_report_history": lambda *_: [],
-              "revision": lambda _: "test", "SERVICE_EXPORT_REPORT": "export_report",
-              "SERVICE_LIST_ROOMS": "list_rooms",
-              "INVENTORY_REPORT_PREFIX": "inventory"}
-        exec(compile(ast.Module(body=functions, type_ignores=[]), "panel-observation", "exec"), ns)
+        from test_c3_confirm_gating import fa  # Install HA stubs.
+        from alexa_surface_manager import panel
+
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "start_discovery_20261020_120000.json").write_text(json.dumps({"status": "failed", "execute": True, "ok": False, "errors": ["synthetic failure"], "response_body": "do not export"}), encoding="utf-8")
-            report = ns["_load_panel_data"](Path(tmp), {})["reports"]["start_discovery"]
+            report = panel._load_panel_data(Path(tmp), {})["reports"]["start_discovery"]
         self.assertEqual(report["observation"], {"status": "failed", "execute": True, "dry_run": None,
                          "ok": False, "has_errors": True, "reason": "", "matched": None})
         self.assertNotIn("response_body", json.dumps(report))

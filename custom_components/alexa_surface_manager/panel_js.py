@@ -193,7 +193,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     const applyReportSpecs = [
       ["apply_repair_plan", "Applica piano di correzione"],
       ["apply_policy", "Applica regole"],
-      ["apply_alexa_yaml_plan", "Applica esposizione"],
+      ["apply_alexa_yaml_plan", "Anteprima esposizione"],
       ["apply_semantic_policy", "Applica regole composti"],
       ["apply_autofix_plan", "Applica correzioni"],
       ["apply_ha_area_suggestions", "Applica stanze in HA"],
@@ -239,7 +239,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       build_yaml_cleanup_plan: "Prepara la pulizia dell'esposizione",
       build_semantic_yaml_plan: "Prepara l'esposizione dei dispositivi composti",
       build_approved_yaml_plan: "Approva il piano di esposizione",
-      apply_alexa_yaml_plan: "Applica le modifiche all'esposizione",
+      apply_alexa_yaml_plan: "Mostra le righe da modificare",
       render_alexa_yaml: "Mostra l'anteprima della configurazione",
       build_repair_plan: "Prepara un piano di correzione",
       apply_repair_plan: "Applica il piano di correzione",
@@ -856,7 +856,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     const DEVICE_CHANGE_NOTE = "Cerca il dispositivo nella pagina iniziale, apri la scheda e scegli «Modifica nome o stanza su Alexa». Controlla l’anteprima prima di confermare.";
     const toolCatalog = [
       {service: "check_alexa_session", task: "Verifica il collegamento con Alexa", route: "Casa / Collegamento", previousTitle: "Verifica la sessione Alexa", effect: "Legge e salva un report",
-        title: serviceActionNames.check_alexa_session, description: "Verifica se Alexa Media Player riesce ancora a leggere il tuo account Amazon.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["accesso", "credenziali", "Session check", "connessione", "login"]},
+        title: serviceActionNames.check_alexa_session, description: "Verifica se ASM può leggere il tuo catalogo Alexa.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["accesso", "credenziali", "Session check", "connessione", "login"]},
       {service: "audit_alexa_to_ha", preset: "ha", task: "Confronta i dispositivi HA con Alexa", route: "Casa / Confronto con HA", previousTitle: "Verifica i dispositivi Home Assistant", effect: "Legge e salva un report",
         title: "Verifica i dispositivi Home Assistant", description: "Confronta le stanze dei dispositivi pubblicati da Home Assistant con le loro aree. Esclude i dispositivi di altre marche collegati direttamente ad Alexa.", category: "diagnostica", risk: "ro", action: "Esegui controllo", keywords: ["Audit HA", "audit", "verifica completa"]},
       {service: "build_attention_report", task: "Ordina le differenze da esaminare", route: "Casa / Confronto con HA", previousTitle: "Prossime azioni consigliate", effect: "Legge e salva un report",
@@ -909,10 +909,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         title: serviceActionNames.build_semantic_yaml_plan, description: "Propone come presentare ad Alexa un unico dispositivo al posto dei suoi componenti separati.", category: "esposizione", risk: "dry", action: "Prepara piano", keywords: ["Semantic YAML plan", "composti"]},
       {service: "render_alexa_yaml", task: "Mostra il file di esposizione risultante", route: "Strumenti / Esposizione Alexa", previousTitle: "Mostra l'anteprima della configurazione", effect: "Prepara un piano o un’anteprima",
         title: serviceActionNames.render_alexa_yaml, description: "Mostra come diventerebbe il file alexa.yaml. Il file in uso resta invariato.", category: "esposizione", risk: "dry", action: "Genera anteprima", keywords: ["YAML preview", "anteprima"]},
-      {service: "apply_alexa_yaml_plan", task: "Simula la scrittura di alexa.yaml", route: "Strumenti / Esposizione Alexa", previousTitle: "Applica le modifiche all'esposizione", effect: "Simula senza applicare modifiche",
-        title: "Simula la scrittura di alexa.yaml", description: "Controlla cosa cambierebbe nel file alexa.yaml. Il file in uso resta invariato.", category: "esposizione", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_alexa_yaml_plan, "YAML apply dry-run", "applica"]},
+      {service: "apply_alexa_yaml_plan", task: "Mostra le modifiche ad alexa.yaml", route: "Strumenti / Esposizione Alexa", previousTitle: "Mostra le righe da modificare", effect: "Simula senza applicare modifiche",
+        title: "Mostra le modifiche ad alexa.yaml", description: "Leggi le righe da aggiungere o togliere a mano. ASM lascia intatto il file.", category: "esposizione", risk: "dry", simulation: true, action: "Simula", keywords: [serviceActionNames.apply_alexa_yaml_plan, "Simula la scrittura di alexa.yaml", "YAML apply dry-run", "applica"]},
       {service: "build_approved_yaml_plan", task: "Crea il piano con le sole voci scelte", route: "Strumenti / Esposizione Alexa", previousTitle: "Approva il piano di esposizione", effect: "Crea il piano dalla selezione",
-        title: serviceActionNames.build_approved_yaml_plan, description: "Riunisce solo le voci che hai scelto per alexa.yaml. La scrittura del file resta separata.", category: "esposizione", risk: "dry", availability: "Seleziona le proposte e scegli «Prepara il piano di esposizione» nella coda.", keywords: ["Approved yaml", "approvato"]},
+        title: serviceActionNames.build_approved_yaml_plan, description: "Riunisce solo le voci che hai scelto per alexa.yaml. Riporta manualmente le righe nel file.", category: "esposizione", risk: "dry", availability: "Seleziona le proposte e scegli «Prepara il piano di esposizione» nella coda.", keywords: ["Approved yaml", "approvato"]},
       {service: "validate_policy", task: "Verifica le regole", route: "Strumenti / Regole e mappa", previousTitle: "Verifica le regole", effect: "Legge e salva un report",
         title: "Verifica le regole", description: "Controlla che le regole per ignorare alcuni avvisi siano scritte correttamente.", category: "regole", risk: "ro", action: "Esegui controllo", keywords: ["Policy check", "policy"]},
       {service: "build_policy_editor", task: "Rivedi le esclusioni", route: "Strumenti / Regole e mappa", previousTitle: "Rivedi le regole di esclusione", effect: "Prepara un piano o un’anteprima",
@@ -2452,7 +2452,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         build_approved_policy_plan: "Regole approvate",
         apply_repair_plan: "Applicazione piano di correzione",
         apply_policy: "Applicazione regole",
-        apply_alexa_yaml_plan: "Applicazione esposizione",
+        apply_alexa_yaml_plan: "Anteprima esposizione",
         apply_autofix_plan: "Applicazione correzioni automatiche",
         apply_ha_area_suggestions: "Aggiornamento stanze in Home Assistant",
         rollback_apply_report: "Ripristino modifiche"
@@ -3505,24 +3505,21 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const setup = state.data?.setup || {};
       const prior = overviewReport(state.data, "check_alexa_session");
       const session = setup.session_current === false ? "unknown" : setup.session || prior.session_state;
-      const amp = setup.amp || "unknown";
-      const instructions = {
-        missing: "Per leggere il catalogo Alexa serve Alexa Media Player. Aggiungi l’integrazione in Home Assistant e accedi ad Amazon.",
-        disabled: "Alexa Media Player è disabilitato. Riattiva l’integrazione prima di leggere il catalogo.",
-        unloaded: "Alexa Media Player non è caricato. Controlla l’integrazione in Home Assistant.",
-        unmatched: "L’account scelto non corrisponde a una configurazione di Alexa Media Player. Correggilo nelle opzioni di ASM.",
-        ambiguous: "Ci sono più account. Scegli quale usare nelle opzioni di Alexa Surface Manager."
-      };
+      const needsEntry = setup.amazon === "missing" && setup.has_config_entry === false;
+      const instruction = needsEntry
+        ? "ASM è configurato via YAML. Scegli Aggiungi integrazione e cerca Alexa Surface Manager. In Avanzate riporta la cartella dei report e le corrispondenze tra stanze, poi collega Amazon. Se la voce esiste già, riattivala e scegli Riconfigura."
+        : setup.amazon === "missing"
+        ? "Per leggere il catalogo, apri Alexa Surface Manager in Home Assistant e scegli Riconfigura per collegare Amazon."
+        : "";
       const reasons = {
-        expired: "Ricollega l’account in Alexa Media Player, poi riprova la lettura.",
+        expired: "Ricollega Amazon in Alexa Surface Manager, poi riprova la lettura.",
         rate_limited: "Lettura sospesa. Amazon ha limitato le richieste. Attendi prima di riprovare.",
-        error: "Verifica dell’account non riuscita. Controlla Alexa Media Player e riprova."
+        error: "Verifica dell’account non riuscita. Controlla l’accesso ad Amazon in ASM e riprova."
       };
-      const instruction = Object.hasOwn(instructions, amp) ? instructions[amp] : "";
       const problem = instruction || (Object.hasOwn(reasons, session) ? reasons[session] : "");
       const tested = session === "ok" && reportFreshness(prior).kind === "fresh" && !reportHasFailure(prior)
         && overviewReport(state.data, "inventory").reason !== "ERROR";
-      return {instruction, problem, tested, amp, session, historical:setup.inventory_current === false};
+      return {instruction, needsEntry, problem, tested, session, historical:setup.inventory_current === false};
     }
 
     function homeButton(id, label, action, primary = false) {
@@ -3628,10 +3625,9 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       body.append(heading, guidedText("p", description));
       if (last) body.appendChild(guidedText("p", "Ultima lettura del catalogo · " + formatShortDate(last), "muted"));
       const controls = guidedText("div", "", "home-actions");
-      if (connection.problem && connection.session !== "rate_limited") {
-        const options = ["ambiguous","unmatched"].includes(connection.amp);
-        const link = guidedText("a", options ? "Apri le opzioni di ASM" : connection.amp === "missing" ? "Apri le integrazioni" : "Apri Alexa Media Player");
-        link.href = "/config/integrations" + (options ? "/integration/alexa_surface_manager" : connection.amp === "missing" ? "" : "/integration/alexa_media");
+      if (connection.instruction || (connection.problem && connection.session !== "rate_limited")) {
+        const link = guidedText("a", connection.needsEntry ? "Apri Dispositivi e servizi" : "Apri Alexa Surface Manager");
+        link.href = connection.needsEntry ? "/config/integrations" : "/config/integrations/integration/alexa_surface_manager";
         link.target = "_top";
         controls.appendChild(link);
       }
@@ -3658,7 +3654,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       }
       const note = guidedText("details", "", "home-info");
       note.append(guidedText("summary", "Come vengono usati i dati"),
-        guidedText("p", "Alexa Media Player dà accesso al catalogo Amazon. ASM salva nomi e assegnazioni nella cartella dei report di Home Assistant. Puoi cambiarla nelle opzioni di ASM."),
+        guidedText("p", "Collega Amazon direttamente in Alexa Surface Manager. ASM salva nomi e assegnazioni nella cartella dei report di Home Assistant. Puoi cambiarla nelle opzioni di ASM."),
         guidedText("p", "Per pubblicare nuove entità serve un collegamento Smart Home fra Home Assistant e Alexa. Il confronto rilegge Alexa e salva un report. Non pubblica dispositivi e non modifica le stanze."));
       if (!workspace.enabled && (connection.instruction || first)) note.open = true;
       box.replaceChildren();
@@ -4846,7 +4842,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       wrap.replaceChildren();
       wrap.append(guidedText("h2", "Cosa è stato osservato"), guidedText("p", "Gli esiti provengono dagli ultimi report disponibili. Un'analisi completata o un test locale passato non dimostrano che un comando Alexa funzioni dal vivo.", "muted"));
       const list = document.createElement("div"); list.className = "functional-evidence-list";
-      for (const [key, title] of [["check_alexa_session", "Accesso alla sessione Alexa"], ["inventory", "Lettura dei dispositivi Alexa"], ["audit_alexa_to_ha", "Confronto stanze Alexa / Home Assistant"], ["sync_rooms_from_ha_areas", "Modifica appartenenza alle stanze"], ["apply_alexa_yaml_plan", "Modifica esposizione nella configurazione"], ["start_discovery", "Discovery privata Amazon"], ["build_native_dispatch_dry_run", "Compatibilità dei comandi (simulazione)"]]) {
+      for (const [key, title] of [["check_alexa_session", "Accesso alla sessione Alexa"], ["inventory", "Lettura dei dispositivi Alexa"], ["audit_alexa_to_ha", "Confronto stanze Alexa / Home Assistant"], ["sync_rooms_from_ha_areas", "Modifica appartenenza alle stanze"], ["apply_alexa_yaml_plan", "Anteprima delle modifiche al file Alexa"], ["start_discovery", "Discovery privata Amazon"], ["build_native_dispatch_dry_run", "Compatibilità dei comandi (simulazione)"]]) {
         const observedKey = key === "sync_rooms_from_ha_areas"
           ? latestEvidenceKey(state.data, [key, "add_endpoint_to_group", "remove_endpoint_from_group"])
           : key;
@@ -7100,7 +7096,7 @@ function groupNameKey(name) {
     const deviceField = name => document.getElementById("device-" + name);
     const deviceErrors = {
       ha_session_expired: "Accedi di nuovo a Home Assistant con un account amministratore. Controlla l’elenco prima di riprovare.",
-      alexa_session_expired: "Ricollega Alexa Media Player e aggiorna l’elenco prima di riprovare.",
+      alexa_session_expired: "Ricollega Amazon in ASM e aggiorna l’elenco prima di riprovare.",
       write_in_progress: "Un’altra modifica è in corso. Attendi, poi aggiorna l’elenco e ripeti l’anteprima.",
       action_unverified: "Esito non verificato. Aggiorna l’elenco prima di riprovare.",
       device_change_invalid: "Controlla il nome e le stanze selezionate.",
@@ -8523,8 +8519,8 @@ function groupNameKey(name) {
       if (relay?.area && bulb?.area && relay.area !== bulb.area) warnings.push("Le aree HA sono diverse. Verifica che il relè alimenti proprio questa lampadina.");
       if (master) warnings.push("Questo ID è già in uso in HA. Scegline uno libero per una nuova luce.");
       if (matter && bulb?.platform && bulb.platform !== "matter") warnings.push("La lampadina usa " + bulb.platform + ". Per Matter serve una lampadina registrata da Matter.");
-      if (haState && ["matter", "template", "group"].includes(bulb?.platform)) {
-        warnings.push("Scegli una lampadina singola di un’altra integrazione. Per Matter usa la verifica Matter.");
+      if (haState && ["template", "group"].includes(bulb?.platform)) {
+        warnings.push("Scegli la lampadina fisica registrata in Home Assistant.");
       }
       if (!matter && !haState && Array.isArray(data?.light_candidates?.scripts)) {
         const features = selected.length ? selected : lightPlanCapabilities(bulb).filter(f => f.enabled).map(f => f.key);
@@ -8599,7 +8595,7 @@ function groupNameKey(name) {
           <div id="light-capabilities" aria-live="polite"></div>
             <label class="field">Come vuoi controllare la luce?<select name="template">
               <option value="scripts">Con gli script di Home Assistant</option>
-              <option value="matter">Matter con verifica dei comandi</option>
+              <option value="matter">Lampadina Matter tramite gli stati di Home Assistant</option>
               <option value="ha_state">ASM con verifica tramite Home Assistant</option>
             </select></label>
           <p class="muted" id="light-requirements"></p>
@@ -8809,7 +8805,7 @@ function groupNameKey(name) {
       if (!confirmed || row.status !== "ready" || !complete) {
         const messages = {
           verified_matter_requires_matter_feature: "La lampadina non risulta registrata da Matter. Controlla l’identificativo o scegli la verifica tramite Home Assistant.",
-          ha_state_requires_registered_bulb: "Scegli una lampadina registrata in HA. Gruppi e modelli non sono ammessi. Per Matter usa la verifica Matter.",
+          ha_state_requires_registered_bulb: "Scegli una lampadina registrata in HA. Gruppi e modelli non sono ammessi.",
           conflicting_light_controllers: "Scegli un solo metodo di controllo.",
           missing_name: "Indica il nome da usare con Alexa.",
           missing_master_entity: "Inserisci l’identificativo della nuova luce.",
@@ -8863,6 +8859,37 @@ function groupNameKey(name) {
         : "Nessuna proposta disponibile. Genera «Rivedi le regole di esclusione» dopo l’analisi.");
     }
 
+
+    function showYamlEdits(report) {
+      // Only display the response that was matched to this exact preview.
+      const edits = report?.data?.edits;
+      if (!report?.data?.manual_edit_required || !Array.isArray(edits) || !edits.length) return;
+      if (report.truncated_sections?.includes("edits")) {
+        setStatus("Il confronto è troppo lungo. Seleziona meno modifiche e ripeti l’anteprima.", "bad");
+        return;
+      }
+      const dialog = document.createElement("dialog");
+      dialog.className = "execute-dialog";
+      dialog.setAttribute("aria-label", "Modifiche manuali al file Alexa");
+      const title = guidedText("h2", "Modifiche al file Alexa");
+      const help = guidedText("p", "Il file è rimasto invariato. Controlla le righe nel tuo editor. Togli quelle con − e aggiungi quelle con + senza il segno. Mantieni gli spazi iniziali.");
+      const code = document.createElement("pre");
+      code.style.overflow = "auto";
+      code.style.maxHeight = "45vh";
+      code.tabIndex = 0;
+      code.textContent = edits.map(line => {
+        const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
+        return match ? "Riga originale " + match[1] + " · nuova riga " + match[2] : line;
+      }).join("\n");
+      const close = guidedText("button", "Chiudi");
+      close.type = "button";
+      close.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("close", () => dialog.remove(), {once:true});
+      dialog.append(title, help, code,
+        guidedText("p", "Dopo il salvataggio, verifica la configurazione di Home Assistant prima di riavviare. Poi ripeti il controllo dell’esposizione."), close);
+      document.body.appendChild(dialog);
+      dialog.showModal();
+    }
 
     async function runAction(service, data = {}, options = {}) {
       if (service === "build_master_feature_create_plan" && lightPlanError(data)) {
@@ -8983,6 +9010,9 @@ function groupNameKey(name) {
       }
       const operation_ok = outcome === "unknown" ? null : !notice;
       setStatus(message, operation_ok === false ? "bad" : "");
+      if (observed && service === "apply_alexa_yaml_plan" && ["preview", "partial"].includes(outcome)) {
+        showYamlEdits(report);
+      }
       return {...payload, observed, outcome, operation_ok, message, requestedAt};
     }
 

@@ -1,6 +1,5 @@
 """First-use and device detail API, using fake HA registries and local reports."""
 from datetime import datetime
-from enum import Enum
 import json
 from pathlib import Path
 import tempfile
@@ -11,18 +10,6 @@ from unittest.mock import AsyncMock, Mock
 from test_c3_confirm_gating import FakeCall, FakeHass, fa
 from test_panel_bound_preview import Request, panel
 from test_panel_inventory_pages import inventory, PageView
-
-
-def amp_entry(address="fixture", *, state="loaded", disabled=None):
-    return SimpleNamespace(
-        state=state, disabled_by=disabled,
-        data={"email": address, "password": "do-not-export", "oauth": {"token": "private"}},
-    )
-
-
-class EntryState(Enum):
-    LOADED = "loaded"
-    NOT_LOADED = "not_loaded"
 
 
 class DeviceContextTests(unittest.IsolatedAsyncioTestCase):
@@ -38,7 +25,7 @@ class DeviceContextTests(unittest.IsolatedAsyncioTestCase):
             panel.DATA_CLIENT: self.client, panel.CONF_OUTPUT_DIR: ".", panel.DATA_PANEL_REGISTERED: True,
             fa.CONF_ROOM_NAME_MAP: {"Workroom": "Library"},
         })
-        self.entries = Mock(return_value=[amp_entry()])
+        self.entries = Mock(side_effect=AssertionError("foreign credentials lookup"))
         self.hass.config_entries = SimpleNamespace(async_entries=self.entries)
         self.states, self.entities, self.devices = {}, {}, {}
         self.hass.states = self.states
@@ -58,25 +45,25 @@ class DeviceContextTests(unittest.IsolatedAsyncioTestCase):
         return body
 
     async def test_setup_resolves_local_entry_without_disclosing_selector_or_signing_in(self):
-        for entries, selector, expected in (
-            ([], None, "missing"),
-            ([amp_entry()], None, "loaded"),
-            ([amp_entry(state=EntryState.LOADED)], None, "loaded"),
-            ([amp_entry(state=EntryState.NOT_LOADED)], None, "unloaded"),
-            ([amp_entry(state="setup_retry")], None, "unloaded"),
-            ([amp_entry(disabled="user")], "fixture", "disabled"),
-            ([amp_entry()], "fixt", "unmatched"),
-            ([amp_entry(), amp_entry("other")], None, "ambiguous"),
-            ([amp_entry(), amp_entry()], "fixture", "ambiguous"),
-            ([amp_entry(), amp_entry("other")], "  FIXTURE ", "loaded"),
+        auth = dict(domain="amazon.it", serial="b" * 32, refresh_token="do-not-export", customer_id="test")
+        # A YAML install can keep its platforms when an entry is added.
+        self.runtime[fa._YAML_PLATFORMS] = True
+        for data, selector, linked in (
+            (None, "do-not-export", False),
+            ({}, "do-not-export", False),
+            ({"amazon_auth": auth}, None, True),
         ):
-            with self.subTest(expected=expected):
-                self.entries.return_value = entries
-                self.client.account = selector
+            with self.subTest(entry=data is not None, linked=linked):
+                entry = SimpleNamespace(data=data, disabled_by=None) if data is not None else None
+                self.runtime[fa._ACTIVE_ENTRY] = entry
+                self.client = fa.AlexaCloudClient(self.hass, selector, entry=entry)
+                self.client._async_login = AsyncMock(side_effect=AssertionError("unexpected sign-in"))
+                self.runtime[panel.DATA_CLIENT] = self.client
                 result = await self.get()
-                self.entries.assert_called_with("alexa_media")
+                self.entries.assert_not_called()
                 self.assertEqual(result["setup"], {
-                    "amp": expected, "account_selected": bool(selector), "session": "unknown",
+                    "amazon": "linked" if linked else "missing", "account_selected": linked,
+                    "has_config_entry": entry is not None, "session": "unknown",
                     "session_at": None, "session_current": False, "inventory_current": False,
                 })
                 self.assertNotIn("do-not-export", json.dumps(result))

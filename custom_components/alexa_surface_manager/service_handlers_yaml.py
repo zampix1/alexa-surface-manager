@@ -55,9 +55,9 @@ class YamlHandlerContext:
 async def audit_alexa_yaml(hass: HomeAssistant, ctx: YamlHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
     inventory = await client.async_fetch_inventory()
-    config_path = client.config_path.resolve()
 
     def read_yaml() -> tuple[str, dict[str, Any]]:
+        config_path = client.config_path.resolve()
         yaml_path = _config_child_path(
             config_path,
             call.data.get("yaml_path"),
@@ -89,9 +89,9 @@ async def audit_alexa_yaml(hass: HomeAssistant, ctx: YamlHandlerContext, call: S
 
 async def build_alexa_yaml_plan(hass: HomeAssistant, ctx: YamlHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    audit_path = ctx.report_path_from_call(client, call, SERVICE_AUDIT_ALEXA_YAML)
 
     def read_audit() -> dict[str, Any]:
+        audit_path = ctx.report_path_from_call(client, call, SERVICE_AUDIT_ALEXA_YAML)
         payload = _read_json_path(audit_path)
         payload["path"] = str(audit_path)
         return payload
@@ -108,10 +108,10 @@ async def build_alexa_yaml_plan(hass: HomeAssistant, ctx: YamlHandlerContext, ca
 
 async def build_yaml_editor(hass: HomeAssistant, ctx: YamlHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    audit_path = ctx.report_path_from_call(client, call, SERVICE_AUDIT_ALEXA_YAML)
     output_dir = ctx.output_dir(hass, call)
 
     def read_editor_sources() -> dict[str, Any]:
+        audit_path = ctx.report_path_from_call(client, call, SERVICE_AUDIT_ALEXA_YAML)
         audit_report = _read_json_path(audit_path)
         audit_report["path"] = str(audit_path)
         plan_report: dict[str, Any] = {}
@@ -151,9 +151,9 @@ def read_yaml_plan_source(path: Path, *, cleanup: bool = False) -> dict[str, Any
 
 async def build_yaml_cleanup_plan(hass: HomeAssistant, ctx: YamlHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    source_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_ALEXA_YAML_PLAN)
 
     def read_source_and_build() -> dict[str, Any]:
+        source_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_ALEXA_YAML_PLAN)
         source_report = read_yaml_plan_source(source_path, cleanup=True)
         return {
             "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -168,9 +168,9 @@ async def build_yaml_cleanup_plan(hass: HomeAssistant, ctx: YamlHandlerContext, 
 
 async def build_semantic_yaml_plan(hass: HomeAssistant, ctx: YamlHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    semantic_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_SEMANTIC_DEVICE_MODEL)
 
     def read_semantic() -> dict[str, Any]:
+        semantic_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_SEMANTIC_DEVICE_MODEL)
         payload = _read_json_path(semantic_path)
         payload["path"] = str(semantic_path)
         return payload
@@ -187,9 +187,9 @@ async def build_semantic_yaml_plan(hass: HomeAssistant, ctx: YamlHandlerContext,
 
 async def build_approved_yaml_plan(hass: HomeAssistant, ctx: YamlHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    source_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_SEMANTIC_YAML_PLAN)
 
     def read_source_and_build() -> dict[str, Any]:
+        source_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_SEMANTIC_YAML_PLAN)
         source_report = read_yaml_plan_source(source_path)
         return {
             "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -208,9 +208,9 @@ async def build_approved_yaml_plan(hass: HomeAssistant, ctx: YamlHandlerContext,
 
 async def render_alexa_yaml(hass: HomeAssistant, ctx: YamlHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    audit_path = ctx.report_path_from_call(client, call, SERVICE_AUDIT_ALEXA_YAML)
 
     def read_audit_and_render() -> dict[str, Any]:
+        audit_path = ctx.report_path_from_call(client, call, SERVICE_AUDIT_ALEXA_YAML)
         audit_report = _read_json_path(audit_path)
         audit_report["path"] = str(audit_path)
         return {

@@ -1,16 +1,11 @@
-"""Guarded removal of one literal YAML room mapping, preserving other bytes."""
+"""Read-only preview of removal of one literal YAML room mapping, preserving other bytes."""
 from __future__ import annotations
 
 from copy import deepcopy
-from datetime import datetime, timezone
 import hashlib
 import json
-import os
 from pathlib import Path
-import stat
-import tempfile
 from typing import Any
-from uuid import uuid4
 
 import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
@@ -63,7 +58,7 @@ def _path(client: Any) -> Path:
     root = Path(client.config_path).resolve()
     requested = root / "configuration.yaml"
     path = requested.resolve()
-    if path.parent != root or requested.is_symlink() or not path.is_file():
+    if path.parent != root or requested.is_symlink() or not path.is_file() or path.stat().st_nlink != 1:
         raise _Blocked("configuration_path_not_supported")
     return path
 
@@ -173,6 +168,7 @@ async def build_mapping_action(hass: Any, client: Any, request: dict[str, Any]) 
         return {
             "type": _TYPE, "contract_version": 1, "status": "READY", "ok": True,
             "area_name": area, "expected_group_name": group, **inspected,
+            "manual_edit_required": True, "execute_allowed": False,
             # Never include the source line or its arbitrary comment in a report.
             "diff": "- " + json.dumps(area, ensure_ascii=False) + ": " + json.dumps(group, ensure_ascii=False),
         }
@@ -180,80 +176,8 @@ async def build_mapping_action(hass: Any, client: Any, request: dict[str, Any]) 
         return _failure(err)
 
 
-def _atomic_write_bytes(path: Path, raw: bytes) -> None:
-    """Preserve newline bytes and source permissions during atomic replacement."""
-    mode = stat.S_IMODE(path.stat().st_mode)
-    fd, filename = tempfile.mkstemp(dir=path.parent, prefix=".asm_mapping_", suffix=".tmp")
-    temporary = Path(filename)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(raw)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(temporary, mode)
-        os.replace(temporary, path)
-    finally:
-        if temporary.exists():
-            temporary.unlink()
-
-
-def _write_backup(path: Path, raw: bytes) -> Path:
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    backup = path.with_name(f"{path.name}.bak_asm_mapping_{stamp}_{uuid4().hex}")
-    with backup.open("xb") as handle:
-        handle.write(raw)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.chmod(backup, stat.S_IMODE(path.stat().st_mode))
-    if backup.read_bytes() != raw:
-        raise _Blocked("mapping_backup_verification_failed")
-    return backup
-
-
-def _file_transaction(client: Any, action: dict[str, Any], execute: bool) -> dict[str, Any]:
-    result = {
-        "type": _TYPE, "status": "DRY_RUN", "ok": True, "errors": [],
-        "changed": False, "runtime_updated": False, "backup_path": None,
-    }
-    attempted = False
-    try:
-        area, group = _request_fields(action)
-        path = _path(client)
-        raw = path.read_bytes()
-        candidate, mapping = _candidate(raw, area, group)
-        if (str(path) != action.get("configuration_path") or _hash(raw) != action.get("source_hash")
-                or _hash(candidate) != action.get("candidate_hash")
-                or _map_hash(mapping) != action.get("runtime_map_hash")):
-            raise _Blocked("stale_mapping_plan")
-        result.update(configuration_path=str(path), source_hash=_hash(raw), candidate_hash=_hash(candidate))
-        if not execute:
-            return result
-        backup = _write_backup(path, raw)
-        result.update(backup_path=str(backup), backup_hash=_hash(raw))
-        if path.read_bytes() != raw:
-            raise _Blocked("configuration_changed_after_backup")
-        attempted = True
-        _atomic_write_bytes(path, candidate)
-        result["changed"] = True
-        actual = path.read_bytes()
-        if actual != candidate:
-            raise _Blocked("mapping_written_hash_mismatch")
-        _, _, written_mapping, _ = _parse(actual)
-        if written_mapping != {name: value for name, value in mapping.items() if name != area}:
-            raise _Blocked("mapping_written_ast_mismatch")
-        result.update(status="EXECUTED", postconditions_verified=True)
-        return result
-    except Exception as err:  # noqa: BLE001
-        failure = _failure(err, changed=result["changed"])
-        result.update(failure)
-        if attempted:
-            result.update(status="ERROR", outcome="unverified_do_not_retry")
-        return result
-
-
 async def apply_mapping_action(hass: Any, client: Any, action: dict[str, Any], execute: bool) -> dict[str, Any]:
-    """Apply only the reviewed change; update the runtime map after disk verification."""
-    result: dict[str, Any] = {}
+    """Revalidate the selected line, including for previously queued actions."""
     try:
         area, group = _request_fields(action)
         if not isinstance(execute, bool):
@@ -263,23 +187,20 @@ async def apply_mapping_action(hass: Any, client: Any, action: dict[str, Any], e
         runtime = _runtime(hass)
         if runtime.get(area) != group or _map_hash(runtime) != action.get("runtime_map_hash"):
             raise _Blocked("stale_runtime_mapping")
-        result = await hass.async_add_executor_job(_file_transaction, client, action, execute)
-        if not result.get("ok"):
-            return result
-        # An external settings update during disk I/O must never be overwritten.
+        reviewed = await hass.async_add_executor_job(_inspect, client, area, group)
         if _runtime(hass) != runtime:
-            result.update(status="ERROR" if execute else "BLOCKED", ok=False,
-                          reason="runtime_mapping_changed_during_operation",
-                          outcome="unverified_do_not_retry" if execute else "not_applied")
-            return result
+            raise _Blocked("runtime_mapping_changed_during_operation")
+        if reviewed.pop("mapping") != runtime or any(action.get(k) != v for k, v in reviewed.items()):
+            raise _Blocked("stale_mapping_plan")
         if execute:
-            updated = {name: target for name, target in runtime.items() if name != area}
-            hass.data[DOMAIN][CONF_ROOM_NAME_MAP] = updated
-            result["runtime_updated"] = True
-        return result
+            raise _Blocked("manual_yaml_edit_required")
+        return {
+            "type": _TYPE, "ok": True, "status": "DRY_RUN", "errors": [],
+            "changed": False, "runtime_updated": False, "backup_path": None,
+            "manual_edit_required": True, "execute_allowed": False, **reviewed,
+            "instructions": "Remove this mapping under alexa_surface_manager.room_name_map in configuration.yaml. "
+                            "Validate Home Assistant configuration before restarting.",
+            "diff": "- " + json.dumps(area, ensure_ascii=False) + ": " + json.dumps(group, ensure_ascii=False),
+        }
     except Exception as err:  # noqa: BLE001
-        changed = result.get("changed", False)
-        result.update(_failure(err, changed=changed))
-        if changed:
-            result.update(status="ERROR", outcome="unverified_do_not_retry")
-        return result
+        return _failure(err)

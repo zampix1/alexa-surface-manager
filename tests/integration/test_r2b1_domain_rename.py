@@ -127,7 +127,7 @@ class DomainIdentifierContracts(unittest.TestCase):
         )
         init_src = (ROOT / "__init__.py").read_text(encoding="utf-8")
         self.assertIn(
-            f'default_name="{NEW_DOMAIN}/semantic_devices.yaml"', init_src
+            'fixed_policy_path(config_path, raw_path, "semantic_devices.yaml")', init_src
         )
 
     def test_config_flow_domain_and_unique_id(self) -> None:

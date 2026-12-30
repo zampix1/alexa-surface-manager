@@ -21,7 +21,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .const import (
-    CONF_ACCOUNT,
     CONF_IGNORE_PATH,
     CONF_OUTPUT_DIR,
     CONF_ROOM_NAME_MAP,
@@ -118,7 +117,7 @@ async def async_get_config_entry_diagnostics(hass: "HomeAssistant", entry: "Conf
             "title": _scrub_str(str(getattr(entry, "title", "") or "")),
             "option_keys": sorted(str(k) for k in options),
             "data_keys": sorted(str(k) for k in entry_data),
-            "account_configured": _configured(CONF_ACCOUNT),
+            "account_configured": bool(entry_data.get("amazon_auth")),
             "output_dir_configured": _configured(CONF_OUTPUT_DIR),
             "room_name_map_configured": _configured(CONF_ROOM_NAME_MAP),
             "ignore_path_configured": _configured(CONF_IGNORE_PATH),

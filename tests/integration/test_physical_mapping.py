@@ -83,19 +83,20 @@ class MappingTest(unittest.TestCase):
         self.assertNotIn("household_name", json.dumps(action))
         self.assertNotIn("selected comment", json.dumps(action))
         result = self.apply(action)
-        expected = self.raw.replace(b'    "Landing": "Upper floor" # selected comment\n', b"")
-        self.assertTrue(result["ok"] and result["runtime_updated"] and result["postconditions_verified"])
-        self.assertEqual(self.path.read_bytes(), expected)
-        self.assertEqual(Path(result["backup_path"]).read_bytes(), self.raw)
-        self.assertEqual(self.hass.data[pm.DOMAIN][pm.CONF_ROOM_NAME_MAP], {"Study": "Office", "Hall": "Entry"})
+        self.assertEqual(result["reason"], "manual_yaml_edit_required")
+        self.assertFalse(result["ok"])
+        self.assertFalse(action["execute_allowed"])
+        preview = self.apply(dict(action, diff="fake"), False)
+        self.assertEqual(preview["diff"], '- "Landing": "Upper floor"')
+        self.assertNotIn("selected comment", json.dumps(preview))
+        self.unchanged()
 
     def test_crlf_and_utf8_bom_preserved_byte_for_byte(self):
         self.raw = b"\xef\xbb\xbf" + TEXT.replace("\n", "\r\n").encode()
         self.path.write_bytes(self.raw)
         result = self.apply(self.build())
-        self.assertTrue(result["ok"])
-        self.assertEqual(self.path.read_bytes(), self.raw.replace(
-            b'    "Landing": "Upper floor" # selected comment\r\n', b""))
+        self.assertEqual(result["reason"], "manual_yaml_edit_required")
+        self.unchanged()
 
     def test_dry_run_creates_no_backup_and_changes_no_state(self):
         result = self.apply(self.build(), False)
@@ -158,58 +159,26 @@ class MappingTest(unittest.TestCase):
         self.hass.data[pm.DOMAIN][pm.CONF_ROOM_NAME_MAP] = {"Landing": "Upper floor"}
         self.assertEqual(self.build()["reason"], "last_mapping_entry_requires_explicit_empty_map")
 
-    def test_backup_failure_keeps_configuration_and_runtime(self):
+    def test_read_failure_never_exports_sensitive_exception(self):
         action = self.build()
-        with patch.object(pm, "_write_backup", side_effect=OSError("private-sensitive-text")):
+        with patch.object(Path, "read_bytes", side_effect=OSError("private-sensitive-text")):
             result = self.apply(action)
         self.assertFalse(result["ok"])
         self.assertEqual(result["errors"], ["OSError"])
         self.assertNotIn("private-sensitive-text", json.dumps(result))
         self.unchanged()
 
-    def test_backup_verification_failure_blocks_before_replace(self):
+    def test_legacy_plan_cannot_write_or_make_backups(self):
         action = self.build()
-        original = Path.read_bytes
-        def corrupted_backup(path):
-            return b"corrupt" if ".bak_asm_mapping_" in path.name else original(path)
-        with patch.object(Path, "read_bytes", corrupted_backup):
-            result = self.apply(action)
-        self.assertEqual(result["reason"], "mapping_backup_verification_failed")
-        self.unchanged()
-
-    def test_edit_between_backup_and_write_is_not_overwritten(self):
-        action = self.build()
-        original = pm._write_backup
-        changed = self.raw + b"# concurrent source update\n"
-        def backup_then_edit(path, raw):
-            backup = original(path, raw)
-            path.write_bytes(changed)
-            return backup
-        with patch.object(pm, "_write_backup", backup_then_edit):
-            result = self.apply(action)
-        self.assertEqual(result["reason"], "configuration_changed_after_backup")
-        self.unchanged(raw=changed)
-
-    def test_atomic_write_failure_is_reported_uncertain_without_retry(self):
-        action = self.build()
-        with patch.object(pm, "_atomic_write_bytes", side_effect=OSError("private-detail")) as writer:
-            result = self.apply(action)
-        self.assertEqual(result["status"], "ERROR")
-        self.assertEqual(result["outcome"], "unverified_do_not_retry")
-        self.assertEqual(writer.call_count, 1)
-        self.unchanged()
-
-    def test_bad_post_write_hash_does_not_update_runtime(self):
-        action = self.build()
-        def wrong_write(path, raw):
-            path.write_bytes(raw + b"# interfering writer\n")
-        with patch.object(pm, "_atomic_write_bytes", wrong_write):
-            result = self.apply(action)
-        self.assertFalse(result["ok"])
-        self.assertTrue(result["changed"])
-        self.assertEqual(result["reason"], "mapping_written_hash_mismatch")
-        self.assertFalse(result["runtime_updated"])
-        self.assertEqual(self.hass.data[pm.DOMAIN][pm.CONF_ROOM_NAME_MAP], MAPPING)
+        for key in ("manual_edit_required", "execute_allowed"):
+            del action[key]
+        for execute in (True, False):
+            with patch.object(Path, "write_bytes", side_effect=AssertionError):
+                result = self.apply(action, execute)
+            self.assertEqual(result["status"], "BLOCKED" if execute else "DRY_RUN")
+            self.assertFalse(result["changed"])
+            self.unchanged()
+            self.assertEqual([self.path], list(self.root.iterdir()))
 
     def test_runtime_change_during_io_is_preserved_and_not_reported_success(self):
         action = self.build()
@@ -221,7 +190,7 @@ class MappingTest(unittest.TestCase):
         self.hass.async_add_executor_job = executor
         result = self.apply(action)
         self.assertFalse(result["ok"])
-        self.assertTrue(result["changed"])
+        self.assertFalse(result["changed"])
         self.assertFalse(result["runtime_updated"])
         self.assertEqual(result["reason"], "runtime_mapping_changed_during_operation")
         self.assertEqual(self.hass.data[pm.DOMAIN][pm.CONF_ROOM_NAME_MAP], changed)

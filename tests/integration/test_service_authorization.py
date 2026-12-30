@@ -33,6 +33,28 @@ class ServiceAuthorizationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.client.deleted_endpoints, [])
         self.assertEqual(self.client.membership_calls, [])
 
+    async def test_legacy_policy_location_requires_review_before_writes_and_light_commands(self):
+        runtime = self.hass.data[fa.DOMAIN]
+        runtime[fa.CONF_OUTPUT_DIR] = "previous_location"
+        entry = SimpleNamespace(data={}, options={})
+        runtime[fa._ACTIVE_ENTRY] = entry
+        for service in (fa.SERVICE_CONTROL_MASTER_LIGHT, fa.SERVICE_APPLY_POLICY, fa.SERVICE_APPLY_SEMANTIC_POLICY):
+            call = self.call(None)
+            call.data["fixed_policies"] = True  # Service input cannot attest to a migration.
+            with self.subTest(service=service), self.assertRaisesRegex(fa.ServiceValidationError, "ASM options"):
+                await self.handlers[service](call)
+        self.assertEqual(self.hass.bus.events, [])
+        self.assertEqual(self.client.fetch_calls, 0)
+        for marker in (entry.options, entry.data):
+            marker["fixed_policies"] = True
+            self.assertFalse(fa._policy_review_required(runtime))
+            marker.clear()
+        runtime.pop(fa._ACTIVE_ENTRY)
+        runtime[fa._YAML_PLATFORMS] = True
+        self.assertTrue(fa._policy_review_required(runtime))
+        runtime[fa.CONF_OUTPUT_DIR] = fa.DEFAULT_OUTPUT_DIR
+        self.assertFalse(fa._policy_review_required(runtime))
+
     async def test_admin_can_execute_and_revocation_takes_effect_on_the_next_call(self):
         delete = self.handlers[fa.SERVICE_DELETE_ENDPOINT]
         self.lookup.return_value = SimpleNamespace(is_admin=True, is_active=True)
@@ -78,10 +100,10 @@ class ServiceAuthorizationTest(unittest.IsolatedAsyncioTestCase):
         })
         self.hass.states = SimpleNamespace(get=lambda _: SimpleNamespace(state="off"))
         with patch.object(bridge, "_binding_from_policy", return_value={"supported_features": []}) as binding, \
-                patch.object(bridge, "HAMasterPort") as port:
+                patch.object(bridge, "HAStatePort") as port:
             await control(call)
             binding.assert_awaited_once()
-            port.assert_called_once_with(self.hass, call.context, "light.fixture_bulb")
+            port.assert_called_once_with(self.hass, call.context, "light.fixture_bulb", "matter")
             self.assertEqual(self.hass.bus.events[-1][1]["status"], "preview")
             call.data.update(execute=True, confirm=False)
             with self.assertRaises(fa.HomeAssistantError):

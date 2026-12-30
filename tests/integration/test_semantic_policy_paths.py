@@ -38,7 +38,7 @@ class SemanticPolicyPathTest(unittest.TestCase):
         self.client.inventory["counts"] = {}
         (self.config_path / "alexa.yaml").write_text("entity_config: {}\n", encoding="utf-8")
         (self.config_path / "scripts.yaml").write_text("{}\n", encoding="utf-8")
-        self.configured_policy = self._write_policy("previous_storage/semantic_devices.yaml", "light.previous_master")
+        self.legacy_policy = self._write_policy("previous_storage/semantic_devices.yaml", "light.previous_master")
         self.public_policy = self._write_policy("alexa_surface_manager/semantic_devices.yaml", "light.public_master")
         self.render_path = self.config_path / "render_semantic.json"
         self.render_path.write_text(json.dumps({"rendered_yaml": "semantic_devices: {}\n"}), encoding="utf-8")
@@ -83,6 +83,11 @@ class SemanticPolicyPathTest(unittest.TestCase):
         model = self._model(scripts_path="custom/scripts.yaml", package_paths=["packages/custom.yaml"])
         self.assertEqual(model["missing_optional_files"], [])
         self.assertEqual(len(model["read_errors"]), 2)
+
+    def test_creation_preview_cannot_direct_users_to_unrelated_files(self):
+        with self.assertRaises(fa.HomeAssistantError):
+            self._run(fa.SERVICE_BUILD_MASTER_FEATURE_CREATE_PLAN, semantic_policy_path="configuration.yaml")
+        self.assertNotIn("last_master_feature_create_plan", self.hass.data[fa.DOMAIN])
 
     def test_verified_matter_light_preview_detects_cct_without_inventing_rgb(self) -> None:
         feature = SimpleNamespace(attributes={"supported_color_modes": ["color_temp"], "rgb_color": [255, 227, 162]})
@@ -153,7 +158,7 @@ class SemanticPolicyPathTest(unittest.TestCase):
     def test_validation_uses_configured_policy_when_reports_are_redirected(self) -> None:
         self._run(fa.SERVICE_VALIDATE_SEMANTIC_POLICY, output_dir="temporary_reports")
         report = self.hass.data[fa.DOMAIN]["last_semantic_policy_validation"]
-        self.assertEqual(report["policy"]["path"], str(self.configured_policy))
+        self.assertEqual(report["policy"]["path"], str(self.public_policy))
         self.assertEqual(report["counts"]["policy_exists"], 1)
 
     def test_validation_and_controller_use_same_platform_rules(self) -> None:
@@ -162,10 +167,10 @@ class SemanticPolicyPathTest(unittest.TestCase):
         for platform in ("mqtt", "matter", "template", "group", None):
             with self.subTest(platform=platform):
                 payload = {"semantic_devices": [dict(binding, ha_state_platform=platform)]}
-                self.configured_policy.write_text(yaml.safe_dump(payload), encoding="utf-8")
+                self.public_policy.write_text(yaml.safe_dump(payload), encoding="utf-8")
                 self._run(fa.SERVICE_VALIDATE_SEMANTIC_POLICY)
                 report = self.hass.data[fa.DOMAIN]["last_semantic_policy_validation"]
-                if platform == "mqtt":
+                if platform in ("mqtt", "matter"):
                     self.assertTrue(report["ok"])
                     self.assertEqual(report["rows"][0]["ha_state_platform"], platform)
                 else:
@@ -174,12 +179,12 @@ class SemanticPolicyPathTest(unittest.TestCase):
 
     def test_model_reads_configured_policy_and_create_plan_targets_it(self) -> None:
         model = self._model(output_dir="temporary_reports", package_paths=["packages/absent.yaml"])
-        self.assertEqual(model["semantic_policy_path"], str(self.configured_policy))
+        self.assertEqual(model["semantic_policy_path"], str(self.public_policy))
         self.assertTrue(model["semantic_policy_exists"])
-        self.assertEqual([row["master_entity"] for row in model["rows"]], ["light.previous_master"])
+        self.assertEqual([row["master_entity"] for row in model["rows"]], ["light.public_master"])
         self._run(fa.SERVICE_BUILD_MASTER_FEATURE_CREATE_PLAN, output_dir="temporary_reports")
         plan = self.hass.data[fa.DOMAIN]["last_master_feature_create_plan"]
-        self.assertEqual(plan["source_semantic_policy_path"], str(Path("previous_storage") / "semantic_devices.yaml"))
+        self.assertEqual(plan["source_semantic_policy_path"], str(Path(fa.DEFAULT_OUTPUT_DIR) / "semantic_devices.yaml"))
         self.assertEqual(plan["rows"][0]["semantic_policy_path"], plan["source_semantic_policy_path"])
 
     def test_explicit_path_is_respected_for_reads_and_create_plan(self) -> None:
@@ -199,35 +204,35 @@ class SemanticPolicyPathTest(unittest.TestCase):
         self.assertEqual(self.hass.data[fa.DOMAIN]["last_semantic_policy_validation"]["policy"]["path"], str(self.public_policy))
         self.assertEqual(self._model()["semantic_policy_path"], str(self.public_policy))
 
-    def test_default_tracks_changed_configuration_without_reregistering(self) -> None:
+    def test_default_independent_of_report_configuration(self) -> None:
         changed_policy = self._write_policy("changed_storage/semantic_devices.yaml", "light.changed_master")
         self.hass.data[fa.DOMAIN][fa.CONF_OUTPUT_DIR] = "changed_storage"
-        self.assertEqual(self._model()["semantic_policy_path"], str(changed_policy))
+        self.assertEqual(self._model()["semantic_policy_path"], str(self.public_policy))
 
     def test_missing_configured_policy_does_not_fall_back_to_another_directory(self) -> None:
-        self.configured_policy.unlink()
+        self.public_policy.unlink()
         self._run(fa.SERVICE_VALIDATE_SEMANTIC_POLICY)
         validation = self.hass.data[fa.DOMAIN]["last_semantic_policy_validation"]
-        self.assertEqual(validation["policy"]["path"], str(self.configured_policy))
+        self.assertEqual(validation["policy"]["path"], str(self.public_policy))
         self.assertEqual(validation["counts"]["policy_exists"], 0)
         model = self._model()
         self.assertFalse(model["semantic_policy_exists"])
         self.assertEqual(model["rows"], [])
 
     def test_apply_writes_the_same_target_used_by_default_readers(self) -> None:
-        public_before = self.public_policy.read_bytes()
+        legacy_before = self.legacy_policy.read_bytes()
         self._run(fa.SERVICE_APPLY_SEMANTIC_POLICY, report_path=str(self.render_path), execute=True, confirm=True, output_dir="temporary_reports")
         applied = self.hass.data[fa.DOMAIN]["last_apply_semantic_policy"]
-        self.assertEqual(applied["semantic_policy_path"], str(self.configured_policy))
+        self.assertEqual(applied["semantic_policy_path"], str(self.public_policy))
         self.assertEqual(applied["status"], "EXECUTED")
-        self.assertEqual(yaml.safe_load(self.configured_policy.read_text(encoding="utf-8")), {"semantic_devices": {}})
-        self.assertEqual(self.public_policy.read_bytes(), public_before)
+        self.assertEqual(yaml.safe_load(self.public_policy.read_text(encoding="utf-8")), {"semantic_devices": {}})
+        self.assertEqual(self.legacy_policy.read_bytes(), legacy_before)
         self._run(fa.SERVICE_VALIDATE_SEMANTIC_POLICY)
         self.assertEqual(self.hass.data[fa.DOMAIN]["last_semantic_policy_validation"]["policy"]["path"], applied["semantic_policy_path"])
 
     def test_apply_respects_explicit_override_and_confirm_gate(self) -> None:
         original = self.public_policy.read_bytes()
-        configured_before = self.configured_policy.read_bytes()
+        configured_before = self.legacy_policy.read_bytes()
         args = {"report_path": str(self.render_path), "semantic_policy_path": str(self.public_policy), "execute": True}
         self._run(fa.SERVICE_APPLY_SEMANTIC_POLICY, **args)
         self.assertEqual(self.hass.data[fa.DOMAIN]["last_apply_semantic_policy"]["status"], "BLOCKED")
@@ -235,16 +240,13 @@ class SemanticPolicyPathTest(unittest.TestCase):
         self._run(fa.SERVICE_APPLY_SEMANTIC_POLICY, **args, confirm=True)
         self.assertEqual(self.hass.data[fa.DOMAIN]["last_apply_semantic_policy"]["semantic_policy_path"], str(self.public_policy))
         self.assertNotEqual(self.public_policy.read_bytes(), original)
-        self.assertEqual(self.configured_policy.read_bytes(), configured_before)
+        self.assertEqual(self.legacy_policy.read_bytes(), configured_before)
 
-    def test_outside_path_is_rejected_for_reads_and_writes(self) -> None:
-        public_before, configured_before = self.public_policy.read_bytes(), self.configured_policy.read_bytes()
-        for configured_escape in (False, True):
-            with self.subTest(configured_escape=configured_escape):
-                data = {"semantic_policy_path": "../outside/semantic_devices.yaml"}
-                if configured_escape:
-                    self.hass.data[fa.DOMAIN][fa.CONF_OUTPUT_DIR] = "../outside"
-                    data = {"output_dir": "temporary_reports"}
+    def test_outside_and_custom_paths_rejected_for_reads_and_writes(self) -> None:
+        for path in ("../outside/semantic_devices.yaml", "configuration.yaml", "alexa.yaml",
+                     "previous_storage/semantic_devices.yaml", "alexa_surface_manager/ignore.yaml"):
+            with self.subTest(path=path):
+                data = {"semantic_policy_path": path}
                 self._run(fa.SERVICE_VALIDATE_SEMANTIC_POLICY, **data)
                 validation = self.hass.data[fa.DOMAIN]["last_semantic_policy_validation"]
                 self.assertFalse(validation["ok"])
@@ -253,16 +255,40 @@ class SemanticPolicyPathTest(unittest.TestCase):
                     self._model(**data)
                 with self.assertRaises(fa.HomeAssistantError):
                     self._run(fa.SERVICE_APPLY_SEMANTIC_POLICY, report_path=str(self.render_path), execute=True, confirm=True, **data)
-        self.assertEqual(self.public_policy.read_bytes(), public_before)
-        self.assertEqual(self.configured_policy.read_bytes(), configured_before)
         self.assertFalse((self.config_path.parent / "outside").exists())
+        self.assertFalse((self.config_path / "configuration.yaml").exists())
+        self.assertEqual((self.config_path / "alexa.yaml").read_text(), "entity_config: {}\n")
+
+    def test_policy_hardlink_cannot_replace_user_file(self):
+        self.public_policy.unlink()
+        target = self.config_path / "alexa.yaml"
+        try:
+            self.public_policy.hardlink_to(target)
+        except PermissionError:
+            # Some Windows environments deny hardlink creation. Simulate the
+            # same metadata for the check and exercise the real writer guard.
+            from unittest.mock import patch
+            self.public_policy.write_bytes(target.read_bytes())
+            original = Path.stat
+            def linked(path, *args, **kwargs):
+                stat = original(path, *args, **kwargs)
+                if self.public_policy == path:
+                    return SimpleNamespace(st_mode=stat.st_mode, st_nlink=2, st_file_attributes=0)
+                return stat
+            with patch.object(Path, "stat", linked), self.assertRaises(fa.HomeAssistantError):
+                self._run(fa.SERVICE_APPLY_SEMANTIC_POLICY, report_path=str(self.render_path), execute=True, confirm=True)
+            self.assertEqual(self.public_policy.read_bytes(), target.read_bytes())
+            return
+        with self.assertRaises(fa.HomeAssistantError):
+            self._run(fa.SERVICE_APPLY_SEMANTIC_POLICY, report_path=str(self.render_path), execute=True, confirm=True)
+        self.assertTrue(target.samefile(self.public_policy))
 
     def test_invalid_configured_yaml_is_reported_without_using_public_policy(self) -> None:
-        self.configured_policy.write_text("semantic_devices: [invalid\n", encoding="utf-8")
+        self.public_policy.write_text("semantic_devices: [invalid\n", encoding="utf-8")
         self._run(fa.SERVICE_VALIDATE_SEMANTIC_POLICY)
         report = self.hass.data[fa.DOMAIN]["last_semantic_policy_validation"]
         self.assertFalse(report["ok"])
-        self.assertEqual(report["policy"]["path"], str(self.configured_policy))
+        self.assertEqual(report["policy"]["path"], str(self.public_policy))
         self.assertGreater(report["counts"]["errors"], 0)
 
     def test_voice_runner_inherits_policy_defaults_while_redirecting_reports(self) -> None:
@@ -277,8 +303,8 @@ class SemanticPolicyPathTest(unittest.TestCase):
         self._run(fa.SERVICE_RUN_VOICE_READY_CHECK, output_dir="temporary_reports")
         validation = self.hass.data[fa.DOMAIN]["last_semantic_policy_validation"]
         model = self.hass.data[fa.DOMAIN]["last_semantic_device_model"]
-        self.assertEqual(validation["policy"]["path"], str(self.configured_policy))
-        self.assertEqual(model["semantic_policy_path"], str(self.configured_policy))
+        self.assertEqual(validation["policy"]["path"], str(self.public_policy))
+        self.assertEqual(model["semantic_policy_path"], str(self.public_policy))
         self.assertEqual(self.hass.data[fa.DOMAIN]["last_run_voice_ready_check"]["counts"]["errors"], 0)
         for _domain, _service, data in dispatched:
             self.assertEqual(data, {fa.CONF_OUTPUT_DIR: "temporary_reports"})

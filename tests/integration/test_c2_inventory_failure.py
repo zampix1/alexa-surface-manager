@@ -71,6 +71,30 @@ class FakeClient(cm.AlexaCloudClient):
 
 
 class InventoryFailureTest(unittest.TestCase):
+    def test_session_requires_an_explicit_list_even_after_http_success(self):
+        for body in (None, {}, {"raw": "private-login-page"}, {"data": {"endpoints": {}}},
+                     {"data": {"endpoints": {"items": [None]}}}):
+            client = FakeClient({"ok": True, "status": 200, "body": body}, {})
+            result = asyncio.run(client.async_check_session())
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["counts"], {"endpoints": 0, "errors": 1})
+            self.assertNotIn("private-login-page", str(result))
+        result = asyncio.run(FakeClient(_ok_endpoints([]), {}).async_check_session())
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["counts"], {"endpoints": 0, "errors": 0})
+
+    def test_session_report_preserves_category_without_provider_messages(self):
+        for ext, expected in (({"code": "UNAUTHENTICATED"}, "UNAUTHENTICATED"),
+                              ({"errorCode": "UNOFFICIAL_CLIENT_TOO_MANY_REQUESTS"}, "TOO_MANY_REQUESTS"),
+                              ("unexpected", "SESSION_CHECK_FAILED")):
+            response = _ok_endpoints([{}])
+            response["body"]["errors"] = [{"extensions": ext, "message": "private-details"}]
+            result = asyncio.run(FakeClient(response, {}).async_check_session())
+            self.assertFalse(result["ok"])
+            self.assertEqual(result["counts"]["endpoints"], 0)
+            self.assertIn(expected, str(result["errors"]))
+            self.assertNotIn("private-details", str(result))
+
     def test_http_failure_raises_not_empty(self):
         client = FakeClient({"ok": False, "status": 500, "body": None}, _ok_groups([]))
         with self.assertRaises(HAError):
@@ -126,7 +150,7 @@ class DeleteEndpointOnFailedInventoryTest(unittest.TestCase):
             calls.append((method, path))
             return None
 
-        cm.AlexaAPI._static_request = _fake_static_request
+        cm._send_request = _fake_static_request
         client = FakeClient({"ok": False, "status": 502, "body": None}, {"ok": False, "status": 502, "body": None})
         try:
             asyncio.run(client.async_delete_endpoint(

@@ -1,5 +1,61 @@
 # Release validation record
 
+## Phase 26
+
+**2026-12-30 · 0.2.0-beta.1 · local candidate.** The
+[HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
+requires changes before another submission. The 0.1.0 release and its tag
+remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).
+The breaking changes warrant a minor version bump during 0.x.
+
+| Review topic | Change and regression coverage |
+| --- | --- |
+| Amazon access | Local mode by default on upgrade. ASM uses a dedicated Amazon registration, checks the account on renewal and keeps session cookies in memory. An invalid or expired redirect cannot replace an existing sign-in. |
+| Integration boundaries | Light and relay commands use HA states and services. A command waits for a new state report. Legacy Matter bindings retain registry checks. Targeted adoption is removed, including from old saved plans. |
+| File ownership | User YAML changes are manual. Explicit execution is blocked even with confirmation. Only two fixed ASM policy paths are writable. A legacy custom folder requires review before saving policies or operating composite lights. Report deletion is confined to the ASM directory. |
+| Dependencies | The manifest declares `alexapy==1.42.0` and no longer requires Alexa Media Player (AMP), Matter or Alexa. |
+| Responsiveness | Report lookup, paths, metadata, parsing and writes run in executor jobs. Tests cover service handlers, panel reads, diagnostic reports, links and cleanup. |
+
+### Local checks
+
+- On both Windows and Linux, 1,141 integration tests passed. Each system
+  passed 69 of 70 repository tests. The permission test ran on Linux and
+  the Windows path test ran on Windows. The suites overlap across systems.
+- In an isolated Core 2026.12.2 with Python 3.14.4, setup without AMP loaded
+  60 services, 19 diagnostic entities and the HTTP panel. The flow rejected
+  an invalid redirect. Reconfiguration reloaded the entry exactly once.
+  Real alexapy and HA sessions used synthetic HTTP responses for registration,
+  refresh, cookie exchange, a session check, inventory and deregistration.
+  A missing device list now fails even on HTTP 200.
+- HA service calls produced a manual diff, rejected execution without changing
+  the source file, and rejected user configuration paths as policy targets.
+  A virtual light and relay reported brightness, white temperature and shutdown.
+- A separate two-process upgrade from the 0.1.0 tag to the candidate ZIP
+  retained the entry ID, all 19 entity IDs, the room map and the report folder.
+  The old version used an empty AMP dependency stub. The new one ran without
+  it. Existing policy files stayed in place. Custom paths triggered review.
+- The minimal test environment lacked optional FFmpeg, TurboJPEG and voice
+  processing dependencies. Camera and Assist were outside this test.
+- The Italian guides and PDFs cover the candidate. Their nine screenshots
+  illustrate the previous panel. Checked all 60 service cards and 59 YAML
+  examples with no execution, plus PDF links, metadata and rendered pages.
+  The service list retains 253 fields. Of 17 services with an execution
+  field, 16 can make changes and one produces a manual comparison only.
+
+### Before requesting review
+
+1. Test the packaged candidate in a clean HA installation, first without
+   AMP and then alongside a compatible AMP version. Test an upgrade with
+   existing options. Check dependency installation and reversibility.
+2. With the tester signing in directly on Amazon, verify the live Italian
+   redirect, inventory, renewal and revocation. Check actual device and room
+   names locally. Keep credentials, cookies and reports out of issues.
+3. Check physical light feedback after loss of power with a designated test
+   device. Verify actual brightness and color separately from HA feedback.
+4. After review and authorization, publish the changes, run Tests, Hassfest
+   and HACS on GitHub, verify the new release download and request review
+   on the existing PR. Default catalog testing remains conditional on inclusion.
+
 ## Phase 25E · HACS submission
 
 **2026-12-28.** Updated the [existing submission](https://github.com/hacs/default/pull/16458)

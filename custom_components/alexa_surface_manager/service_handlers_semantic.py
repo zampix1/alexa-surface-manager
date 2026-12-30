@@ -15,7 +15,7 @@ from typing import Any, Callable
 from homeassistant.core import HomeAssistant, ServiceCall
 
 from .report_helpers import _config_child_path, _missing_optional_file, _read_json_path
-from .policy_paths import resolve_policy_path
+from .policy_paths import fixed_policy_path, resolve_policy_path
 from .const import (
     DOMAIN,
     EVENT_REPORT,
@@ -48,10 +48,9 @@ class SemanticHandlerContext:
 
 async def validate_semantic_policy(hass: HomeAssistant, ctx: SemanticHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    config_path = client.config_path.resolve()
     report = await hass.async_add_executor_job(
         ctx.semantic_policy_validation_report,
-        config_path,
+        client.config_path,
         resolve_policy_path(hass, call.data.get("semantic_policy_path"), "semantic_devices.yaml"),
     )
     report["generated_at"] = datetime.now().isoformat(timespec="seconds")
@@ -63,7 +62,6 @@ async def validate_semantic_policy(hass: HomeAssistant, ctx: SemanticHandlerCont
 async def build_semantic_device_model(hass: HomeAssistant, ctx: SemanticHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
     inventory = await client.async_fetch_inventory()
-    config_path = client.config_path.resolve()
     package_paths = call.data.get("package_paths") or [
         "packages/matter_shelly_master_lights.yaml",
     ]
@@ -71,6 +69,7 @@ async def build_semantic_device_model(hass: HomeAssistant, ctx: SemanticHandlerC
     def read_semantic_sources() -> tuple[
         str, str, str, bool, dict[str, Any], dict[str, Any], dict[str, Any], list[tuple[str, dict[str, Any]]], list[str], list[str],
     ]:
+        config_path = client.config_path.resolve()
         read_errors: list[str] = []
         missing_defaults: list[str] = []
         yaml_path = _config_child_path(
@@ -96,12 +95,7 @@ async def build_semantic_device_model(hass: HomeAssistant, ctx: SemanticHandlerC
             if scripts_error:
                 read_errors.append(scripts_error)
 
-        policy_path = _config_child_path(
-            config_path,
-            resolve_policy_path(hass, call.data.get("semantic_policy_path"), "semantic_devices.yaml"),
-            default_name="alexa_surface_manager/semantic_devices.yaml",
-            label="Semantic policy YAML",
-        )
+        policy_path = fixed_policy_path(config_path, call.data.get("semantic_policy_path"), "semantic_devices.yaml")
         policy_exists = policy_path.exists()
         policy_payload: dict[str, Any] = {}
         if policy_exists:
@@ -176,9 +170,9 @@ async def build_semantic_device_model(hass: HomeAssistant, ctx: SemanticHandlerC
 
 async def build_master_feature_wizard(hass: HomeAssistant, ctx: SemanticHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    semantic_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_SEMANTIC_DEVICE_MODEL)
 
     def read_semantic_and_build() -> dict[str, Any]:
+        semantic_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_SEMANTIC_DEVICE_MODEL)
         semantic_report = _read_json_path(semantic_path)
         semantic_report["path"] = str(semantic_path)
         return {
@@ -197,6 +191,9 @@ async def build_master_feature_wizard(hass: HomeAssistant, ctx: SemanticHandlerC
 
 async def build_master_feature_create_plan(hass: HomeAssistant, ctx: SemanticHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
+    await hass.async_add_executor_job(
+        fixed_policy_path, client.config_path, call.data.get("semantic_policy_path"), "semantic_devices.yaml",
+    )
     master_entity = str(call.data.get("master_entity") or "").strip()
     power_entity = str(call.data.get("power_entity") or "").strip()
     feature_entity = str(call.data.get("feature_entity") or "").strip()
@@ -257,9 +254,9 @@ async def build_master_feature_create_plan(hass: HomeAssistant, ctx: SemanticHan
 
 async def render_semantic_policy(hass: HomeAssistant, ctx: SemanticHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    semantic_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_SEMANTIC_DEVICE_MODEL)
 
     def read_semantic_and_render() -> dict[str, Any]:
+        semantic_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_SEMANTIC_DEVICE_MODEL)
         semantic_report = _read_json_path(semantic_path)
         semantic_report["path"] = str(semantic_path)
         return {

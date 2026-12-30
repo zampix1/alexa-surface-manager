@@ -27,7 +27,8 @@ class LightReadback(unittest.IsolatedAsyncioTestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
-        self.policy = self.folder / "semantic_devices.yaml"
+        self.policy = self.folder / fa.DOMAIN / "semantic_devices.yaml"
+        self.policy.parent.mkdir()
         self.save(BINDING)
         self.hass = FakeHass(tmp.name)
         self.runtime = self.hass.data[fa.DOMAIN]
@@ -118,7 +119,8 @@ class LightReadback(unittest.IsolatedAsyncioTestCase):
         self.assertFalse((await self.read())["available"])
         self.policy.unlink()
         self.assertEqual((await self.read())["rows"], [])
-        self.assertIsNone(panel._read_light_bindings(str(self.folder), self.folder.parent))
+        (self.folder / "semantic_devices.yaml").write_text(json.dumps({"semantic_devices": [BINDING]}))
+        self.assertEqual(panel._read_light_bindings(str(self.folder)), [])
 
     async def test_malformed_binding_structure_is_not_an_empty_installation(self):
         for payload in ({"other": []}, {"semantic_devices": "invalid"},

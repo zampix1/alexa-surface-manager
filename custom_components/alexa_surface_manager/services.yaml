@@ -141,7 +141,7 @@ export_report:
 
 prune_reports:
   name: Prune JSON reports
-  description: Report-only by default. Deletes old JSON reports only when execute and confirm are both true.
+  description: Report-only by default. Deletes old JSON reports only under alexa_surface_manager/ with execute and confirm. Other report folders support previews only.
   fields:
     execute:
       name: Execute
@@ -246,7 +246,7 @@ build_yaml_editor:
 
 build_yaml_cleanup_plan:
   name: Build YAML cleanup plan
-  description: Promote missing-HA-entity cleanup actions from a build_alexa_yaml_plan report into an applyable YAML plan. It never writes YAML.
+  description: Promote missing-HA-entity cleanup actions from a build_alexa_yaml_plan report into a plan for manual YAML edits. It never writes YAML.
   fields:
     report_path:
       name: Alexa YAML plan report path
@@ -353,7 +353,7 @@ apply_semantic_policy:
         text:
     semantic_policy_path:
       name: Semantic policy path
-      description: Optional target YAML policy path under /config. If omitted, semantic_devices.yaml in the integration's configured data directory is used.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/semantic_devices.yaml.
       example: alexa_surface_manager/semantic_devices.yaml
       selector:
         text:
@@ -410,8 +410,8 @@ run_voice_ready_check:
         text:
 
 apply_alexa_yaml_plan:
-  name: Apply Alexa YAML plan
-  description: Apply safe actions from a build_alexa_yaml_plan, build_semantic_yaml_plan or build_approved_yaml_plan report. Dry-run by default; execute requires confirm and creates a backup before writing.
+  name: Preview manual Alexa YAML changes
+  description: Show the lines to edit manually from build_alexa_yaml_plan, build_semantic_yaml_plan or build_approved_yaml_plan. This action never modifies the file.
   fields:
     report_path:
       name: YAML plan path
@@ -421,7 +421,7 @@ apply_alexa_yaml_plan:
         text:
     expected_source_hash:
       name: Expected source hash
-      description: Optional SHA-256 of the exact plan report you approved. Run this service once in dry-run (execute off) and copy recommended_expected_source_hash from the report here. If set and the selected report does not match, the apply is refused before any write.
+      description: Optional SHA-256 of the exact plan report you approved. Run this service once in dry-run (execute off) and copy recommended_expected_source_hash from the report here. If set and the selected report does not match, the preview is refused.
       selector:
         text:
     yaml_path:
@@ -432,7 +432,7 @@ apply_alexa_yaml_plan:
         text:
     actions:
       name: Selected YAML actions
-      description: Optional list of selected yaml_* action objects to apply instead of the plan safe_actions. Used by the panel for targeted dry-runs.
+      description: Optional list of selected yaml_* action objects to preview instead of the plan safe_actions. Used by the panel for targeted dry-runs.
       default: []
       selector:
         object:
@@ -446,14 +446,14 @@ apply_alexa_yaml_plan:
           max: 200
           mode: box
     execute:
-      name: Execute
-      description: False writes a dry-run apply report only.
+      name: Legacy execute flag
+      description: Keep disabled. Execution requests are blocked.
       default: false
       selector:
         boolean:
     confirm:
-      name: Confirm write
-      description: Must be true together with execute to create a backup and write alexa.yaml.
+      name: Legacy confirmation
+      description: This flag cannot authorize edits. Leave it disabled.
       default: false
       selector:
         boolean:
@@ -503,7 +503,7 @@ validate_semantic_policy:
   fields:
     semantic_policy_path:
       name: Semantic policy path
-      description: Optional YAML policy path under /config to validate. If omitted, semantic_devices.yaml in the integration's configured data directory is used.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/semantic_devices.yaml.
       example: alexa_surface_manager/semantic_devices.yaml
       selector:
         text:
@@ -532,7 +532,7 @@ build_semantic_device_model:
         text:
     semantic_policy_path:
       name: Semantic policy path
-      description: Optional YAML policy under /config with explicit master/feature semantic devices. If omitted, semantic_devices.yaml in the integration's configured data directory is used.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/semantic_devices.yaml.
       example: alexa_surface_manager/semantic_devices.yaml
       selector:
         text:
@@ -613,13 +613,13 @@ build_master_feature_create_plan:
             - color
     ha_state:
       name: Verifica tramite Home Assistant
-      description: Genera il controllo ASM per una lampadina registrata fuori da Matter. Usa gli stati segnalati a HA. Lascia disattivata la verifica Matter.
+      description: Genera il controllo per una lampadina registrata in Home Assistant, anche Matter. Usa le azioni e gli stati di HA.
       default: false
       selector:
         boolean:
     verified_matter:
-      name: Controllo Matter verificato
-      description: Genera azioni che verificano la disponibilità e aggiornano lo stato attraverso il servizio interno. Richiede una luce di funzione registrata da Matter e il collegamento dichiarato nella policy semantica.
+      name: Lampadina Matter tramite Home Assistant
+      description: Opzione compatibile con le regole precedenti. Usa solo gli stati e le azioni di Home Assistant. Richiede una luce di funzione registrata da Matter e il collegamento dichiarato nella policy semantica.
       default: false
       selector:
         boolean:
@@ -643,7 +643,7 @@ build_master_feature_create_plan:
         text:
     semantic_policy_path:
       name: Semantic policy path
-      description: Optional semantic_devices.yaml path under /config. If omitted, semantic_devices.yaml in the integration's configured data directory is used.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/semantic_devices.yaml.
       example: alexa_surface_manager/semantic_devices.yaml
       selector:
         text:
@@ -797,7 +797,7 @@ audit_alexa_to_ha:
         boolean:
     ignore_path:
       name: Ignore policy path
-      description: Optional YAML policy under /config for intentionally roomless endpoints. If omitted, ignore.yaml in the integration's configured data directory is used; output_dir affects reports only.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/ignore.yaml.
       example: alexa_surface_manager/ignore.yaml
       selector:
         text:
@@ -853,7 +853,7 @@ build_room_sync_plan:
         boolean:
     ignore_path:
       name: Ignore policy path
-      description: Optional YAML policy under /config for intentionally roomless endpoints. If omitted, ignore.yaml in the integration's configured data directory is used; output_dir affects reports only.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/ignore.yaml.
       example: alexa_surface_manager/ignore.yaml
       selector:
         text:
@@ -903,7 +903,7 @@ build_room_assignment_editor:
         boolean:
     ignore_path:
       name: Ignore policy path
-      description: Optional YAML policy under /config for homeless endpoints and external room overrides. If omitted, ignore.yaml in the integration's configured data directory is used; output_dir affects reports only.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/ignore.yaml.
       example: alexa_surface_manager/ignore.yaml
       selector:
         text:
@@ -920,7 +920,7 @@ build_repair_plan:
   fields:
     physical_changes:
       name: Correzioni fisiche confermate
-      description: Optional explicit requests to correct a room mapping, assign device areas, create a HA floor, create empty Alexa groups or adopt one supported HA entity through an already configured Smart Home event API. Produces a 15-minute preview only; omitted for normal diagnostics.
+      description: Review a room mapping or prepare area, floor and empty Alexa group changes. Mapping changes must be made manually and cannot be executed as part of a plan. Produces a 15-minute preview only; omitted for normal diagnostics.
       selector:
         object:
     domains:
@@ -1682,7 +1682,7 @@ build_homeless_triage:
         boolean:
     ignore_path:
       name: Ignore policy path
-      description: Optional YAML policy under /config for intentionally roomless endpoints. If omitted, ignore.yaml in the integration's configured data directory is used; output_dir affects reports only.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/ignore.yaml.
       example: alexa_surface_manager/ignore.yaml
       selector:
         text:
@@ -1699,7 +1699,7 @@ validate_policy:
   fields:
     ignore_path:
       name: Ignore policy path
-      description: Optional YAML policy under /config for homeless endpoints and external room overrides. If omitted, ignore.yaml in the integration's configured data directory is used; output_dir affects reports only.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/ignore.yaml.
       example: alexa_surface_manager/ignore.yaml
       selector:
         text:
@@ -1716,7 +1716,7 @@ build_policy_editor:
   fields:
     ignore_path:
       name: Ignore policy path
-      description: Optional YAML policy under /config for homeless endpoints and external room overrides. If omitted, ignore.yaml in the integration's configured data directory is used; output_dir affects reports only.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/ignore.yaml.
       example: alexa_surface_manager/ignore.yaml
       selector:
         text:
@@ -1745,7 +1745,7 @@ render_policy:
   fields:
     ignore_path:
       name: Ignore policy path
-      description: Optional YAML policy under /config for homeless endpoints and external room overrides. If omitted, ignore.yaml in the integration's configured data directory is used; output_dir affects reports only.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/ignore.yaml.
       example: alexa_surface_manager/ignore.yaml
       selector:
         text:
@@ -1774,7 +1774,7 @@ build_approved_policy_plan:
   fields:
     ignore_path:
       name: Ignore policy path
-      description: Optional YAML policy under /config for homeless endpoints and external room overrides. If omitted, ignore.yaml in the integration's configured data directory is used; output_dir affects reports only.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/ignore.yaml.
       example: alexa_surface_manager/ignore.yaml
       selector:
         text:
@@ -1820,7 +1820,7 @@ apply_policy:
         text:
     ignore_path:
       name: Ignore policy path
-      description: Optional target YAML policy path under /config. If omitted, ignore.yaml in the integration's configured data directory is used; output_dir affects reports only.
+      description: Fixed ASM policy location. Leave blank to use alexa_surface_manager/ignore.yaml.
       example: alexa_surface_manager/ignore.yaml
       selector:
         text:
@@ -1845,7 +1845,7 @@ apply_policy:
 
 control_master_light:
   name: Controlla luce master
-  description: Richiede un abbinamento in semantic_devices.yaml anche in anteprima. Usa Matter oppure gli stati HA se la regola specifica ha_state_platform. Coordina alimentazione e lampadina solo con execute e confirm attivi.
+  description: Richiede un abbinamento in semantic_devices.yaml anche in anteprima. Usa gli stati e le azioni di Home Assistant anche per le lampadine Matter. Coordina alimentazione e lampadina solo con execute e confirm attivi.
   fields:
     master_entity:
       name: Luce master

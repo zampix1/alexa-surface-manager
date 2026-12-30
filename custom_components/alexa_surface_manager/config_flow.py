@@ -3,21 +3,27 @@
 from __future__ import annotations
 
 import json
-from collections import Counter
+import time
 from collections.abc import Mapping
 from typing import Any
 
+import alexapy
 import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import ObjectSelector, SelectSelector, TextSelector
 
+from .amazon_auth import AUTH, MARKETPLACES, async_register, async_revoke, supported_library, valid_auth
 from .const import CONF_ACCOUNT, CONF_OUTPUT_DIR, CONF_ROOM_NAME_MAP, DEFAULT_OUTPUT_DIR, DOMAIN
 
 _ADVANCED = "advanced"
 _ROWS = "room_rows"
-_CLEAR_ACCOUNT = "clear_account"
+_FIXED_POLICIES = "fixed_policies"
+_MARKET = "marketplace"
+_LOCAL = "local"
+_REDIRECT = "redirect_url"
+_FLOW_TTL = 600
 
 
 def _parse_room_map(value: str | None) -> dict[str, str]:
@@ -34,59 +40,33 @@ def _room_map_text(options: Mapping[str, Any]) -> str:
     return json.dumps(mapping, ensure_ascii=False, indent=2) if mapping else ""
 
 
-def _account_error(hass: Any, account: str) -> str | None:
-    """Mirror the cloud client's exact selector, without opening a session."""
-    entries = hass.config_entries.async_entries("alexa_media") if hass else []
-    if not entries and not account:
-        # Local reports and setup before AMP sign-in remain available.
-        return None
-    matches = [
-        entry for entry in entries
-        if not account or str(entry.data.get("email") or "").strip().casefold() == account.casefold()
-    ]
-    if not matches:
-        return "account_not_found"
-    if len(matches) != 1:
-        return "account_ambiguous"
-    if matches[0].disabled_by is not None:
-        return "account_disabled"
-    return None
+def _market_domain(value: Any) -> str:
+    """Map HA selector translation keys back to their allowlisted domains."""
+    if value == _LOCAL:
+        return _LOCAL
+    return next((d for d in MARKETPLACES if value in (d, d.replace(".", "_"))), "")
 
 
-def _account_choices(entries: list[Any]) -> list[str]:
-    """Only offer exact, enabled, unambiguous accounts already configured locally."""
-    addresses = [str(entry.data.get("email") or "").strip() for entry in entries]
-    counts = Counter(address.casefold() for address in addresses)
-    choices = [
-        address for entry, address in zip(entries, addresses, strict=True)
-        if address and counts[address.casefold()] == 1 and entry.disabled_by is None
-    ]
-    return sorted(choices, key=str.casefold)
+def _market_field(*, local: bool, selected: str = "") -> dict[Any, Any]:
+    markets = [name.replace(".", "_") for name in ([selected] if selected else MARKETPLACES)]
+    if local:
+        markets.append(_LOCAL)
+    field = vol.Required(_MARKET, description={"suggested_value": selected.replace(".", "_")} if selected else {})
+    return {field: SelectSelector({"options": markets, "mode": "dropdown", "translation_key": _MARKET})}
 
 
 def _form_schema(
-    hass: Any, current: str, previous: Mapping[str, Any], submitted: dict[str, Any] | None,
-    *, setup: bool, expanded: bool,
+    previous: Mapping[str, Any], submitted: dict[str, Any] | None,
+    *, setup: bool, expanded: bool, confirm_policies: bool = False,
 ) -> vol.Schema:
-    """Offer one local form. Keep any invalid input available for correction."""
-    entries = list(hass.config_entries.async_entries("alexa_media")) if hass else []
-    choices = _account_choices(entries)
-    suggested = choices[0] if setup and len(choices) == 1 else current
-    fields = {}
-    if entries or current or (submitted or {}).get(CONF_ACCOUNT):
-        # A supplied value is always checked against the current AMP entries on submit.
-        value = (submitted or {}).get(CONF_ACCOUNT, suggested)
-        marker = vol.Optional(CONF_ACCOUNT, description={
-            "suggested_value": value if isinstance(value, str) else suggested,
-        })
-        fields[marker] = SelectSelector({"options": choices, "mode": "dropdown", "custom_value": True})
-    if not setup and current:
-        # HA omits cleared optional text on submit. Preserve omission for older API
-        # clients and let the user explicitly request automatic selection.
-        fields[vol.Optional(_CLEAR_ACCOUNT)] = bool
-
+    """Keep local settings separate from browser sign-in."""
+    fields = _market_field(local=True) if setup else {}
+    if confirm_policies:
+        fields[vol.Optional(_FIXED_POLICIES, default=False)] = bool
     values = submitted or {}
     advanced = values.get(_ADVANCED, values)
+    if not isinstance(advanced, dict):
+        advanced = {}
     mapping = previous.get(CONF_ROOM_NAME_MAP) or {}
     rows = [{"area": area, "room": room} for area, room in mapping.items()]
 
@@ -123,7 +103,7 @@ def _settings(
 ) -> dict[str, Any]:
     """Normalize native sections and legacy flat input into the same storage contract."""
     advanced = values.get(_ADVANCED, values)
-    if values.keys() - {CONF_ACCOUNT, _ADVANCED, CONF_OUTPUT_DIR, CONF_ROOM_NAME_MAP} or (
+    if not isinstance(advanced, dict) or values.keys() - {_ADVANCED, CONF_OUTPUT_DIR, CONF_ROOM_NAME_MAP} or (
         _ADVANCED in values and (CONF_OUTPUT_DIR in values or CONF_ROOM_NAME_MAP in values)
     ):
         errors["base"] = "mixed_settings"
@@ -170,35 +150,128 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
+    _target: Any = None
+    _attempt: Any = None
+    _linking = False
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> config_entries.FlowResult:
-        """Handle the initial step."""
+        """Create a local-only installation or independently enroll with Amazon."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            value = user_input.get(CONF_ACCOUNT, "")
-            account = value.strip() if isinstance(value, str) else ""
-            error = _account_error(getattr(self, "hass", None), account)
-            if not isinstance(value, str):
-                error = "account_not_found"
-            if error:
-                errors[CONF_ACCOUNT] = error
-            settings = _settings(user_input, {}, errors)
+            values = dict(user_input)
+            market = _market_domain(values.pop(_MARKET, _LOCAL))
+            if market not in (*MARKETPLACES, _LOCAL):
+                errors[_MARKET] = "invalid_marketplace"
+            self._options = _settings(values, {}, errors)
             if not errors:
                 await self.async_set_unique_id(DOMAIN)
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title="Alexa Surface Manager",
-                    data={CONF_ACCOUNT: account},
-                    options=settings,
-                )
-
+                if market == _LOCAL:
+                    return self.async_create_entry(
+                        title="Alexa Surface Manager", data={CONF_ACCOUNT: "", _FIXED_POLICIES: True}, options=self._options,
+                    )
+                self._market = market
+                return await self.async_step_amazon()
         return self.async_show_form(
-            step_id="user",
-            data_schema=_form_schema(
-                getattr(self, "hass", None), "", {}, user_input,
-                setup=True, expanded=bool(errors.keys() - {CONF_ACCOUNT}),
-            ),
+            step_id="user", data_schema=_form_schema({}, user_input, setup=True, expanded=bool(errors)),
             errors=errors,
         )
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> config_entries.FlowResult:
+        """Link a local-only or legacy entry without losing its options."""
+        self._target = self._get_reconfigure_entry()
+        original = self._target.data.get(AUTH)
+        selected = original["domain"] if valid_auth(original) else ""
+        errors = {}
+        if user_input is not None:
+            market = _market_domain(user_input.get(_MARKET))
+            if market in MARKETPLACES and (not selected or market == selected):
+                self._market = market
+                return await self.async_step_amazon()
+            errors[_MARKET] = "invalid_marketplace"
+        return self.async_show_form(
+            step_id="reconfigure", data_schema=vol.Schema(_market_field(local=False, selected=selected)),
+            errors=errors,
+        )
+
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> config_entries.FlowResult:
+        """Ask the user to renew the existing ASM enrollment on its original domain."""
+        self._target = self._get_reauth_entry()
+        original = self._target.data.get(AUTH)
+        if not valid_auth(original):
+            return self.async_abort(reason="invalid_auth")
+        self._market = original["domain"]
+        return await self.async_step_amazon()
+
+    async def async_step_amazon(self, user_input: dict[str, Any] | None = None) -> config_entries.FlowResult:
+        """Only Amazon receives the user's password and any MFA challenge."""
+        errors: dict[str, str] = {}
+        if not supported_library():
+            return self.async_abort(reason="incompatible_library")
+        if user_input is None:
+            self._initial_auth = self._target.data.get(AUTH) if self._target else None
+        else:
+            if self._linking:
+                return self.async_abort(reason="already_in_progress")
+            if self._attempt is None or time.monotonic() >= self._expires:
+                errors["base"] = "expired_sign_in"
+            else:
+                attempt, self._attempt = self._attempt, None
+                self._linking = True
+                try:
+                    auth = await async_register(self.hass, attempt, user_input.get(_REDIRECT, ""))
+                except ValueError:
+                    errors["base"] = "invalid_redirect"
+                except Exception:  # noqa: BLE001 - never forward raw provider details
+                    errors["base"] = "cannot_connect"
+                else:
+                    return await self._finish_enrollment(auth)
+                finally:
+                    self._linking = False
+        # A new verifier for every attempt, including failed exchanges.
+        self._attempt = alexapy.EnrollmentFlow(domain=self._market)
+        self._expires = time.monotonic() + _FLOW_TTL
+        return self.async_show_form(
+            step_id="amazon", errors=errors,
+            description_placeholders={"login_url": self._attempt.oauth_url, "marketplace": self._market},
+            data_schema=vol.Schema({
+                vol.Required(_REDIRECT): TextSelector({"type": "password", "autocomplete": "off"}),
+            }),
+        )
+
+    async def _finish_enrollment(self, auth: dict[str, Any]) -> config_entries.FlowResult:
+        """Link exactly one account. Preserve the existing config entry and options."""
+        if not auth.get("customer_id") or not auth["customer_id"].strip():
+            await async_revoke(self.hass, auth)
+            return self.async_abort(reason="missing_identity")
+        data = {CONF_ACCOUNT: "", AUTH: auth}
+        if self._target is None:
+            try:
+                self._abort_if_unique_id_configured()
+            except Exception:
+                # A concurrent setup may have won while the browser was open.
+                await async_revoke(self.hass, auth)
+                raise
+            return self.async_create_entry(
+                title="Alexa Surface Manager", data={**data, _FIXED_POLICIES: True}, options=self._options,
+            )
+        entry = self._target
+        old = entry.data.get(AUTH)
+        if old != self._initial_auth:
+            # Another reauth/reconfigure completed with a newer enrollment.
+            await async_revoke(self.hass, auth)
+            return self.async_abort(reason="stale_enrollment")
+        if valid_auth(old) and (
+            old["domain"] != auth["domain"] or old.get("customer_id") != auth.get("customer_id")
+        ):
+            await async_revoke(self.hass, auth)
+            return self.async_abort(reason="wrong_account")
+        # Never reuse the old selector. Options continue to belong to this entry.
+        options = {k: v for k, v in entry.options.items() if k != CONF_ACCOUNT}
+        result = self.async_update_and_abort(entry, data={**entry.data, **data}, options=options)
+        if valid_auth(old) and old["refresh_token"] != auth["refresh_token"]:
+            await async_revoke(self.hass, old)
+        return result
 
     async def async_step_import(self, import_config: dict[str, Any] | None = None) -> config_entries.FlowResult:
         """Create a config entry from legacy YAML configuration.
@@ -238,34 +311,27 @@ class AlexaSurfaceManagerOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> config_entries.FlowResult:
         """Manage options."""
         errors: dict[str, str] = {}
-        original = self._config_entry.data.get(CONF_ACCOUNT) or ""
         previous = self._config_entry.options
-        current = previous.get(CONF_ACCOUNT, original)
+        directory = previous.get(CONF_OUTPUT_DIR) or DEFAULT_OUTPUT_DIR
+        approved = previous.get(_FIXED_POLICIES) is True
+        needs_review = (
+            directory != DEFAULT_OUTPUT_DIR and not approved
+            and self._config_entry.data.get(_FIXED_POLICIES) is not True
+        )
         if user_input is not None:
-            # Older API clients may submit only the two existing settings.
-            settings_input = dict(user_input)
-            clear = settings_input.pop(_CLEAR_ACCOUNT, False) if current else False
-            value = "" if clear is True else user_input.get(CONF_ACCOUNT, current)
-            account = value.strip() if isinstance(value, str) else ""
-            if CONF_ACCOUNT in user_input or clear:
-                error = _account_error(self.hass, account) if isinstance(value, str) else "account_not_found"
-                if error:
-                    errors[CONF_ACCOUNT] = error
-            settings = _settings(settings_input, previous, errors)
+            values = dict(user_input)
+            if needs_review:
+                approved = values.pop(_FIXED_POLICIES, False) is True
+            settings = _settings(values, previous, errors)
+            if not errors and needs_review and not approved and settings[CONF_OUTPUT_DIR] != directory:
+                errors[_FIXED_POLICIES] = "policy_review_required"
             if not errors:
-                return self.async_create_entry(
-                    title="",
-                    data={
-                        **({CONF_ACCOUNT: account} if account != original else {}),
-                        **settings,
-                    },
-                )
-
+                if approved:
+                    settings[_FIXED_POLICIES] = True
+                return self.async_create_entry(title="", data=settings)
         return self.async_show_form(
-            step_id="init",
-            data_schema=_form_schema(
-                self.hass, current, previous, user_input,
-                setup=False, expanded=bool(errors.keys() - {CONF_ACCOUNT}),
+            step_id="init", data_schema=_form_schema(
+                previous, user_input, setup=False, expanded=bool(errors), confirm_policies=needs_review,
             ),
             errors=errors,
         )

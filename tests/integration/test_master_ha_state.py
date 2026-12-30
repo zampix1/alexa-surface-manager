@@ -28,7 +28,7 @@ def plan(platform="tuya", **options):
 
 class StatePlan(unittest.TestCase):
     def test_explicit_cct_overrides_color_and_survives_policy_render(self):
-        for platform in ("tuya", "mqtt", "zha"):
+        for platform in ("tuya", "mqtt", "zha", "matter"):
             row = plan(platform)
             self.assertEqual(row["template_type"], "ha_state")
             self.assertTrue(row["ha_state"])
@@ -66,11 +66,11 @@ class StatePlan(unittest.TestCase):
             bridge.declared_binding(policy_copy, MASTER, other[1], FEATURE)
 
     def test_invalid_or_ambiguous_controller_never_produces_actions(self):
-        for row in [plan(p) for p in ("", "matter", "template", "group")] + [plan(verified_matter=True)]:
+        for row in [plan(p) for p in ("", "template", "group")] + [plan(verified_matter=True)]:
             self.assertEqual(row["status"], "blocked")
             self.assertEqual(row["snippets"], {})
             self.assertEqual(row["suggested_actions"], [])
-        for bad in (None, "", "matter", "template", "group", [], "not a platform"):
+        for bad in (None, "", "template", "group", [], "not a platform"):
             with self.assertRaisesRegex(ValueError, "invalid_semantic_policy"):
                 bridge.declared_binding(policy(ha_state_platform=bad), MASTER, POWER, FEATURE)
 
@@ -151,7 +151,7 @@ class StateControl(unittest.IsolatedAsyncioTestCase):
                        bus=NS(async_fire=Mock()), async_add_executor_job=AsyncMock(side_effect=lambda fn: fn()),
                        data={fa.DOMAIN: {"output_dir": "fixture", "master_controller": self.controller}},
                        services=NS(async_call=AsyncMock(side_effect=self.command)))
-        directory = Path(folder.name) / "fixture"
+        directory = Path(folder.name) / fa.DEFAULT_OUTPUT_DIR
         directory.mkdir()
         self.path = directory / "semantic_devices.yaml"
         snippets = plan()["snippets"]

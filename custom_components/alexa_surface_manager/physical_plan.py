@@ -7,16 +7,25 @@ from homeassistant.exceptions import HomeAssistantError
 from .client import normalize_group_name
 from .physical_ha import build_ha_action, apply_ha_action
 from .physical_mapping import build_mapping_action, apply_mapping_action
-from .physical_adoption import adopt_entity
 
 VERSION = 1
-ORDER = {"remove_room_mapping": 0, "ensure_floor": 1, "set_device_area": 2, "create_alexa_group": 3, "adopt_ha_entity": 4}
+ORDER = {"remove_room_mapping": 0, "ensure_floor": 1, "set_device_area": 2, "create_alexa_group": 3}
+
+
+def _group_name(request: dict) -> str:
+    if set(request) != {"type", "group_name", "scope"} or request["scope"] not in ("area", "floor"):
+        raise HomeAssistantError("Explicit group correction requires area/floor scope")
+    name = request["group_name"]
+    if not isinstance(name, str) or not name.strip():
+        raise HomeAssistantError("Explicit group correction requires a name")
+    return name
 
 
 async def build_physical_plan(hass: Any, client: Any, requests: Any) -> dict:
     if not isinstance(requests, list) or not 1 <= len(requests) <= 10:
         raise HomeAssistantError("physical_changes requires one to ten explicit requests")
-    if any(not isinstance(r, dict) or r.get("type") not in ORDER for r in requests):
+    if any(not isinstance(r, dict) or not isinstance(r.get("type"), str)
+           or r["type"] not in ORDER for r in requests):
         raise HomeAssistantError("Unsupported physical correction")
     actions, targets = [], set()
     for request in sorted(requests, key=lambda r: ORDER[r["type"]]):
@@ -29,16 +38,8 @@ async def build_physical_plan(hass: Any, client: Any, requests: Any) -> dict:
         elif kind in {"ensure_floor", "set_device_area"}:
             payload = build_ha_action(hass, request)
             key = (kind, request.get("name") if kind == "ensure_floor" else request.get("entity_id"))
-        elif kind == "adopt_ha_entity":
-            await adopt_entity(hass, client, request, execute=False)
-            payload = dict(request)
-            key = (kind, request.get("entity_id"))
         else:
-            if set(request) != {"type", "group_name", "scope"} or request["scope"] not in {"area", "floor"}:
-                raise HomeAssistantError("Explicit group correction requires area/floor scope")
-            name = request["group_name"]
-            if not isinstance(name, str) or not name.strip():
-                raise HomeAssistantError("Explicit group correction requires a name")
+            name = _group_name(request)
             # Uses the actual read-only client path, including complete inventory.
             preview = await client.async_create_group(name, execute=False)
             if preview.get("status") not in {"DRY_RUN", "SKIPPED"} or preview.get("errors"):
@@ -68,28 +69,30 @@ async def apply_physical_plan(hass: Any, client: Any, plan: dict, *, execute: bo
         raise HomeAssistantError("Physical correction plan expired; regenerate it") from None
     if max_actions < len(actions):
         raise HomeAssistantError("max_actions must cover the complete physical correction plan")
-    expected_order = [ORDER.get(a.get("type"), -1) for a in actions if isinstance(a, dict)]
+    # Check the whole saved plan, including requests queued before an upgrade,
+    # before even previewing a group or touching the HA registries.
+    expected_order = [ORDER.get(a["type"], -1) for a in actions
+                      if isinstance(a, dict) and isinstance(a.get("type"), str)]
     if len(expected_order) != len(actions) or -1 in expected_order or expected_order != sorted(expected_order):
         raise HomeAssistantError("Invalid physical correction plan order")
-    groups = [normalize_group_name(a.get("payload", {}).get("group_name", ""))
+    if execute and any(a["type"] == "remove_room_mapping" for a in actions):
+        raise HomeAssistantError("manual_yaml_edit_required")
+    if any(not isinstance(a.get("payload"), dict) or a["payload"].get("type") != a["type"] for a in actions):
+        raise HomeAssistantError("Invalid physical correction action")
+    groups = [normalize_group_name(_group_name(a["payload"]))
               for a in actions if a["type"] == "create_alexa_group"]
     if len(groups) != len(set(groups)):
         raise HomeAssistantError("Duplicate group correction in reviewed plan")
 
     async def run(action: dict, write: bool) -> dict:
-        kind, payload = action["type"], action.get("payload")
-        if not isinstance(payload, dict):
-            raise HomeAssistantError("Invalid physical correction action")
+        kind, payload = action["type"], action["payload"]
         if kind == "remove_room_mapping":
             return await apply_mapping_action(hass, client, payload, execute=write)
         if kind in {"set_device_area", "ensure_floor"}:
             return apply_ha_action(hass, payload, execute=write)
-        if kind == "adopt_ha_entity":
-            return await adopt_entity(hass, client, payload, execute=write)
-        if (set(payload) != {"type", "group_name", "scope"} or payload.get("type") != kind
-                or payload.get("scope") not in {"area", "floor"}):
-            raise HomeAssistantError("Invalid explicit group correction")
-        return await client.async_create_group(payload["group_name"], execute=write)
+        if kind == "create_alexa_group" and payload.get("type") == kind:
+            return await client.async_create_group(_group_name(payload), execute=write)
+        raise HomeAssistantError("Unsupported physical correction")
 
     # Validate all local preconditions before any local or remote write.
     previews = []

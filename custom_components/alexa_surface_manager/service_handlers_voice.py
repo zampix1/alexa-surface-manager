@@ -134,12 +134,13 @@ class VoiceHandlerContext:
     voice_command_report: Callable[..., dict[str, Any]]
 
 
-async def _summary_inputs(hass: HomeAssistant, config_path: Path, output_dir: str, specs: tuple) -> tuple[dict, tuple]:
+async def _summary_inputs(hass: HomeAssistant, root: Path, output_dir: str, specs: tuple) -> tuple[dict, tuple]:
     """Exclude optional sources before opening any files, even for standalone summaries."""
     scope = _current_workflow.get()
     current = scope[2] if scope and scope[0] is hass and scope[1] == output_dir else None
 
     def read_sources() -> tuple[dict, tuple]:
+        config_path = root.resolve()
         if current is None:
             unavailable = _YAML_STEPS if _missing_optional_file(config_path / "alexa.yaml") else frozenset()
         else:
@@ -168,10 +169,9 @@ async def _summary_inputs(hass: HomeAssistant, config_path: Path, output_dir: st
 
 async def build_voice_ready_report(hass: HomeAssistant, ctx: VoiceHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    config_path = client.config_path.resolve()
     output_dir = ctx.output_dir(hass, call)
 
-    source_reports, unavailable = await _summary_inputs(hass, config_path, output_dir, ctx.voice_ready_sources)
+    source_reports, unavailable = await _summary_inputs(hass, client.config_path, output_dir, ctx.voice_ready_sources)
     report = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         **ctx.build_voice_ready_report(source_reports, optional_unavailable_sources=unavailable),
@@ -183,7 +183,6 @@ async def build_voice_ready_report(hass: HomeAssistant, ctx: VoiceHandlerContext
 
 async def build_attention_report(hass: HomeAssistant, ctx: VoiceHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
-    config_path = client.config_path.resolve()
     output_dir = ctx.output_dir(hass, call)
     source_specs = (
         (SERVICE_BUILD_VOICE_READY_REPORT, "Voice ready"),
@@ -191,7 +190,7 @@ async def build_attention_report(hass: HomeAssistant, ctx: VoiceHandlerContext, 
         *ctx.voice_ready_sources,
     )
 
-    source_reports, unavailable = await _summary_inputs(hass, config_path, output_dir, source_specs)
+    source_reports, unavailable = await _summary_inputs(hass, client.config_path, output_dir, source_specs)
     report = {
         "generated_at": datetime.now().isoformat(timespec="seconds"),
         **ctx.build_attention_report(source_reports, optional_unavailable_sources=unavailable),

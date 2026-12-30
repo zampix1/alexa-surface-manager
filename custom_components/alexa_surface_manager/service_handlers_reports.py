@@ -57,40 +57,34 @@ class ReportsHandlerContext:
 async def diff_inventory(hass: HomeAssistant, ctx: ReportsHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
     output_dir = ctx.output_dir(hass, call)
-    config_path = client.config_path.resolve()
     before_raw = call.data.get("before_path")
     after_raw = call.data.get("after_path")
-    if before_raw and after_raw:
-        before_path = ctx.report_path_from_raw(client, before_raw)
-        after_path = ctx.report_path_from_raw(client, after_raw)
-    else:
-        latest = _latest_report_paths(config_path, output_dir, "inventory", 2)
-        if len(latest) < 2:
-            report = {
-                "generated_at": datetime.now().isoformat(timespec="seconds"),
-                "status": "skipped",
-                "reason": "not_enough_inventory_reports",
-                "counts": {key: 0 for key in ctx.inventory_diff_count_keys},
-            }
-            path = await client.async_write_report(SERVICE_DIFF_INVENTORY, report, output_dir)
-            hass.data[DOMAIN]["last_inventory_diff"] = report
-            hass.bus.async_fire(EVENT_REPORT, {"service": SERVICE_DIFF_INVENTORY, "path": path, "counts": report["counts"]})
-            return
-        after_path, before_path = latest[0], latest[1]
 
-    def read_reports() -> tuple[dict[str, Any], dict[str, Any]]:
-        return _read_json_path(before_path), _read_json_path(after_path)
+    def read_and_compare() -> dict[str, Any]:
+        if before_raw and after_raw:
+            before_path = ctx.report_path_from_raw(client, before_raw)
+            after_path = ctx.report_path_from_raw(client, after_raw)
+        else:
+            latest = _latest_report_paths(client.config_path.resolve(), output_dir, "inventory", 2)
+            if len(latest) < 2:
+                return {
+                    "generated_at": datetime.now().isoformat(timespec="seconds"),
+                    "status": "skipped",
+                    "reason": "not_enough_inventory_reports",
+                    "counts": {key: 0 for key in ctx.inventory_diff_count_keys},
+                }
+            after_path, before_path = latest
+        before, after = _read_json_path(before_path), _read_json_path(after_path)
+        return {
+            "status": "ok",
+            "before_path": str(before_path),
+            "after_path": str(after_path),
+            "before_generated_at": before.get("generated_at"),
+            "after_generated_at": after.get("generated_at"),
+            **ctx.diff_inventory_reports(before, after),
+        }
 
-    before, after = await hass.async_add_executor_job(read_reports)
-    diff = ctx.diff_inventory_reports(before, after)
-    report = {
-        "status": "ok",
-        "before_path": str(before_path),
-        "after_path": str(after_path),
-        "before_generated_at": before.get("generated_at"),
-        "after_generated_at": after.get("generated_at"),
-        **diff,
-    }
+    report = await hass.async_add_executor_job(read_and_compare)
     path = await client.async_write_report(SERVICE_DIFF_INVENTORY, report, output_dir)
     hass.data[DOMAIN]["last_inventory_diff"] = report
     hass.bus.async_fire(EVENT_REPORT, {"service": SERVICE_DIFF_INVENTORY, "path": path, "counts": report["counts"]})
@@ -99,24 +93,24 @@ async def diff_inventory(hass: HomeAssistant, ctx: ReportsHandlerContext, call: 
 async def build_post_discovery_drift(hass: HomeAssistant, ctx: ReportsHandlerContext, call: ServiceCall) -> None:
     client = ctx.get_client(hass)
     output_dir = ctx.output_dir(hass, call)
-    config_path = client.config_path.resolve()
 
-    def read_reports() -> tuple[Path | None, dict[str, Any], Path | None, dict[str, Any]]:
+    def read_and_compare() -> dict[str, Any]:
+        config_path = client.config_path.resolve()
         discovery_paths = _latest_report_paths(config_path, output_dir, SERVICE_START_DISCOVERY, 1)
         diff_paths = _latest_report_paths(config_path, output_dir, SERVICE_DIFF_INVENTORY, 1)
         discovery_path = discovery_paths[0] if discovery_paths else None
         diff_path = diff_paths[0] if diff_paths else None
         discovery_report = _read_json_path(discovery_path) if discovery_path is not None else {}
         diff_report = _read_json_path(diff_path) if diff_path is not None else {}
-        return discovery_path, discovery_report, diff_path, diff_report
+        # Drift analysis also inspects both file modification times.
+        return {
+            "generated_at": datetime.now().isoformat(timespec="seconds"),
+            "source_discovery_path": str(discovery_path) if discovery_path else "",
+            "source_diff_path": str(diff_path) if diff_path else "",
+            **ctx.build_post_discovery_drift_report(discovery_path, discovery_report, diff_path, diff_report),
+        }
 
-    discovery_path, discovery_report, diff_path, diff_report = await hass.async_add_executor_job(read_reports)
-    report = {
-        "generated_at": datetime.now().isoformat(timespec="seconds"),
-        "source_discovery_path": str(discovery_path) if discovery_path else "",
-        "source_diff_path": str(diff_path) if diff_path else "",
-        **ctx.build_post_discovery_drift_report(discovery_path, discovery_report, diff_path, diff_report),
-    }
+    report = await hass.async_add_executor_job(read_and_compare)
     path = await client.async_write_report(SERVICE_BUILD_POST_DISCOVERY_DRIFT, report, output_dir)
     hass.data[DOMAIN]["last_post_discovery_drift"] = report
     hass.bus.async_fire(EVENT_REPORT, {"service": SERVICE_BUILD_POST_DISCOVERY_DRIFT, "path": path, "counts": report["counts"]})
@@ -236,7 +230,7 @@ async def build_homeless_triage(hass: HomeAssistant, ctx: ReportsHandlerContext,
     include_external = bool(call.data.get("include_external", True))
     ignore_policy = await hass.async_add_executor_job(
         ctx.load_ignore_policy,
-        client.config_path.resolve(),
+        client.config_path,
         call.data.get(CONF_IGNORE_PATH),
     )
     report = {

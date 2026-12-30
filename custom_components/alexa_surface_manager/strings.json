@@ -2,14 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to Alexa Media Player",
-        "description": "Select a local Alexa Media Player (AMP) account. If none appears, you can finish setup before signing in to AMP. Then open Alexa Surface Manager in the sidebar to read devices and rooms. Setup leaves Alexa unchanged.",
-        "data": {
-          "account": "Alexa Media Player account"
-        },
-        "data_description": {
-          "account": "With one account, leaving this empty selects it automatically. For multiple entries choose a single enabled email address."
-        },
+        "title": "Set up Alexa Surface Manager",
+        "description": "Choose the Amazon site you use for Alexa. Local only lets you view saved reports and use Reconfigure to link Amazon later.",
         "sections": {
           "advanced": {
             "name": "Advanced",
@@ -25,33 +19,54 @@
               "room_name_map": "Optional alternative to the rows. Enter a JSON object or use an empty object to remove all assignments."
             }
           }
+        },
+        "data": {
+          "marketplace": "Amazon site"
+        }
+      },
+      "reconfigure": {
+        "title": "Link Amazon",
+        "description": "Confirm the site you use for Alexa. If you have already linked an account, sign in with that same account.",
+        "data": {
+          "marketplace": "Amazon site"
+        }
+      },
+      "amazon": {
+        "title": "Sign in to {marketplace}",
+        "description": "1. [Open Amazon]({login_url}) in a new tab and sign in. Enter passwords and codes only on Amazon.\n2. Copy the full address of the last page from the browser address bar, even if the page is blank. It must contain /ap/maplanding.\n3. Paste it here within 10 minutes. Keep it private. Amazon will register this sign-in as a device. Home Assistant will store the refresh token in the Alexa Surface Manager configuration entry.",
+        "data": {
+          "redirect_url": "Final Amazon address"
         }
       }
     },
     "error": {
       "invalid_room_name_map": "Enter a valid JSON object for the room assignments.",
-      "account_not_found": "No matching Alexa Media Player account. Check the email in Devices and services.",
-      "account_disabled": "The selected account is disabled. Enable it in Alexa Media Player.",
-      "account_ambiguous": "Multiple entries match. Enter the full email or resolve duplicate accounts in Alexa Media Player.",
       "mixed_settings": "Use only the settings in Advanced. Reopen this form and try again.",
       "invalid_output_dir": "Enter the name of a report folder.",
       "invalid_room_rows": "Enter both names and use each Home Assistant area only once.",
-      "conflicting_room_map": "The rows and JSON disagree. Edit one representation at a time or make both match."
+      "conflicting_room_map": "The rows and JSON disagree. Edit one representation at a time or make both match.",
+      "invalid_marketplace": "Choose an Amazon site from the list.",
+      "expired_sign_in": "The link expired. Open the new link and sign in again.",
+      "invalid_redirect": "Invalid address. Open the new link, sign in and copy the entire final address.",
+      "cannot_connect": "Sign-in failed. Check your connection and try the new link."
+    },
+    "abort": {
+      "wrong_account": "Use the same Amazon account you linked previously.",
+      "invalid_auth": "Choose Reconfigure to link Amazon.",
+      "already_configured": "Alexa Surface Manager is already configured.",
+      "reconfigure_successful": "Amazon account linked.",
+      "reauth_successful": "Amazon sign-in renewed.",
+      "missing_identity": "Amazon did not return a verifiable account ID. Sign-in was not saved. Try again later.",
+      "incompatible_library": "The installed alexapy version cannot handle this sign-in. Check the dependencies of your Alexa integrations, then restart Home Assistant.",
+      "stale_enrollment": "Another sign-in has already updated this connection. If needed, use Reconfigure to start again.",
+      "already_in_progress": "Sign-in is already in progress."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Account and reports",
-        "description": "Changing options invalidates pending previews. Refresh the inventory after changing accounts.",
-        "data": {
-          "account": "Alexa Media Player account",
-          "clear_account": "Remove the saved selection and use automatic selection"
-        },
-        "data_description": {
-          "account": "Choose an enabled email address. To restore automatic selection, use the removal option when shown.",
-          "clear_account": "This overrides the account field. Use it with one enabled account or before configuring AMP."
-        },
+        "title": "Reports and rooms",
+        "description": "Changing options invalidates pending previews. To link Amazon, choose Reconfigure on the integration page.",
         "sections": {
           "advanced": {
             "name": "Advanced",
@@ -67,18 +82,22 @@
               "room_name_map": "Optional alternative to the rows. Enter a JSON object or use an empty object to remove all assignments."
             }
           }
+        },
+        "data": {
+          "fixed_policies": "I have checked the ASM policy files"
+        },
+        "data_description": {
+          "fixed_policies": "Before changing the report folder or enabling composite light controls, check ignore.yaml and semantic_devices.yaml in alexa_surface_manager. ASM always uses these paths. Existing files are not moved."
         }
       }
     },
     "error": {
       "invalid_room_name_map": "Enter a valid JSON object for the room assignments.",
-      "account_not_found": "No matching Alexa Media Player account. Check the email in Devices and services.",
-      "account_disabled": "The selected account is disabled. Enable it in Alexa Media Player.",
-      "account_ambiguous": "Multiple entries match. Enter the full email or resolve duplicate accounts in Alexa Media Player.",
       "mixed_settings": "Use only the settings in Advanced. Reopen this form and try again.",
       "invalid_output_dir": "Enter the name of a report folder.",
       "invalid_room_rows": "Enter both names and use each Home Assistant area only once.",
-      "conflicting_room_map": "The rows and JSON disagree. Edit one representation at a time or make both match."
+      "conflicting_room_map": "The rows and JSON disagree. Edit one representation at a time or make both match.",
+      "policy_review_required": "Check and confirm the policy files before changing the folder."
     }
   },
   "selector": {
@@ -90,6 +109,23 @@
         "room": {
           "name": "Alexa room"
         }
+      }
+    },
+    "marketplace": {
+      "options": {
+        "amazon_ca": "amazon.ca",
+        "amazon_co_jp": "amazon.co.jp",
+        "amazon_co_uk": "amazon.co.uk",
+        "amazon_com": "amazon.com",
+        "amazon_com_au": "amazon.com.au",
+        "amazon_com_br": "amazon.com.br",
+        "amazon_com_mx": "amazon.com.mx",
+        "amazon_de": "amazon.de",
+        "amazon_es": "amazon.es",
+        "amazon_fr": "amazon.fr",
+        "amazon_in": "amazon.in",
+        "amazon_it": "amazon.it",
+        "local": "Local only"
       }
     }
   }

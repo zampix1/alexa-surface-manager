@@ -13,6 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from . import const
+from .report_helpers import ServiceValidationError, _report_directory, _report_mtime
 from .const import (
     CONF_OUTPUT_DIR,
     DATA_DIAGNOSTICS_COORDINATOR,
@@ -100,12 +101,11 @@ async def async_shutdown_diagnostics_coordinator(hass: HomeAssistant) -> None:
 async def _async_load_diagnostic_summary(hass: HomeAssistant) -> dict[str, Any]:
     output_dir = str(hass.data[DOMAIN].get(CONF_OUTPUT_DIR) or DEFAULT_OUTPUT_DIR)
     config_path = Path(hass.config.path())
-    report_dir = config_path / output_dir
 
     def load() -> dict[str, Any]:
         summary: dict[str, Any] = {
             "available": False,
-            "output_dir": str(report_dir),
+            "output_dir": None,
             "findings_total": None,
             "sections": {},
             "repair_plan_path": None,
@@ -128,6 +128,11 @@ async def _async_load_diagnostic_summary(hass: HomeAssistant) -> dict[str, Any]:
             "attention_path": None,
             "attention_status": None,
         }
+        try:
+            report_dir = _report_directory(config_path, output_dir)
+        except (OSError, ServiceValidationError):
+            return summary
+        summary["output_dir"] = str(report_dir)
         if not report_dir.exists():
             return summary
 
@@ -214,8 +219,13 @@ async def _async_load_diagnostic_summary(hass: HomeAssistant) -> dict[str, Any]:
 
 def _latest_report(report_dir: Path, prefix: str | None = None) -> Path | None:
     pattern = f"{prefix}_*.json" if prefix else "*.json"
-    reports = sorted(report_dir.glob(pattern), key=lambda path: path.stat().st_mtime, reverse=True)
-    return reports[0] if reports else None
+    files = report_dir.glob(pattern)
+    if prefix is None:
+        files = (path for path in files if _service_from_report_path(path) in _REPORT_SERVICES)
+    try:
+        return max(files, key=_report_mtime, default=None)
+    except (OSError, ServiceValidationError):
+        return None
 
 
 def _read_json(path: Path) -> dict[str, Any]:

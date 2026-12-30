@@ -27,7 +27,8 @@ class ApprovedPolicySelectionTest(unittest.IsolatedAsyncioTestCase):
         self.schema = self.hass.services.schemas[SERVICE]
         self.handler = self.hass.services.handlers[SERVICE]
         self.client.async_write_report = AsyncMock(return_value="approved.json")
-        self.policy = Path(root) / "ignore.yaml"
+        self.policy = Path(root) / fa.DOMAIN / "ignore.yaml"
+        self.policy.parent.mkdir(exist_ok=True)
         self.policy.write_text("homeless_names: [Existing]\n", encoding="utf-8")
         self.editor = Path(root) / "editor.json"
         self.source = fa._policy_editor_report(
@@ -40,7 +41,7 @@ class ApprovedPolicySelectionTest(unittest.IsolatedAsyncioTestCase):
             ]},
         )
         self.editor.write_text(json.dumps(self.source), encoding="utf-8")
-        self.paths = {"ignore_path": self.policy.name, "report_path": self.editor.name}
+        self.paths = {"ignore_path": f"{fa.DOMAIN}/ignore.yaml", "report_path": self.editor.name}
 
     async def reject(self, data):
         original = self.policy.read_bytes()
@@ -78,7 +79,7 @@ class ApprovedPolicySelectionTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_direct_caller_can_explicitly_choose_both_with_plan_path_alias(self):
         await self.handler(FakeCall(self.schema({
-            "ignore_path": self.policy.name, "plan_path": self.editor.name,
+            "ignore_path": self.paths["ignore_path"], "plan_path": self.editor.name,
             "entries": [{"canonical_key": SECOND["key"], "value": SECOND["value"]},
                         {"key": "ignored_names", "value": FIRST["value"]}],
         })))

@@ -2,12 +2,21 @@
 
 [Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
 
+## Fase 26 · Candidato in prova
+
+| Cosa vedi | Cosa fare | Effetto |
+|---|---|---|
+| Amazon da collegare | Scegli **Riconfigura** nella voce ASM. Se usi solo YAML, aggiungi l’integrazione riportando le opzioni esistenti. | Crea un collegamento personale di ASM. Le vecchie credenziali di altre integrazioni restano separate. |
+| Regole da controllare | Confronta i file nella vecchia cartella con quelli sotto `alexa_surface_manager/`, poi apri **Configura** e conferma la verifica. | Riabilita il salvataggio delle regole e i comandi alle luci composte. |
+| Modifiche ad alexa.yaml | Leggi il confronto. Modifica a mano solo le righe necessarie, controlla la configurazione e ripeti la verifica. | Il confronto lascia intatto il file. |
+| Pulizia dei report | Controlla la cartella e le date in anteprima. | Fuori da `alexa_surface_manager/` la cancellazione è bloccata. |
+
 ## Fase 24C
 
 | Cosa vedi | Cosa fare | Effetto |
 |---|---|---|
 | «Il pannello non si è aperto» | Segui l'indicazione su accesso, integrazione o connessione. Premi **Riprova ad aprire il pannello**. | Rilegge i dati salvati in Home Assistant. |
-| Lettura dell'elenco fallita | In **Casa** premi **Leggi dispositivi e stanze**. Se serve, ricollega prima Alexa Media Player. | Ricontrolla l'accesso e, se riesce, legge l'elenco. Il confronto richiede dati completi. |
+| Lettura dell'elenco fallita | In **Casa** premi **Leggi dispositivi e stanze**. Se serve, rinnova l’accesso Amazon dalla voce ASM in Home Assistant. | Ricontrolla l'accesso e, se riesce, legge l'elenco. Il confronto richiede dati completi. |
 | «Invio interrotto» dopo aver ricaricato la pagina | Aggiorna l'elenco in **Casa**, cerca il dispositivo e controlla nome e stanze. | Una lettura completa e attuale toglie l'avviso. Verifica tu il risultato della modifica. |
 | Una rinomina, un'aggiunta o una rimozione è rimasta incerta | Se disponibile, premi **Ricontrolla il dispositivo** nell'esito della modifica. | Legge di nuovo l'elenco. Se il risultato coincide, **Attività** mostra «Stato ricontrollato» e conserva l'incertezza della risposta originale. |
 | Spostamento incerto | Usa **Rileggi le stanze** se proposto. | Verifica partenza e destinazione. Se il dispositivo compare in entrambe, controlla quale appartenenza conservare. |
@@ -326,7 +335,7 @@ pannello, schemi registrati e gestori Python in un ambiente simulato.
 | `build_semantic_yaml_plan` · Prepara l'esposizione dei dispositivi composti | 2 | Report | Prerequisito | Campo accettato ma assente dal modulo HA — `plan_path`. |
 | `build_approved_yaml_plan` · Approva il piano di esposizione | indiretto | Report | Prerequisito | Richiede righe selezionate e un piano sorgente. Campo accettato ma assente dal modulo HA — `plan_path`. |
 | `render_alexa_yaml` · Mostra l'anteprima della configurazione | 2 | Report | Prerequisito | — |
-| `apply_alexa_yaml_plan` · Applica le modifiche all'esposizione | 2 | Prova | Prerequisito | Campo accettato ma assente dal modulo HA — `plan_path`. |
+| `apply_alexa_yaml_plan` · Mostra le modifiche ad alexa.yaml | 2 | Prova | Prerequisito | Campo accettato ma assente dal modulo HA — `plan_path`. |
 
 ## Regole
 

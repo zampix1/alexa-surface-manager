@@ -1,4 +1,19 @@
-# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–25D
+# Collaudo dei 60 servizi su Home Assistant · Fasi 14A–26
+
+## Fase 26 · Candidato 0.2.0-beta.1
+
+Le prove fino alla 25E descrivono le versioni precedenti. In particolare,
+la scrittura di file YAML utente e l’adozione diretta non sono più disponibili.
+I 60 servizi conservano i 253 campi. Il servizio `apply_alexa_yaml_plan`
+mostra il confronto anche se il nome storico suggerisce l’esecuzione.
+Le richieste di scrittura esplicita vengono bloccate. Le prove locali sono
+riportate nel [registro delle verifiche](AI_HANDOFF.md#phase-26).
+
+Sul Core isolato la verifica della sessione e l’inventario hanno usato
+risposte Amazon simulate. L’anteprima YAML ha mostrato le righe e il
+tentativo di esecuzione ha lasciato il file intatto. Il controller ha
+pilotato una luce virtuale tramite Home Assistant. Il riepilogo storico
+delle 60 chiamate resta riferito alle versioni che le avevano eseguite.
 
 ## Fase 25D
 

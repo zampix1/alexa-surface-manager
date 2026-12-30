@@ -1,6 +1,6 @@
 # Manuale utente di Alexa Surface Manager
 
-**Versione 0.1.0 · Primo accesso, controlli e modifiche**
+**Versione 0.2.0-beta.1 · Candidato locale in prova**
 
 Quando dici «Alexa, spegni le luci», si muove anche una tapparella? Una lampada continua a rispondere insieme alle luci della vecchia stanza? Alexa Surface Manager (ASM) ti aiuta a capire quali dispositivi conosce Alexa, come li riconosce e in quali gruppi li ha inseriti.
 
@@ -10,7 +10,7 @@ Le immagini usano nomi e dispositivi di esempio. La lampada da lettura, prima ne
 
 ## 1. Da dove partire
 
-Al primo accesso la **0.1.0** si apre in **Casa**, come la beta.3. Se hai già scelto la vista classica, il browser può ricordarla. Le immagini mostrano la stessa interfaccia in entrambe le versioni.
+ASM si apre in **Casa**. Se hai già scelto la vista classica, il browser può ricordarla. Le schermate sono della 0.1.0. I passaggi di accesso e le modifiche ai file sono cambiati.
 
 ### Se vedi Casa
 
@@ -28,41 +28,36 @@ Se manca il pulsante, verifica la versione installata. La beta.2 si apre in **Pa
 
 ## 2. Installazione e aggiornamento
 
-Usa un account amministratore di HA. Installa prima l'integrazione **Alexa Media Player (AMP)** e completa lì l'accesso ad Amazon. ASM riutilizza quella sessione. Per pubblicare nuovi dispositivi di HA su Alexa serve anche un collegamento Smart Home. La sola lettura del catalogo funziona con AMP.
+Usa un account amministratore di HA. Il candidato ha un accesso Amazon proprio. Alexa Media Player (AMP) è facoltativo. Se lo usi, verifica che le due integrazioni richiedano la stessa versione di `alexapy` prima di aggiornarle. Per pubblicare dispositivi serve un collegamento Smart Home separato.
 
 Salva un backup verificato di HA e scegli un solo metodo di installazione. Attenzione alle prove con una seconda installazione di HA. Se usi lo stesso account Amazon, le modifiche confermate raggiungono i gruppi reali della casa.
 
 ### Installazione con Marketplace
 
-Su HA 2026.11 e successivi trovi le funzioni di HACS nel Marketplace.
-
-1. Apri **Impostazioni → Marketplace → Aggiungi da link**. Collega GitHub se richiesto. Incolla `https://github.com/zampix1/alexa-surface-manager` e scegli **Integrazione** se compare la richiesta.
-2. Apri **Alexa Surface Manager**. Lascia disattivate le versioni preliminari. Seleziona **0.1.0**. Se compare un codice breve, apri **Installa un’altra versione** e controlla il numero completo prima di confermare.
-3. Completa l'installazione e riavvia HA prima di aggiungere l'integrazione.
+Il candidato è in prova e si installa manualmente. Marketplace (HACS) propone ancora la versione pubblicata 0.1.0, che segue la procedura precedente.
 
 ### Installazione manuale
 
-Dalla pagina delle release su GitHub scarica `alexa_surface_manager-0.1.0.zip` e confronta la sua impronta SHA-256 con quella in `SHA256SUMS.txt`. Estrai la cartella `alexa_surface_manager` da `custom_components` e copiala sotto `<config>/custom_components/`. Verifica che `manifest.json` sia direttamente in `alexa_surface_manager` e riavvia HA.
+Per collaudare un pacchetto del candidato usa un ambiente di prova. Verifica la versione in `manifest.json` e l’impronta SHA-256 del pacchetto. Copia la cartella dell’integrazione sotto `custom_components`, controlla la configurazione e riavvia HA.
 
 ### Aggiornare una versione esistente
 
-Conserva la voce esistente e usa lo stesso metodo di installazione. Se arrivi dalla beta.3, mantieni anche gli abbinamenti delle luci. In **Impostazioni → Aggiornamenti** cerca **0.1.0**. Se manca, aggiorna le informazioni del repository e verifica che la release sia pubblicata. Dopo il download riavvia HA anche se l'avviso è già scomparso. Riapri ASM e aggiorna l'inventario in **Casa**.
+Conserva la voce esistente. Prima di attivare il candidato confronta eventuali regole personalizzate con i file in `alexa_surface_manager/` e trasferisci a mano quelle corrette. Se usavi una cartella personalizzata, apri **Configura** e spunta **Ho verificato i file delle regole di ASM** dopo il confronto. Fino alla conferma restano sospesi il salvataggio delle regole e i comandi alle luci composte. Se hai configurato ASM solo in YAML, dopo la verifica ripristina la cartella predefinita oppure crea una voce con le impostazioni desiderate.
+
+Puoi usare gli strumenti locali senza collegare Amazon. Per accedere al catalogo apri la voce ASM e scegli **Riconfigura**.
 
 ## 3. Collegare l'account giusto
 
 In **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** scegli **Alexa Surface Manager**. Aggiungi una sola configurazione.
 
-- Se hai un solo account AMP abilitato, puoi lasciare vuota la scelta. Il modulo può già mostrarti l'indirizzo.
-- Se usi più account, seleziona quello della casa da controllare. Verifica che corrisponda a una sola configurazione AMP attiva.
-- Se AMP è installato ma devi ancora accedere, puoi finire la configurazione locale. Completa l'accesso in AMP prima di leggere Alexa.
+1. Scegli il sito Amazon che usi per Alexa, ad esempio `amazon.it`. Se scegli **Solo locale** puoi rimandare il collegamento.
+2. Apri **Amazon** in una nuova scheda e completa l’accesso. Inserisci password e codici solo sul sito Amazon.
+3. Copia l’indirizzo finale dalla barra del browser. Deve contenere `/ap/maplanding`, anche se la pagina è vuota. Incollalo nel modulo di ASM entro dieci minuti. Tienilo privato.
+4. Amazon registra un dispositivo dedicato. HA conserva il token di rinnovo nella configurazione di ASM. Torna in **Casa** e verifica l’account tramite la lettura del catalogo.
 
-Lascia **Avanzate** chiuso per iniziare. Il salvataggio iniziale registra l'integrazione senza contattare Amazon o creare report. Apri **Alexa Surface Manager** dalla barra laterale.
+### Rinnovare l’accesso o cambiare la cartella dei report
 
-### Cambiare account o cartella dei report
-
-Apri le opzioni dell'integrazione. Per tornare alla scelta automatica usa **Rimuovi la scelta salvata e usa la selezione automatica**. In **Avanzate** puoi cambiare la **Cartella dei report** all'interno della configurazione HA. Per impostazione iniziale è `alexa_surface_manager`.
-
-Il salvataggio ricarica ASM. Le anteprime scadono. Dopo un cambio di account rileggi l'elenco e controlla che i dispositivi appartengano alla casa attesa. Se trovi nomi di un'altra abitazione, verifica l'account prima di proseguire.
+**Riconfigura** rinnova l’accesso per lo stesso account e sito. Per cambiare la **Cartella dei report** usa le opzioni avanzate. Le regole rimangono in `alexa_surface_manager/`. Dopo il salvataggio ripeti la lettura, controlla i nomi e genera nuove anteprime.
 
 ## 4. Leggere il catalogo per la prima volta
 
@@ -198,7 +193,7 @@ Un relè dà corrente e la lampadina regola la luce. Per presentarli insieme apr
 
 **Con gli script di Home Assistant** richiede gli script indicati nel modulo per accendere, spegnere e gestire le funzioni scelte. Verifica ciascuno script prima di installare la luce.
 
-**Matter con verifica dei comandi** richiede una lampadina registrata tramite Matter, ASM attivo e una relazione univoca tra relè, lampadina e nuova luce. Il servizio interno `control_master_light` è riservato ai modelli di luce.
+**Lampadina Matter tramite gli stati di Home Assistant** richiede una lampadina registrata tramite Matter e una relazione univoca tra relè, lampadina e nuova luce. Anche questa modalità usa le normali azioni e gli stati di HA. Le letture non garantiscono il risultato fisico.
 
 **ASM con verifica tramite Home Assistant** usa gli stati di una lampadina singola registrata in HA, per esempio tramite Tuya o Zigbee. Se la lampada ha solo il bianco regolabile, seleziona **Luminosità** e **Temperatura del bianco**. Lascia **Colore** deselezionato anche se HA lo suggerisce.
 
@@ -216,7 +211,7 @@ Esponi ad Alexa soltanto la luce composta. Se ASM segnala che un componente è g
 
 In un momento adatto, parti con il relè spento e accendi la luce composta da HA. Attendi che la lampadina torni raggiungibile. Prova luminosità minima e massima, bianco caldo e freddo, poi il colore se previsto. Spegni e verifica anche il relè.
 
-I nuovi modelli con verifica HA o Matter adattano il bianco ai limiti dichiarati dalla lampadina. Se chiedi 7000 K e la lampadina arriva a 6500 K, ASM usa 6500 K. Per le luci esistenti confronta il blocco `set_temperature` con una nuova anteprima. L'aggiornamento lascia invariato il tuo YAML.
+I nuovi modelli con verifica HA adattano il bianco ai limiti dichiarati dalla lampadina. Se chiedi 7000 K e la lampadina arriva a 6500 K, ASM usa 6500 K. Per le luci esistenti confronta il blocco `set_temperature` con una nuova anteprima. L'aggiornamento lascia invariato il tuo YAML.
 
 ### Perché leggo «Spenta» e «accesa» insieme?
 
@@ -227,7 +222,7 @@ In **Dispositivi → Stato delle luci composte** premi **Aggiorna stato**. ASM l
 - **Spenta per alimentazione interrotta.** Il relè ha tolto corrente. La riga sotto mostra l'ultimo riscontro della lampadina e il suo orario. Alla prima lettura questo dato può mancare.
 - **In attesa di conferma.** Il relè è tornato acceso. Attendi la riconnessione e aggiorna lo stato. La lampadina può restare spenta anche con il relè acceso.
 - **Stato stimato.** HA ha una stima. L'ultimo riscontro rimane separato.
-- **Alimentazione incerta.** Controlla il relè in HA. Se il suo stato manca, è stimato o proviene da un ripristino, i controller HA e Matter fermano la richiesta di accensione. Puoi ancora chiedere lo spegnimento con un abbinamento valido.
+- **Alimentazione incerta.** Controlla il relè in HA. Se il suo stato manca, è stimato o proviene da un ripristino, ASM ferma la richiesta di accensione. Puoi ancora chiedere lo spegnimento con un abbinamento valido.
 - **Stato da verificare.** Il relè è acceso. Controlla che la lampadina si sia ricollegata alla rete.
 
 Se la sezione manca, controlla il file `semantic_devices.yaml` nella cartella dei report di ASM. Serve un abbinamento con una luce principale, un relè e una lampadina. Se ASM segnala regole illeggibili, correggi il file e premi di nuovo **Aggiorna stato**.
@@ -250,7 +245,7 @@ Per un controllo esteso cerca **Analisi completa**. I 35 passaggi comprendono co
 
 ### Prima controlla Home Assistant
 
-Assicurati che l'entità esista, sia disponibile e funzioni in HA. Per un dispositivo nuovo verifica quale collegamento Smart Home lo presenta ad Alexa. AMP legge l'account, mentre la pubblicazione dipende dalla configurazione scelta.
+Assicurati che l’entità esista, sia disponibile e funzioni in HA. Verifica quale collegamento Smart Home la presenta ad Alexa. Dopo aver modificato il filtro avvia la ricerca tramite Alexa e aggiorna l’inventario in ASM.
 
 ### Poi controlla cosa viene presentato
 
@@ -276,7 +271,7 @@ In **Attività** filtra per **Da verificare**, **Modifiche**, **Simulazioni** o 
 
 **Esporta CSV** e **Esporta Markdown** aprono gli strumenti per salvare in HA l'ultimo confronto con Home Assistant. Puoi usare il primo per un foglio di calcolo e il secondo per leggere il testo. Conserva gli originali in privato.
 
-**Anteprima pulizia** apre lo strumento che elenca i report da eliminare. Verifica l'elenco e conserva i report necessari per ricostruire o annullare una modifica. Il pannello si ferma alla simulazione. La cancellazione effettiva tramite `prune_reports` è definitiva.
+**Anteprima pulizia** apre lo strumento che elenca i report da eliminare. Verifica l'elenco e conserva i report necessari per ricostruire o annullare una modifica. Il pannello si ferma alla simulazione. La cancellazione tramite `prune_reports` è definitiva e si può eseguire solo nella cartella `alexa_surface_manager/` o nelle sue sottocartelle.
 
 ## 17. Recuperare una modifica
 
@@ -303,9 +298,11 @@ Il pannello mostra cosa si potrebbe recuperare. L'esecuzione richiede il servizi
 
 - `alexa.yaml` determina l'esposizione quando la configurazione Smart Home usa questo file. ASM non lo crea all'avvio.
 - `ignore.yaml` contiene le esclusioni dai controlli. Ignorare una voce lascia il dispositivo in Alexa.
-- `semantic_devices.yaml` descrive le relazioni tra componenti. Come il file delle esclusioni, risiede nella cartella dei report di ASM.
+- `semantic_devices.yaml` descrive le relazioni tra componenti. Entrambi i file delle regole si trovano in `alexa_surface_manager/` nella configurazione di Home Assistant.
 
-Per questi file il pannello prepara anteprime. Prima di applicare tramite HA, salva i file e verifica il piano. Quando ASM sostituisce un file esistente, ne salva una copia. Per recuperarlo, cerca `backup_path` nel report di esecuzione. Conserva il file attuale, ripristina la copia e verifica la configurazione. Un file creato da zero non ha una versione precedente.
+Per l’esposizione apri **Mostra le modifiche ad alexa.yaml**. Controlla la riga indicata, riporta a mano le aggiunte e le rimozioni, verifica la configurazione in HA e ripeti l’analisi. Anche le variazioni di `room_name_map` in `configuration.yaml` sono manuali.
+
+Solo le due regole di ASM possono essere salvate con i servizi dedicati. Prima di sostituire un file esistente ASM ne salva una copia. Per recuperarla cerca `backup_path` nel report.
 
 ### Chiamate dirette da Home Assistant
 
@@ -317,11 +314,11 @@ L'impronta `expected_source_hash` consente di verificare il piano per `apply_pol
 
 ### Pannello assente o accesso negato
 
-Verifica di essere amministratore, che AMP sia installato e che ASM sia attivo. Se l'integrazione non si carica, esamina i log di avvio in HA. Quando l'ultima configurazione viene disabilitata il pannello può restituire un errore 404.
+Controlla i permessi di amministratore e i log di avvio di ASM. Se usi altre integrazioni che dipendono da `alexapy`, verifica le versioni richieste. Se disabiliti l’ultima configurazione, il pannello può restituire un errore 404.
 
 ### Accesso ad Amazon scaduto
 
-Riapri Alexa Media Player, completa la richiesta di autenticazione e torna in **Casa**. Se Amazon limita le richieste, attendi prima di aggiornare l'elenco. Controlla che l'account attivo sia quello scelto in ASM.
+Apri Alexa Surface Manager, scegli **Riconfigura** e accedi di nuovo sullo stesso sito Amazon. Se Amazon limita le richieste, attendi prima di aggiornare l’elenco.
 
 ### Un pulsante manca o rimane disabilitato
 

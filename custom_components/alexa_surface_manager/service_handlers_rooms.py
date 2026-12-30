@@ -284,7 +284,7 @@ async def audit_alexa_to_ha(hass: HomeAssistant, ctx: RoomsHandlerContext, call:
     include_external = bool(call.data.get("include_external", True))
     ignore_policy = await hass.async_add_executor_job(
         ctx.load_ignore_policy,
-        client.config_path.resolve(),
+        client.config_path,
         call.data.get(CONF_IGNORE_PATH),
     )
     report = {
@@ -326,7 +326,7 @@ async def build_room_sync_plan(hass: HomeAssistant, ctx: RoomsHandlerContext, ca
     include_empty_groups = bool(call.data.get("include_empty_groups", False))
     ignore_policy = await hass.async_add_executor_job(
         ctx.load_ignore_policy,
-        client.config_path.resolve(),
+        client.config_path,
         call.data.get(CONF_IGNORE_PATH),
     )
     audit = {
@@ -381,7 +381,7 @@ async def build_room_assignment_editor(hass: HomeAssistant, ctx: RoomsHandlerCon
     manufacturer = str(call.data.get("manufacturer") or ("Home Assistant" if not include_external else ""))
     ignore_policy = await hass.async_add_executor_job(
         ctx.load_ignore_policy,
-        client.config_path.resolve(),
+        client.config_path,
         call.data.get(CONF_IGNORE_PATH),
     )
     audit = {

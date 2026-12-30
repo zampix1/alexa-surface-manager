@@ -1,16 +1,13 @@
 # Usare Alexa Surface Manager
 
-Prima installazione? Segui il [manuale](MANUALE_UTENTE_IT.md#installazione-con-marketplace)
-per scegliere tra Marketplace e ZIP e verificare la versione installata.
-La [0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0)
-è la prima versione ordinaria. Per l'installazione manuale scarica
-[lo ZIP dell'integrazione](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/alexa_surface_manager-0.1.0.zip)
-e controlla la sua impronta in [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/SHA256SUMS.txt).
+Questa guida descrive il candidato locale **0.2.0-beta.1**. Per collegare
+Amazon consulta il [manuale](MANUALE_UTENTE_IT.md#3-collegare-laccount-giusto).
+Per la [0.1.0 pubblicata](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/docs/USO_QUOTIDIANO_IT.md)
+usa la guida della versione installata.
 
 ASM aiuta a confrontare ciò che esiste in Home Assistant con ciò che Alexa
 conosce, individuare una differenza e preparare una correzione. Parti
-da **Casa** nella versione `0.1.0` o nella beta.3. Se usi ancora la beta.2,
-parti da **Panoramica**.
+da **Casa**.
 Per controllare una luce bastano i primi tre passi qui sotto.
 
 ## Vista guidata
@@ -18,20 +15,10 @@ Per controllare una luce bastano i primi tre passi qui sotto.
 Al primo accesso si parte da **Casa**. Puoi passare
 alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
 Il browser ricorda la tua scelta se consente il salvataggio locale.
-Se hai ancora la beta.2, aggiorna ASM per usare la vista guidata.
-Per passare dalla beta.3 alla `0.1.0` conserva la configurazione e gli
-abbinamenti. Disattiva le versioni preliminari nella scheda di ASM
-del Marketplace e apri **Impostazioni → Aggiornamenti**. Se l'offerta
-manca, aggiorna le informazioni del repository.
-
-**Come capisco se l'aggiornamento è terminato?** La beta.3 e la 0.1.0
-mostrano lo stesso pannello. Dopo il download riavvia Home Assistant
-anche se la notifica è già sparita. Controlla che il Marketplace mostri
-la 0.1.0 installata e che non richieda più il riavvio. Riapri ASM.
-Se compare **Vista guidata**, selezionala per tornare a **Casa**.
-Aggiorna l'inventario prima di preparare modifiche. I report salvati
-prima del riavvio restano consultabili come storico.
-Vedi la [prova di aggiornamento dalla beta.3](MATRICE_SERVIZI_14A_IT.md#fase-25d).
+Dopo un aggiornamento riavvia Home Assistant. Se provieni dalla 0.1.0,
+apri ASM in **Dispositivi e servizi**, scegli **Riconfigura** e collega
+Amazon. Verifica la versione caricata e aggiorna l’inventario. I report
+salvati prima del riavvio restano consultabili come storico.
 
 [Primo accesso](screenshots/first-use.png) · [Scheda dispositivo](screenshots/device-card.png) · [Ultime attività](screenshots/activity.png)
 
@@ -112,8 +99,8 @@ propone nel modulo.
    funzioni. Puoi digitare gli ID se mancano nell'elenco. Controlla sempre
    l'abbinamento fisico.
 2. Controlla luminosità, temperatura del bianco e colore. **Da verificare**
-   indica dati mancanti o una luce indisponibile. Usa il template Matter
-   con una lampadina registrata da Matter. Per il template standard verifica
+   indica dati mancanti o una luce indisponibile. Per le lampadine Matter
+   puoi usare gli stati di Home Assistant. Per il template standard verifica
    gli script elencati nel modulo. Per una lampadina singola di un’altra
    integrazione puoi usare [la verifica tramite HA](#verifica-tramite-home-assistant).
    Se cambi lampadina e poi torni alla precedente, ritrovi le scelte
@@ -170,13 +157,12 @@ effettivamente aggiunto, torna in **Casa** e rileggi i dispositivi.
 Usa un account amministratore di Home Assistant. Anche un'installazione di
 prova può modificare i gruppi di casa se usa lo stesso account Amazon.
 
-1. **Scegli l'account.** Installa Alexa Media Player (AMP) e accedi ad Amazon.
-   Quando aggiungi ASM, il modulo propone l'unico account idoneo. Se AMP è
-   installato senza account, puoi completare la configurazione locale di ASM.
-   Puoi lasciare **Avanzate** chiuso.
+1. **Collega Amazon.** Scegli il sito Amazon in ASM, accedi nella nuova
+   scheda e incolla l’indirizzo finale nel modulo di ASM entro dieci minuti.
+   Per uscire dalla modalità locale usa **Riconfigura**.
 2. **Leggi dispositivi e stanze** in **Casa** o nella **Panoramica** classica. ASM verifica l'accesso se
    necessario e salva in locale i nomi e le assegnazioni. Una sessione scaduta
-   richiede un nuovo accesso in AMP. Se Amazon limita le richieste, attendi
+   richiede un nuovo accesso in ASM. Se Amazon limita le richieste, attendi
    prima di riprovare. Dopo un riavvio ripeti la lettura per avere dati attuali.
 3. **Confronta con Home Assistant** rilegge Alexa e controlla le assegnazioni.
    Puoi già esplorare il catalogo prima di eseguire il confronto. Per pubblicare
@@ -389,8 +375,8 @@ fonti, da sola, certifica tutte le 60 funzioni o tutti i comandi vocali.
 
 - La ricerca dei dispositivi usa un’interfaccia privata di Amazon. Verifica
   l’adozione con un nuovo inventario dopo ogni tentativo.
-- Con una skill configurata è disponibile anche l’invio mirato di un evento
-  `AddOrUpdateReport`. La ricezione dell’evento non dimostra l’adozione.
+- Per pubblicare un dispositivo usa la tua integrazione Smart Home. Poi
+  rileggi il catalogo con ASM e verifica che compaia una sola volta.
 - Consulta la [revisione del pannello](VERIFICA_PANNELLO_IT.md#fase-22a).
   La coda conserva la selezione. Dopo un ricaricamento ripeti l'anteprima.
 - Proposte di area diventate obsolete, nomi di area ambigui e alcuni passaggi
@@ -441,10 +427,9 @@ va nei dati del servizio. Il campo di conferma della coda accetta solo `EXECUTE`
    **Scegli le entità**. Indica il relè, la lampadina e un nuovo identificativo
    per la luce unica. Se parti da una luce composta esistente, seleziona
    la lampadina fisica che riceve corrente dal relè.
-2. Scegli **Con gli script di Home Assistant** se li hai predisposti. Per una
-   lampadina Matter registrata puoi usare **Matter con verifica dei comandi**
-   (`verified_matter`). Per una lampadina registrata da un'altra integrazione
-   scegli **ASM con verifica tramite Home Assistant** (`ha_state`).
+2. Seleziona **ASM con verifica tramite Home Assistant** (`ha_state`).
+   Anche le regole Matter precedenti (`verified_matter`) usano gli stati
+   riportati da HA. Se hai già predisposto gli script, puoi mantenerli.
 3. Lascia vuote le funzioni per il rilevamento automatico. Per il bianco
    regolabile seleziona luminosità e temperatura. Aggiungi il colore solo
    se la lampadina lo supporta.
@@ -474,7 +459,7 @@ solo l'ultimo riscontro osservato a ogni lettura per quell'abbinamento.
 Al riavvio o alla riconfigurazione la memoria si azzera. Se la lampadina
 è già irraggiungibile alla prima lettura, lo storico può essere vuoto.
 Se la lettura segnala un errore nelle regole, controlla il file nella
-cartella dei report e premi di nuovo **Aggiorna stato**. Se una luce
+cartella fissa `alexa_surface_manager/` e premi di nuovo **Aggiorna stato**. Se una luce
 è scomparsa dopo la modifica del file, verifica che sia ancora abbinata.
 Il pannello non interroga periodicamente i dispositivi. Una segnalazione
 HA, anche recente, da sola non misura la luce emessa.
@@ -486,7 +471,7 @@ Se Alexa chiede 7000 K per il bianco freddo e la lampadina arriva a
 Una richiesta di 2200 K su una lampadina che parte da 2700 K diventa
 2700 K. I valori già compresi nell'intervallo restano invariati.
 
-I nuovi template con verifica tramite Home Assistant o Matter leggono
+I nuovi template con verifica tramite Home Assistant leggono
 il minimo e il massimo dichiarati dalla lampadina a ogni comando.
 Se manca un limite o la coppia è incoerente, il template passa il
 valore originale al controller per i controlli previsti. Le chiamate
@@ -502,7 +487,7 @@ L'aggiornamento di ASM da solo lascia invariati i file già creati.
 ### Verifica tramite Home Assistant
 
 Seleziona **ASM con verifica tramite Home Assistant** per una lampadina
-registrata, per esempio da Tuya, ZHA o MQTT. Per il solo bianco regolabile
+registrata, per esempio da Matter, Tuya, ZHA o MQTT. Per il solo bianco regolabile
 seleziona **Luminosità** e **Temperatura del bianco** e lascia **Colore**
 deselezionato. Lasciare tutte le caselle vuote riattiva il rilevamento
 automatico delle funzioni.
@@ -539,7 +524,7 @@ a togliere l’alimentazione e segnala se ha potuto verificare solo il relè.
    che gestiscono esclusivamente Matter.
 2. **Annota le dipendenze.** Controlla l'ID e il `unique_id` della luce
    composta, il canale del relè, la piattaforma della lampadina e la
-   cartella dei dati di ASM. Una lampadina senza corrente può risultare
+   cartella `alexa_surface_manager/`. Una lampadina senza corrente può risultare
    indisponibile. Leggi il registro e lo storico senza azionare la luce.
 3. **Prepara due copie locali.** Salva il package e la regola originali.
    Adatta il template generato conservando gli identificativi esistenti.
@@ -562,9 +547,9 @@ Una sola entità gestisce accensione, luminosità, bianco e colore.
 La relazione fra master, relè e lampadina deve essere registrata nella policy
 semantica e il template generato deve essere applicato prima dell'uso.
 
-Dopo aver ridato alimentazione, il sistema verifica che la lampadina risponda
-realmente. Se il colore riportato resta vecchio, rilegge i valori interessati.
-Per entrambi i controller, se il relè è irraggiungibile o il suo stato
+Anche in modalità Matter il riscontro proviene da HA. Se il colore resta
+quello precedente, verifica la luce fisica e lo stato mostrato da HA.
+ASM non corregge la cache del dispositivo. Se il relè è irraggiungibile o il suo stato
 è stimato o ripristinato, ASM interrompe la richiesta di accensione.
 Controlla il relè in HA prima di riprovare. Con un abbinamento valido
 puoi ancora chiedere lo spegnimento. Se ASM conferma soltanto il taglio

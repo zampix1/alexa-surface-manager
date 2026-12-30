@@ -1,6 +1,6 @@
 # Riferimento dei servizi — Alexa Surface Manager
 
-> **Versione 0.1.0.** I 60 servizi, i 253 campi e le conferme richieste sono gli stessi della beta.3. Se usi ancora la beta.2, aggiorna ASM per verificare le luci composte tramite gli stati di Home Assistant. Per iniziare dal pannello segui il [manuale utente](MANUALE_UTENTE_IT.md).
+> **Versione 0.2.0-beta.1.** Il candidato conserva i 60 servizi e i 253 campi. Cambiano l’accesso ad Amazon, il controllo delle luci, i percorsi delle regole e le operazioni YAML. Per iniziare segui il [manuale utente](MANUALE_UTENTE_IT.md).
 
 > Le [prove del pannello](VERIFICA_PANNELLO_IT.md) e la [matrice dei comandi](MATRICE_COMANDI_IT.md) distinguono i controlli simulati dalle operazioni verificate. Consulta anche il [contratto di installazione](INSTALLATION_CONTRACT.md) e la [guida alla migrazione](../MIGRATION.md).
 
@@ -25,8 +25,8 @@ Per una chiamata diretta usa **Strumenti per sviluppatori → Azioni** in Home A
 |---|---|---|
 | **RO** | **0** | Lettura senza creazione di file |
 | **LW** | **25** | Raccoglie dati o legge risultati e salva un report locale |
-| **PX** | **18** | Prepara un piano o un'anteprima senza applicare le proposte |
-| **MUT** | **17** | Può cambiare Alexa, HA o file di configurazione oppure eliminare report |
+| **PX** | **19** | Prepara un piano o un'anteprima senza applicare le proposte |
+| **MUT** | **16** | Può cambiare Alexa, HA o regole di ASM oppure eliminare report |
 | **Totale** | **60** | |
 
 Nel pannello «sola lettura» riguarda dispositivi e configurazione. ASM può salvare sul disco un report anche durante una verifica. I servizi locali possono richiedere risultati ottenuti prima da Alexa.
@@ -36,11 +36,11 @@ Nel pannello «sola lettura» riguarda dispositivi e configurazione. ASM può sa
 - **Esecuzione.** Tutti i servizi MUT partono con `execute: false`. Se lo schema accetta `confirm`, anche questo valore parte da `false`. La matrice finale riassume i requisiti.
 - **Conferma.** Per rinominare, aggiungere o togliere un membro e per `rollback_apply_report` il servizio diretto accetta `execute` senza `confirm`. Verifica prima l'anteprima.
 - **Impronta.** `expected_source_hash` è facoltativo per `apply_policy`, `apply_alexa_yaml_plan` e i piani ordinari di `apply_repair_plan`. È obbligatorio per eseguire `physical_changes`. Se lo SHA-256 fornito è errato, l'API REST di HA risponde con HTTP 400 prima della modifica.
-- **Backup.** Prima di sovrascrivere un file protetto, ASM salva una copia univoca `.bak_...` con gli stessi byte. Il ripristino è manuale. Un file creato da zero non ha una copia precedente.
+- **File di configurazione.** ASM genera le modifiche a `alexa.yaml` e alle associazioni in `configuration.yaml` per il confronto manuale. I soli file di regole che può sostituire sono `alexa_surface_manager/ignore.yaml` e `alexa_surface_manager/semantic_devices.yaml`. La cartella dei report non modifica questi percorsi.
 
 ## 4. Autorizzazioni e conferma
 
-Il pannello e le chiamate dei servizi con un utente HA richiedono un amministratore attivo. I contesti interni di Home Assistant senza utente restano utilizzabili dalle automazioni. Un contesto mancante viene rifiutato. Alexa Media Player (AMP) deve identificare un solo account.
+Il pannello e le chiamate dei servizi con un utente HA richiedono un amministratore attivo. I contesti interni di Home Assistant senza utente restano utilizzabili dalle automazioni. Un contesto mancante viene rifiutato. Per le azioni su Alexa collega un account Amazon nelle impostazioni di ASM.
 
 **Dal pannello.** Cerca un dispositivo in **Casa** o **Dispositivi**. **Nomi o alias in comune** aiuta a distinguere due omonimi. Apri **Modifica nome o stanza su Alexa**. Il pannello prepara una proposta con `build_rename_advisor` o `build_room_membership_editor`. Il parametro `device_change` appartiene al pannello. Omettilo quando prepari la chiamata HA. Per un gruppo usa **Stanze → Rinomina un gruppo Alexa**.
 
@@ -70,7 +70,7 @@ Il pannello e le chiamate dei servizi con un utente HA richiedono un amministrat
 ### `check_alexa_session` — Verifica il collegamento con Alexa
 
 - **Classe:** LW · lettura Alexa · report.
-- Controlla se Alexa Media Player riesce a leggere l'account Amazon. Se la sessione è scaduta, rinnova l'accesso in AMP e riprova prima di leggere il catalogo.
+- Controlla se ASM riesce a leggere l’account Amazon collegato. Se la sessione è scaduta, usa **Riconfigura** in ASM. Se Amazon limita le richieste, attendi prima di riprovare.
 
 ```yaml
 service: alexa_surface_manager.check_alexa_session
@@ -379,13 +379,13 @@ data:
 service: alexa_surface_manager.render_alexa_yaml
 ```
 
-### `apply_alexa_yaml_plan` — Simula la scrittura di alexa.yaml
+### `apply_alexa_yaml_plan` — Mostra le modifiche ad alexa.yaml
 
-- **Classe:** **MUT** · anteprima predefinita · file di esposizione.
+- **Classe:** **PX** · anteprima predefinita e unica modalità disponibile. Il nome storico resta per compatibilità.
 - Se non scegli il percorso, usa il piano più recente tra `build_approved_yaml_plan` e `build_alexa_yaml_plan`. Se ometti `yaml_path` controlla la destinazione del piano. In assenza di destinazione ASM usa `alexa.yaml`.
-- Con `actions` vuoto ASM usa `safe_actions`. Le `manual_review_actions` possono essere simulate. Per eseguirle genera prima un piano approvato. Rivedi le differenze e `recommended_expected_source_hash`, poi verifica con `audit_alexa_yaml`. Per il recupero usa il file indicato da `backup_path`.
+- Con `actions` vuoto ASM usa `safe_actions`. Esamina le differenze in `unified_diff`, modifica manualmente solo le righe necessarie, controlla la configurazione in HA e ripeti `audit_alexa_yaml`. I numeri di riga si riferiscono al file letto al momento del confronto.
 - **Campi.** `plan_path`, `report_path`, `expected_source_hash`, `yaml_path` (`""`), `actions` (`[]`), `max_actions` (`10`).
-- **Esecuzione diretta.** `execute: true` e `confirm: true`.
+- **Compatibilità.** `execute: true` restituisce `BLOCKED`, anche con `confirm: true`. Non vengono scritti né il file né un backup.
 
 ```yaml
 # Anteprima del piano selezionato
@@ -531,7 +531,7 @@ service: alexa_surface_manager.build_master_feature_wizard
 
 - **Classe:** PX · dati locali · piano o anteprima.
 - Indica tre ID distinti per la luce virtuale, il relè di alimentazione e la lampadina. **Genera anteprima YAML** prepara il codice della luce, il collegamento dei componenti e l'esposizione ad Alexa. L'installazione dei tre frammenti resta manuale.
-- **Scelta del controllo.** Usa `ha_state: true` per una singola lampadina registrata da un'integrazione diversa da Matter. Il piano registra l'integrazione in `ha_state_platform`. Per una lampadina Matter usa `verified_matter: true`. Le due opzioni si escludono. Se entrambe sono disattivate, il modello richiede gli script di controllo.
+- **Scelta del controllo.** Usa `ha_state: true` per una lampadina fisica registrata in HA, inclusa Matter. Il piano registra la piattaforma in `ha_state_platform`. Se usi la precedente opzione `verified_matter`, lascia `ha_state` disabilitato. Entrambe leggono gli stati di Home Assistant.
 - **Bianco regolabile.** L'esempio abilita luminosità e temperatura del bianco senza i comandi RGB. Una lista `supported_features` vuota attiva il rilevamento automatico. Controlla che le singole componenti non siano già esposte ad Alexa.
 - **Limiti del bianco.** I nuovi modelli con verifica HA o Matter rileggono i limiti della lampadina a ogni regolazione. Se la luce supporta da 2700 a 5000 K, una richiesta di 6500 K diventa 5000 K. In assenza di due limiti validi, il modello lascia la richiesta al controllo del servizio. I valori predefiniti del cursore valgono solo per la visualizzazione.
 - **Luce esistente.** L'aggiornamento di ASM conserva il vecchio YAML. Per adottare le nuove azioni, salva una copia e confronta l'anteprima con il modello installato. Mantieni gli identificativi della luce e aggiorna la regola esistente senza duplicarla.
@@ -629,6 +629,7 @@ data:
 ### `prune_reports` — Mostra quali report verrebbero rimossi
 
 - **Classe:** **MUT** · anteprima predefinita · eliminazione dei report.
+- La cancellazione è limitata a `alexa_surface_manager/` e alle sue sottocartelle. Le altre cartelle dei report consentono solo l’anteprima.
 - Per ogni prefisso conserva almeno `keep_latest` file e quelli entro gli ultimi `keep_days` giorni. Un file può essere rimosso solo oltre entrambi i limiti. Un elenco vuoto di `prefixes` comprende tutti i prefissi gestiti.
 - Indica almeno un file da conservare e un numero di giorni non negativo. Controlla le righe dell'anteprima e salva a parte i report che servono per il recupero. L'eliminazione non è reversibile.
 - **Campi.** `keep_latest` (`5`), `keep_days` (`14`), `prefixes` (`[]`).
@@ -818,24 +819,24 @@ data:
 
 ### `control_master_light` — Controllo verificato della luce composta
 
-- **Funzione.** Gestisce una luce con alimentazione separata tramite Matter o gli stati di Home Assistant. Non aggiunge un pulsante agli strumenti avanzati.
+- **Funzione.** Gestisce una luce con alimentazione separata tramite le azioni e gli stati di Home Assistant. Il servizio è riservato ai modelli delle luci composte.
 - **Classe:** **MUT** · comandi HA · nessun file · evento `alexa_surface_manager_master_control` con esito.
-- **Campi obbligatori.** `master_entity`, `power_entity`, `feature_entity`, `operation` (`turn_on` oppure `turn_off`). Per Matter, ASM individua automaticamente nodo ed endpoint.
-- **Prerequisiti anche in anteprima.** Dichiara un solo abbinamento tra luce master, relè e lampadina in `semantic_devices.yaml`. Tutte le entità devono esistere. In assenza di `ha_state_platform` serve una lampadina Matter. Se presente, l’integrazione indicata deve coincidere con quella della lampadina registrata. Sono esclusi gruppi, template e Matter in questa modalità.
+- **Campi obbligatori.** `master_entity`, `power_entity`, `feature_entity`, `operation` (`turn_on` oppure `turn_off`).
+- **Prerequisiti anche in anteprima.** Dichiara un solo abbinamento tra luce master, relè e lampadina in `alexa_surface_manager/semantic_devices.yaml`. Senza `ha_state_platform` serve una lampadina Matter. Se presente, l’integrazione indicata deve coincidere con quella della lampadina registrata. Gruppi e template sono esclusi.
 - **Parametri per `turn_on`.** Puoi indicare `brightness` (1-255) e al massimo uno tra `color_temp_kelvin`, `hs_color` e `rgb_color`. Per `turn_off` ometti tutti e quattro i parametri.
 - **Capacità della lampadina.** Le funzioni richieste devono figurare nella regola. Quando HA indica le modalità supportate, il controller rifiuta quelle incompatibili anche in anteprima. Una chiamata diretta deve rispettare i limiti in kelvin dichiarati dalla lampadina. Oltre il margine di arrotondamento, ASM restituisce `temperature_out_of_range`. Solo l'azione `set_temperature` dei nuovi modelli HA e Matter adatta la richiesta prima dell'invio.
 - **Esecuzione diretta.** Anteprima per impostazione predefinita. Esecuzione solo con `execute: true` e `confirm: true`. Non accetta `output_dir`, percorsi, nodo o endpoint.
 - **Alimentazione.** In entrambe le modalità uno stato del relè assente, stimato o ripristinato blocca l'accensione con `power_unavailable`. Con un abbinamento valido resta possibile chiedere lo spegnimento. Se il relè non lo conferma, verifica la lampada sul posto.
 - **Accensione tramite HA.** ASM attende fino a 25 secondi un dato della lampadina successivo all'accensione del relè. Se manca, segnala `readiness_timeout`. Dopo il comando attende fino a 6 secondi un nuovo stato che confermi tutte le regolazioni richieste. Se manca, segnala `ha_feedback_timeout`. Il relè può restare acceso. ASM accetta una nuova stima della lampadina e scarta gli stati ripristinati.
 - **Verifica dal pannello.** In **Dispositivi → Stato delle luci composte**, premi **Aggiorna stato**. La lettura non esegue il servizio. A relè spento, un valore «accesa» rimane solo come ultimo stato noto. Al ritorno della corrente serve un nuovo riscontro. Il pannello distingue le stime dagli stati comunicati e conserva in memoria l'ultimo riscontro osservato fino alla riconfigurazione o al riavvio.
-- **Accensione Matter.** Dopo il ritorno dell’alimentazione o se la lampadina è indisponibile a relè acceso, ASM attende la risposta Matter prima di inviare il comando. Con `brightness` controlla sia lo stato sia il livello. Le richieste per la stessa coppia sono eseguite in sequenza. Se una richiesta interrompe la riconnessione, quella successiva deve completare il controllo.
-- **Verifica.** ASM controlla lo stato finale del relè e le proprietà richieste alla lampadina. Se il colore RGB o HS oppure la luminosità all’avvio risultano discordanti, può effettuare una seconda lettura entro lo stesso limite di tempo. Se la discordanza persiste, segnala un errore. Nessun comando viene ripetuto automaticamente.
+- **Accensione Matter.** ASM aspetta che Home Assistant riporti uno stato utilizzabile. Non interroga direttamente il nodo Matter.
+- **Verifica.** Una risposta coerente in HA non garantisce il risultato fisico. Se i valori restano discordanti controlla l’integrazione della lampadina prima di riprovare.
 - **Esiti.** L’evento distingue `preview`, `on`, `off`, `superseded` (richiesta superata da una più recente), `power_only_off` e `failed`. Se la lampadina è irraggiungibile ma il relè risulta spento dopo il comando, `power_only_off` segnala con un avviso che è stato verificato solo il taglio dell’alimentazione. La verifica si basa sugli stati riferiti dai dispositivi.
-- **Compatibilità Matter.** Richiede integrazione Matter attiva e API client riconoscibili. In caso di incompatibilità rifiuta l'operazione prima di comandare. Le altre luci composte mantengono il percorso precedente finché non vengono convertite esplicitamente.
+- **Compatibilità Matter.** Per le vecchie regole il registro HA deve identificare una lampadina Matter. Confronta la regola e le entità se il controller rifiuta l’abbinamento.
 
 ---
 
-# Matrice di sicurezza delle mutazioni (17 servizi MUT)
+# Matrice di sicurezza (16 servizi MUT e un’anteprima storica)
 
 | Servizio | Bersaglio | Anteprima | execute | confirm | EXECUTE pannello | hash | backup auto | rollback | Irreversibile |
 |---|---|---|---|---|---|---|---|---|---|
@@ -843,7 +844,7 @@ data:
 | `start_discovery` | Alexa (Amazon) | sì | sì | **sì** | — | no | no | **no** | **sì** (Amazon) |
 | `sync_rooms_from_ha_areas` | Alexa (appartenenza ADD/REMOVE) | sì | sì | **sì** | — | no | no | ripristino manuale | no |
 | `apply_ha_area_suggestions` | **HA** (area entità o dispositivo) | sì | sì | **sì** | — | no | no | `rollback_apply_report` | no |
-| `apply_alexa_yaml_plan` | file `alexa.yaml` | sì | sì | **sì** | — | **opzionale** | se esiste | manuale dal backup | no |
+| `apply_alexa_yaml_plan` | confronto manuale | sì | bloccato | nessun effetto | — | **opzionale** | no | modifica manuale | no |
 | `apply_policy` | file `ignore.yaml` | sì | sì | **sì** | — | **opzionale** | se esiste | manuale dal backup | no |
 | `apply_semantic_policy` | file `semantic_devices.yaml` | sì | sì | **sì** | — | **no** | se esiste | manuale dal backup | no |
 | `apply_repair_plan` | Alexa o HA | sì | sì | **sì** | — | vedi nota | secondo l'azione | solo azioni reversibili | eliminazioni |
@@ -859,7 +860,7 @@ data:
 
 **Nota sull'impronta.** `expected_source_hash` è facoltativo per `apply_policy`, `apply_alexa_yaml_plan` e i piani ordinari di `apply_repair_plan`. Per le correzioni fisiche specifica `sections: [physical_changes]` anche in anteprima. L'esecuzione richiede l'impronta. Un'impronta errata produce HTTP 400 via REST.
 
-**File protetti.** `apply_semantic_policy` non accetta l'impronta. I tre servizi che scrivono file protetti salvano una copia univoca dei byte originali prima di sovrascrivere il file. Per il ripristino manuale usa `backup_path`.
+**File protetti.** `apply_semantic_policy` non accetta l’impronta. I due servizi che salvano le regole di ASM conservano una copia univoca dei byte originali prima di sostituire un file esistente. Per il ripristino manuale usa `backup_path`.
 
 **Aree e stanze.** `rollback_apply_report` può ripristinare l'area di un'entità o di un dispositivo dal report eseguito di `apply_ha_area_suggestions`. Verifica e approva prima l'anteprima. Per eseguire usa una chiamata diretta con `execute: true`, senza `confirm`. La sincronizzazione delle stanze modifica le appartenenze Alexa e richiede un recupero manuale.
 

@@ -10,7 +10,14 @@ what Home Assistant exposes and what Alexa has actually added.
 ASM began on **4 July 2026** as a way to check why an Echo might control
 the wrong light. The first public beta followed on **15 December 2026**.
 
-## First visit with 0.1.0
+> **0.2.0-beta.1 · unreleased candidate.** This checkout changes Amazon sign-in,
+> YAML editing and light control. The published **0.1.0** ZIP and Marketplace
+> release still use Alexa Media Player (AMP) credentials and can edit user
+> YAML. See the [0.1.0 instructions](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/README.md)
+> for that release. The [migration checklist](MIGRATION.md#upgrading-from-010)
+> covers the changes on this branch.
+
+## First visit
 
 After installing or updating, restart Home Assistant and check the
 installed version. Start with **Casa → Leggi dispositivi e stanze** to
@@ -118,9 +125,9 @@ disabled. In **Settings → Updates**, check that **Alexa Surface Manager**
 offers `0.1.0`. After updating, restart Home Assistant and refresh the
 inventory in **Casa**.
 
-The manual ZIP and the built-in Marketplace were tested on a separate
+The published 0.1.0 ZIP and the built-in Marketplace were tested on a separate
 Home Assistant OS 18.4 instance with Core 2026.12.2 and Alexa Media
-Player 5.24.1. Use one account. On a test instance missing your real
+Player 5.24.1. Those results cover the old sign-in path. On a test instance missing your real
 Home Assistant entities, review
 the inventory only. Reconciliation proposals could affect the shared account.
 
@@ -133,8 +140,7 @@ original catalog. On a temporary virtual device we also verified the other
 three [queue operations on Alexa](docs/MATRICE_SERVIZI_14A_IT.md#fase-14f).
 ASM renamed it, added it to one room, moved it to another and removed it
 from that room. We restored the name and removed all test objects.
-We also verified file writes, backup recovery, floor assignment and entity
-area rollback on the separate Home Assistant instance.
+Those tests predate the sign-in and YAML changes on this branch.
 
 **Manage a device.** In **Dispositivi**, open its card and choose
 **Modifica nome o stanza su Alexa**. The classic path is
@@ -163,26 +169,27 @@ covers this flow and its test scope.
 the selection before applying changes. `build_approved_policy_plan` requires
 one or more entries suggested by the policy editor. `build_approved_yaml_plan`
 requires each selected service and its full data to match a single proposal.
-Both reject empty or mismatched selections. The separate `apply_alexa_yaml_plan`
-uses the plan's safe actions when its filter is empty or omitted. Keep
-execution disabled while reviewing the diff. See the [60-service test
-matrix](docs/MATRICE_SERVIZI_14A_IT.md) for examples and verification limits.
+Both reject empty or mismatched selections. On this branch,
+`apply_alexa_yaml_plan` produces a diff for manual editing. Leave
+`execute` off. Back up your file, apply the reviewed lines yourself and
+validate the Home Assistant configuration. Check exposure again after
+restarting. The [service matrix](docs/MATRICE_SERVIZI_14A_IT.md) records
+the release tested in each trial.
 
 **Recovery.** Save the reviewed report and its SHA-256. A mismatch on
 `apply_alexa_yaml_plan`, `apply_policy` or `apply_repair_plan` returns HTTP
 400. Review the current source before retrying. The hash identifies the
-report. Check the target file separately. For an existing file, restore
-the exact backup recorded in `backup_path` manually. For an entity assigned
+report. Check the target file separately. For ASM policy files with a
+backup, restore the exact file in `backup_path` manually. For an entity assigned
 by `apply_ha_area_suggestions`, preview `rollback_apply_report` on the
 successful execution report. A stale assignment is skipped.
 
 ## Before installing
 
-- **Amazon access.** ASM reuses the authenticated session of Alexa Media Player
-  (AMP) for queries and explicitly requested changes. It has no separate Amazon
-  login. It reads AMP session material without updating AMP's session files.
-  Private Amazon interfaces may change without warning. Review the terms
-  applicable to your account before testing.
+- **Amazon access.** The development build has its own Amazon sign-in.
+  AMP is optional. When installing both, check that they require compatible
+  versions of `alexapy`. Private Amazon interfaces may change without warning.
+  Review the terms applicable to your account before testing.
 - **Access control.** Data, actions and user-initiated services require an
   active administrator. The iframe can load its static HTML anonymously.
   Trusted internal HA contexts can still run automations. Users with access
@@ -200,35 +207,42 @@ successful execution report. A stale assignment is skipped.
 
 ## Installation
 
-You need a Home Assistant administrator account and the Alexa Media
-Player (AMP) integration installed. You can set up ASM before signing
-in to AMP. To read or change Alexa data, sign in to one AMP account.
-Inventory and room analysis work without a custom skill, `alexa.yaml`
-or a policy file. The minimum Home Assistant version is still unverified.
+### Development build
 
-1. Install **Alexa Media Player** (`alexa_media`). If you plan to connect
-   later, leave the ASM account field empty.
-2. Download the [0.1.0 installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/alexa_surface_manager-0.1.0.zip)
-   and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/SHA256SUMS.txt).
-   Compare the ZIP's SHA-256 with its entry in that file. GitHub's
-   **Source code** archives include the entire repository.
-   Extract it and copy `custom_components/alexa_surface_manager/` into
-   `<config>/custom_components/`. Keep a single `custom_components` level.
-   Restart Home Assistant.
-3. Open **Settings → Devices & services → Add integration** and select
-   **Alexa Surface Manager**.
-4. Keep the optional settings at their defaults for the first check. Open
-   the **Alexa Surface Manager** sidebar panel as an administrator.
+Use an isolated Home Assistant instance and an administrator account.
+This branch has no published installer. The
+[installation contract](docs/INSTALLATION_CONTRACT.md#2-installation)
+explains how to test the code in this checkout.
 
-The integration supports one config entry. Configuration and setup alone do
-not contact Alexa or modify its inventory. See the [installation contract](docs/INSTALLATION_CONTRACT.md)
-for prerequisites, recovery and lifecycle details. If upgrading from a legacy
-domain, follow the [manual migration guide](MIGRATION.md) first.
+1. Back up Home Assistant. For a fresh test, copy the complete
+   `custom_components/alexa_surface_manager/` directory from this checkout
+   to `<config>/custom_components/`. Restart Home Assistant.
+2. Open **Settings → Devices & services → Add integration → Alexa Surface
+   Manager**. If the entry already exists, keep it and choose **Reconfigure**.
+3. At first setup choose **Local only** for saved reports or your Amazon site
+   to link one account. Follow the link and complete sign-in on Amazon.
+   Paste the full return URL from the browser address bar into the ASM
+   form. Keep this URL private, including its query string.
+4. Open **Alexa Surface Manager** from the sidebar. After linking, run the
+   [first check](#first-check) before preparing changes.
+
+A Smart Home skill, `alexa.yaml` and policy files are optional for inventory
+and room analysis. The minimum Home Assistant version is unverified.
+See [migration](MIGRATION.md) before updating an existing installation.
+
+### Published 0.1.0 ZIP
+
+This release requires Alexa Media Player. The procedure above for linking
+Amazon directly in ASM applies only to the development build.
+Download the [installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/alexa_surface_manager-0.1.0.zip)
+and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.1.0/SHA256SUMS.txt).
+Compare the ZIP's SHA-256 with its entry in that file and follow the
+[tagged installation guide](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/README.md#installation).
 
 ### Marketplace (HACS)
 
 Starting with Home Assistant 2026.11, [HACS is the built-in Marketplace](https://www.hacs.xyz/docs/marketplace/).
-Use these steps in place of copying the ZIP. Keep one installation method.
+These steps install **published 0.1.0**. Keep one installation method.
 
 1. Back up Home Assistant and install Alexa Media Player as described above.
 2. In **Settings → Marketplace → Add from link**, paste
@@ -265,8 +279,8 @@ panel uses local reports. The following actions read Alexa and save new
 reports locally.
 
 1. Choose **Leggi dispositivi e stanze**. ASM checks the session when
-   needed and reads the Alexa catalogue. If prompted, sign in through
-   Alexa Media Player (AMP) and try again.
+   needed and reads the Alexa catalogue. On the development build, use
+   **Reconfigure** in ASM if Amazon sign-in is required.
 2. Select **Confronta con Home Assistant** to compare group membership
    with Home Assistant areas. Publishing new entities requires a separate
    Smart Home connection. The comparison leaves both systems unchanged.
@@ -285,8 +299,8 @@ For a narrower check, use the two actions below.
 In **Developer tools → Actions**, run these actions in order with the default
 settings. Both query Alexa and write local reports without changing Alexa.
 
-1. `alexa_surface_manager.check_alexa_session` checks the AMP session.
-   If authorization fails, sign in again through AMP before continuing.
+1. `alexa_surface_manager.check_alexa_session` checks the session.
+   If authorization fails, restore access before continuing.
 2. `alexa_surface_manager.refresh_inventory` reads endpoints, groups and
    memberships. Check for query errors or incomplete results before
    interpreting a missing device as a configuration problem.
@@ -325,25 +339,25 @@ Only an observed command can establish how Alexa interpreted a spoken request.
 ## Known limits
 
 - **Discovery.** Group discovery through the private Amazon API can fail.
-  A separate, optional path uses a configured Home Assistant Smart Home
-  skill to send a targeted `AddOrUpdateReport` event for one eligible entity.
-  Event acceptance alone does not establish that the device appeared in
-  Alexa's inventory.
+  This branch removes targeted adoption through HA's Alexa integration.
+  After editing exposure, use your existing discovery process and refresh
+  ASM's inventory to check what actually appeared.
 - **Room plans.** Ambiguous area names, retired devices and missing room
   assignments can affect suggestions. Check each target before applying
   changes. Avoid unattended bulk changes.
-- **Account selection.** Use one enabled AMP account. The
-  setup form suggests the single available address. An explicit selection
-  must match one full email address, ignoring
-  case. Missing, disabled or ambiguous selections stop the operation.
-  Multi-account use remains untested end to end.
+- **Account selection.** Use one account. After linking, check that the
+  listed devices belong to the intended household before making changes.
+- **YAML edits.** ASM shows proposed changes to your Home Assistant files.
+  You decide which lines to add or remove. The only writable policies are
+  `ignore.yaml` and `semantic_devices.yaml` under `<config>/alexa_surface_manager/`.
+  Changing the reports folder leaves these paths fixed.
 - **Composite lights.** Select **Dispositivi → Abbina relè e lampadina**
   to pair a relay with a smart bulb. Review the three YAML
-  fragments before installing them manually. Use the existing scripts,
-  direct Matter verification or **ASM con verifica tramite Home Assistant**
-  for other registered bulbs. The latter waits for HA state reports. For
-  tunable white only, select brightness and white temperature explicitly.
-  New HA state and verified Matter templates adapt white presets to the
+  fragments before installing them manually. You can use existing scripts
+  or ASM with a registered bulb. All ASM controllers, including previous
+  Matter bindings, wait for Home Assistant state reports. For tunable
+  white only, select brightness and white temperature explicitly.
+  New ASM templates adapt white presets to the
   bulb's reported Kelvin range. To update an existing light, follow the
   [temperature guide](docs/USO_QUOTIDIANO_IT.md#quando-il-bianco-richiesto-supera-i-limiti-della-lampadina).
   The [virtual light checks](docs/MATRICE_SERVIZI_14A_IT.md#fase-23e)
@@ -361,7 +375,7 @@ Only an observed command can establish how Alexa interpreted a spoken request.
 
 ## Settings and removal
 
-Use **Configure** to change the account. In **Advanced** choose the report
+Use **Reconfigure** to link Amazon. In **Configure → Advanced** choose the report
 directory (default `alexa_surface_manager` under `<config>`) and map HA areas to
 Alexa rooms. The rows and the optional JSON field edit the same
 `room_name_map`. Use one representation at a time.
@@ -378,14 +392,16 @@ active. Remove the YAML declaration as well for a full uninstall.
 
 Remove the integration under **Settings → Devices & services**, remove
 `<config>/custom_components/alexa_surface_manager/` and restart Home Assistant.
-Reports and policies remain in the configured output directory. Review them
-before manual cleanup. Removing ASM leaves Alexa's inventory and your
-`alexa.yaml` in place.
+Reports and policies remain on disk. Review them before manual cleanup.
+Removing a linked entry attempts to revoke ASM's Amazon registration.
+If that fails, check your Amazon account. Alexa's inventory and your
+`alexa.yaml` remain in place.
 
 ## Documentation
 
-The Italian guides and PDFs cover `0.1.0`. The same panel and service
-examples work with [beta.3](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0-beta.3).
+The Italian guides and PDFs cover the development candidate. Screenshots
+still illustrate the 0.1.0 panel. See the [published guides](https://github.com/zampix1/alexa-surface-manager/tree/0.1.0/docs)
+for the current release.
 The catalog has 61 cards for 59 distinct services. Some
 services have more than one preset. The remaining service is the internal
 controller used by light templates.

@@ -1,57 +1,66 @@
-"""Targeted optional adoption uses core auth and never retries event writes."""
-from copy import deepcopy
+"""Retired physical actions must fail closed even in reviewed, pinned plans."""
+
+from datetime import datetime, timedelta, timezone
+import hashlib
 import importlib
-import sys
-from types import ModuleType, SimpleNamespace
+from pathlib import Path
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
-from test_c3_confirm_gating import fa
-from test_create_group_safety import GroupClient
-from test_mutation_selectors import complete
+from test_c3_confirm_gating import fa, FakeCall, _handlers, _make, _write_plan
 
-a = importlib.import_module("alexa_surface_manager.physical_adoption")
+p = importlib.import_module("alexa_surface_manager.physical_plan")
+LEGACY = {"type": "adopt_ha_entity", "entity_id": "light.example", "expected_name": "Example"}
+GROUP = {"type": "create_alexa_group", "group_name": "Example", "scope": "area"}
 
 
-class PhysicalAdoptionTest(unittest.TestCase):
-    def run_case(self, *, execute, status=202, exposed=True, error=None, supported=True):
-        client = GroupClient()
-        client.after = deepcopy(client.before)
-        client.after["endpoints"].append({"endpoint_id": "new-example", "entity_id": "light.example", "name": "Example", "manufacturer": "Home Assistant"})
-        hass = SimpleNamespace(states=SimpleNamespace(get=lambda entity: SimpleNamespace(state="off")))
-        config = SimpleNamespace(should_expose=lambda entity: exposed, entity_config={"light.example": {"name": "Example"}})
-        send = AsyncMock(side_effect=error, return_value=SimpleNamespace(status=status, release=Mock()))
-        entities = ModuleType("homeassistant.components.alexa.entities")
-        entities.ENTITY_ADAPTERS = {"light": object()} if supported else {}
-        state = ModuleType("homeassistant.components.alexa.state_report")
-        state.async_send_add_or_update_message = send
-        with patch.dict(sys.modules, {entities.__name__: entities, state.__name__: state}), patch.object(a, "_config", new=AsyncMock(return_value=config)):
-            result = complete(a.adopt_entity(hass, client, {"type": "adopt_ha_entity", "entity_id": "light.example", "expected_name": "Example"}, execute=execute))
-        return result, send
+def plan(*actions):
+    return {"physical_contract_version": 1,
+            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat(),
+            "physical_actions": [{"type": a["type"], "payload": a} for a in actions]}
 
-    def test_preview_does_not_send_event(self):
-        result, send = self.run_case(execute=False)
-        self.assertEqual(result["status"], "DRY_RUN")
-        send.assert_not_awaited()
 
-    def test_scoped_event_requires_observed_catalog_convergence(self):
-        result, send = self.run_case(execute=True)
-        self.assertTrue(result["ok"] and result["postconditions_verified"])
-        self.assertEqual(send.await_args.args[2], ["light.example"])
-        send.assert_awaited_once()
+class PhysicalAdoptionTest(unittest.IsolatedAsyncioTestCase):
+    async def test_only_supported_requests_reach_the_builder(self):
+        client = Mock(async_create_group=AsyncMock())
+        for request in (LEGACY, {"type": []}, {}, None):
+            with self.subTest(request=request), self.assertRaisesRegex(p.HomeAssistantError, "Unsupported"):
+                await p.build_physical_plan(None, client, [GROUP, request])
+        client.async_create_group.assert_not_awaited()
 
-    def test_nonaccepted_event_is_failure_without_retry(self):
-        result, send = self.run_case(execute=True, status=403)
-        self.assertFalse(result["ok"])
-        send.assert_awaited_once()
+    async def test_reject_entire_queued_plan_before_any_preview_or_write(self):
+        client = Mock(async_create_group=AsyncMock())
+        for execute in (False, True):
+            with self.subTest(execute=execute), self.assertRaisesRegex(p.HomeAssistantError, "Invalid physical"):
+                await p.apply_physical_plan(None, client, plan(GROUP, LEGACY), execute=execute, max_actions=2)
+        client.async_create_group.assert_not_awaited()
 
-    def test_timeout_is_uncertain_without_retry_or_private_error_text(self):
-        result, send = self.run_case(execute=True, error=TimeoutError("private token"))
-        self.assertFalse(result["ok"])
-        self.assertNotIn("private token", str(result))
-        send.assert_awaited_once()
+    async def test_legacy_action_cannot_be_smuggled_inside_a_group_payload(self):
+        for invalid in (LEGACY, None, [], {**GROUP, "scope": {}}, {**GROUP, "group_name": []}):
+            queued = plan(GROUP, GROUP)
+            queued["physical_actions"][1]["payload"] = invalid
+            client = Mock(async_create_group=AsyncMock())
+            with self.subTest(payload=invalid), self.assertRaises(p.HomeAssistantError):
+                await p.apply_physical_plan(None, client, queued, execute=True, max_actions=2)
+            client.async_create_group.assert_not_awaited()
 
-    def test_unsupported_or_excluded_targets_are_blocked(self):
-        for kwargs in ({"supported": False}, {"exposed": False}):
-            with self.assertRaises(a.HomeAssistantError):
-                self.run_case(execute=True, **kwargs)
+    async def test_reviewed_hash_and_confirmation_cannot_reenable_retired_action(self):
+        hass, client, directory, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
+        filename = _write_plan(directory, "build_repair_plan_physical.json", plan(GROUP, LEGACY))
+        client.async_create_group = AsyncMock()
+        call = FakeCall({"report_path": filename, "execute": True, "confirm": True,
+                         "sections": ["physical_changes"],
+                         "expected_source_hash": hashlib.sha256(Path(filename).read_bytes()).hexdigest()})
+        with self.assertRaisesRegex(p.HomeAssistantError, "Invalid physical"):
+            await _handlers(hass)[fa.SERVICE_APPLY_REPAIR_PLAN](call)
+        client.async_create_group.assert_not_awaited()
+
+    async def test_manual_yaml_step_blocks_mixed_execution_before_side_effects(self):
+        client = Mock(async_create_group=AsyncMock())
+        queued = plan({"type": "remove_room_mapping"}, GROUP)
+        with patch.object(p, "apply_mapping_action", new=AsyncMock()) as apply:
+            with self.assertRaisesRegex(p.HomeAssistantError, "manual_yaml_edit_required"):
+                await p.apply_physical_plan(None, client, queued, execute=True, max_actions=2)
+        apply.assert_not_awaited()
+        client.async_create_group.assert_not_awaited()

@@ -329,7 +329,7 @@ def semantic_models_from_policy_payload(payload: dict[str, Any], *, source_path:
         platform = entry.get("ha_state_platform", "")
         if "ha_state_platform" in entry and (
             not isinstance(platform, str) or not re.fullmatch(r"[a-z0-9_]+", platform)
-            or platform in {"matter", "template", "group"}
+            or platform in {"template", "group"}
         ):
             errors.append(f"Semantic policy {source_path} entry {entry_key} invalid ha_state_platform")
             continue

@@ -1,15 +1,14 @@
 {
   "domain": "alexa_surface_manager",
   "name": "Alexa Surface Manager",
-  "after_dependencies": ["alexa", "matter"],
   "categories": ["other_ecosystems"],
   "codeowners": ["@zampix1"],
   "config_flow": true,
-  "dependencies": ["alexa_media", "frontend", "http"],
+  "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/zampix1/alexa-surface-manager",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/zampix1/alexa-surface-manager/issues",
-  "requirements": [],
-  "version": "0.1.0"
+  "requirements": ["alexapy==1.42.0"],
+  "version": "0.2.0-beta.1"
 }

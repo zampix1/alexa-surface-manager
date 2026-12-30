@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable
 
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -77,12 +78,11 @@ async def build_autofix_plan(hass: HomeAssistant, ctx: PlanningHandlerContext, c
     output_dir = ctx.output_dir(hass, call)
     allow_delete_groups = bool(call.data.get("include_delete_groups", False))
 
-    repair_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_REPAIR_PLAN)
+    def read_repair_plan() -> tuple[Path, dict[str, Any]]:
+        repair_path = ctx.report_path_from_call(client, call, SERVICE_BUILD_REPAIR_PLAN)
+        return repair_path, _read_json_path(repair_path)
 
-    def read_repair_plan() -> dict[str, Any]:
-        return _read_json_path(repair_path)
-
-    repair_plan = await hass.async_add_executor_job(read_repair_plan)
+    repair_path, repair_plan = await hass.async_add_executor_job(read_repair_plan)
     inventory = await client.async_fetch_inventory()
     rooms = ctx.rooms_report_from_inventory(inventory)
     complex_audit = ctx.complex_device_policy_report(inventory)
