@@ -10,7 +10,6 @@ import time
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-import alexapy
 from homeassistant.exceptions import HomeAssistantError
 from yarl import URL
 
@@ -47,7 +46,14 @@ def login_url(flow: Any, market: str) -> str:
     return flow.oauth_url
 
 
-def supported_library() -> bool:
+async def async_library(hass: Any) -> Any:
+    """Load on first cloud use, after Core has resolved other integrations' requirements."""
+    from homeassistant.helpers.importlib import async_import_module
+
+    return await async_import_module(hass, "alexapy")
+
+
+def supported_library(alexapy: Any) -> bool:
     """A conflicting version must never fall back to another login method."""
     return all(hasattr(alexapy, api) for api in (
         "EnrollmentFlow", "TokenManager", "DeviceCredentials", "AuthTerminalError", "EnrollmentError",
@@ -108,7 +114,9 @@ class InvalidRedirect(ValueError):
     """The pasted URL was rejected locally, before contacting the provider."""
 
 
-async def async_register(hass: Any, flow: Any, pasted: str, *, market: str) -> dict[str, Any]:
+async def async_register(
+    hass: Any, flow: Any, pasted: str, *, market: str, alexapy: Any,
+) -> dict[str, Any]:
     """Accept only the redirect for this enrollment. Never request the pasted URL."""
     try:
         if flow.domain != enrollment_domain(market) or not isinstance(pasted, str) or len(pasted) > 16384:
@@ -135,7 +143,7 @@ async def async_register(hass: Any, flow: Any, pasted: str, *, market: str) -> d
     return auth
 
 
-def _manager(auth: Mapping[str, Any], *, regional: bool = False) -> Any:
+def _manager(alexapy: Any, auth: Mapping[str, Any], *, regional: bool = False) -> Any:
     """Use the issuer for device tokens and the selected marketplace for cookies."""
     domain = auth["domain"] if regional else enrollment_domain(auth["domain"])
     credentials = alexapy.DeviceCredentials(
@@ -152,9 +160,10 @@ async def async_revoke(hass: Any, auth: Any) -> bool:
     if not valid_auth(auth):
         return False
     try:
+        alexapy = await async_library(hass)
         with _transport(hass, auth["domain"]) as transport:
             async with asyncio.timeout(_TIMEOUT):
-                manager = _manager(auth)
+                manager = _manager(alexapy, auth)
                 await manager.async_refresh_access_token(transport)
                 return await manager.async_deregister(transport)
     except Exception:  # noqa: BLE001 - token errors can contain private details
@@ -203,13 +212,15 @@ class AmazonSessions:
         self._cookies: dict[str, str] = {}
         self._expires = 0.0
 
-    async def _refresh(self, hass: Any, auth: Mapping[str, Any], http: Any, origin: str) -> None:
+    async def _refresh(
+        self, hass: Any, alexapy: Any, auth: Mapping[str, Any], http: Any, origin: str,
+    ) -> None:
         domain = auth["domain"]
-        manager = _manager(auth)
+        manager = _manager(alexapy, auth)
         with _transport(hass, domain) as transport:
             await manager.async_refresh_access_token(transport)
             if enrollment_domain(domain) != domain:
-                manager = _manager(auth, regional=True)
+                manager = _manager(alexapy, auth, regional=True)
             received = await manager.async_exchange_cookies(transport)
         cookies = received.get(f".{domain}", {})
         if not any(k != "csrf" and v for k, v in cookies.items()):
@@ -229,7 +240,8 @@ class AmazonSessions:
         self._expires = time.monotonic() + _COOKIE_TTL
 
     async def open(self, hass: Any, auth: Mapping[str, Any], entry: Any) -> AmazonSession:
-        if not supported_library():
+        alexapy = await async_library(hass)
+        if not supported_library(alexapy):
             raise HomeAssistantError("Installed alexapy version does not support ASM sign-in")
         if not valid_auth(auth):
             raise HomeAssistantError("Alexa session unavailable: reconfigure Alexa Surface Manager")
@@ -239,7 +251,7 @@ class AmazonSessions:
             async with asyncio.timeout(_TIMEOUT), self._lock:
                 if time.monotonic() >= self._expires:
                     self.clear()
-                    await self._refresh(hass, auth, http, origin)
+                    await self._refresh(hass, alexapy, auth, http, origin)
                 else:
                     http.cookie_jar.update_cookies(self._cookies, URL(origin))
                 return AmazonSession(http, origin, self)

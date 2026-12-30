@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -98,6 +99,14 @@ def _mapping(obj: Any, attr: str) -> Mapping[str, Any]:
     return value if isinstance(value, Mapping) else {}
 
 
+def _loaded_alexapy_version() -> str | None:
+    """Report what Core actually imported, even after an in-place package change."""
+    version = getattr(sys.modules.get("alexapy"), "__version__", None)
+    if isinstance(version, str) and re.fullmatch(r"[0-9]{1,6}(?:[.][0-9]{1,6}){2}", version):
+        return version
+    return None
+
+
 async def async_get_config_entry_diagnostics(hass: "HomeAssistant", entry: "ConfigEntry") -> dict[str, Any]:
     """Return redacted diagnostics for a AlexaSurfaceManager config entry."""
     domain_data = hass.data.get(DOMAIN, {}) if isinstance(getattr(hass, "data", None), dict) else {}
@@ -112,7 +121,10 @@ async def async_get_config_entry_diagnostics(hass: "HomeAssistant", entry: "Conf
         return bool(options.get(name, entry_data.get(name)))
 
     return {
-        "integration": {"domain": DOMAIN, "name": _NAME, "version": _VERSION},
+        "integration": {
+            "domain": DOMAIN, "name": _NAME, "version": _VERSION,
+            "alexapy_loaded_version": _loaded_alexapy_version(),
+        },
         "entry": {
             "title": _scrub_str(str(getattr(entry, "title", "") or "")),
             "option_keys": sorted(str(k) for k in options),

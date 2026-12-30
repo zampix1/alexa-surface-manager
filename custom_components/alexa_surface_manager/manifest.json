@@ -9,6 +9,6 @@
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/zampix1/alexa-surface-manager/issues",
-  "requirements": ["alexapy==1.42.0"],
+  "requirements": ["alexapy>=1.40.0,<1.43.0"],
   "version": "0.2.0-beta.1"
 }

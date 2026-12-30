@@ -438,7 +438,7 @@ class IndependentEnrollmentTest(_TempConfigCase):
     def test_manifest_declares_direct_dependency(self) -> None:
         manifest = json.loads((COMPONENT_ROOT / "manifest.json").read_text(encoding="utf-8"))
         self.assertNotIn("alexa_media", manifest.get("dependencies", []))
-        self.assertIn("alexapy==1.42.0", manifest["requirements"])
+        self.assertIn("alexapy>=1.40.0,<1.43.0", manifest["requirements"])
 
     async def test_old_entries_do_not_gain_implicit_access(self) -> None:
         hass = FakeHass(str(self.config_dir))

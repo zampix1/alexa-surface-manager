@@ -70,7 +70,6 @@ class _StubDataUpdateCoordinator:
 
 def _install_stubs() -> None:
     _install("yarl", URL=type("URL", (), {}))
-    _install("alexapy", AlexaAPI=type("AlexaAPI", (), {}), AlexaLogin=type("AlexaLogin", (), {}))
 
     web = types.ModuleType("aiohttp.web")
     for attr in ("Response", "Request", "Application", "json_response", "HTTPFound"):

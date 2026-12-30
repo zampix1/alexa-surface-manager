@@ -187,8 +187,10 @@ successful execution report. A stale assignment is skipped.
 ## Before installing
 
 - **Amazon access.** The development build has its own Amazon sign-in.
-  AMP is optional. When installing both, check that they require compatible
-  versions of `alexapy`. Private Amazon interfaces may change without warning.
+  Alexa Media Player (AMP) is optional. The candidate accepts
+  `alexapy>=1.40.0,<1.43.0`, including the versions used by AMP 5.24.1
+  and 5.27.2. See [upgrading with AMP](MIGRATION.md#upgrading-from-010).
+  Private Amazon interfaces may change without warning.
   Review the terms applicable to your account before testing.
 - **Access control.** Data, actions and user-initiated services require an
   active administrator. The iframe can load its static HTML anonymously.

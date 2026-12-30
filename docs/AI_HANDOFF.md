@@ -13,10 +13,10 @@ The breaking changes warrant a minor version bump during 0.x.
 | Amazon access | Local mode by default on upgrade. ASM uses a dedicated Amazon registration, checks the account on renewal and keeps session cookies in memory. An invalid or expired redirect cannot replace an existing sign-in. |
 | Integration boundaries | Light and relay commands use HA states and services. A command waits for a new state report. Legacy Matter bindings retain registry checks. Targeted adoption is removed, including from old saved plans. |
 | File ownership | User YAML changes are manual. Explicit execution is blocked even with confirmation. Only two fixed ASM policy paths are writable. A legacy custom folder requires review before saving policies or operating composite lights. Report deletion is confined to the ASM directory. |
-| Dependencies | The manifest declares `alexapy==1.42.0` and no longer requires Alexa Media Player (AMP), Matter or Alexa. |
+| Dependencies | ASM declares `alexapy>=1.40.0,<1.43.0` directly. Alexa Media Player (AMP), Matter and Alexa are optional. |
 | Responsiveness | Report lookup, paths, metadata, parsing and writes run in executor jobs. Tests cover service handlers, panel reads, diagnostic reports, links and cleanup. |
 
-### Local checks
+### Initial local checks
 
 - On both Windows and Linux, 1,141 integration tests passed. Each system
   passed 69 of 70 repository tests. The permission test ran on Linux and
@@ -100,10 +100,48 @@ Both HA dependencies, frontend and HTTP, loaded. No AMP domain was active.
   carries a valid code. The revised dialog now explains the exact prefix
   and reminds users to paste the address only in ASM.
 
+### Phase 26I · Shared dependency and separate sign-ins
+
+**2026-12-30 · Core 2026.12.2.** ASM previously required `alexapy==1.42.0`.
+Both AMP releases below require an older version. The revised manifest
+lets Core select a single compatible installation. ASM uses the Home
+Assistant import helper on first Amazon use. Setup, local mode and
+diagnostics leave the library unloaded if no other integration needs it.
+
+| HA OS test with both entries enabled | alexapy on disk | alexapy in Core | Result |
+| --- | --- | --- | --- |
+| AMP 5.24.1 after switching back from 5.27.2 | 1.40.0 | 1.40.0 | Passed on first startup |
+| AMP 5.27.2 after upgrading from 5.24.1 | 1.41.0 | 1.41.0 | Passed on first startup |
+
+- With only the manifest changed, both entries reported loaded after the
+  upgrade, yet Core was still using 1.40.0 from memory. The deferred import
+  fixed that mismatch on a repeat upgrade. Check
+  `integration.alexapy_loaded_version` in ASM diagnostics after a session
+  check. This value comes from the running process.
+- Used unmodified AMP packages and separate Amazon registrations.
+  Verified a single installed distribution and all 45 packages in the
+  combined dependency tree, the 54 ASM files, 60 services, 253 fields,
+  and 19 diagnostic entity IDs. All active media players remained available.
+  The initial refresh dropped historical entries for AMP's virtual
+  `this_device`. The real Echo players were present.
+- Reloaded AMP alone. ASM kept its current session and inventory.
+  Reloaded ASM alone. The old reports became historical and a new session
+  check and full inventory succeeded without another sign-in. Both entry
+  IDs and the post-upgrade entity IDs were stable. The inventory comparison
+  found no structural changes. No playback or Alexa writes were requested.
+- In isolated Core without AMP, repeated setup, sign-in, session renewal,
+  catalog reads, reload and removal with real libraries and simulated HTTP
+  for 1.40.0, 1.40.1, 1.40.2, 1.40.3, 1.41.0 and 1.42.0. Versions outside
+  this list have not been tested. The live checks covered the two pairs above.
+- On both Windows and Linux, 1,153 integration tests passed. Each system
+  passed 69 repository tests with one platform-specific skip. The two
+  systems cover each other's skip. Updated the Italian guide and PDF.
+
 ### Before requesting review
 
 1. Test a fresh HA OS installation separately from this upgrade, then
-   coexistence with a compatible AMP version and a full rollback.
+   verify a full rollback. The standalone Core tests above used isolated
+   environments.
 2. Verify live revocation with a disposable registration. The current lab
    registration was retained. Revocation has only been simulated. Keep
    credentials, cookies and reports out of issues.

@@ -1,6 +1,8 @@
 """Synthetic tests for independent Amazon sign-in and session isolation."""
 
 import asyncio
+import subprocess
+import sys
 from contextlib import asynccontextmanager
 from http.cookies import SimpleCookie
 from types import SimpleNamespace
@@ -8,6 +10,7 @@ import unittest
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import AsyncMock, Mock, patch
 
+from asm_test_paths import TEST_DIR
 from test_s4b3b_import_flow import cf
 from alexa_surface_manager import amazon_auth as auth
 
@@ -67,12 +70,39 @@ class _HTTP:
         yield SimpleNamespace(status=200)
 
 
+class SharedLibraryTests(unittest.IsolatedAsyncioTestCase):
+    def test_setup_and_config_flow_can_import_before_alexapy(self):
+        # A top-level import here could cache the old module while Core
+        # installs a different version for another integration.
+        # Run the setup stubs in a fresh interpreter, independent of the
+        # integrations and fake modules already cached by the test runner.
+        result = subprocess.run(
+            [sys.executable, "-B", "-c", """
+import sys
+sys.modules["alexapy"] = None
+import test_s4b3b_import_flow
+import alexa_surface_manager.diagnostics
+assert sys.modules["alexapy"] is None
+"""],
+            cwd=TEST_DIR, capture_output=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    async def test_first_use_delegates_to_core(self):
+        hass = object()
+        load = AsyncMock()
+        helper = SimpleNamespace(async_import_module=load)
+        with patch.dict(sys.modules, {"homeassistant.helpers.importlib": helper}):
+            self.assertIs(await auth.async_library(hass), load.return_value)
+        load.assert_awaited_once_with(hass, "alexapy")
+
+
 class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         library = SimpleNamespace(EnrollmentFlow=_Enrollment, EnrollmentError=ValueError,
                                   AuthTerminalError=_Terminal, TokenManager=Mock, DeviceCredentials=Mock)
-        for obj in (cf, auth):
-            self.enterContext(patch.object(obj, "alexapy", library))
+        self.library = library
+        self.loader = self.enterContext(patch.object(auth, "async_library", return_value=library))
         self.http = self.enterContext(patch.object(auth, "_new_session", side_effect=lambda _: _HTTP()))
         self.enterContext(patch.object(auth, "URL", str))
         self.flow = cf.AlexaSurfaceManagerConfigFlow()
@@ -83,6 +113,15 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
 
     async def start(self):
         return await self.flow.async_step_user({"marketplace": "amazon_it"})
+
+    async def test_local_setup_and_market_selection_defer_the_shared_import(self):
+        await self.flow.async_step_user()
+        self.loader.assert_not_awaited()
+        result = await self.flow.async_step_user({"marketplace": "local"})
+        self.assertNotIn("amazon_auth", result["data"])
+        self.loader.assert_not_awaited()
+        await self.start()
+        self.loader.assert_awaited_once_with(self.flow.hass)
 
     async def test_link_does_not_persist_password_otp_redirect_or_device_keys(self):
         pending = await self.start()
@@ -125,12 +164,12 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
             auth.enrollment_domain("example.invalid")
 
     async def test_italian_device_token_and_cookie_destinations_are_distinct(self):
-        library = auth.alexapy
+        library = self.library
         with patch.object(library, "DeviceCredentials", SimpleNamespace), patch.object(
             library, "TokenManager", side_effect=lambda device: device
         ):
-            self.assertEqual(auth._manager(_device()).domain, "amazon.com")
-            self.assertEqual(auth._manager(_device(), regional=True).domain, "amazon.it")
+            self.assertEqual(auth._manager(library, _device()).domain, "amazon.com")
+            self.assertEqual(auth._manager(library, _device(), regional=True).domain, "amazon.it")
         transport = auth._AuthTransport(Mock(), "amazon.it")
         self.assertEqual(transport.endpoints, {
             "https://api.amazon.com/auth/register", "https://api.amazon.com/auth/token",
@@ -235,7 +274,7 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated["data"]["output_dir"], "other")
 
     async def test_older_library_cannot_silently_change_authentication(self):
-        with patch.object(auth, "alexapy", SimpleNamespace()):
+        with patch.object(auth, "async_library", return_value=SimpleNamespace()):
             result = await self.start()
             with self.assertRaisesRegex(auth.HomeAssistantError, "version"):
                 await auth.AmazonSessions().open(self.flow.hass, _device(), None)
@@ -301,6 +340,34 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
             with patch.object(auth, "_manager", return_value=manager):
                 with self.assertRaisesRegex(auth.HomeAssistantError, "temporarily unavailable"):
                     await auth.AmazonSessions().open(self.flow.hass, _device(), None)
+
+    async def test_concurrent_clients_keep_separate_sessions_and_refresh_independently(self):
+        left, right = auth.AmazonSessions(), auth.AmazonSessions()
+        managers = {key: AsyncMock() for key in ("first", "second")}
+        for key, manager in managers.items():
+            manager.async_exchange_cookies.return_value = {
+                ".amazon.it": {"session": key, "csrf": "csrf-" + key},
+            }
+
+        def manager_for(library, data, *, regional=False):
+            return managers[data["refresh_token"]]
+
+        async def open_and_close(client, key):
+            session = await client.open(self.flow.hass, _device(refresh_token=key), None)
+            try:
+                cookies = session.http.cookie_jar.cookies
+                self.assertEqual(cookies["session"].value, key)
+                self.assertEqual(cookies["csrf"].value, "csrf-" + key)
+            finally:
+                await session.close()
+
+        with patch.object(auth, "_manager", side_effect=manager_for):
+            await asyncio.gather(open_and_close(left, "first"), open_and_close(right, "second"))
+            left.clear()
+            await asyncio.gather(open_and_close(left, "first"), open_and_close(right, "second"))
+        for key, count in (("first", 2), ("second", 1)):
+            self.assertEqual(managers[key].async_refresh_access_token.await_count, count)
+            self.assertEqual(managers[key].async_exchange_cookies.await_count, count)
 
     async def test_cached_session_is_volatile_and_scoped_to_one_domain(self):
         manager = AsyncMock()

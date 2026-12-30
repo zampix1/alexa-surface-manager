@@ -28,7 +28,9 @@ Se manca il pulsante, verifica la versione installata. La beta.2 si apre in **Pa
 
 ## 2. Installazione e aggiornamento
 
-Usa un account amministratore di HA. Il candidato ha un accesso Amazon proprio. Alexa Media Player (AMP) è facoltativo. Se lo usi, verifica che le due integrazioni richiedano la stessa versione di `alexapy` prima di aggiornarle. Per pubblicare dispositivi serve un collegamento Smart Home separato.
+Usa un account amministratore di HA. ASM ha un accesso Amazon proprio. Per pubblicare dispositivi serve un collegamento Smart Home separato.
+
+**Alexa Media Player (AMP) è facoltativo.** Se lo usi, verifica prima di aggiornare che la versione di `alexapy` richiesta da AMP rientri nell’intervallo di ASM (`alexapy>=1.40.0,<1.43.0`). AMP 5.24.1 richiede la 1.40.0 e AMP 5.27.2 la 1.41.0. Entrambe sono compatibili. Lascia che HA installi la libreria.
 
 Salva un backup verificato di HA e scegli un solo metodo di installazione. Attenzione alle prove con una seconda installazione di HA. Se usi lo stesso account Amazon, le modifiche confermate raggiungono i gruppi reali della casa.
 
@@ -50,10 +52,11 @@ Puoi usare gli strumenti locali senza collegare Amazon. Per accedere al catalogo
 
 In **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** scegli **Alexa Surface Manager**. Aggiungi una sola configurazione.
 
-1. Scegli il sito Amazon che usi per Alexa, ad esempio `amazon.it`. Se scegli **Solo locale** puoi rimandare il collegamento.
-2. Apri **Amazon** in una nuova scheda e completa l’accesso. Inserisci password e codici solo sul sito Amazon.
-3. Copia l’indirizzo finale dalla barra del browser. Deve contenere `/ap/maplanding`, anche se la pagina è vuota. Incollalo nel modulo di ASM entro dieci minuti. Tienilo privato.
-4. Amazon registra un dispositivo dedicato. HA conserva il token di rinnovo nella configurazione di ASM. Torna in **Casa** e verifica l’account tramite la lettura del catalogo.
+1. Scegli il sito Amazon che usi per Alexa. Con **Solo locale** puoi rimandare il collegamento.
+2. Seleziona **Apri Amazon** e accedi in una nuova scheda. Se hai scelto `amazon.it`, accedi su `www.amazon.com` in italiano. Il catalogo resta quello italiano. Inserisci password e codici solo su Amazon.
+3. Per l’Italia l’indirizzo finale inizia con `https://www.amazon.com/ap/maplanding?`. Controlla che l’inizio corrisponda a quello indicato da ASM. Copia **l’intero indirizzo** dalla barra del browser anche se la pagina è vuota o mostra «Page Not Found» con un cane.
+4. Torna nella scheda di ASM e incollalo solo nel campo **Indirizzo finale di Amazon** entro dieci minuti. Premi **Invia**. Evita di condividere l’indirizzo in chat o negli screenshot.
+5. Amazon registra ASM come dispositivo. HA conserva il token di rinnovo nella configurazione di ASM. In **Casa** leggi il catalogo per verificare l’account.
 
 ### Rinnovare l’accesso o cambiare la cartella dei report
 

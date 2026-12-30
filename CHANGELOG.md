@@ -2,10 +2,14 @@
 
 ## 0.2.0-beta.1 · Unreleased
 
-- ASM now has its own Amazon sign-in and declares `alexapy==1.42.0`.
-  Existing installations start in local mode. Use **Reconfigure** on the
-  existing entry to link Amazon. Verify compatible pins before using AMP
-  alongside ASM. No AMP login or cookie import is available.
+- ASM signs in to Amazon independently. Existing installations start in
+  local mode. Use **Reconfigure** on the existing entry to link Amazon.
+  ASM never imports a login or cookies from Alexa Media Player (AMP).
+- The manifest now accepts `alexapy>=1.40.0,<1.43.0`. Home Assistant can
+  satisfy both integrations with the version required by AMP 5.24.1 or
+  5.27.2. AMP remains optional. ASM waits until the first Amazon request
+  or sign-in to load the library, so an AMP upgrade can finish installing
+  its version first. Diagnostics show the version loaded in memory.
 - Light control uses Home Assistant actions and reported states only,
   including Matter bulbs. Check physical behavior after power restoration.
   The targeted Alexa adoption operation has been removed. Rebuild old plans.

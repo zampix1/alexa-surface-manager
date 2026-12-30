@@ -8,13 +8,15 @@ already use `alexa_surface_manager`, **keep the existing configuration entry**.
 
 1. Back up Home Assistant, the existing component, reports and policy
    files. Pause automations that submit changes. Test in isolation.
-2. Before installing, check whether Alexa Media Player (AMP) requires a
-   different `alexapy` version. For example, AMP 5.24.1 pins `1.40.0` and
-   this ASM build pins `1.42.0`. These versions cannot share one Core
-   process. If you rely on that AMP version, test ASM in a separate
-   instance or wait for compatible requirements. Avoid forcing a package
-   version in Core. Install the [development build](README.md#development-build),
-   restart and check the version loaded by Core.
+2. If you also use Alexa Media Player (AMP), check its required version
+   of `alexapy` against ASM's range of `>=1.40.0,<1.43.0`. Both
+   [AMP 5.24.1](https://github.com/alandtse/alexa_media_player/blob/v5.24.1/custom_components/alexa_media/manifest.json)
+   (`1.40.0`) and
+   [AMP 5.27.2](https://github.com/alandtse/alexa_media_player/blob/v5.27.2/custom_components/alexa_media/manifest.json)
+   (`1.41.0`) fit. If another version falls outside the range, wait for
+   compatible releases or use separate instances. Let Home Assistant manage
+   the library. Install the [development build](README.md#development-build)
+   and restart Home Assistant. Check both integrations after startup.
 3. Existing entries start with local access only. Choose **Settings →
    Devices & services → Alexa Surface Manager → Reconfigure** to link
    Amazon separately. Follow the [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).

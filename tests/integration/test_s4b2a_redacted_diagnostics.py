@@ -11,7 +11,10 @@ import asyncio
 import copy
 import importlib
 import json
+import sys
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from test_s4b1a_config_entry_unload import fa  # noqa: F401 - installs stubs + package
 
@@ -70,6 +73,21 @@ class DiagnosticsExportTest(unittest.TestCase):
         self.assertIsInstance(result, dict)
         self.assertFalse(result["coordinator"]["present"])
         self.assertIsNone(result["coordinator"]["summary"])
+
+    def test_alexapy_version_is_loaded_and_redacted(self):
+        for version in ("1.40.0", "1.41.0", "1.42.0", None, "1.42.0+private", "private@example.org"):
+            module = SimpleNamespace(__version__=version)
+            with self.subTest(version=version), patch.dict(sys.modules, {"alexapy": module}):
+                result = _run(_Hass(), _Entry())["integration"]
+                expected = version if version in ("1.40.0", "1.41.0", "1.42.0") else None
+                self.assertEqual(result["alexapy_loaded_version"], expected)
+                self.assertNotIn("private", json.dumps(result))
+
+    def test_diagnostics_does_not_load_alexapy(self):
+        with patch.dict(sys.modules):
+            sys.modules.pop("alexapy", None)
+            self.assertIsNone(_run(_Hass(), _Entry())["integration"]["alexapy_loaded_version"])
+            self.assertNotIn("alexapy", sys.modules)
 
     def test_includes_safe_metadata(self):
         entry = _Entry(options={"account": "user@example.com", "output_dir": "/abs/reports"})

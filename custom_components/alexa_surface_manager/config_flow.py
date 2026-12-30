@@ -7,13 +7,13 @@ import time
 from collections.abc import Mapping
 from typing import Any
 
-import alexapy
 import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import ObjectSelector, SelectSelector, TextSelector
 
+from . import amazon_auth
 from .amazon_auth import (
     AUTH, MARKETPLACES, InvalidRedirect, async_register, async_revoke, enrollment_domain,
     login_url, supported_library, valid_auth,
@@ -209,7 +209,8 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_amazon(self, user_input: dict[str, Any] | None = None) -> config_entries.FlowResult:
         """Only Amazon receives the user's password and any MFA challenge."""
         errors: dict[str, str] = {}
-        if not supported_library():
+        alexapy = await amazon_auth.async_library(self.hass)
+        if not supported_library(alexapy):
             return self.async_abort(reason="incompatible_library")
         if user_input is None:
             self._initial_auth = self._target.data.get(AUTH) if self._target else None
@@ -223,7 +224,7 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._linking = True
                 try:
                     auth = await async_register(
-                        self.hass, attempt, user_input.get(_REDIRECT, ""), market=self._market,
+                        self.hass, attempt, user_input.get(_REDIRECT, ""), market=self._market, alexapy=alexapy,
                     )
                 except InvalidRedirect:
                     errors["base"] = "invalid_redirect"

@@ -8,8 +8,14 @@ installed ASM version and whether you used Marketplace or the manual ZIP.
 This candidate is unpublished. Test it on an isolated Home Assistant
 instance. For Amazon access, open **Alexa Surface Manager → Reconfigure**
 and follow the [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).
-AMP is optional. If you also use AMP, check for conflicting `alexapy`
-requirements. Never attach a sign-in URL or an Amazon return URL.
+Alexa Media Player (AMP) is optional. If both are installed, include
+the AMP version and the value of `integration.alexapy_loaded_version`
+from ASM diagnostics after a session check. A blank value before the
+first Amazon request can be normal. On this build, AMP 5.24.1 should
+load `1.40.0` and AMP 5.27.2 should load `1.41.0`. If the value differs
+after an upgrade, restart Home Assistant and check again. Leave package
+installation to Home Assistant. Never attach a sign-in URL or an Amazon
+return URL.
 
 Run the [session and inventory checks](README.md#first-check) after linking.
 For missing policies, manual YAML edits or unconfirmed light commands,

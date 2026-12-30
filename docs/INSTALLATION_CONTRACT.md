@@ -39,7 +39,7 @@ See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 | Requirement | Why | Failure behavior if missing |
 |---|---|---|
 | Home Assistant with config-entry and custom-panel support. The published release was tested on HAOS 18.4 and Core 2026.12.2. The minimum supported version remains unknown. | Uses `async_forward_entry_setups`, config entries, HTTP views, sidebar panels. | Old HA cores fail at setup with an HA import/attribute error. Not supported. |
-| `alexapy==1.42.0` | The ASM manifest declares the library directly. AMP is optional. | A conflicting dependency can prevent setup. Check the required versions of both integrations if installed together. |
+| `alexapy>=1.40.0,<1.43.0` | Core installs the dependency declared by ASM. AMP is optional and uses its own sign-in. | A conflicting requirement can prevent startup. Check [AMP compatibility](../MIGRATION.md#upgrading-from-010) before updating. |
 | **Amazon sign-in for cloud actions** | ASM uses its own registration for one account. | Local setup and saved reports remain available. Link through ASM before querying or changing Alexa. |
 | **Administrator HA account** | Adding the config entry (HA core), sidebar visibility, data and action endpoints require an administrator. The iframe loads static HTML without authentication. User service calls require an active administrator. HA internal calls with a context and no user ID remain possible. Review a dry run before applying changes. | Non-admin panel/API requests are rejected with 401 (`test_panel_admin_gate`). |
 
