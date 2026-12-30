@@ -80,6 +80,10 @@ def _transport(hass: Any, domain: str):
         http.detach()
 
 
+class InvalidRedirect(ValueError):
+    """The pasted URL was rejected locally, before contacting the provider."""
+
+
 async def async_register(hass: Any, flow: Any, pasted: str) -> dict[str, Any]:
     """Accept only the redirect for this enrollment. Never request the pasted URL."""
     try:
@@ -91,7 +95,7 @@ async def async_register(hass: Any, flow: Any, pasted: str) -> dict[str, Any]:
             raise ValueError
         code = flow.parse_redirect_url(pasted)
     except (ValueError, TypeError, alexapy.EnrollmentError):
-        raise ValueError("invalid_redirect") from None
+        raise InvalidRedirect("invalid_redirect") from None
     with _transport(hass, flow.domain) as transport:
         async with asyncio.timeout(_TIMEOUT):
             device = await flow.async_register(transport, code)

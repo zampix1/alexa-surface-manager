@@ -42,11 +42,35 @@ The breaking changes warrant a minor version bump during 0.x.
   The service list retains 253 fields. Of 17 services with an execution
   field, 16 can make changes and one produces a manual comparison only.
 
+### Phase 26G · Standalone upgrade on HA OS
+
+Upgraded an existing 0.1.0 lab installation to the revised candidate on
+Core 2026.12.2, Python 3.14.10. A disk snapshot and file backup preceded
+the upgrade. Alexa Media Player 5.24.1 pins `alexapy==1.40.0`. Its entry
+was disabled and its code moved outside the active component directory.
+Core installed `alexapy==1.42.0` for ASM. All 43 packages in the active
+dependency tree satisfied their constraints, including requested extras.
+Both HA dependencies, frontend and HTTP, loaded. No AMP domain was active.
+
+- Configuration check passed. After restart the running manifest and all
+  54 files matched the package. All 60 service schemas matched, including
+  253 fields and required flags. The same configuration entry, 19 entity IDs
+  and unique IDs, and previous report contents survived the upgrade.
+- The panel matched the package. Three anonymous API requests returned 401.
+  Setup reported Amazon as unlinked and kept historical reports separate
+  from current session and inventory results.
+- Reconfigure produced an Italian Amazon link and masked return field.
+  A synthetic wrong URL was rejected and the link rotated. The test flow
+  was cancelled before registration. A separate regression fix distinguishes
+  a provider failure or incomplete registration from a bad pasted URL.
+- Windows and Linux each passed 1,143 integration tests and 69 repository
+  tests with one platform-specific skip each. No live Amazon credentials
+  or physical devices were used.
+
 ### Before requesting review
 
-1. Test the packaged candidate in a clean HA installation, first without
-   AMP and then alongside a compatible AMP version. Test an upgrade with
-   existing options. Check dependency installation and reversibility.
+1. Test a fresh HA OS installation separately from this upgrade, then
+   coexistence with a compatible AMP version and a full rollback.
 2. With the tester signing in directly on Amazon, verify the live Italian
    redirect, inventory, renewal and revocation. Check actual device and room
    names locally. Keep credentials, cookies and reports out of issues.

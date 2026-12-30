@@ -124,6 +124,27 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("private response", repr(result))
         self.flow.async_update_and_abort.assert_not_called()
 
+    async def test_provider_value_error_is_sanitized_and_renews_link(self):
+        await self.start()
+        previous = self.flow._attempt
+        with patch.object(previous, "async_register", side_effect=ValueError("private response")):
+            result = await self.flow.async_step_amazon(self.redirect)
+        self.assertEqual(result["errors"], {"base": "cannot_connect"})
+        self.assertNotIn("private response", repr(result))
+        self.assertIsNot(self.flow._attempt, previous)
+        self.flow.async_update_and_abort.assert_not_called()
+
+    async def test_incomplete_registration_is_not_a_bad_redirect(self):
+        await self.start()
+        previous = self.flow._attempt
+        partial = SimpleNamespace(customer_id="private identity", refresh_token="")
+        with patch.object(previous, "async_register", return_value=partial):
+            result = await self.flow.async_step_amazon(self.redirect)
+        self.assertEqual(result["errors"], {"base": "cannot_connect"})
+        self.assertNotIn("private identity", repr(result))
+        self.assertIsNot(self.flow._attempt, previous)
+        self.flow.async_update_and_abort.assert_not_called()
+
     async def test_legacy_reconfiguration_preserves_reports_room_map_and_entry_identity(self):
         saved = {"output_dir": "checks", "room_name_map": {"A": "B"}}
         entry = SimpleNamespace(data={"account": "old"}, options={**saved, "account": "legacy"})

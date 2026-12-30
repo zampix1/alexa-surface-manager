@@ -14,7 +14,9 @@ from homeassistant import config_entries
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import ObjectSelector, SelectSelector, TextSelector
 
-from .amazon_auth import AUTH, MARKETPLACES, async_register, async_revoke, supported_library, valid_auth
+from .amazon_auth import (
+    AUTH, MARKETPLACES, InvalidRedirect, async_register, async_revoke, supported_library, valid_auth,
+)
 from .const import CONF_ACCOUNT, CONF_OUTPUT_DIR, CONF_ROOM_NAME_MAP, DEFAULT_OUTPUT_DIR, DOMAIN
 
 _ADVANCED = "advanced"
@@ -220,7 +222,7 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 self._linking = True
                 try:
                     auth = await async_register(self.hass, attempt, user_input.get(_REDIRECT, ""))
-                except ValueError:
+                except InvalidRedirect:
                     errors["base"] = "invalid_redirect"
                 except Exception:  # noqa: BLE001 - never forward raw provider details
                     errors["base"] = "cannot_connect"
