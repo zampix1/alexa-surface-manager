@@ -61,9 +61,12 @@ Use a separate Home Assistant instance when testing this branch.
    stays on **amazon.it**. Keep the same marketplace and account on renewal.
 4. Copy the entire final address, including the query string, from the
    browser into the masked field in ASM. Check the exact address prefix
-   displayed by ASM. An `/ap/register` page with `/ap/maplanding` inside
-   its query is still an intermediate step. Keep the address private. After a
-   failed attempt or ten-minute timeout, use the new link in ASM.
+   displayed by ASM. After sign-in, a blank page or “Page Not Found” with
+   an Amazon dog can still carry the authorization code. Copy the full
+   address only when it starts with the expected `/ap/maplanding?` URL.
+   An `/ap/register` page with `/ap/maplanding` inside its query is still
+   an intermediate step. Never share the address in a chat or screenshot.
+   After a failed attempt or ten-minute timeout, use the new link in ASM.
 5. Under **Configure → Advanced**, review your report folder and room
    mappings. Test `check_alexa_session`, then `refresh_inventory`. Confirm
    that the devices belong to the intended household before making changes.

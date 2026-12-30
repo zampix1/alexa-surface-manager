@@ -33,7 +33,7 @@
       },
       "amazon": {
         "title": "Collega Alexa per {marketplace}",
-        "description": "1. [Apri Amazon]({login_url}) in una nuova scheda. Accedi su {login_host} con il tuo account Alexa per {marketplace}. Inserisci password e codici solo su Amazon.\n2. Copia l’intero indirizzo della pagina finale dalla barra del browser, anche se la pagina è vuota. Deve iniziare con `https://{login_host}/ap/maplanding?`\n3. Incollalo qui entro 10 minuti. Tienilo privato. Amazon registrerà questo accesso come dispositivo. Home Assistant conserverà il token di rinnovo nella configurazione di Alexa Surface Manager.",
+        "description": "1. [Apri Amazon]({login_url}) in una nuova scheda. Accedi su {login_host} con il tuo account Alexa per {marketplace}. Inserisci password e codici solo su Amazon.\n2. Dopo l’accesso controlla la barra degli indirizzi. Se inizia con `https://{login_host}/ap/maplanding?`, copia tutto l’indirizzo anche se vedi una pagina vuota o “Page Not Found” con un cane.\n3. Incollalo solo qui entro 10 minuti. Non condividerlo in chat o negli screenshot. Amazon registrerà ASM come dispositivo e Home Assistant conserverà il token di rinnovo.",
         "data": {
           "redirect_url": "Indirizzo finale di Amazon"
         }

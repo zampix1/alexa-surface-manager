@@ -67,7 +67,7 @@ Both HA dependencies, frontend and HTTP, loaded. No AMP domain was active.
   tests with one platform-specific skip each. No live Amazon credentials
   or physical devices were used.
 
-### Phase 26H · Italian sign-in, before account authorization
+### Phase 26H · Italian sign-in and live catalog verification
 
 - Reproduced HTTP 404 before the login form on both Italian sign-in
   paths in fresh browser sessions. The equivalent Amazon.com pages
@@ -84,16 +84,29 @@ Both HA dependencies, frontend and HTTP, loaded. No AMP domain was active.
   schemas, 19 entity IDs and previous reports passed verification. Opening
   the link from the rendered Italian HA dialog in an empty browser session
   returned HTTP 200 with a visible login field. A malformed return address
-  was rejected. Live authorization, account identity and catalog access
-  remain pending.
+  was rejected.
+- The tester completed a new registration on Amazon. With AMP inactive,
+  ASM reported a linked account. Both the session check and the full
+  read-only GraphQL inventory produced new reports. Known device and
+  room names matched locally. No account data or inventory is included here.
+- Reloading only the ASM entry preserved its identity and all diagnostic
+  entity IDs. The panel marked both previous observations as historical.
+  A new client obtained fresh credentials from the saved registration
+  without an interactive login. The repeated checks succeeded. Two groups
+  returned children in a different order. The built-in comparison and an
+  independent check of parent and child relationships found no structural
+  changes. No Alexa devices, groups or memberships were modified.
+- The final Amazon page can show “Page Not Found” even when its URL
+  carries a valid code. The revised dialog now explains the exact prefix
+  and reminds users to paste the address only in ASM.
 
 ### Before requesting review
 
 1. Test a fresh HA OS installation separately from this upgrade, then
    coexistence with a compatible AMP version and a full rollback.
-2. With the tester signing in directly on Amazon, verify the live Italian
-   redirect, inventory, renewal and revocation. Check actual device and room
-   names locally. Keep credentials, cookies and reports out of issues.
+2. Verify live revocation with a disposable registration. The current lab
+   registration was retained. Revocation has only been simulated. Keep
+   credentials, cookies and reports out of issues.
 3. Check physical light feedback after loss of power with a designated test
    device. Verify actual brightness and color separately from HA feedback.
 4. After review and authorization, publish the changes, run Tests, Hassfest

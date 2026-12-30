@@ -221,8 +221,9 @@ explains how to test the code in this checkout.
    Manager**. If the entry already exists, keep it and choose **Reconfigure**.
 3. At first setup choose **Local only** for saved reports or your Amazon site
    to link one account. Follow the link and complete sign-in on Amazon.
-   Paste the full return URL from the browser address bar into the ASM
-   form. Keep this URL private, including its query string.
+   If the address starts with the exact return prefix shown in ASM, copy
+   it even if Amazon displays “Page Not Found”. Paste the full URL only
+   into the ASM form. Keep it out of chats, screenshots and issues.
 4. Open **Alexa Surface Manager** from the sidebar. After linking, run the
    [first check](#first-check) before preparing changes.
 
