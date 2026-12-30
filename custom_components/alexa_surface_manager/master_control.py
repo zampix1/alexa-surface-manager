@@ -36,13 +36,15 @@ class MasterController:
     and no command is retried after an uncertain result.
     """
 
-    def __init__(self, *, readiness_timeout: float = 25.0, read_timeout: float = 4.0,
+    def __init__(self, *, readiness_timeout: float = 25.0, matter_readiness_timeout: float = 120.0,
+                 read_timeout: float = 4.0,
                  state_timeout: float = 2.0,
                  feedback_timeout: float = 6.0, clock=time.monotonic, sleep=asyncio.sleep) -> None:
         if any(not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0
-               for value in (readiness_timeout, read_timeout, state_timeout, feedback_timeout)):
+               for value in (readiness_timeout, matter_readiness_timeout, read_timeout, state_timeout, feedback_timeout)):
             raise ValueError("timeouts must be positive")
         self.readiness_timeout = readiness_timeout
+        self.matter_readiness_timeout = matter_readiness_timeout
         self.read_timeout = read_timeout
         self.state_timeout = state_timeout
         self.feedback_timeout = feedback_timeout
@@ -77,13 +79,15 @@ class MasterController:
 
                     if port.state(power_entity)["state"] not in {"on", "off"}:
                         raise MasterControlError("power_unavailable", outcome)
-                    if not powered():
+                    switching_on = not powered()
+                    if switching_on:
                         await port.call(power_entity.split(".", 1)[0], "turn_on", {"entity_id": power_entity})
                         if not await self._settled(powered, current):
                             raise MasterControlError("power_on_verification_failed", outcome)
                     # Always require a bulb report later than the current
                     # power transition, including after cancellation or restart.
-                    await self._ha_on(power_entity, feature_entity, payload, port, current, outcome)
+                    await self._ha_on(power_entity, feature_entity, payload, port, current, outcome,
+                                      switching_on=switching_on)
                     outcome["status"] = "on"
                 return outcome
         except _Superseded:
@@ -94,7 +98,7 @@ class MasterController:
             raise MasterControlError("action_failed", outcome) from err
 
     async def _ha_on(self, power: str, feature: str, payload: dict[str, Any],
-                     port: MasterControlPort, current, outcome: dict[str, Any]) -> None:
+                     port: MasterControlPort, current, outcome: dict[str, Any], *, switching_on: bool) -> None:
         """Only inspect the state machine. Never force a cloud update or resend."""
         def ready() -> bool:
             relay = port.state(power)
@@ -106,20 +110,60 @@ class MasterController:
             return (bulb.get("state") in {"on", "off"} and stamp is not None
                     and since is not None and stamp > since)
 
-        if not await self._settled(ready, current, deadline=self._clock() + self.readiness_timeout):
-            raise MasterControlError("readiness_timeout", outcome)
+        current()
+        # Switched Matter lights can take more than a minute to rejoin.
+        # The first available report can also precede command readiness.
+        matter = getattr(port, "platform", None) == "matter"
+        timeout = self.matter_readiness_timeout if matter else self.readiness_timeout
+        deadline = self._clock() + timeout
+        cold_start = switching_on or not ready()
+        if cold_start:
+            stable_after = None
+            cycle = None
+
+            def reconnected() -> bool:
+                nonlocal stable_after, cycle
+                if not ready():
+                    stable_after = None
+                    return False
+                if not matter:
+                    return True
+                changed = port.state(power)["changed"]
+                if stable_after is None or cycle != changed:
+                    cycle = changed
+                    stable_after = self._clock() + 2.5
+                return self._clock() >= stable_after
+
+            if not await self._settled(reconnected, current, deadline=deadline):
+                raise MasterControlError("readiness_timeout", outcome)
         outcome["readiness_verified"] = True
+        # A relay cycle between polls can leave the power state "on" again.
+        # Reports from the new cycle cannot confirm this command.
+        power_changed = port.state(power)["changed"]
         previous = port.state(feature)["reported"]
         await port.call("light", "turn_on", {"entity_id": feature, **payload})
 
+        def fresh_report() -> bool:
+            if port.state(power).get("changed") != power_changed:
+                raise MasterControlError("power_on_verification_failed", outcome)
+            return ready() and port.state(feature)["reported"] > previous
+
+        # A rejoining bulb may initially appear available but publish no
+        # updates for a while. Share the remaining startup budget with that
+        # first report, then allow the usual interval for partial values.
+        if matter and cold_start:
+            first_deadline = max(deadline, self._clock() + self.feedback_timeout)
+            if not await self._settled(fresh_report, current, deadline=first_deadline):
+                raise MasterControlError("ha_feedback_timeout", outcome)
+
         def confirmed() -> bool:
-            if not ready():
+            if not fresh_report():
                 return False
             state = port.state(feature)
-            return (state["reported"] > previous and state["state"] == "on"
+            return (state["state"] == "on"
                     and ("brightness" not in payload or self._matches_level(state, payload))
                     and (not payload.keys() & {"color_temp_kelvin", "hs_color", "rgb_color"}
-                         or self._matches_color(state, payload)))
+                         or self.matches_color(state, payload)))
 
         if not await self._settled(confirmed, current, deadline=self._clock() + self.feedback_timeout):
             raise MasterControlError("ha_feedback_timeout", outcome)
@@ -143,7 +187,11 @@ class MasterController:
         failed = False
         try:
             initial = port.state(feature)
-            if initial.get("state") not in {"on", "off"}:
+            if port.state(power).get("state") == "off":
+                # A disconnected bulb may still have a cached "on" state.
+                failed = True
+                outcome["warnings"].append({"code": "power_already_off", "outcome_uncertain": True})
+            elif initial.get("state") not in {"on", "off"}:
                 failed = True
                 outcome["warnings"].append({"code": "bulb_unavailable", "outcome_uncertain": True})
             else:
@@ -211,7 +259,7 @@ class MasterController:
             raise MasterControlError("invalid_payload", outcome)
 
     @classmethod
-    def _matches_color(cls, state: dict[str, Any], payload: dict[str, Any]) -> bool:
+    def matches_color(cls, state: dict[str, Any], payload: dict[str, Any]) -> bool:
         attrs = state.get("attributes") or {}
         if "color_temp_kelvin" in payload:
             actual, expected = attrs.get("color_temp_kelvin"), payload["color_temp_kelvin"]
@@ -221,6 +269,8 @@ class MasterController:
             return False
         actual = attrs.get("hs_color")
         if not isinstance(actual, (list, tuple)) or len(actual) != 2 or not all(cls._number(v) for v in actual):
+            return False
+        if not (0 <= actual[0] <= 360 and 0 <= actual[1] <= 100):
             return False
         expected = payload.get("hs_color")
         if expected is None:

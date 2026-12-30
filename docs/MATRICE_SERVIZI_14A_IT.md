@@ -15,6 +15,27 @@ tentativo di esecuzione ha lasciato il file intatto. Il controller ha
 pilotato una luce virtuale tramite Home Assistant. Il riepilogo storico
 delle 60 chiamate resta riferito alle versioni che le avevano eseguite.
 
+### Fase 26L · Luci composte
+
+Il controller candidato ha usato le azioni standard e gli stati di HA
+tramite un adattatore esterno. Le prove hanno interessato due lampadine
+Matter con relè dedicati. L’integrazione installata è rimasta invariata.
+
+| Verifica finale per lampada | Esito su entrambe |
+| --- | --- |
+| Avvio senza alimentazione e riaccensione dopo il distacco | Nuovo stato e impostazioni confermate in entrambi i cicli |
+| Luminosità alta e bassa | 255 e 12 su 255, con variazione della potenza misurata |
+| Bianco caldo, freddo e neutro | 2702, 5524 e 4000 K riportati da HA |
+| Rosso, verde e blu | Saturazione al 100% in HA, un invio per colore |
+| Due spegnimenti e uno spegnimento ripetuto a relè spento | Relè spento e 0 W. La ripetizione ha controllato solo il relè |
+
+Tutte le 13 richieste per lampada hanno dato l’esito previsto nel giro
+finale. Nelle prove iniziali il primo stato utile ha richiesto anche
+110 secondi. Una lettura di 0 W a bassa luminosità con il relè acceso
+mostra perché il solo consumo non basta per dedurre lo spegnimento.
+Manca una misura ottica indipendente di colore e luminosità.
+Le prove non hanno coinvolto comandi vocali o dispositivi di altri ambienti.
+
 ## Fase 25D
 
 **28 dicembre 2026 · Home Assistant Core 2026.12.2.** Due prove con il

@@ -4041,6 +4041,9 @@ def _master_feature_template_snippet(
 
     payload = yaml.safe_load(snippet)
     light = payload["template"][0]["light"][0]
+    if "brightness" in supported_features:
+        # A powered relay cannot confirm a bulb's level during reconnection.
+        light["level"] = f"{{{{ state_attr('{feature_entity}', 'brightness') }}}}"
     binding = {
         "master_entity": master_entity,
         "power_entity": power_entity,

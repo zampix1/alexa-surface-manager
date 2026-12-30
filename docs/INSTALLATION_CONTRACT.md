@@ -171,6 +171,26 @@ Matter attributes directly. After power returns, the bulb must report
 after the relay transition. A successful command requires a newer HA
 report matching the requested values. HA feedback can be optimistic.
 If confirmation times out, check the relay and actual bulb before retrying.
+The relay can remain on. No command is resent automatically.
+
+- A Matter bulb has up to 120 seconds to rejoin, including 2.5 seconds
+  of stable availability. Other platforms retain the 25-second limit.
+  The controller checks the state held by HA. It never forces a refresh.
+- Normally feedback must arrive within six seconds. If a reconnecting
+  Matter bulb stays silent after the action, the first usable update can
+  use the remaining startup time. Once it arrives, partial values have
+  up to six seconds to settle. The request fails if the relay cycles.
+- For a transition from white to saturated color, a Matter bulb supporting
+  HS and XY may receive a single XY action if HA can convert it back within
+  tolerance. Validation uses the original request, including brightness.
+- A later validated action on the same pair supersedes an earlier request
+  even if configuration reads finish in reverse order. A repeated shutdown
+  with power already off checks the relay alone and reports `power_only_off`.
+  This does not confirm the state of a disconnected bulb.
+- The master switch reflects relay power. New controller templates leave brightness
+  unknown if the bulb has no reading. For older templates review the
+  generated `level` line and remove the `int(255)` fallback manually.
+  Keep the entity IDs and unique ID. ASM does not edit existing templates.
 
 ## 4. Expected failure behavior and recovery
 

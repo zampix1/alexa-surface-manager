@@ -27,6 +27,17 @@ def plan(platform="tuya", **options):
 
 
 class StatePlan(unittest.TestCase):
+    def test_generated_level_leaves_missing_feedback_unknown(self):
+        for platform in ("matter", "tuya"):
+            snippet = plan(platform)["snippets"]["package_yaml"]
+            light = yaml.safe_load(snippet)["template"][0]["light"][0]
+            template = NativeEnvironment().from_string(light["level"])
+            for level in (None, 1, 123, 255):
+                with self.subTest(platform=platform, brightness=level):
+                    result = template.render(state_attr=lambda entity, key: level if
+                                             (entity, key) == (FEATURE, "brightness") else -1)
+                    self.assertEqual(result, level)
+
     def test_explicit_cct_overrides_color_and_survives_policy_render(self):
         for platform in ("tuya", "mqtt", "zha", "matter"):
             row = plan(platform)

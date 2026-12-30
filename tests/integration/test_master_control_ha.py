@@ -126,6 +126,47 @@ class MasterMatterPortTest(unittest.IsolatedAsyncioTestCase):
         hass.services.async_call.assert_awaited_once_with("switch", "turn_off", {"entity_id": POWER},
                                                          blocking=True, context="fixture-context")
 
+    async def test_matter_white_to_saturated_color_sends_one_equivalent_xy_action(self):
+        for request in ({"rgb_color": [0, 0, 255]}, {"hs_color": [240, 100]}):
+            with self.subTest(request=request):
+                port, _, hass = resolved_port()
+                state = hass.states.get(FEATURE)
+                state.attributes.update(color_mode="color_temp", supported_color_modes=["color_temp", "hs", "xy"])
+                hass.states.get = lambda _: state
+                data = {"entity_id": FEATURE, "brightness": 80, **request}
+                conversions = NS(color_RGB_to_hs=lambda *_: (240, 100),
+                                 color_hs_to_xy=lambda *_: (.136, .04),
+                                 color_xy_to_hs=lambda *_: (242.588, 100))
+                with patch.dict("sys.modules", {"homeassistant.util.color": conversions}):
+                    await port.call("light", "turn_on", data)
+                hass.services.async_call.assert_awaited_once_with(
+                    "light", "turn_on", {"entity_id": FEATURE, "brightness": 80, "xy_color": (.136, .04)},
+                    blocking=True, context="fixture-context")
+                self.assertEqual(data, {"entity_id": FEATURE, "brightness": 80, **request})
+
+    async def test_xy_conversion_is_limited_to_equivalent_matter_transitions(self):
+        for case in ("lossy", "other_platform", "already_color", "no_xy", "low_saturation", "black"):
+            with self.subTest(case=case):
+                port, entry, hass = resolved_port()
+                state = hass.states.get(FEATURE)
+                modes = ["hs", "color_temp"] if case == "no_xy" else ["color_temp", "hs", "xy"]
+                state.attributes.update(color_mode="hs" if case == "already_color" else "color_temp",
+                                        supported_color_modes=modes)
+                hass.states.get = lambda _: state
+                if case == "other_platform":
+                    entry.platform = port.platform = "fixture"
+                    port.identity = port._identity()
+                payload = {"hs_color": [240, 60 if case == "low_saturation" else 100]}
+                if case == "black":
+                    payload = {"rgb_color": [0, 0, 0]}
+                data = {"entity_id": FEATURE, **payload}
+                conversions = NS(color_RGB_to_hs=lambda *_: (0, 0), color_hs_to_xy=lambda *_: (.136, .04),
+                                 color_xy_to_hs=lambda *_: (220 if case == "lossy" else 240, 100))
+                with patch.dict("sys.modules", {"homeassistant.util.color": conversions}):
+                    await port.call("light", "turn_on", data)
+                hass.services.async_call.assert_awaited_once_with(
+                    "light", "turn_on", {"entity_id": FEATURE, **payload}, blocking=True, context="fixture-context")
+
     async def test_cct_only_device_cannot_receive_hs_command(self):
         port, _, hass = resolved_port()
         hass.states.get = lambda entity_id: NS(state="on", attributes={"supported_color_modes": ["color_temp"]},
@@ -156,6 +197,109 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
                 "operation": "turn_on", "execute": True, "confirm": True, **changes}
         hass = NS(data={}, bus=NS(async_fire=Mock()), states=NS(get=lambda entity: NS(state="on")))
         return hass, NS(data=data, context="fixture-context")
+
+    async def delayed_policy(self, hass, first):
+        """Hold the first read until later requests have finished."""
+        waiting, release = asyncio.Event(), asyncio.Event()
+
+        async def read(_hass, data):
+            if not waiting.is_set():
+                waiting.set()
+                await release.wait()
+            return {"supported_features": []}
+
+        self.enterContext(patch.object(bridge, "_binding_from_policy", new=read))
+        self.enterContext(patch.object(bridge, "HAStatePort", return_value="fixture-port"))
+        controller = NS(control=AsyncMock(side_effect=lambda *args: {"status": args[3].removeprefix("turn_")}))
+        hass.data[fa.DOMAIN] = {"master_controller": controller}
+        task = asyncio.create_task(bridge.handle_control_master_light(hass, first))
+        self.addCleanup(release.set)
+        await asyncio.wait_for(waiting.wait(), 1)
+        return task, release, controller.control
+
+    async def test_delayed_on_cannot_restart_a_pair_after_newer_off(self):
+        hass, on = self.make()
+        task, release, control = await self.delayed_policy(hass, on)
+        _, off = self.make(operation="turn_off")
+        await asyncio.wait_for(bridge.handle_control_master_light(hass, off), 1)
+        release.set()
+        await task
+        control.assert_awaited_once_with(MASTER, POWER, FEATURE, "turn_off", {}, "fixture-port")
+        events = [entry.args[1] for entry in hass.bus.async_fire.call_args_list]
+        self.assertEqual([event["status"] for event in events], ["off", "superseded"])
+        self.assertFalse(events[-1]["readiness_verified"])
+        self.assertEqual(hass.data[fa.DOMAIN]["last_master_outcomes"][MASTER], {"status": "off"})
+        self.assertNotIn("_master_requests", hass.data[fa.DOMAIN])
+
+    async def test_preview_invalid_action_and_different_pair_do_not_supersede_pending_request(self):
+        hass, first = self.make()
+        task, release, control = await self.delayed_policy(hass, first)
+        _, preview = self.make(operation="turn_off", execute=False)
+        await bridge.handle_control_master_light(hass, preview)
+        _, rejected = self.make(hs_color=[10, 90])
+        with self.assertRaisesRegex(bridge.HomeAssistantError, "feature_not_declared_in_binding"):
+            await bridge.handle_control_master_light(hass, rejected)
+        _, other = self.make(master_entity="light.other_master", power_entity="switch.other_relay",
+                             feature_entity="light.other_bulb", operation="turn_off")
+        await bridge.handle_control_master_light(hass, other)
+        release.set()
+        await task
+        self.assertEqual([call.args[0] for call in control.await_args_list], ["light.other_master", MASTER])
+        events = [entry.args[1] for entry in hass.bus.async_fire.call_args_list]
+        self.assertEqual([event["status"] for event in events], ["preview", "failed", "off", "on"])
+        self.assertNotIn("_master_requests", hass.data[fa.DOMAIN])
+
+    async def test_cancelled_policy_read_releases_pair(self):
+        hass, first = self.make()
+        task, _, control = await self.delayed_policy(hass, first)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        control.assert_not_awaited()
+        self.assertNotIn("_master_requests", hass.data[fa.DOMAIN])
+
+    async def test_new_off_can_interrupt_feedback_for_an_accepted_on(self):
+        hass, on = self.make()
+        _, off = self.make(operation="turn_off")
+        waiting = asyncio.Event()
+        commands = []
+        states = {POWER: {"state": "on", "changed": 1}, FEATURE: {"state": "off", "reported": 2}}
+
+        async def send(domain, service, data):
+            commands.append((domain, service))
+            if service == "turn_off":
+                states[data["entity_id"]] = {"state": "off", "reported": 3, "changed": 3}
+
+        async def sleep(_delay):
+            waiting.set()
+            await asyncio.sleep(0)
+
+        controller = bridge.MasterController(sleep=sleep)
+        hass.data[fa.DOMAIN] = {"master_controller": controller}
+        port = NS(state=states.get, call=send)
+        with patch.object(bridge, "_binding_from_policy", new=AsyncMock(return_value={"supported_features": []})), \
+                patch.object(bridge, "HAStatePort", return_value=port):
+            first = asyncio.create_task(bridge.handle_control_master_light(hass, on))
+            await asyncio.wait_for(waiting.wait(), 1)
+            await asyncio.wait_for(bridge.handle_control_master_light(hass, off), 1)
+            await first
+        self.assertEqual(commands, [("light", "turn_on"), ("light", "turn_off"), ("switch", "turn_off")])
+        events = [entry.args[1] for entry in hass.bus.async_fire.call_args_list]
+        self.assertEqual([event["status"] for event in events], ["superseded", "off"])
+        self.assertEqual(hass.data[fa.DOMAIN]["last_master_outcomes"][MASTER]["status"], "off")
+        self.assertNotIn("_master_requests", hass.data[fa.DOMAIN])
+
+    async def test_reloaded_integration_does_not_run_an_old_request(self):
+        hass, first = self.make()
+        task, release, control = await self.delayed_policy(hass, first)
+        previous = hass.data[fa.DOMAIN]
+        hass.data[fa.DOMAIN] = {}
+        release.set()
+        await task
+        control.assert_not_awaited()
+        self.assertEqual(hass.bus.async_fire.call_args.args[1]["status"], "superseded")
+        self.assertNotIn("_master_requests", previous)
+        self.assertEqual(hass.data[fa.DOMAIN], {})
 
     async def test_fixed_policy_resolution_and_read_run_in_executor(self):
         hass, call = self.make(execute=False, confirm=False)

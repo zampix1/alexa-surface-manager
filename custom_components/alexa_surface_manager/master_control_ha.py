@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +47,15 @@ _SETUP_ERRORS = {
 
 class MasterBoundaryError(ValueError):
     """Fixed, public-safe boundary code; SDK exceptions never use this type."""
+
+
+@dataclass(slots=True)
+class _PairRequests:
+    """Track arrival order only while calls for this relay and bulb overlap."""
+
+    issued: int = 0
+    accepted: int = 0
+    active: int = 0
 
 
 def declared_light_features(attrs: dict[str, Any]) -> set[str] | None:
@@ -105,6 +115,36 @@ def _observable_state(state: Any, *, relay: bool) -> bool:
                 and not (relay and state.attributes.get("assumed_state")))
 
 
+def _white_to_color(data: dict[str, Any], attrs: dict[str, Any]) -> dict[str, Any]:
+    """Avoid stale saturation when a dual-mode Matter bulb leaves white mode."""
+    modes = attrs.get("supported_color_modes")
+    if (attrs.get("color_mode") != "color_temp" or not isinstance(modes, (list, tuple, set, frozenset))
+            or "xy" not in modes or "hs" not in modes):
+        return data
+    # Keep the original command for desaturated colors and black. Never
+    # resend a command or change the values used to verify its feedback.
+    if "hs_color" in data:
+        hue, saturation = data["hs_color"]
+    elif "rgb_color" in data:
+        from homeassistant.util.color import color_RGB_to_hs
+
+        hue, saturation = color_RGB_to_hs(*data["rgb_color"])
+    else:
+        return data
+    if saturation < 99:
+        return data
+    from homeassistant.util.color import color_hs_to_xy, color_xy_to_hs
+
+    xy = color_hs_to_xy(hue, saturation)
+    # Converting to XY is lossy for some hues. Use it only when the
+    # round trip still satisfies the original command's tolerances.
+    sample = {"attributes": {"color_mode": "xy", "hs_color": color_xy_to_hs(*xy)}}
+    if not MasterController.matches_color(sample, data):
+        return data
+    converted = {k: v for k, v in data.items() if k not in ("rgb_color", "hs_color")}
+    return {**converted, "xy_color": xy}
+
+
 class HAStatePort:
     """Observe HA reports only. Never assume a cached value is a new device read."""
 
@@ -148,7 +188,10 @@ class HAStatePort:
         if data["entity_id"] == self.feature and service == "turn_on":
             # Re-evaluate the capabilities once the bulb has reconnected.
             required = {name for key, name in _FEATURE_KEYS.items() if key in data}
-            _check_light_capabilities(self.state(self.feature)["attributes"], required, data.get("color_temp_kelvin"))
+            attrs = self.state(self.feature)["attributes"]
+            _check_light_capabilities(attrs, required, data.get("color_temp_kelvin"))
+            if self.platform == "matter":
+                data = _white_to_color(data, attrs)
         await asyncio.wait_for(self.hass.services.async_call(
             domain, service, data, blocking=True, context=self.context), timeout=10)
 
@@ -180,11 +223,22 @@ async def handle_control_master_light(hass: Any, call: Any) -> None:
     data = dict(call.data)
     master = data["master_entity"]
     summary = {"master_entity": master, "operation": data["operation"], "execute": bool(data.get("execute"))}
+    order = None
     try:
         if data.get("execute") and not data.get("confirm"):
             raise MasterBoundaryError("execute_confirmation_required")
         if not master.startswith("light.") or not data["feature_entity"].startswith("light.") or data["power_entity"].split(".", 1)[0] not in {"switch", "light"}:
             raise MasterBoundaryError("invalid_master_entity_domains")
+        if data.get("execute"):
+            # Policy reads can finish out of order. An older request must
+            # never switch a light back on after a newer validated shutdown.
+            state = hass.data.setdefault(DOMAIN, {})
+            pair = (data["power_entity"], data["feature_entity"])
+            pending = state.setdefault("_master_requests", {})
+            order = pending.setdefault(pair, _PairRequests())
+            order.issued += 1
+            order.active += 1
+            sequence = order.issued
         registry_model = await _binding_from_policy(hass, data)
         for entity_id in (master, data["power_entity"], data["feature_entity"]):
             if hass.states.get(entity_id) is None:
@@ -202,13 +256,20 @@ async def handle_control_master_light(hass: Any, call: Any) -> None:
         if required_features:
             attrs = dict(hass.states.get(data["feature_entity"]).attributes)
             _check_light_capabilities(attrs, required_features, payload.get("color_temp_kelvin"))
-        if not data.get("execute"):
+        if order is None:
             hass.bus.async_fire(EVENT_MASTER_CONTROL, {**summary, "status": "preview", "binding_verified": True})
             return
-        state = hass.data.setdefault(DOMAIN, {})
+        if hass.data.get(DOMAIN) is not state or sequence < order.accepted:
+            hass.bus.async_fire(EVENT_MASTER_CONTROL, {**summary, "status": "superseded",
+                                                       "refreshed": False, "readiness_verified": False, "warnings": []})
+            return
+        # Only a validated execution supersedes earlier requests. The
+        # controller still handles interruptions during actual device I/O.
+        order.accepted = sequence
         controller = state.setdefault("master_controller", MasterController())
         outcome = await controller.control(master, data["power_entity"], data["feature_entity"], data["operation"], payload, port)
-        state.setdefault("last_master_outcomes", {})[master] = outcome
+        if order.accepted == sequence:
+            state.setdefault("last_master_outcomes", {})[master] = outcome
         hass.bus.async_fire(EVENT_MASTER_CONTROL, {**summary, **outcome})
     except Exception as exc:
         code = exc.code if isinstance(exc, MasterControlError) else str(exc) if isinstance(exc, MasterBoundaryError) else type(exc).__name__
@@ -222,3 +283,10 @@ async def handle_control_master_light(hass: Any, call: Any) -> None:
             raise ServiceValidationError(message) from None
         hass.bus.async_fire(EVENT_MASTER_CONTROL, {**summary, "status": "failed", "error": code})
         raise HomeAssistantError(f"Master light control failed: {code}") from exc
+    finally:
+        if order is not None:
+            order.active -= 1
+            if not order.active:
+                del pending[pair]
+            if not pending:
+                state.pop("_master_requests", None)

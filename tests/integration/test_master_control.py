@@ -195,6 +195,127 @@ class MasterControlTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(caught.exception.code, "readiness_timeout")
         self.assertFalse(port.calls)
 
+    async def test_already_unpowered_bulb_does_not_receive_off_even_with_cached_state(self):
+        for state in ("on", "off", "unavailable"):
+            with self.subTest(bulb=state):
+                port = Port("off")
+                port.states[BULB]["state"] = state
+                result = await self.control(self.simulated(), port, "turn_off")
+                self.assertEqual(result["status"], "power_only_off")
+                self.assertEqual(result["warnings"][0]["code"], "power_already_off")
+                self.assertEqual(port.calls, [("switch", "turn_off", {"entity_id": POWER})])
+
+    async def test_power_cycle_between_polls_cannot_confirm_previous_request(self):
+        port = Port("on")
+        port.auto_report = False
+
+        def cycle(_):
+            port.power("off")
+            port.power("on")
+            port.publish(brightness=99)
+
+        with self.assertRaisesRegex(MasterControlError, "power_on_verification_failed"):
+            await self.control(self.simulated(cycle, feedback_timeout=.2), port, payload={"brightness": 99})
+        self.assertEqual(port.calls, [("light", "turn_on", {"entity_id": BULB, "brightness": 99})])
+
+    async def test_invalid_reported_color_is_rejected_before_tolerance_or_wraparound(self):
+        for actual in ([720, 100], [-1, 100], [0, 101], [0, -1]):
+            with self.subTest(actual=actual):
+                expected = [0, 100 if actual[1] > 0 else 0]
+                port = Port("on")
+                port.publish(color_mode="hs", hs_color=actual)
+                with self.assertRaisesRegex(MasterControlError, "ha_feedback_timeout"):
+                    await self.control(self.simulated(), port, payload={"hs_color": expected})
+                self.assertEqual(len(port.calls), 1)
+
+    async def test_matter_reconnect_after_a_minute_waits_for_stable_readiness(self):
+        port = Port()
+        port.platform = "matter"
+        port.auto_reconnect = False
+        elapsed = 0
+
+        def tick(now):
+            nonlocal elapsed
+            elapsed = now
+            if now >= 111 and port.states[BULB]["state"] != "off":
+                port.publish("off")
+            elif 110.5 <= now < 111:
+                port.publish("unavailable")
+            elif 110 <= now < 110.5:
+                port.publish("off")
+
+        controller = self.simulated(tick)
+        result = await self.control(controller, port)
+        self.assertEqual(result["status"], "on")
+        self.assertGreaterEqual(elapsed, 113.5)
+        self.assertLess(elapsed, 114)
+        self.assertEqual([x[0] for x in port.calls], ["switch", "light"])
+        previous = elapsed
+        await self.control(controller, port)
+        self.assertEqual(elapsed, previous)
+
+    async def test_matter_stabilization_cannot_extend_deadline_or_send_to_stale_bulb(self):
+        port = Port()
+        port.platform = "matter"
+        ticks = []
+        controller = self.simulated(ticks.append, matter_readiness_timeout=1)
+        with self.assertRaisesRegex(MasterControlError, "readiness_timeout"):
+            await self.control(controller, port)
+        self.assertAlmostEqual(ticks[-1], 1)
+        self.assertEqual([x[0] for x in port.calls], ["switch"])
+
+    async def test_off_during_matter_stabilization_prevents_bulb_turn_on(self):
+        port = Port()
+        port.platform = "matter"
+        started, resume = asyncio.Event(), asyncio.Event()
+
+        async def pause(_):
+            started.set()
+            await resume.wait()
+
+        controller = self.controller(sleep=pause)
+        on = asyncio.create_task(self.control(controller, port))
+        await asyncio.wait_for(started.wait(), 1)
+        off = asyncio.create_task(self.control(controller, port, "turn_off"))
+        await asyncio.sleep(0)
+        resume.set()
+        results = await asyncio.gather(on, off)
+        self.assertEqual([r["status"] for r in results], ["superseded", "off"])
+        self.assertNotIn(("light", "turn_on"), [x[:2] for x in port.calls])
+        self.assertEqual(port.states[POWER]["state"], "off")
+
+    async def test_matter_first_feedback_can_lag_behind_availability_without_resending(self):
+        port = Port()
+        port.platform = "matter"
+        port.auto_report = False
+        elapsed = 0
+
+        def tick(now):
+            nonlocal elapsed
+            elapsed = now
+            if now >= 53:
+                port.publish(brightness=99)
+            elif now >= 51:
+                port.publish(brightness=11)
+
+        result = await self.control(self.simulated(tick, feedback_timeout=6), port, payload={"brightness": 99})
+        self.assertEqual(result["status"], "on")
+        self.assertGreaterEqual(elapsed, 53)
+        self.assertEqual([x[0] for x in port.calls], ["switch", "light"])
+
+    async def test_matter_first_feedback_shares_startup_deadline_only_while_silent(self):
+        for power, report, deadline in (("on", False, 6), ("off", False, 20), ("off", True, 8.5)):
+            with self.subTest(power=power, report=report):
+                port = Port(power)
+                port.platform = "matter"
+                port.auto_report = report
+                ticks = []
+                controller = self.simulated(ticks.append, matter_readiness_timeout=20, feedback_timeout=6)
+                with self.assertRaisesRegex(MasterControlError, "ha_feedback_timeout"):
+                    await self.control(controller, port, payload={"brightness": 123})
+                self.assertAlmostEqual(ticks[-1], deadline, delta=.06)
+                self.assertEqual(sum(call[0] == "light" for call in port.calls), 1)
+
     async def test_unavailable_bulb_off_reports_only_verified_relay_cut(self):
         port = Port("on")
         port.states[BULB]["state"] = "unavailable"

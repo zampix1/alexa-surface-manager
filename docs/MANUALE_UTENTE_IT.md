@@ -196,11 +196,13 @@ Un relè dà corrente e la lampadina regola la luce. Per presentarli insieme apr
 
 **Con gli script di Home Assistant** richiede gli script indicati nel modulo per accendere, spegnere e gestire le funzioni scelte. Verifica ciascuno script prima di installare la luce.
 
-**Lampadina Matter tramite gli stati di Home Assistant** richiede una lampadina registrata tramite Matter e una relazione univoca tra relè, lampadina e nuova luce. Anche questa modalità usa le normali azioni e gli stati di HA. Le letture non garantiscono il risultato fisico.
+**Lampadina Matter tramite gli stati di Home Assistant** richiede una lampadina Matter abbinata a un solo relè e a una sola luce composta. Se la lampadina supporta i formati di colore HS e XY, per passare dal bianco a un colore intenso ASM può inviare un unico comando XY equivalente.
 
 **ASM con verifica tramite Home Assistant** usa gli stati di una lampadina singola registrata in HA, per esempio tramite Tuya o Zigbee. Se la lampada ha solo il bianco regolabile, seleziona **Luminosità** e **Temperatura del bianco**. Lascia **Colore** deselezionato anche se HA lo suggerisce.
 
-ASM aspetta fino a 25 secondi che la lampadina torni disponibile. Dopo il comando attende fino a 6 secondi un nuovo stato coerente. Se manca la conferma, controlla lampada e relè prima di riprovare. Il relè può essere rimasto acceso.
+Al ritorno della corrente ASM aspetta un nuovo stato in HA. Il limite è di 120 secondi per Matter, inclusa una breve stabilizzazione, e di 25 secondi per le altre lampadine. Un comando valido di spegnimento annulla l’accensione in attesa.
+
+ASM invia il comando una sola volta e attende la conferma per 6 secondi. Solo se una lampadina Matter appena rialimentata non invia alcun aggiornamento, ASM aspetta per il tempo rimasto dei 120 secondi iniziali. Al primo aggiornamento tardivo concede fino a 6 secondi perché i valori si stabilizzino. Controlla il colore a vista anche se HA lo conferma. Se manca la conferma, verifica il relè prima di riprovare. Può essere rimasto acceso.
 
 ### Controllare i tre frammenti
 

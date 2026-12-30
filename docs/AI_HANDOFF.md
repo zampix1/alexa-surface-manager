@@ -216,10 +216,43 @@ both sign-ins throughout the exercise.
   tests with one complementary platform skip. The six isolated alexapy
   variants passed with simulated responses.
 
+### Phase 26L · Switched Matter lights
+
+- Ran the candidate handler and controller outside the installed integration.
+  An adapter supplied HA state timestamps, registry metadata and ordinary
+  light and switch actions for two designated pairs. No production install,
+  configuration edit, Core restart, direct Matter access or Alexa write.
+- Reproduced stale saturation after a white-to-blue transition. HA showed
+  about 35% instead of 100%. For compatible dual-mode bulbs a single XY
+  action now handles saturated transitions when conversion preserves the
+  requested color. The controller checks the original brightness and color.
+- Initial tests saw a first fresh report as late as 110 seconds. A separate
+  run reported the bulb off while power consumption changed. A reconnecting
+  Matter bulb now has a shared 120-second startup budget and a short stable
+  interval. Late feedback never triggers another write. Normal commands on
+  connected bulbs retain the six-second confirmation window.
+- Synthetic tests cover delayed and interrupted reports, reversed policy
+  reads, supersession, invalid color data and power cycles between reports.
+  New controller templates omit the full-brightness fallback. Existing
+  installations need manual template review. The live trials used the
+  existing templates for display only.
+- In the [final physical run](MATRICE_SERVIZI_14A_IT.md#fase-26l--luci-composte)
+  all 26 requests had the expected outcomes. Each pair completed two power
+  cycles. New HA feedback confirmed brightness, warm and cool whites,
+  red, green and blue. Both relays ended off at zero watts. The longer
+  delays from exploratory runs were also replayed with simulated reports.
+  Power changes support the brightness test. No independent optical
+  measurement or voice test was made.
+- Windows and Linux each passed 1,178 integration tests and 69 repository
+  tests with one complementary platform skip. All six isolated alexapy
+  versions passed with simulated cloud responses, including the single XY
+  action and generated brightness template in Core. The legacy script
+  template retains its original digest. Reviewed both updated Italian PDFs.
+
 ### Before requesting review
 
-1. Check physical light feedback after loss of power with a designated test
-   device. Verify actual brightness and color separately from HA feedback.
+1. Check the final diff and package. Keep visual confirmation separate
+   from HA state and power readings.
 2. After review and authorization, publish the changes, run Tests, Hassfest
    and HACS on GitHub, verify the new release download and request review
    on the existing PR. Default catalog testing remains conditional on inclusion.

@@ -23,6 +23,14 @@
 - **Breaking change.** `apply_alexa_yaml_plan` is a comparison only.
   Review the lines and edit the file yourself. Executing a plan that removes
   a YAML room mapping is blocked before any action runs.
+- After switching power on, ASM allows up to two minutes for a Matter
+  light to reconnect and start reporting. A newer valid off request takes
+  precedence. A new power cycle invalidates outstanding feedback.
+- When switching from white to a saturated color on a compatible Matter
+  bulb, ASM can send one equivalent XY command. It still checks the
+  original color and brightness against a new Home Assistant report.
+- New controller templates leave brightness unknown while HA has no
+  reading. Existing user templates and legacy scripts are unchanged.
 - The only policy destinations are `alexa_surface_manager/ignore.yaml` and
   `alexa_surface_manager/semantic_devices.yaml` under the configuration folder.
   Review any custom locations and copy the intended files by hand. Changing
