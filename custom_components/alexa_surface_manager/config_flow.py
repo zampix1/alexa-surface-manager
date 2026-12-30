@@ -335,7 +335,14 @@ class AlexaSurfaceManagerOptionsFlow(config_entries.OptionsFlow):
             if not errors and needs_review and not approved and settings[CONF_OUTPUT_DIR] != directory:
                 errors[_FIXED_POLICIES] = "policy_review_required"
             if not errors:
-                if approved:
+                # A legacy entry using the default folder already uses the
+                # fixed policy paths. Changing only its report destination
+                # must not turn it into an unreviewed legacy custom folder.
+                if approved or (
+                    directory == DEFAULT_OUTPUT_DIR
+                    and settings[CONF_OUTPUT_DIR] != directory
+                    and self._config_entry.data.get(_FIXED_POLICIES) is not True
+                ):
                     settings[_FIXED_POLICIES] = True
                 return self.async_create_entry(title="", data=settings)
         return self.async_show_form(

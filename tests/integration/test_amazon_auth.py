@@ -253,6 +253,19 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         revoke.assert_awaited_once_with(self.flow.hass, partial)
         self.flow.async_update_and_abort.assert_not_called()
 
+    async def test_upgraded_default_folder_can_move_reports_without_a_second_review(self):
+        for previous in ({}, {"output_dir": cf.DEFAULT_OUTPUT_DIR}, {"output_dir": ""}):
+            entry = SimpleNamespace(data={"account": ""}, options=previous)
+            flow = cf.AlexaSurfaceManagerOptionsFlow(entry)
+            flow.async_create_entry = lambda **kwargs: kwargs
+            flow.async_show_form = lambda **kwargs: kwargs
+            self.assertNotIn("fixed_policies", (await flow.async_step_init())["data_schema"].schema)
+            moved = await flow.async_step_init({"advanced": {"output_dir": "new_reports"}})
+            entry.options = moved["data"]
+            self.assertIs(entry.options["fixed_policies"], True)
+            self.assertNotIn("fixed_policies", (await flow.async_step_init())["data_schema"].schema)
+            self.assertEqual(entry.options["output_dir"], "new_reports")
+
     async def test_policy_change_needs_separate_explicit_confirmation(self):
         entry = SimpleNamespace(data={"account": ""}, options={"output_dir": "checks"})
         flow = cf.AlexaSurfaceManagerOptionsFlow(entry)

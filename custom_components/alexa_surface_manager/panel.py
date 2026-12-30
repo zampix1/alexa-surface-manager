@@ -1372,6 +1372,8 @@ class AlexaSurfaceManagerPanelActionView(HomeAssistantView):
         except PanelRejected as err:
             return self.json({"ok": False, "error": str(err)}, status_code=409)
         except ServiceValidationError as err:
+            if session_unavailable(err):
+                return self.json({"ok": False, "error": "alexa_session_expired"}, status_code=400)
             status = 409 if str(err) == "write_in_progress" else 400
             return self.json({"ok": False, "error": str(err)}, status_code=status)
         except Exception as err:

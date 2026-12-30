@@ -17,6 +17,10 @@ after an upgrade, restart Home Assistant and check again. Leave package
 installation to Home Assistant. Never attach a sign-in URL or an Amazon
 return URL.
 
+In local mode, a cloud action such as an inventory refresh or an Alexa YAML
+audit requires an Amazon connection. Link Amazon in ASM before retrying.
+The local tools and saved reports are still available.
+
 Run the [session and inventory checks](README.md#first-check) after linking.
 For missing policies, manual YAML edits or unconfirmed light commands,
 see [migration from 0.1.0](MIGRATION.md#upgrading-from-010). If a light

@@ -28,6 +28,8 @@ already use `alexa_surface_manager`, **keep the existing configuration entry**.
    compare the files before merging. Keep the originals. Remove custom
    `ignore_path` and `semantic_policy_path` overrides from service calls.
    Changing `output_dir` only affects reports. No automatic copy takes place.
+   If your old entry used the default folder, you can choose a different
+   report directory after upgrading without repeating the policy review.
    With an old custom folder, confirm your review in **Configure** on the
    ASM entry. Policy writes and composite-light commands stay blocked until
    you do. For YAML-only setups, after review restore the default report
@@ -43,9 +45,21 @@ already use `alexa_surface_manager`, **keep the existing configuration entry**.
 7. Run the [read-only checks](README.md#first-check) and validate the area
    assignments and policy results before re-enabling your automations.
 
-To roll back, restore the matching pre-upgrade backup. A local restore
-cannot reverse remote actions or revoke a registration with Amazon.
-Review your Amazon account if you stop using the candidate.
+### Rolling back an upgrade
+
+1. Keep automations that submit changes paused. Save any reports created
+   after the upgrade that you still need. A full restore also discards
+   unrelated changes since the backup.
+2. Restore the complete pre-upgrade backup, including Home Assistant
+   configuration, the matching integration files and dependencies, reports
+   and policies. Restoring just the previous ZIP leaves newer settings in
+   place. The published 0.1.0 also requires Alexa Media Player.
+3. After startup, check the installed version, existing entry, entity IDs,
+   room map, reports and policy files. Verify any linked accounts and
+   compare the current Alexa inventory before resuming automations.
+
+A local restore cannot reverse remote actions or revoke a registration
+with Amazon. Review your Amazon account if you stop using the candidate.
 
 ## Migrating from the legacy `fuck_alexa` domain
 

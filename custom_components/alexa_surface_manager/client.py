@@ -36,6 +36,7 @@ from .panel_evidence import (
     PanelRejected, expected_group_mask, guard_panel_account, guard_panel_target, record_panel_report,
     requested_device_change,
 )
+from .report_helpers import ServiceValidationError
 
 
 DOMAINS = (
@@ -1469,7 +1470,7 @@ class AlexaCloudClient:
     async def async_account_identity(self) -> str:
         """Bind previews to this client and its own enrollment, without disclosing secrets."""
         if not self.has_amazon_auth:
-            raise HomeAssistantError("Alexa session unavailable: reconfigure Alexa Surface Manager")
+            raise ServiceValidationError("Alexa session unavailable: reconfigure Alexa Surface Manager")
         identity = json.dumps([
             self._entry.entry_id, self._auth["domain"], self._auth["serial"], self._auth.get("customer_id"),
         ]).encode()
@@ -1480,7 +1481,7 @@ class AlexaCloudClient:
         login = await self._sessions.open(self.hass, self._auth, self._entry)
         if not self.has_amazon_auth:
             await login.close()
-            raise HomeAssistantError("Alexa session unavailable: reconfigure Alexa Surface Manager")
+            raise ServiceValidationError("Alexa session unavailable: reconfigure Alexa Surface Manager")
         return login
 
     async def _sleep(self, seconds: float) -> None:

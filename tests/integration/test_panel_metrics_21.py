@@ -49,6 +49,31 @@ class InventoryEvidence(unittest.IsolatedAsyncioTestCase):
         self.path.unlink()
         self.assertEqual(panel._load_panel_data(self.directory, {})["reports"]["inventory"]["reason"], "FAILED")
 
+    async def test_unlinked_cloud_reads_return_setup_error_and_preserve_history(self):
+        hass = FakeHass(str(self.directory))
+        client = fa.AlexaCloudClient(hass)
+        hass.data[fa.DOMAIN].update({
+            panel.DATA_CLIENT: client, panel.CONF_OUTPUT_DIR: ".", panel.DATA_PANEL_REGISTERED: True,
+        })
+        fa._async_register_services(hass)
+
+        async def route(domain, service, data, blocking):
+            await hass.services.handlers[service](FakeCall(data))
+
+        hass.services.async_call = route
+        request = Request(hass_user=SimpleNamespace(is_admin=True, is_active=True))
+        request.app = {"hass": hass}
+        request.query = {}
+        original = self.path.read_bytes()
+        for service in ("refresh_inventory", "audit_alexa_yaml"):
+            with self.subTest(service=service):
+                with self.assertRaisesRegex(panel.ServiceValidationError, "reconfigure"):
+                    await route(fa.DOMAIN, service, {}, True)
+                request.payload = {"service": service}
+                self.assertEqual(await View().post(request), (400, {"ok": False, "error": "alexa_session_expired"}))
+                self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual(list(self.directory.iterdir()), [self.path])
+
     async def test_standalone_failure_masks_previous_inventory_until_new_success(self):
         hass = FakeHass(str(self.directory))
         client = fa.AlexaCloudClient(hass)

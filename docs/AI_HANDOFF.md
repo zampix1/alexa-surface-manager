@@ -137,17 +137,58 @@ diagnostics leave the library unloaded if no other integration needs it.
   passed 69 repository tests with one platform-specific skip. The two
   systems cover each other's skip. Updated the Italian guide and PDF.
 
+### Phase 26J · Fresh installation, migration and rollback
+
+**2026-12-30 · HA OS 18.4, Core 2026.12.2, Python 3.14.10.** Stopped
+Core, verified a snapshot of the lab VM and kept the original configuration
+outside the test installation. Rebuilt the supervised Core container with
+an empty configuration and completed onboarding. The existing OS remained
+installed. Tests used local ZIPs, synthetic room names and no Amazon account
+in the temporary installations.
+
+- **Clean installation.** Verified that ASM, AMP and alexapy were absent.
+  Installed only ASM. Core installed alexapy 1.42.0 and all 43 packages
+  satisfied their requirements. Local setup produced one entry, 19 diagnostic
+  entities and 60 services with 253 fields. The panel matched the package.
+  Three anonymous data and action requests returned HTTP 401.
+- **Lifecycle.** Duplicate setup was rejected. An invalid return address
+  was rejected locally and the sign-in link changed. Cancelled the flow.
+  Reconfiguration did not create an account. A reload and a Core restart
+  preserved identity and history. Removing the unlinked entry removed its
+  entities and services. The panel, summary and data routes returned 404.
+  Adding the integration again preserved the report.
+- **Upgrade.** Started with the verified 0.1.0 release and its required
+  AMP dependency installed but unlinked. Used both the default and a
+  customized report directory. Each upgrade preserved the entry and entity
+  IDs, room mapping, session report and both policy files. Moving reports
+  from the default directory no longer triggers a spurious review. The
+  pre-existing custom folder still requires confirmation before a change.
+- **Local mode.** A direct YAML audit and inventory refresh without Amazon
+  previously returned HTTP 500. Both now return 400 through the HA service
+  API and the panel. The panel provides sign-in guidance. Existing reports
+  were unchanged and the corrected tests produced no integration log errors.
+- **Rollback.** Restored a cold backup of the 0.1.0 configuration after
+  the first migration. Verified the original component, services, entry ID,
+  entities, options, report and policies before testing the custom folder.
+  Finally rolled back both virtual disks and the VM configuration to the
+  pre-test snapshot. The original Core container, component hashes, entry
+  and entity registries and report digests matched before fresh checks.
+  The original 26I build and AMP 5.27.2 loaded with alexapy 1.41.0.
+  All media players were available. ASM renewed its session and read the
+  catalog with no structural changes. No playback or Alexa writes were
+  requested. The lab remains on the pre-test build.
+- **Regression coverage.** Windows and Linux each passed 1,155 integration
+  tests and 69 repository tests with one complementary platform skip.
+  All six isolated alexapy variants from 26I passed again.
+
 ### Before requesting review
 
-1. Test a fresh HA OS installation separately from this upgrade, then
-   verify a full rollback. The standalone Core tests above used isolated
-   environments.
-2. Verify live revocation with a disposable registration. The current lab
+1. Verify live revocation with a disposable registration. The current lab
    registration was retained. Revocation has only been simulated. Keep
    credentials, cookies and reports out of issues.
-3. Check physical light feedback after loss of power with a designated test
+2. Check physical light feedback after loss of power with a designated test
    device. Verify actual brightness and color separately from HA feedback.
-4. After review and authorization, publish the changes, run Tests, Hassfest
+3. After review and authorization, publish the changes, run Tests, Hassfest
    and HACS on GitHub, verify the new release download and request review
    on the existing PR. Default catalog testing remains conditional on inclusion.
 
