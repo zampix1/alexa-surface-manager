@@ -1,557 +1,516 @@
 # Usare Alexa Surface Manager
 
-Questa guida descrive il candidato locale **0.2.0-beta.1**. Per collegare
-Amazon consulta il [manuale](MANUALE_UTENTE_IT.md#3-collegare-laccount-giusto).
-Per la [0.1.0 pubblicata](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/docs/USO_QUOTIDIANO_IT.md)
-usa la guida della versione installata.
+**0.2.0-beta.1 · Beta in prova, ancora da pubblicare.** Se hai installato
+la [versione 0.1.0](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/docs/USO_QUOTIDIANO_IT.md),
+segui la guida di quella versione. Per passare alla beta leggi prima
+[installazione e aggiornamento](MANUALE_UTENTE_IT.md#2-installazione-e-aggiornamento).
 
-ASM aiuta a confrontare ciò che esiste in Home Assistant con ciò che Alexa
-conosce, individuare una differenza e preparare una correzione. Parti
-da **Casa**.
-Per controllare una luce bastano i primi tre passi qui sotto.
-
-## Vista guidata
-
-Al primo accesso si parte da **Casa**. Puoi passare
-alle tre modalità con **Vista classica** e tornare con **Vista guidata**.
-Il browser ricorda la tua scelta se consente il salvataggio locale.
-Dopo un aggiornamento riavvia Home Assistant. Se provieni dalla 0.1.0,
-apri ASM in **Dispositivi e servizi**, scegli **Riconfigura** e collega
-Amazon. Verifica la versione caricata e aggiorna l’inventario. I report
-salvati prima del riavvio restano consultabili come storico.
-
-[Primo accesso](screenshots/first-use.png) · [Scheda dispositivo](screenshots/device-card.png) · [Ultime attività](screenshots/activity.png)
-
-### Perché Alexa accende anche un’altra luce?
-
-1. In **Casa** premi **Leggi dispositivi e stanze**. Se manca il collegamento
-   ad Alexa, segui il collegamento alle integrazioni indicato nel pannello.
-2. Scegli **Confronta con Home Assistant**. Cerca il nome della luce e
-   controlla la stanza Alexa accanto all'area di Home Assistant. Due nomi
-   diversi possono indicare lo stesso ambiente. **Solo da esaminare** mostra
-   anche altri avvisi, per esempio due lampade con lo stesso nome.
-3. Apri **Stanze**, scegli l'ambiente in cui parli all'Echo, controlla
-   che l'Echo compaia lì e simula il comando sulle luci. Guarda quali
-   dispositivi potrebbero rispondere insieme. La simulazione usa i dati
-   salvati e lascia le luci come sono. Solo una prova con l'Echo permette
-   di sapere come Alexa interpreterà la frase.
-
-Per questi controlli puoi fermarti qui. L'analisi completa è facoltativa.
-Se decidi di intervenire, prima della conferma puoi scartare la bozza.
-Dopo l'invio apri **Attività** e controlla l'esito. Se lo spostamento è
-incerto usa **Rileggi le stanze**. Se il dispositivo si trova già nella
-destinazione ed è uscito dalla stanza di partenza, evita di spostarlo di
-nuovo. Per ripristinare la situazione iniziale prepara una nuova proposta
-con le stanze invertite e confermala dopo l'anteprima.
-
-### Trovare un dispositivo e controllare la stanza
-
-1. Dopo **Leggi dispositivi e stanze**, scrivi un nome o un ID in **Casa**
-   e apri il risultato. **Azzera filtri** cancella la ricerca. Per
-   sfogliare tutti i dispositivi apri **Dispositivi**.
-2. Verifica la stanza e il riferimento HA. **Modifica nome o stanza su
-   Alexa** apre l'editor sul dispositivo scelto. **Torna alla scheda**
-   consente di ricontrollarlo prima di preparare la proposta.
-3. La coda mostra l'anteprima e richiede una conferma separata. Se la
-   annulli, la bozza resta in coda e il campo di conferma si svuota.
-   **Rivedi la coda** riapre la proposta. Dopo uno spostamento controlla
-   il riscontro sulla destinazione prima di riprovare.
-4. **Torna ai dispositivi** riapre la ricerca guidata. Nella vista classica
-   **Torna all’editor** riprende la gestione del dispositivo.
-
-### Capire cosa potrebbe accendersi
-
-1. In **Casa** scegli **Leggi dispositivi e stanze**, poi **Confronta con
-   Home Assistant**. Dopo un riavvio o un cambio di account aggiorna
-   l'elenco prima di simulare.
-2. In **Stanze** scegli la stanza dell'Echo. Controlla gli assistenti
-   associati, i gruppi inclusi e gli eventuali piani indicati da HA.
-3. Seleziona **Alexa, spegni le luci** e premi **Simula**. Se una tapparella
-   compare tra i possibili destinatari, apri **Scheda** e controlla la
-   categoria e le capacità che dichiara ad Alexa. Poi usa **Torna alla
-   stanza** e confronta il risultato con **Alexa, alza le tapparelle**.
-4. Verifica gli avvisi sui percorsi multipli. Un gruppo HA e una stanza
-   possono raggiungere la stessa luce. Da questo dato non si può dedurre
-   che il dispositivo riceverà due comandi. La sezione **Dati insufficienti**
-   segnala i membri per cui manca una classificazione.
-
-La simulazione è locale. Stima i destinatari in base al catalogo salvato.
-Solo una prova con l'Echo verifica la frase pronunciata e la risposta
-fisica. [Vedi la simulazione sul telefono](screenshots/room-simulation.png).
-
-### Distinguere due luci con lo stesso nome
-
-In **Dispositivi** seleziona **Nomi o alias in comune**. Restringi la lista
-per tipo Alexa e presenza di un riferimento HA. La scheda affianca le voci
-con nome o alias condiviso, stanza, produttore e ID mascherato. Un nome
-uguale può indicare due apparecchi distinti. Se la selezione è ambigua,
-verifica l'origine prima di preparare una modifica. **Azzera filtri**
-ripristina l'elenco anche quando la casella di ricerca è vuota.
-
-### Abbinare un relè e una lampadina smart
-
-Apri **Dispositivi → Abbina relè e lampadina**, disponibile anche prima di
-leggere il catalogo Alexa. Dalla scheda di una luce puoi anche scegliere
-**Prepara una luce composta**. Se ASM trova la relativa entità locale, la
-propone nel modulo.
-
-1. Scegli il relè che alimenta la lampadina e la lampadina che gestisce le
-   funzioni. Puoi digitare gli ID se mancano nell'elenco. Controlla sempre
-   l'abbinamento fisico.
-2. Controlla luminosità, temperatura del bianco e colore. **Da verificare**
-   indica dati mancanti o una luce indisponibile. Per le lampadine Matter
-   puoi usare gli stati di Home Assistant. Per il template standard verifica
-   gli script elencati nel modulo. Per una lampadina singola di un’altra
-   integrazione puoi usare [la verifica tramite HA](#verifica-tramite-home-assistant).
-   Se cambi lampadina e poi torni alla precedente, ritrovi le scelte
-   fatte per ciascuna finché il modulo resta aperto.
-3. Assegna alla luce composta un nuovo ID che inizi con `light.` e sia
-   diverso dai due precedenti. Se uno dei componenti è già in Alexa, verifica
-   come viene esposto per evitare due voci per la stessa lampada. Se
-   l'elenco è incompleto, aggiorna i dispositivi prima di decidere.
-4. Scegli **Genera anteprima
-   YAML** e leggi gli avvisi. Quando il piano è pronto trovi i tre frammenti
-   per la luce, la relazione tra componenti e l'esposizione ad Alexa.
-   L'installazione dei frammenti e la verifica della configurazione restano
-   manuali. Esponi ad Alexa soltanto la luce composta.
-
-[Vedi il modulo di abbinamento](screenshots/composite-wizard.png).
-
-### Ritrovare un esito o un vecchio comando
-
-In **Attività** filtra per **Da verificare**, **Modifiche**, **Simulazioni**
-o **Report**. Vedi l'ultimo esito per funzione e la coda della sessione.
-**Vedi ultimo esito** riapre il risultato della coda. Se compare **Stanze
-ricontrollate**, una lettura successiva ha confermato la destinazione.
-Evita di ripetere lo spostamento. L'esito iniziale rimane visibile.
-
-**Vai allo storico** porta alle versioni precedenti. Scegli un report di
-correzione o assegnazione aree con operazioni recuperabili e premi
-**Simula il ripristino**. Leggi il nome del file accanto al risultato.
-Se cambi report, ripeti la simulazione. Questa prova lascia tutto invariato.
-Per una modifica diretta prepara [l'operazione inversa](#riportare-la-lampada-nello-studio).
-
-Per verificare le differenze servono due letture distinte. Se ne hai
-soltanto una, aggiorna il catalogo da **Casa** o **Panoramica**, poi
-usa **Scegli le versioni**. Un confronto saltato non dimostra che i
-dispositivi siano rimasti uguali. Se ASM trova cambiamenti, apri
-**Vedi le differenze** per esaminarli.
-
-In **Strumenti** cerca il nome precedente, la nuova dicitura o il codice
-del servizio. **Indice completo** rispetta i filtri. Se mancano voci premi
-**Azzera filtri**. Aprire una voce porta alla scheda del comando. Leggi
-l'effetto e i requisiti prima di procedere. Le voci informative indicano
-dove preparare l'azione o quando occorre il servizio HA.
-
-Per capire cosa Home Assistant propone ad Alexa apri **Strumenti →
-Esposizione e YAML**. Per controllare come verrebbero presentati i
-dispositivi apri **Compatibilità Alexa**. Se manca il risultato, il
-pulsante apre lo strumento adatto. Lo zero negli avvisi del file indica
-che il controllo ha restituito zero avvisi. Per sapere cosa Alexa ha
-effettivamente aggiunto, torna in **Casa** e rileggi i dispositivi.
-
-[Vedi l'indice degli strumenti](screenshots/tool-index.png).
+| Che cosa vuoi fare? | Da dove partire |
+|---|---|
+| Collegare Amazon o restare in locale | [Al primo avvio](#al-primo-avvio) |
+| Capire perché si spengono due lampade insieme | [Vista guidata](#vista-guidata) |
+| Verificare se una voce di Alexa esiste anche qui | [Filtro di Home Assistant](#trovare-un-dispositivo-e-controllare-la-stanza) |
+| Cambiare nome o stanza su Alexa | [Modifica di un dispositivo](#rinominare-o-spostare-un-dispositivo) |
+| Controllare se una modifica è riuscita | [Attività e recupero](#ritrovare-un-esito-o-un-vecchio-comando) |
+| Capire perché Alexa non vede un dispositivo | [Esposizione e ricerca](#scegliere-che-cosa-esporre) |
+| Presentare un relè e una lampadina come una sola luce | [Luce composta](#come-preparare-una-luce-composta) |
 
 ## Al primo avvio
 
-Usa un account amministratore di Home Assistant. Anche un'installazione di
-prova può modificare i gruppi di casa se usa lo stesso account Amazon.
+Accedi come amministratore di Home Assistant (HA) e apri **Alexa Surface
+Manager** (ASM) dalla barra laterale. Se usavi un preferito alla pagina
+HTML interna, sostituiscilo con l’indirizzo del pannello aperto da HA.
 
-1. **Collega Amazon.** Scegli il sito Amazon in ASM, accedi nella nuova
-   scheda e incolla l’indirizzo finale nel modulo di ASM entro dieci minuti.
-   Per uscire dalla modalità locale usa **Riconfigura**.
-2. **Leggi dispositivi e stanze** in **Casa** o nella **Panoramica** classica. ASM verifica l'accesso se
-   necessario e salva in locale i nomi e le assegnazioni. Una sessione scaduta
-   richiede un nuovo accesso in ASM. Se Amazon limita le richieste, attendi
-   prima di riprovare. Dopo un riavvio ripeti la lettura per avere dati attuali.
-3. **Confronta con Home Assistant** rilegge Alexa e controlla le assegnazioni.
-   Puoi già esplorare il catalogo prima di eseguire il confronto. Per pubblicare
-   nuove entità su Alexa serve un collegamento Smart Home separato.
-4. **Cerca il dispositivo.** L'elenco iniziale include anche i dispositivi
-   senza segnalazioni. Cerca per nome HA o Alexa, alias, produttore, tipo,
-   area, stanza o ID entità. Con **Solo da esaminare** restringi i risultati.
-   **Azzera filtri** torna all'elenco completo.
-5. **Apri dispositivo** per confrontare i due nomi, la tipologia, le stanze
-   Alexa e l'area HA. Le funzioni elencate sono quelle dichiarate da Alexa.
-   I dispositivi vocali nello stesso gruppo indicano un'appartenenza.
-   Per identificare chi ha ricevuto una frase serve una verifica del comando.
-   **Torna ai risultati** mantiene ricerca, filtro, pagina e posizione.
+### Se vedi «Controlla il collegamento ad Alexa»
 
-Se una luce è in Studio su Alexa e in Biblioteca su HA, verifica prima se
-i nomi identificano la stessa stanza. In tal caso abbina l'area Biblioteca
-alla stanza Studio in **Configura → Avanzate**. Se invece è proprio la stanza
-Alexa da correggere, apri **Modifica nome o stanza su Alexa** e prepara lo
-spostamento. L'editor conserva il passaggio dalla coda e dalla conferma.
+Con **Solo locale** puoi già aprire **Attività → Vai allo storico** per
+consultare i report salvati o preparare una luce in **Dispositivi**.
+Al primo avvio lo storico può essere vuoto.
+[Vedi Casa in modalità locale](screenshots/local-mode.png).
 
-Il sensore della sessione può già mostrare
-`ok` oppure `error` prima del primo piano di riparazione. Se manca un dato,
-il relativo sensore resta indisponibile. Un conteggio pari a zero è valido.
-Gli utenti che possono leggere le entità vedono stati e conteggi. Percorsi
-e dettagli dei report restano consultabili nel pannello amministrativo.
+Per leggere il catalogo Alexa serve il collegamento Amazon di ASM.
+Alexa Media Player (AMP) è facoltativo e mantiene il proprio accesso.
+Anche una seconda installazione di HA può modificare i gruppi reali dello
+stesso account Amazon.
 
-Salvando le opzioni, ASM si ricarica. Dopo un cambio di cartella o di mappa
-delle stanze ricontrolla le proposte e genera una nuova anteprima. I report
-esistenti restano nella cartella originale.
+1. Premi **Apri Alexa Surface Manager** e scegli **Riconfigura** sulla voce
+   esistente. Se la configurazione è solo in YAML, scegli **Apri Dispositivi
+   e servizi → Aggiungi integrazione** e cerca **Alexa Surface Manager**.
+   Riporta in **Avanzate** cartella dei report e corrispondenze tra stanze.
+   Se c’è già una voce disabilitata, riattivala.
+2. Scegli il sito dell’account Alexa e segui i
+   [passaggi per collegare Amazon](MANUALE_UTENTE_IT.md#3-collegare-laccount-giusto).
+   Per **amazon.it** è previsto l’accesso su `www.amazon.com` in italiano.
+   Inserisci password e codici solo su Amazon. Incolla l’intero indirizzo
+   finale solo nel modulo di ASM entro dieci minuti.
+3. Torna in **Casa**. Se vedi ancora l’avviso, premi **Ricontrolla
+   configurazione**. Quando appare **Leggi dispositivi e stanze**, puoi
+   [leggere il catalogo](screenshots/first-use.png).
 
-Se disabiliti o rimuovi l'ultima configurazione, i servizi e il pannello
-scompaiono subito. Se restano attivi, verifica se hai dichiarato ASM anche in
-`configuration.yaml`. Puoi aggiungere di nuovo l'integrazione senza riavviare HA.
+Se l’accesso scade, scegli **Riconfigura** e usa lo stesso account e sito.
+Se Amazon limita le richieste, attendi prima di riprovare. Tieni privati
+link di accesso, indirizzi finali, backup e report.
+
+### Se hai aggiornato dalla 0.1.0
+
+Conserva la voce esistente. Si avvia in modalità locale anche se prima
+usavi AMP. Prima di riattivare le automazioni controlla le
+[regole di ASM](#dove-sono-i-file-delle-regole), aggiorna le vecchie chiamate
+ai servizi e rigenera i piani. Per tornare alla versione precedente serve
+il backup completo, compreso AMP. La [guida alla migrazione](../MIGRATION.md#upgrading-from-010)
+descrive anche il ripristino.
+
+## Vista guidata
+
+Al primo accesso ASM si apre in **Casa**. Se trovi **Panoramica**, premi
+**Vista guidata**. Puoi tornare alle tre modalità con **Vista classica**.
+Il browser ricorda la scelta quando il salvataggio locale è consentito.
+
+### Perché Alexa spegne anche un’altra luce?
+
+1. In **Casa** premi **Leggi dispositivi e stanze** o **Aggiorna elenco**.
+   Controlla la data dell’ultima lettura, i nomi e i gruppi. Se riconosci
+   un’altra casa o leggi **Inventario incompleto**, fermati e verifica
+   l’account e la connessione.
+2. Premi **Confronta con Home Assistant** o **Ripeti confronto**. ASM
+   rilegge Alexa e salva in HA il confronto fra gruppi Alexa e aree HA.
+   Cerca la lampada e premi **Apri dispositivo**. Nella
+   [scheda di esempio](screenshots/device-card.png) Alexa conosce
+   **Lampada da lettura** nello Studio. HA la chiama **Lampada poltrona**
+   e la colloca in Biblioteca.
+3. In **Stanze** scegli **Studio** e controlla che tra gli assistenti
+   compaia l’Echo a cui parli. Seleziona **Alexa, spegni le luci** e
+   premi **Simula**. La [simulazione](screenshots/room-simulation.png)
+   trova due possibili destinatari, **Lampada studio** e **Lampada da lettura**.
+
+La simulazione usa l’elenco salvato e lascia le luci come sono. Puoi
+fermarti qui. Se hai trasferito davvero la lampada, puoi
+[correggere la stanza](#rinominare-o-spostare-un-dispositivo).
+Se i nomi diversi indicano lo stesso luogo, conserva entrambi e
+[abbina le stanze](#quando-la-stanza-e-larea-hanno-nomi-diversi).
+
+### Trovare un dispositivo e controllare la stanza
+
+Apri **Dispositivi** e cerca un nome, alias, produttore, stanza o ID
+dell’entità. Un’entità è la voce con cui HA mostra o controlla una
+funzione. Per esempio, una lampadina può avere una voce per la luce
+e un’altra per il consumo.
+
+Il filtro **Collegamento a Home Assistant** e la riga **Collegamento**
+della scheda mostrano lo stesso stato. Il controllo riguarda
+l’installazione di HA che stai usando.
+
+| Stato | Che cosa controllare |
+|---|---|
+| **Entità trovata** | HA ha fornito uno stato. Se il comando fallisce, verifica che il dispositivo risponda in HA. |
+| **Entità non disponibile** | HA la conosce ma la segnala indisponibile o manca lo stato corrente. Controlla alimentazione e connessione. |
+| **Entità non trovata** | Il riferimento di Alexa manca sia negli stati sia nel registro locale. Verifica una rinomina o un’altra installazione prima di rimuovere qualcosa. |
+| **Collegamento da verificare** | C’è un riferimento ma i dati sono insufficienti. Ripeti la lettura e controlla l’ID in HA. |
+| **Nessun riferimento HA** | ASM non riconosce un riferimento a HA. Controlla se il dispositivo arriva da un’altra integrazione o direttamente dal produttore. |
+
+Nell’[esempio con Entità non trovata](screenshots/device-filter.png) c’è un
+risultato, **Luce libreria**. Alexa può ancora gestirla tramite un’altra
+installazione. Premi **Apri dispositivo** e confronta l’ID con quello
+dell’installazione che la condivide. **Torna ai risultati** mantiene i
+filtri. Se non trovi una voce, premi **Azzera filtri** per cancellare
+anche il testo di ricerca e ripartire dall’elenco completo.
+
+La vista guidata mostra **10 dispositivi per pagina**. Il modulo di modifica
+ne mostra **50**. Per gli elenchi lunghi, ASM carica i dati in blocchi da
+**250**. Attendi che il caricamento finisca per cercare in tutte le pagine.
+
+### Distinguere due luci con lo stesso nome
+
+Seleziona **Nomi o alias in comune** e, se serve, scegli **Luce** in
+**Tipo Alexa**. Controlla produttore, stanza, entità e altri nomi disponibili.
+**Solo da esaminare** include anche altri avvisi. Se ASM non riesce a
+distinguere le voci, la modifica è bloccata. Verifica la provenienza
+nell’app Alexa e assegna nomi diversi solo ai dispositivi che riconosci.
+Aggiorna l’elenco prima di riprovare.
+
+### Capire cosa potrebbe accendersi
+
+In **Stanze** controlla i gruppi inclusi e i percorsi indicati sotto i nomi.
+Una luce raggiungibile da due gruppi può comparire più volte nell’analisi.
+Solo una prova con l’Echo conferma come risponde davvero.
+
+Se una tapparella compare tra le luci, premi **Scheda** e controlla il
+tipo e le funzioni indicate da Alexa. Con **Torna alla stanza** confronta
+la stessa stanza con **Alexa, alza le tapparelle**. Se compare **Dati
+insufficienti**, verifica le voci interessate prima di cambiarle.
+
+### Quando la stanza e l’area hanno nomi diversi
+
+In **Impostazioni → Dispositivi e servizi → Alexa Surface Manager** scegli
+**Configura → Avanzate → Corrispondenze tra stanze**. Scrivi sulla stessa
+riga i due nomi, per esempio «Sala di lettura» in **Area Home Assistant**
+e «Biblioteca» in **Stanza Alexa**. Usa ogni area una volta sola.
+**Corrispondenze in JSON** permette di modificare la stessa mappa.
+Modifica un formato alla volta.
+
+Salvando le opzioni, ASM si ricarica. Le anteprime in sospeso scadono
+e le letture precedenti diventano storiche. Ripeti la lettura e il
+confronto in **Casa**. La corrispondenza aiuta ASM a interpretare le
+assegnazioni. I nomi in Alexa e in HA restano quelli originali.
 
 ## Rinominare o spostare un dispositivo
 
-Apri **Dispositivi**, scegli la scheda e premi **Modifica nome o stanza su Alexa**.
-Nella vista classica puoi usare **Risolvi → Gestisci un dispositivo Alexa**.
-Dopo un riavvio o un cambio di account premi **Aggiorna elenco**.
-Se cambi dispositivo nell'editor, **Torna alla scheda iniziale** riapre quello
-da cui eri partito.
+In **Dispositivi** apri la scheda e premi **Modifica nome o stanza su Alexa**.
+Nella vista classica scegli **Risolvi → Applica → Gestisci un dispositivo Alexa**.
+Controlla **Dispositivo Alexa** e le stanze attuali. **Cerca un altro
+dispositivo** riapre la scelta. Se cambi dispositivo, **Torna alla scheda
+iniziale** riapre il primo.
 
-La ricerca copre tutte le pagine. Puoi incollare l’ID completo dell’entità
-HA o cercare per alias e produttore. Se vedi due nomi uguali, seleziona
-**Solo nomi duplicati** e confronta le entità e le stanze. Rinomina solo
-la voce che riconosci. Se è disabilitata, distingui i nomi nell’app Alexa
-e aggiorna l’elenco. Vedi la [guida ai duplicati](VERIFICA_PANNELLO_IT.md#fase-14h).
-
-| Obiettivo | Operazione |
+| In **Operazione** scegli | Poi completa la proposta |
 |---|---|
-| Cambiare il nome che usa Alexa | **Rinomina su Alexa**. Scrivi un nome libero. |
-| Aggiungere una stanza mantenendo le altre | **Aggiungi a una stanza**. Scegli la destinazione. |
-| Trasferire il dispositivo | **Sposta in un’altra stanza**. Scegli la partenza e la destinazione. |
-| Togliere una sola assegnazione | **Rimuovi da una stanza**. Il dispositivo resta nel catalogo Alexa. |
+| **Rinomina su Alexa** | Scrivi un nome libero in **Nuovo nome**. Premi **Prepara rinomina**. |
+| **Aggiungi a una stanza** | Scegli la destinazione e premi **Prepara aggiunta**. Le altre assegnazioni restano attive. |
+| **Sposta in un’altra stanza** | Scegli partenza e destinazione, poi premi **Prepara spostamento**. |
+| **Rimuovi da una stanza** | Scegli la partenza e premi **Prepara rimozione**. Il dispositivo resta nel catalogo Alexa. |
 
-Per esempio, per spostare una lampada dallo Studio alla Biblioteca segui
-questi passaggi in entrambe le viste. Puoi confrontare il
-[modulo di spostamento](screenshots/room-move.png) e
-[l'anteprima verificata](screenshots/room-review.png).
+Nel [modulo di spostamento](screenshots/room-move.png) la
+**Lampada da lettura** parte dallo **Studio** e va in **Biblioteca**.
+La coda conserva la proposta. Se cambi sezione, premi **Rivedi la coda**.
 
-1. Premi **Prepara spostamento**. Controlla la lampada, lo Studio come
-   partenza e la Biblioteca come destinazione. Per cambiare dispositivo
-   nell'editor usa **Cerca un altro dispositivo**.
-2. Premi **Verifica anteprima**. Alexa resta invariata. Quando l'anteprima
-   è valida, il campo si apre e mostra l'orario di scadenza.
-3. Digita `EXECUTE` in maiuscolo e senza spazi. **Apri riepilogo finale**
-   mostra l'ordine dei due passaggi. Puoi ancora premere **Annulla**.
-4. Premi **Conferma spostamento** per procedere. ASM controlla che la
-   lampada risulti in Biblioteca prima di toglierla dallo Studio.
+1. Premi **Verifica anteprima**. Controlla che il nome e la direzione
+   **Studio → Biblioteca** siano corretti. Nell’[anteprima verificata](screenshots/room-review.png)
+   leggi anche l’ora di scadenza.
+2. Se vuoi procedere, digita `EXECUTE` in maiuscolo senza spazi e premi
+   **Apri riepilogo finale**. Puoi ancora premere **Annulla**. La bozza
+   rimane in coda e il campo di conferma si svuota. Per eliminare la bozza
+   usa **Scarta proposta**.
+3. **Conferma spostamento** invia la modifica ad Alexa. ASM aggiunge la
+   lampada alla Biblioteca e verifica che sia presente prima di toglierla
+   dallo Studio. HA conserva nomi, entità e aree.
 
-**Rivedi la coda** riapre la proposta se hai cambiato sezione.
-**Scarta proposta** la elimina. Per una rinomina, un'aggiunta o una
-rimozione, i pulsanti indicano l'operazione scelta.
+Se la pagina si chiude durante l’invio, rileggi entrambe le stanze
+prima di riprovare. Un’interruzione può avvenire tra i due passaggi.
 
-Attendi **Verificato su Alexa**. In caso di dubbio premi **Torna ai dispositivi**
-e **Aggiorna elenco**. Se il dispositivo compare in entrambe le stanze,
-verifica la destinazione prima di togliere la vecchia assegnazione.
-Le aree HA e gli ID delle entità restano invariati.
+### Ritrovare un esito o un vecchio comando
+
+Apri [Attività](screenshots/activity.png). Con una bozza presente trovi
+**Rivedi la coda**. A coda vuota, **Vedi ultimo esito** mostra l’ultima
+esecuzione della sessione. Cerca **Verificato su Alexa**.
+
+- Per uno spostamento incerto premi **Rileggi le stanze**, se disponibile,
+  oppure aggiorna l’elenco in **Casa**. **Stanze ricontrollate** indica
+  che una lettura successiva ha confermato il trasferimento. L’esito
+  iniziale rimane visibile.
+- Dopo una singola rinomina, aggiunta o rimozione dall’esito incerto
+  puoi trovare **Ricontrolla il dispositivo**. Se il risultato desiderato
+  è già presente, fermati.
+- Per confrontare un prima e un dopo servono due letture distinte.
+  Premi **Scegli le versioni**, selezionale in ordine di tempo e premi
+  **Confronta le versioni**. Se compaiono cambiamenti, apri **Vedi le
+  differenze**. Se il confronto è stato saltato, ripeti la lettura.
+- **Vai allo storico** apre le versioni precedenti dei report. Per
+  alcune correzioni o assegnazioni di area puoi usare **Scegli il report**
+  e **Simula il ripristino**. Controlla il nome del file e ripeti la prova
+  se cambi report. Il pannello si ferma alla simulazione.
 
 ### Riportare la lampada nello Studio
 
-Dopo uno spostamento riuscito, riapri la scheda della lampada. Se risulta
-in Biblioteca e non più nello Studio, prepara lo spostamento **Biblioteca
-→ Studio**. Rivedi l'anteprima e conferma. Controlla che la scheda riporti
-di nuovo lo Studio e che la Biblioteca non compaia più tra le stanze.
+Le modifiche dirette già inviate richiedono una
+[nuova operazione](MANUALE_UTENTE_IT.md#tornare-alla-situazione-precedente).
+Dopo una lettura aggiornata scegli cosa fare in base alla posizione attuale.
 
-Se la lampada risulta già in entrambe le stanze, verifica che sia proprio
-lei nello Studio. Per ripristinare l'assegnazione originale rimuovila
-soltanto dalla Biblioteca. **Annulla** chiude una conferma ancora aperta.
-Le modifiche dirette già inviate richiedono una [nuova operazione](MANUALE_UTENTE_IT.md#tornare-alla-situazione-precedente).
+| Dove compare la lampada? | Per completare lo spostamento | Per tornare allo Studio |
+|---|---|---|
+| Solo Biblioteca | Lo spostamento è riuscito. | Spostala dalla Biblioteca allo Studio. |
+| In entrambe | Verifica la Biblioteca e rimuovi la lampada solo dallo Studio. | Verifica lo Studio e rimuovi la lampada solo dalla Biblioteca. |
+| Solo Studio | Controlla l’esito e prepara una nuova proposta se serve. | È già al suo posto. |
+| In nessuna delle due | Verifica la lampada e aggiungila alla Biblioteca. | Verifica la lampada e aggiungila allo Studio. |
 
-## Un percorso per un problema
+### Rinominare una stanza Alexa
 
-Se manca `alexa.yaml` puoi comunque controllare inventario e stanze.
-L'analisi segnala le fonti facoltative assenti. Per vedere cosa è cambiato
-nel tempo servono due inventari. Per confrontare Alexa con HA basta una
-prima lettura. Un file presente e illeggibile richiede invece una correzione.
-
-1. **Aggiorna analisi · 35 passaggi** legge lo stato e scrive report locali.
-   Lascia invariati i dispositivi, le stanze, le regole e l'esposizione.
-2. **Cerca un dispositivo o scegli un problema.** In Casa o Panoramica cerca per nome,
-   alias, ID entità HA, produttore o stanza. Anche una luce senza segnalazioni
-   compare fra i dispositivi. Scegli **Apri dispositivo** per leggerne le
-   assegnazioni. Se l'inventario è incompleto, ripeti la lettura prima di
-   intervenire. Per i gruppi usa **Aggiorna stanze e gruppi** e confronta i
-   conteggi di membri e sottogruppi.
-3. **Leggi causa, effetto e fonte.** Controlla il dispositivo interessato,
-   la data del report, la stanza o il file che verrebbero modificati e i
-   prerequisiti. Una proposta vecchia richiede una nuova analisi.
-4. **Genera un'anteprima e rivedila.** Solo in seguito passa al percorso di
-   conferma. Aprire una proposta o generare un'anteprima non applica la
-   modifica. Dopo un'applicazione aggiorna l'inventario e controlla il risultato.
-
-Se non c'è un'azione disponibile, leggi il motivo: il report potrebbe essere
-vecchio, mancare un dato necessario, contenere un errore o descrivere un
-intervento che il pannello non sa applicare. Non basta ripetere la discovery.
-
-## Capire quale problema si sta guardando
-
-| Osservazione | Significato e verifica utile |
-|---|---|
-| Entità non trovata in Home Assistant | Il riferimento non esiste nell'analisi HA corrente. Verifica eventuale rinomina o rimozione prima di eliminare una voce di configurazione. |
-| Dispositivo assente dall'inventario Alexa | HA può conoscere l'entità, ma il relativo endpoint non è stato osservato in Alexa. Esposizione, supporto della skill e adozione sono verifiche distinte. |
-| Dispositivo senza stanza Alexa | Puoi scegliere la stanza direttamente. Per un suggerimento automatico servono un'area HA e una corrispondenza non ambigua. |
-| Stanza diversa dall'area HA | I due sistemi hanno assegnazioni differenti. Decidi quale sia quella desiderata; la differenza può essere intenzionale. |
-| Ultimo tentativo fallito | Quell'operazione è fallita. Il dispositivo può essere stato sistemato successivamente con un altro percorso: controlla l'inventario corrente. |
-
-Un nome simile non prova che due endpoint rappresentino lo stesso oggetto.
-Prima di rinominare o rimuovere, considera gruppi, routine e vecchi riferimenti.
-
-Con l'aggiornamento ASM-011, i conteggi descrivono problemi attuali distinti
-per oggetto e causa. Le fonti ripetute restano nei dettagli della stessa
-segnalazione. **Informazioni** raccoglie, per esempio, dispositivi esterni
-senza stanza e percorsi sovrapposti di gruppi che contengono altre stanze;
-**Storico** conserva gli esiti delle operazioni precedenti con la loro data.
-Una sovrapposizione strutturale, da sola, non dimostra un comando fallito.
-Fonti mancanti, vecchie o incomplete rimangono visibili: un totale pari a zero
-con analisi incompleta non certifica l'assenza di problemi. Una lista tagliata
-nel pannello conserva il totale e segnala che sono visibili soltanto parte
-delle evidenze.
-
-## Scegliere che cosa esporre
-
-Quando Home Assistant gestisce automazioni e logica, Alexa può limitarsi ai
-comandi vocali utili e alle risposte o agli annunci richiesti da HA. Non serve
-esporre ogni entità. Contatti, presenza e fumo possono restare in HA; un annuncio
-su Echo non richiede che il sensore sia adottato nel catalogo Alexa.
-
-Le entità del dominio `person` non hanno un adattatore nell'integrazione
-Alexa Smart Home di HA verificata in questo progetto. Assegnare loro una
-categoria di visualizzazione non aggiunge quel supporto. Se vengono escluse
-dall'esposizione, devono continuare a esistere e funzionare in HA. Una rimozione
-da YAML, il caricamento del filtro nel runtime e l'eventuale eliminazione dal
-catalogo Amazon sono tre verifiche separate.
-
-## Risolvi nella vista classica
-
-Per una singola frase nella vista guidata scegli **Stanze → Simula**.
-Per più ambienti apri **Analisi vocale di tutte le stanze**.
-
-In **Comandi vocali**, le frasi con avvisi sono analisi teoriche dei dispositivi
-e delle appartenenze alle stanze. Il badge **SIMULAZIONE** significa che ASM
-non ha pronunciato la frase né azionato i dispositivi. Una stessa assegnazione
-mancante può interessare più frasi: controlla gli oggetti indicati prima di
-modificare una stanza.
-
-Un gruppo HA già presente nella stanza può rappresentare i suoi componenti:
-non occorre aggiungerli automaticamente uno per uno. Il report verifica le
-relazioni dichiarate in HA e distingue questa copertura dallo stato dei
-destinatari. **Indisponibile** segnala lo stato `unavailable` osservato in HA;
-**stato non noto** richiede una verifica ulteriore. Un gruppo correttamente
-assegnato può comunque non funzionare se i dispositivi sottostanti sono offline.
-
-L'**esito della ricerca dispositivi** descrive un'operazione separata. Il vecchio
-termine tecnico “post-discovery drift” indicava il confronto dell'inventario
-dopo una ricerca, non un dispositivo. Un tentativo fallito rimane tale anche
-se l'inventario è stato corretto successivamente con un altro metodo.
-
-**Apri esito della ricerca** mostra il report pertinente.
-**Ricalcola esito dai report** rilegge i file già presenti: non avvia una nuova
-ricerca Amazon, non aggiorna l'inventario e non applica correzioni. Un nuovo
-report che conferma il vecchio fallimento è un ricalcolo riuscito, non una
-ricerca riuscita.
-
-Le simulazioni del bridge nativo, le attività di sviluppo e i riepiloghi già
-rappresentati da altre schede restano consultabili negli strumenti avanzati;
-non devono essere contati come guasti ai comandi vocali.
-
-## Che cosa dimostra una verifica
-
-La sezione sulle funzionalità mostra gli esiti disponibili con data e limite
-della verifica. I report oltre 24 ore vengono indicati come da aggiornare;
-anche un report recente resta una fotografia.
-
-| Esito nel pannello | Che cosa puoi concludere |
-|---|---|
-| Sessione valida al controllo | Il controllo della sessione è riuscito in quel momento. Non prova il funzionamento di un comando vocale. |
-| Fotografia o analisi disponibile | Sono stati acquisiti o analizzati dati. I risultati possono contenere problemi. |
-| Anteprima disponibile | È stata prodotta una proposta senza applicarla. |
-| Applicazione registrata | Esiste un report di esecuzione. Rileggi inventario e stato per verificare l'effetto attuale. |
-| Solo simulazione | Il progetto ha elaborato un esempio di comando o compatibilità. Non è stato comandato un dispositivo reale. |
-| Adozione non verificata | La richiesta di discovery, anche se accettata, non dimostra la comparsa dell'endpoint in Alexa. |
-| Non verificata / da verificare di nuovo | Mancano evidenze sufficienti o abbastanza recenti. |
-
-Le verifiche automatiche locali proteggono il codice da regressioni; i report
-di un'installazione descrivono quello specifico ambiente. Nessuna delle due
-fonti, da sola, certifica tutte le 60 funzioni o tutti i comandi vocali.
-
-## Limiti ancora aperti
-
-- La ricerca dei dispositivi usa un’interfaccia privata di Amazon. Verifica
-  l’adozione con un nuovo inventario dopo ogni tentativo.
-- Per pubblicare un dispositivo usa la tua integrazione Smart Home. Poi
-  rileggi il catalogo con ASM e verifica che compaia una sola volta.
-- Consulta la [revisione del pannello](VERIFICA_PANNELLO_IT.md#fase-22a).
-  La coda conserva la selezione. Dopo un ricaricamento ripeti l'anteprima.
-- Proposte di area diventate obsolete, nomi di area ambigui e alcuni passaggi
-  della pianificazione dei dispositivi senza stanza richiedono ancora correzioni.
-- Le funzioni del bridge nativo producono anteprime e simulazioni; non sono
-  una prova di controllo vocale effettivo.
-
-Lo stato preciso dei difetti e delle verifiche è in
-[AI_HANDOFF.md](AI_HANDOFF.md). Per gli interventi avanzati consulta
-[il manuale](MANUALE_UTENTE_IT.md) e
-[il riferimento dei servizi](RIFERIMENTO_SERVIZI_IT.md), disponibili anche in
-[PDF utente](pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf) e
-[PDF servizi](pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf).
+In **Stanze → Rinomina un gruppo Alexa** premi **Aggiorna gruppi**.
+Scegli **Gruppo Alexa**, scrivi **Nuovo nome** e premi **Prepara la rinomina**.
+Rivedi l’anteprima e il riepilogo. Dopo **Conferma rinomina** aggiorna
+l’elenco e verifica il nome e i dispositivi assegnati. Se hai configurato
+una corrispondenza tra stanze, controlla anche quella.
 
 ## Come confermare una proposta
 
-1. Per una singola modifica segui il [percorso guidato](#rinominare-o-spostare-un-dispositivo).
-   Per più proposte apri **Vista classica → Risolvi → Piani operativi**.
-   La coda permette di rinominare dispositivi o gruppi e di aggiungere o
-   rimuovere un dispositivo da un gruppo.
-2. Se vedi cinque proposte su quindici, **Seleziona le 5 mostrate** prende
-   solo quelle cinque. **Seleziona tutte le 15 filtrate** include le altre
-   dieci. Se hai già una bozza, scegli se conservarla a parte o rivedere
-   insieme le proposte compatibili. Con **Vai alla coda** controlla ogni
-   destinatario e premi **Anteprima coda**.
-3. Per applicare le azioni consentite digita `EXECUTE` e premi **Apri
-   riepilogo finale**. Controlla a parte le proposte **Escluse dall’invio**.
-   Conferma prima della scadenza. Hai al massimo cinque minuti. Se il piano raggiunge le
-   24 ore prima del termine, aggiorna l'analisi.
-   L'anteprima vale una volta sola. Dopo un ricaricamento o una modifica
-   dell'account, del piano o del destinatario, ripeti l'anteprima.
-4. Aggiorna l'inventario. Se l'esito è incerto verifica il destinatario prima
-   di riprovare. Per un eventuale ripristino seleziona il report corretto e
-   controlla quali azioni inverse sono disponibili.
+Per una sola lampada segui la [procedura guidata](#rinominare-o-spostare-un-dispositivo).
+Per più proposte apri **Vista classica → Risolvi → Applica → Piani operativi**.
 
-Uno spostamento ha un solo esito. Se la destinazione non è confermata, ASM
-mantiene la stanza di partenza. In caso di dubbio usa **Rileggi le stanze**
-quando disponibile e controlla entrambe le assegnazioni prima di riprovare.
+1. Controlla quante righe stai scegliendo. **Seleziona le 5 mostrate**
+   prende solo quelle cinque. **Seleziona tutte le 15 filtrate** include
+   anche le altre dieci. Se hai già una bozza, rivedila prima di unirle.
+2. Con **Vai alla coda** controlla ogni destinatario e premi **Anteprima
+   coda**. Puoi inviare rinomine di gruppi o dispositivi e modifiche alle
+   assegnazioni. Controlla a parte le proposte **Escluse dall’invio**.
+3. Per procedere digita `EXECUTE`, premi **Apri riepilogo finale** e
+   rileggi tutte le azioni prima di confermare. Poi aggiorna l’elenco
+   e verifica gli esiti uno per uno.
 
-Per esposizione e regole, preparare il piano lascia invariati i file.
-Per i file YAML usa il servizio HA dedicato. L'eventuale impronta del file
-va nei dati del servizio. Il campo di conferma della coda accetta solo `EXECUTE`.
+L’anteprima è monouso. Vale al massimo cinque minuti e scade prima se
+il piano raggiunge le 24 ore. Se ricarichi la pagina o cambia la proposta,
+ripeti l’anteprima. Se il piano è scaduto, aggiorna l’analisi e rigeneralo.
+
+## Scegliere che cosa esporre
+
+Esporre un’entità significa presentarla ad Alexa tramite il tuo
+collegamento Smart Home. Se una lampada manca dal catalogo, controlla
+prima che esista e funzioni in HA. Verifica quale integrazione la condivide.
+Se usi una schermata di configurazione per scegliere le entità, controlla
+lì le inclusioni e le esclusioni. Per consultare inventario e stanze
+puoi lasciare assente `alexa.yaml`.
+
+### Se usi alexa.yaml
+
+In **Strumenti** puoi cercare le voci seguenti anche con i codici dei
+servizi. **Indice completo** rispetta la ricerca e i filtri. Se non trovi
+una voce, usa **Azzera filtri**. Aprire la scheda lascia tutto invariato.
+[Vedi un esempio di ricerca](screenshots/tool-index.png).
+
+1. Cerca **Verifica cosa HA espone ad Alexa** e premi **Esegui controllo**.
+   Controlla cosa propone il filtro, inclusi i nomi e le voci escluse.
+2. Cerca **Prepara le modifiche ad alexa.yaml** e premi **Prepara piano**.
+   Rivedi le voci. Se scegli solo alcune proposte, in coda usa **Prepara
+   il piano di esposizione**.
+3. Cerca **Mostra le modifiche ad alexa.yaml** e premi **Simula**. Verifica
+   quale piano e quale file sono stati letti. Se ci sono modifiche, in
+   **Modifiche al file Alexa** trovi la riga originale e quella nuova.
+   Il segno `-` indica le righe da togliere e `+` quelle da aggiungere.
+   Se il confronto è troppo lungo, scegli meno voci e ripeti l’anteprima.
+4. Salva una copia del file. Riporta a mano solo le modifiche volute,
+   senza copiare i segni del confronto. Mantieni i rientri. Se il file è
+   cambiato nel frattempo, riparti dal controllo.
+5. Verifica la configurazione in HA prima di caricarla. Se ci sono errori,
+   ripristina la copia e ricontrolla. Dopo il caricamento ripeti il controllo
+   dell’esposizione.
+
+`apply_alexa_yaml_plan` produce solo un confronto. ASM rifiuta l’esecuzione
+anche se confermata. Anche le modifiche a `room_name_map` in
+`configuration.yaml` sono manuali. Rimuovi dalle vecchie automazioni le
+richieste di scrittura di questi file e le richieste `adopt_ha_entity`.
+Rigenera i piani precedenti prima di riutilizzarli.
+
+### Verificare che Alexa abbia aggiunto il dispositivo
+
+Avvia la ricerca con il collegamento Smart Home che usi abitualmente.
+Torna in **Casa**, aggiorna l’elenco e cerca la nuova voce. Controlla
+nome, tipo, stanza e funzioni. Alexa può accettare una richiesta di ricerca
+anche se il dispositivo resta assente. Se compare due volte, verifica
+quali integrazioni lo presentano.
+
+**Strumenti → Compatibilità Alexa** mostra simulazioni. Se usi la skill
+AASKA, in **Ricerca Alexa (AASKA)** inserisci **Skill ID** anche per
+**Esegui una prova**. Questa prova prepara la richiesta senza avviare una
+ricerca su Amazon.
+
+### Dove sono i file delle regole?
+
+I due percorsi sono fissi e partono dalla cartella di configurazione di HA.
+
+| File | Che cosa contiene |
+|---|---|
+| `alexa_surface_manager/ignore.yaml` | Esclusioni dai controlli. I dispositivi restano nel catalogo Alexa. |
+| `alexa_surface_manager/semantic_devices.yaml` | Relazioni fra componenti, comprese le luci composte. |
+
+Se nella 0.1.0 avevi una cartella personalizzata, confronta i file originali
+con quelli nei percorsi fissi. Conserva una copia e trasferisci a mano le
+regole che ti servono, mantenendo quelle già presenti. In **Configura**,
+se richiesto, spunta **Ho verificato i file delle regole di ASM** dopo il
+confronto. Fino alla conferma restano sospesi il salvataggio delle regole e
+i comandi alle luci composte. Con una configurazione solo in YAML, dopo la
+verifica ripristina la cartella predefinita oppure crea una voce con le
+impostazioni desiderate.
+
+**Configura → Avanzate → Cartella dei report** cambia dove ASM salva
+i nuovi report. I file precedenti restano nella posizione originale.
+Scegli una cartella privata, fuori da `www` e dalle sue sottocartelle.
+Se in passato hai salvato report in una cartella pubblica, trasferiscili
+in una posizione privata e controlla eventuali copie o link condivisi.
+
+Nei servizi ometti i percorsi personalizzati `ignore_path` e
+`semantic_policy_path`. Solo `apply_policy` e `apply_semantic_policy`
+possono salvare rispettivamente i due file YAML indicati sopra. Prima di
+sostituire un file esistente, ASM ne salva una copia. Per recuperarla
+cerca `backup_path` nel report. Controlla sempre l’anteprima. Le chiamate
+dirette seguono le conferme indicate nel
+[riferimento dei servizi](RIFERIMENTO_SERVIZI_IT.md).
 
 ## Come preparare una luce composta
 
-1. In **Dispositivi** premi **Abbina relè e lampadina**. Nella vista classica
-   cerca **Prepara il codice per una luce composta** e premi
-   **Scegli le entità**. Indica il relè, la lampadina e un nuovo identificativo
-   per la luce unica. Se parti da una luce composta esistente, seleziona
-   la lampadina fisica che riceve corrente dal relè.
-2. Seleziona **ASM con verifica tramite Home Assistant** (`ha_state`).
-   Anche le regole Matter precedenti (`verified_matter`) usano gli stati
-   riportati da HA. Se hai già predisposto gli script, puoi mantenerli.
-3. Lascia vuote le funzioni per il rilevamento automatico. Per il bianco
-   regolabile seleziona luminosità e temperatura. Aggiungi il colore solo
-   se la lampadina lo supporta.
-4. Premi **Genera anteprima YAML** e controlla i tre frammenti per la luce,
-   la relazione fra le entità e l'esposizione ad Alexa. Il wizard genera un
-   piano locale. L'installazione richiede un intervento manuale.
+### Abbinare un relè e una lampadina smart
+
+In **Dispositivi** premi **Abbina relè e lampadina**. Puoi anche aprire
+la scheda della luce e scegliere **Prepara una luce composta**. Nella
+vista classica, in **Strumenti avanzati → Strumenti**, cerca
+**Prepara il codice per una luce composta** e premi
+**Scegli le entità**. Puoi generare il codice anche prima di leggere Alexa.
+
+1. Scegli il relè che alimenta la lampadina e la lampadina fisica che
+   riceve corrente. Verifica gli identificativi. Se cominci da una luce
+   già composta, scegli comunque la lampadina fisica.
+2. In **Come vuoi controllare la luce?** scegli un solo metodo. Il
+   [modulo di esempio](screenshots/composite-wizard.png) usa **ASM con
+   verifica tramite Home Assistant**. Per la modalità con script verifica
+   che siano installati tutti gli script indicati.
+3. Controlla le funzioni. **Da verificare** indica informazioni insufficienti.
+   Se lasci vuote tutte le caselle ASM usa il rilevamento automatico.
+   Per il solo bianco regolabile scegli a mano **Luminosità** e **Temperatura
+   del bianco** e lascia **Colore** deselezionato.
+4. Per una nuova luce scegli un ID libero che inizi con `light.` e sia
+   diverso dagli altri due. Indica il nome che pronuncerai, per esempio
+   «Lampada studio».
+5. Premi **Genera anteprima YAML**. Se compare **Piano bloccato**, correggi
+   gli identificativi o il metodo di controllo indicato. Dopo ogni cambio
+   genera una nuova anteprima.
+
+**L’anteprima lascia invariati i file e i dispositivi.**
+Per l’installazione salva una copia dei file e integra a mano i tre
+frammenti nelle posizioni indicate. **Luce composta** definisce la luce
+in HA. **Relazione tra le entità** collega i tre ID in
+`alexa_surface_manager/semantic_devices.yaml`. **Esposizione ad Alexa**
+presenta la luce composta. Tieni esclusi i due componenti e verifica che
+altre integrazioni non li presentino separatamente. Controlla la
+configurazione in HA prima di caricarla.
 
 ### Come leggere lo stato di una luce composta
 
-Apri **Dispositivi → Stato delle luci composte**. Premi **Aggiorna stato**
-per rileggere i dati di Home Assistant senza accendere la luce. La stessa
-lettura compare nella scheda della luce principale collegata al catalogo.
-Il pannello mostra l'ora della lettura e quella dell'ultimo riscontro.
+Apri **Dispositivi → Stato delle luci composte** e premi **Aggiorna stato**.
+La lettura consulta i dati di HA senza accendere la luce.
+[Nell’esempio](screenshots/light-status.png) il relè ha interrotto la
+corrente. Il titolo dice **Spenta** e la riga sotto ricorda che la
+lampadina era accesa prima del distacco. Confronta gli orari delle due righe.
 
-| Cosa vedi | Come interpretarlo |
+| Cosa vedi | Che cosa fare |
 |---|---|
-| Spenta, con alimentazione interrotta | Il relè è spento. Se sotto leggi «ultimo stato noto della lampadina · accesa», si tratta del dato precedente. |
-| In attesa di conferma | Il relè è acceso. Attendi che la lampadina si ricolleghi e premi di nuovo **Aggiorna stato**. |
-| Accesa o spenta, con ultimo riscontro HA | Home Assistant ha ricevuto un aggiornamento della lampadina dopo l'accensione del relè. Anche a relè acceso la lampadina può essere spenta. |
-| Stato stimato | L'integrazione stima lo stato. L'eventuale ultimo riscontro resta separato. |
-| Stato da verificare | Il relè è acceso ma manca lo stato della lampadina. Verifica la connessione. |
-| Alimentazione incerta | Manca una lettura affidabile del relè. Controlla prima il relè in Home Assistant. |
+| **In attesa di conferma** | Il relè è acceso. Attendi che la lampadina si ricolleghi e aggiorna lo stato. |
+| **Accesa** o **Spenta** con **Ultimo riscontro HA** | HA ha ricevuto un aggiornamento dopo il ritorno della corrente. Verifica il risultato a vista. |
+| **Stato stimato** | Il valore è una stima. Leggi separatamente l’ultimo riscontro, se disponibile. |
+| **Stato da verificare** | La lampadina non comunica il suo stato. Controlla la connessione. |
+| **Alimentazione incerta** | Controlla il relè in HA. Se il suo stato è assente, stimato o ripristinato, ASM blocca l’accensione. |
 
-La lettura usa gli abbinamenti espliciti in `semantic_devices.yaml` con
-una luce principale, un relè e una lampadina. ASM conserva in memoria
-solo l'ultimo riscontro osservato a ogni lettura per quell'abbinamento.
-Al riavvio o alla riconfigurazione la memoria si azzera. Se la lampadina
-è già irraggiungibile alla prima lettura, lo storico può essere vuoto.
-Se la lettura segnala un errore nelle regole, controlla il file nella
-cartella fissa `alexa_surface_manager/` e premi di nuovo **Aggiorna stato**. Se una luce
-è scomparsa dopo la modifica del file, verifica che sia ancora abbinata.
-Il pannello non interroga periodicamente i dispositivi. Una segnalazione
-HA, anche recente, da sola non misura la luce emessa.
-
-### Quando il bianco richiesto supera i limiti della lampadina
-
-Se Alexa chiede 7000 K per il bianco freddo e la lampadina arriva a
-6500 K, la luce composta usa 6500 K. Vale anche per il bianco caldo.
-Una richiesta di 2200 K su una lampadina che parte da 2700 K diventa
-2700 K. I valori già compresi nell'intervallo restano invariati.
-
-I nuovi template con verifica tramite Home Assistant leggono
-il minimo e il massimo dichiarati dalla lampadina a ogni comando.
-Se manca un limite o la coppia è incoerente, il template passa il
-valore originale al controller per i controlli previsti. Le chiamate
-dirette al servizio e gli script esistenti conservano le proprie regole.
-
-Per una luce già gestita dal controller ASM, salva il package, genera
-un'anteprima con gli stessi componenti e la stessa modalità e confronta
-il blocco `set_temperature`. Sostituisci solo l'espressione
-`data.color_temp_kelvin` di quell'azione, conservando nome, ID e
-`unique_id`. Convalida la configurazione e ricarica i template.
-L'aggiornamento di ASM da solo lascia invariati i file già creati.
+Se la sezione manca o le regole risultano illeggibili, controlla il
+[file degli abbinamenti](#dove-sono-i-file-delle-regole). Serve una
+sola relazione per quella luce, quel relè e quella lampadina. L’ultimo
+riscontro osservato resta in memoria fino al riavvio o alla riconfigurazione.
+Alla prima lettura può mancare. Per nuovi dati premi **Aggiorna stato**.
 
 ### Verifica tramite Home Assistant
 
-Seleziona **ASM con verifica tramite Home Assistant** per una lampadina
-registrata, per esempio da Matter, Tuya, ZHA o MQTT. Per il solo bianco regolabile
-seleziona **Luminosità** e **Temperatura del bianco** e lascia **Colore**
-deselezionato. Lasciare tutte le caselle vuote riattiva il rilevamento
-automatico delle funzioni.
+La modalità **ASM con verifica tramite Home Assistant** (`ha_state`)
+richiede una singola lampadina registrata in HA, per esempio da Matter,
+Tuya, ZHA o MQTT. Conserva `ha_state_platform` nella regola. Deve indicare
+l’integrazione che gestisce la lampadina. Gruppi e luci virtuali non sono
+adatti come lampadina fisica.
 
-Il piano usa `ha_state: true` e inserisce `ha_state_platform` nella regola.
-Non attivare contemporaneamente la verifica Matter. Per aggiornare una luce
-esistente conserva il suo ID e il suo `unique_id`, sostituisci le azioni
-nel template e aggiorna la regola senza aggiungerne una seconda. Salva
-una copia, convalida i file prima del caricamento e conserva gli script
-precedenti per il ripristino.
-
-Se il cursore si ferma a 6493 K e la lampadina arriva a 6500 K, controlla
-il template. Dalla fase 23E i nuovi modelli con verifica tramite HA usano
-`temperature_kelvin`, `min_kelvin` e `max_kelvin`. Per aggiornare un modello
-`ha_state` precedente, rigenera l'anteprima e sostituisci insieme le tre
-voci `temperature`, `min_mireds` e `max_mireds` con quelle in Kelvin.
-Conserva gli identificativi e convalida la configurazione prima di
-ricaricarla. L'aggiornamento di ASM lascia intatti i file YAML esistenti.
-
-ASM attende un aggiornamento della lampadina dopo il ritorno della corrente
-e una conferma dopo la regolazione. Il controller HA scarta gli stati
-ripristinati all'avvio e le stime del relè. Può accettare una stima della
-lampadina come risposta di HA. Il pannello la indica come tale.
-Se manca la conferma, il relè può restare acceso. Controlla prima di
-ripetere. Se la lampadina non risponde allo spegnimento, ASM prova comunque
-a togliere l’alimentazione e segnala se ha potuto verificare solo il relè.
-
-### Migrare una luce già presente senza accenderla
-
-1. **Controlla la versione installata.** In Strumenti per sviluppatori
-   cerca l'azione `build_master_feature_create_plan` e verifica che abbia
-   il campo `ha_state`. La beta.2 non lo include. Il solo
-   servizio `control_master_light` può essere presente anche su versioni
-   che gestiscono esclusivamente Matter.
-2. **Annota le dipendenze.** Controlla l'ID e il `unique_id` della luce
-   composta, il canale del relè, la piattaforma della lampadina e la
-   cartella `alexa_surface_manager/`. Una lampadina senza corrente può risultare
-   indisponibile. Leggi il registro e lo storico senza azionare la luce.
-3. **Prepara due copie locali.** Salva il package e la regola originali.
-   Adatta il template generato conservando gli identificativi esistenti.
-   Nel file delle regole mantieni gli altri abbinamenti e una sola voce
-   per questa luce. Se la lampadina offre solo bianco regolabile, escludi
-   il colore anche se il driver lo dichiara.
-4. **Rivedi le differenze.** Se Alexa vede già la luce composta e i due
-   componenti sono esclusi, lascia invariato il filtro. Verifica anche le
-   schede secondarie e i pulsanti di gruppo. Conserva gli script per il
-   ripristino. Fermati qui per una preparazione a luce spenta.
-
-Per il collaudo scegli un momento in cui sia possibile accendere la luce.
-Il relè può dare corrente prima che la lampadina riceva la luminosità
-richiesta. Confronta la luce effettiva con i riscontri di HA e verifica
-lo spegnimento finale. Vedi la [matrice delle prove](MATRICE_SERVIZI_14A_IT.md#fase-23f).
+Dopo il ritorno della corrente ASM aspetta un nuovo stato fino a 25 secondi
+per le lampadine diverse da Matter. Invia la regolazione una volta e
+attende fino a 6 secondi per la conferma. Può accettare una nuova stima
+della lampadina. Il pannello la indica come tale.
 
 ### Cosa verifica la modalità Matter
 
-Una sola entità gestisce accensione, luminosità, bianco e colore.
-La relazione fra master, relè e lampadina deve essere registrata nella policy
-semantica e il template generato deve essere applicato prima dell'uso.
+**Lampadina Matter tramite gli stati di Home Assistant** (`verified_matter`)
+richiede una lampadina registrata da Matter. Vale anche per i vecchi
+abbinamenti privi di `ha_state_platform`. Scegli un solo metodo di controllo.
+In entrambe le modalità di verifica ASM usa i comandi e gli stati di HA.
 
-Anche in modalità Matter il riscontro proviene da HA. Se il colore resta
-quello precedente, verifica la luce fisica e lo stato mostrato da HA.
-ASM non corregge la cache del dispositivo. Se il relè è irraggiungibile o il suo stato
-è stimato o ripristinato, ASM interrompe la richiesta di accensione.
-Controlla il relè in HA prima di riprovare. Con un abbinamento valido
-puoi ancora chiedere lo spegnimento. Se ASM conferma soltanto il taglio
-dell'alimentazione, segnala un avviso. Se manca anche la conferma del
-relè, verifica la luce sul posto.
+Se la lampadina Matter ha appena riavuto corrente, può impiegare fino a
+120 secondi per ricollegarsi e stabilizzarsi. Se dopo il comando manca un
+aggiornamento, ASM usa il tempo rimasto dei 120 secondi iniziali per
+aspettarlo, senza ripetere il comando. Dal primo aggiornamento tardivo
+attende fino a 6 secondi perché i valori si stabilizzino.
+
+**Se manca la conferma**, guarda la lampada e controlla il relè prima
+di riprovare. Può essere ancora acceso. Con un abbinamento valido puoi
+chiedere lo spegnimento, che annulla un’accensione in attesa. Se la
+lampadina è irraggiungibile, ASM prova comunque a togliere la corrente.
+Un avviso segnala quando HA ha confermato soltanto lo spegnimento del relè.
+
+### Quando il bianco richiesto supera i limiti della lampadina
+
+Se Alexa chiede 7000 K e la lampadina arriva a 6500 K, i nuovi modelli
+con verifica tramite HA o Matter usano 6500 K. Una richiesta di 2200 K
+su una lampadina che parte da 2700 K diventa 2700 K. Il modello applica
+i limiti validi dichiarati dalla lampadina. Le chiamate dirette al
+servizio e gli script esistenti conservano le proprie regole.
+
+Se il cursore si ferma a 6493 K e la lampadina arriva a 6500 K, verifica
+come il modello `ha_state` descrive il bianco. I nuovi modelli usano
+`temperature_kelvin`, `min_kelvin` e `max_kelvin`. Nei vecchi modelli
+`ha_state` sostituisci insieme le tre voci `temperature`, `min_mireds`
+e `max_mireds` con le corrispondenti voci in kelvin della nuova anteprima.
+
+### Migrare una luce già presente senza accenderla
+
+1. Annota ID e `unique_id` della luce composta, canale del relè e
+   integrazione della lampadina. A corrente interrotta la lampadina può
+   risultare indisponibile. Controlla il registro e lo storico.
+2. Salva il file della luce, la regola e gli script originali. Genera
+   una nuova anteprima con gli stessi componenti e il metodo scelto.
+   Per aggiornare la luce conserva gli identificativi esistenti e
+   modifica l’abbinamento una sola volta.
+3. Confronta il modello in uso con l’anteprima. Per i modelli con verifica
+   controlla la regolazione del bianco in `set_temperature` e la luminosità
+   in `set_level`. Il modello aggiornato evita di impostare la luminosità
+   massima in assenza di un livello valido. L’aggiornamento di ASM lascia
+   intatti i modelli già installati.
+4. Se Alexa vede già la luce composta e i due componenti sono esclusi,
+   conserva il filtro. Verifica gli altri abbinamenti e le automazioni.
+   Per preparare tutto a luce spenta, fermati alle copie dei file.
+
+Scegli un momento adatto per installare le modifiche, verificare la
+configurazione e ricaricare i modelli. Il relè può dare corrente prima
+che la lampadina riceva la luminosità richiesta. Prova la luce da HA,
+osserva luminosità, bianco e colore se disponibile, poi verifica lo
+spegnimento finale. Solo dopo controlla il catalogo e prova con l’Echo.
+
+## Un percorso per un problema
+
+### Capire quale problema si sta guardando
+
+In **Strumenti** cerca **Analisi completa**. I 35 passaggi salvano
+report locali. Un controllo facoltativo assente lascia disponibili gli
+altri risultati. Se un file presente risulta illeggibile, correggilo
+prima di ripetere l’analisi.
+
+| Che cosa vedi | Prossimo controllo |
+|---|---|
+| Dispositivo senza stanza Alexa | Verifica se l’assenza è voluta. Ad ASM servono un’area HA e una corrispondenza univoca per suggerire la stanza. |
+| Stanza diversa dall’area HA | Se i due nomi indicano lo stesso luogo, registra la corrispondenza. Altrimenti verifica quale assegnazione correggere. |
+| Nessun avviso ma analisi incompleta | Controlla data, errori e fonti mancanti. Lo zero riguarda solo le verifiche concluse. |
+| Ultimo tentativo fallito | Rileggi il catalogo. Il dispositivo potrebbe essere stato corretto in un secondo momento. |
+| Un pulsante manca o rimane disabilitato | Controlla collegamento, data e completezza dell’elenco, eventuali nomi ambigui e bozze già in coda. |
+| Accesso al pannello negato | Verifica di essere amministratore e riapri ASM dalla barra laterale. Controlla che l’integrazione sia attiva. |
+
+### Risolvi nella vista classica
+
+In **Comandi vocali** l’indicazione **SIMULAZIONE** segnala una stima
+basata sui gruppi e sulle funzioni dichiarate. Uno stesso problema può
+riguardare più frasi. Prima di aggiungere singole luci controlla se
+la stanza contiene già un gruppo HA che le comprende. Per confrontare
+più ambienti nella vista guidata, apri **Stanze → Analisi vocale di tutte
+le stanze**.
+
+**Apri esito della ricerca** mostra il report di una precedente ricerca
+dei dispositivi. **Ricalcola esito dai report** rilegge i file salvati.
+Il ricalcolo può riuscire e confermare che la ricerca originaria è fallita.
+Per verificare la situazione attuale aggiorna il catalogo in **Casa**.
+
+### Che cosa dimostra una verifica
+
+Una sessione valida conferma l’accesso in quel momento. Un’anteprima
+mostra una proposta. **Applicazione registrata** indica che esiste un
+report di esecuzione. Rileggi il catalogo per verificare la situazione
+attuale e prova sul posto per sapere se il dispositivo risponde davvero.
+
+### Limiti ancora aperti
+
+Le interfacce private di Amazon possono cambiare. Se una proposta usa
+un’area ambigua, una vecchia assegnazione o dati parziali, controlla
+l’oggetto nell’app Alexa e in HA prima di procedere. Quando chiedi aiuto,
+usa nomi inventati e tieni privati i file originali.
+
+Per approfondire consulta il [manuale illustrato](MANUALE_UTENTE_IT.md)
+o il [riferimento dei servizi](RIFERIMENTO_SERVIZI_IT.md). Sono disponibili
+anche il [manuale in PDF](pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf)
+e il [riferimento in PDF](pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf).
+Le [prove del pannello](VERIFICA_PANNELLO_IT.md), la
+[matrice delle prove](MATRICE_SERVIZI_14A_IT.md) e le
+[note di verifica](AI_HANDOFF.md) descrivono i controlli e i loro limiti.

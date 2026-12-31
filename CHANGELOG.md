@@ -2,6 +2,10 @@
 
 ## 0.2.0-beta.1 · Unreleased
 
+[Release notes](docs/RELEASE_NOTES_0.2.0-beta.1.md) · [Upgrade checklist](MIGRATION.md#upgrading-from-010)
+
+- Updated the illustrated guide, service reference and panel help for
+  independent sign-in, local device filters and manual YAML changes.
 - ASM signs in to Amazon independently. Existing installations start in
   local mode. Use **Reconfigure** on the existing entry to link Amazon.
   ASM never imports a login or cookies from Alexa Media Player (AMP).

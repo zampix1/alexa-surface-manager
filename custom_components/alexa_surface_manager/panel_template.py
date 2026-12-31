@@ -108,7 +108,7 @@ _MID = """  </style>
           <li>Con <b>Leggi</b> e <b>Confronta</b> salvi i risultati in Home Assistant. I dispositivi rimangono invariati.</li>
           <li>Una <b>bozza</b> raccoglie le modifiche proposte. Puoi controllarle in anteprima e scartarle prima di confermare.</li>
           <li>Se confermi un nuovo nome o una nuova stanza, la modifica riguarda Alexa. Per tornare indietro dovrai preparare e confermare la modifica inversa.</li>
-          <li>Per applicare modifiche ai file di configurazione servono i servizi di Home Assistant.</li>
+          <li>Modifica a mano i file di configurazione di Home Assistant. Per salvare le regole di ASM usa i servizi dedicati.</li>
         </ul>
       </details>
       </div>
@@ -123,7 +123,7 @@ _MID = """  </style>
           <li><span class="risk-badge risk-ro">sola lettura</span> <b>1. Controlla stato</b> — cerca un dispositivo e verifica la stanza. <button data-view="dashboard" class="step-link">Apri stato</button></li>
           <li><span class="risk-badge risk-dry">anteprima</span> <b>2. Scegli una proposta</b> — controlla destinatario ed effetto. Usa Anteprima sulla riga. <button data-open-proposals class="step-link">Scegli proposta</button></li>
           <li><span class="risk-badge risk-ro">sola lettura</span> <b>3. Rivedi il risultato</b> — controlla l’esito di ogni proposta prima di procedere. <button data-open-results class="step-link">Apri esiti</button></li>
-          <li><span class="risk-badge risk-dry">anteprima</span> <b>4. Esposizione e regole</b> — qui puoi preparare i piani. Per modificare i file usa i servizi dedicati in Home Assistant.</li>
+          <li><span class="risk-badge risk-dry">anteprima</span> <b>4. Esposizione e regole</b> — controlla le righe proposte e modifica a mano il file di esposizione. I servizi di ASM possono salvare le regole di esclusione e delle luci composte.</li>
           <li><span class="risk-badge risk-del">applica</span> <b>5. Conferma in coda</b> — solo per rinomine e appartenenze alle stanze. Dopo l’anteprima digita <code>EXECUTE</code> e conferma. <button data-open-queue class="step-link">Vai alla coda</button></li>
           <li><span class="risk-badge risk-ro">sola lettura</span> <b>6. Verifica il risultato</b> — rileggi nomi e stanze dopo la modifica. <button data-service="refresh_inventory" class="step-link">Aggiorna inventario</button></li>
         </ol>

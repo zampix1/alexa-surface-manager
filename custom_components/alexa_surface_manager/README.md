@@ -1,12 +1,9 @@
 # Alexa Surface Manager
 
-Local Home Assistant custom integration for auditing and repairing Alexa cloud
-smart-home state with the private Alexa app APIs.
-
-> **Public name:** Alexa Surface Manager.
-> **Internal Home Assistant domain:** `alexa_surface_manager`.
-> The internal domain was renamed from the historical private-beta domain in
-> R2-B1 (repository-wide, before any public release); it is now frozen.
+This 0.2.0-beta.1 candidate compares the Alexa catalog with Home Assistant.
+Keep the existing `alexa_surface_manager` entry when upgrading from 0.1.0.
+Back up HA first. Follow the migration checklist in the repository before
+enabling writes or resuming automations.
 
 The integration can work with an existing AASKA/HAASKA Smart Home skill and
 `alexa.yaml`. Connect Amazon in ASM or use local mode. A skill is optional for
@@ -123,24 +120,22 @@ changing the report directory or room map. Removing the last active configuratio
 detaches the sidebar and services and disables HTTP handlers immediately.
 Explicit legacy YAML can keep the integration active. Reports are preserved.
 
-HTTP diagnostics:
+## Opening the panel
 
-- `/api/alexa_surface_manager/summary`
-- `/api/alexa_surface_manager/panel-data`
-- `/api/alexa_surface_manager/action`
-- `/api/alexa_surface_manager/panel`
+Use the Home Assistant sidebar as an administrator. The HTML and JavaScript
+are static resources. The sidebar supplies the current HA session for data,
+summary and action requests. Opening the HTML endpoint directly cannot start
+a session. Use **Reconfigure** on your existing entry to link Amazon.
 
-Sidebar panel sections:
+In **Dispositivi**, filter by **Collegamento a Home Assistant**. The device
+card and list compare Alexa references with the local HA instance. An entity
+published from another installation may show as missing here. Check the
+publishing installation before proposing a change.
 
-- Mobile layout: the header keeps only Audit, Inventory and Reload visible;
-  the remaining commands are grouped under a collapsed command menu so the
-  companion app does not lose the first viewport to the toolbar.
-- Dashboard workflow: the first view shows compact cards for voice readiness,
-  room/group cleanup, HAASKA YAML and native bridge status; detailed report
-  tables stay in dedicated drill-down views and become labeled cards on mobile.
-- Alexa session health: lightweight login + Smart Home endpoint query with
-  report status; included in Run voice check and surfaced as a voice-ready
-  critical row when the session is broken.
+## Reports and actions
+
+- The session check requires a valid device list from Alexa. Link Amazon
+  in ASM before running cloud checks, even with AMP already connected.
 - Alexa to HA audit: room membership, orphan entities, external endpoints and
   empty/meta groups.
 - External room policy: Echo, Fire TV, thermostats, temperature sensors and
@@ -249,13 +244,12 @@ Sidebar panel sections:
   confirmed service call can rewrite the user’s Alexa or HA configuration.
 - Alexa YAML preview: renders a normalized `smart_home.entity_config`
   candidate block from the latest YAML audit without writing files.
-- Alexa YAML apply: applies only safe YAML plan actions, dry-run by default,
-  with explicit confirmation and automatic backup before writing.
 - Export: quick CSV/Markdown export from the latest Alexa-to-HA audit, plus
   generic `export_report` service for any JSON report by path or latest prefix.
-- Report retention: `prune_reports` previews old JSON report cleanup by
-  prefix, age and per-prefix keep count; deletion requires explicit
-  `execute` + `confirm` and is dry-run only from the panel.
+- Report retention. The panel previews `prune_reports` by prefix, age and
+  number to keep. Only the service can delete recognized timestamped reports
+  from the default folder with both `execute` and `confirm`. Other report
+  folders support previews only.
 - Discovery: guarded `start_discovery` service for explicit AASKA skill ids;
   it is report-only unless `execute` and `confirm` are both true.
 - Room sync: HA area to Alexa room dry-run plus Alexa room to HA area
@@ -294,13 +288,13 @@ Sidebar panel sections:
   `ignore.yaml` effect details.
 - Approval preview: the action queue shows a compact approval check for YAML
   selections, including source report, bucket mix, stale rows and non-YAML rows,
-  before enabling the approved-plan write.
+  before saving the approved plan as a local report.
 - Approval detail: YAML approvals include a per-action table with bucket,
   service, entity, reason and expected `alexa.yaml` effect.
 
-Options:
+## Options
 
-- `output_dir`: report directory below `/config`
+- `output_dir` selects a private report folder under the HA configuration directory, outside `www`.
 - `room_name_map`: HA area name to Alexa room name map, useful when names differ
   (`Camera da letto` -> `Camera`, `Corridoio` -> `Disimpegno`, etc.)
 - `alexa_surface_manager/ignore.yaml`: optional policy file for intentionally homeless

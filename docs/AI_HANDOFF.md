@@ -302,11 +302,35 @@ result count and explains how to clear empty results.
   See [browser coverage](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-assistant-os)
   and [service coverage](MATRICE_SERVIZI_14A_IT.md#fase-26n--operazioni-guidate-su-home-assistant-os).
 
+### Phase 26O · Candidate documentation and release notes
+
+- The [README](../README.md) separates the published 0.1.0 installation
+  from the candidate. The [upgrade checklist](../MIGRATION.md#upgrading-from-010)
+  covers the existing entry, account linking, fixed policy destinations,
+  manual YAML edits, direct service changes and recovery. The
+  [pre-release notes](RELEASE_NOTES_0.2.0-beta.1.md) are a draft.
+- Refreshed all nine examples and added local mode and the HA entity
+  filter. Chrome rendered the panel with synthetic data. The example
+  move and verification were simulated. See the [panel record](VERIFICA_PANNELLO_IT.md#fase-26o--schermate-del-candidato).
+- Reviewed the [user manual](pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf)
+  (21 pages) and [service reference](pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf)
+  (25 pages), including rendered pages, indexes, text, navigation, external
+  links and document metadata. Checked 60 service cards and validated 59
+  examples against the service schemas without dispatching them. Both
+  deletion examples stay commented out. The light controller has no
+  copyable example.
+- Updated the component README, changelog and two classic help messages.
+  The lab results above refer to the 26N build. No new installation,
+  Amazon session or device action was needed for the documentation.
+- Windows and Linux each passed 1,207 integration tests and 70 repository
+  tests. Each skipped one test covered by the other platform. The repository
+  checks now compare the guide and release-note versions with the manifest.
+
 ### Before requesting review
 
-1. Keep the candidate separate from the published 0.1.0 tag. Recheck
-   installation instructions, release notes and the archive against the
-   exact revision selected for distribution.
+1. Keep the candidate separate from the published 0.1.0 tag. At release
+   time update the distribution instructions and draft status, then verify
+   the archive against the exact revision selected for distribution.
 2. After authorization, push the reviewed changes and check Tests, Hassfest
    and HACS on that revision. Verify the release archive and its public
    download before requesting review on the existing PR. Default catalog

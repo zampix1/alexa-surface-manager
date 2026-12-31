@@ -6,49 +6,85 @@ This section covers **0.2.0-beta.1**, an unpublished development candidate.
 For a legacy domain rename, follow the separate instructions below. If you
 already use `alexa_surface_manager`, **keep the existing configuration entry**.
 
-1. Back up Home Assistant, the existing component, reports and policy
-   files. Pause automations that submit changes. Test in isolation.
-2. If you also use Alexa Media Player (AMP), check its required version
-   of `alexapy` against ASM's range of `>=1.40.0,<1.43.0`. Both
+### Before replacing any files
+
+1. Pause automations that submit changes. Back up Home Assistant, the existing
+   component, templates, reports and policy files. Record the room mappings,
+   report directory, current entity IDs and installed versions. Test the
+   upgrade on a separate instance. A linked lab can affect the real account.
+2. If you also use Alexa Media Player (AMP), compare its required version
+   of `alexapy` with ASM's range of `>=1.40.0,<1.43.0`.
    [AMP 5.24.1](https://github.com/alandtse/alexa_media_player/blob/v5.24.1/custom_components/alexa_media/manifest.json)
-   (`1.40.0`) and
+   uses `1.40.0` and
    [AMP 5.27.2](https://github.com/alandtse/alexa_media_player/blob/v5.27.2/custom_components/alexa_media/manifest.json)
-   (`1.41.0`) fit. If another version falls outside the range, wait for
-   compatible releases or use separate instances. Let Home Assistant manage
-   the library. Install the [development build](README.md#development-build)
-   and restart Home Assistant. Check both integrations after startup.
-3. Existing entries start with local access only. Choose **Settings →
-   Devices & services → Alexa Surface Manager → Reconfigure** to link
-   Amazon separately. Follow the [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).
-   Do not copy AMP credentials or cookies. For legacy YAML-only setup,
-   use an ASM entry to link Amazon and preserve your area and report options.
-4. Policies now have fixed paths under `<config>/alexa_surface_manager/`.
-   If you used another folder, review `ignore.yaml` and `semantic_devices.yaml`
-   and copy each needed file there manually. If a target already exists,
-   compare the files before merging. Keep the originals. Remove custom
-   `ignore_path` and `semantic_policy_path` overrides from service calls.
-   Changing `output_dir` only affects reports. No automatic copy takes place.
-   ASM rejects the public `www` folder and its subfolders. If older reports
-   are there, move them to private storage, check for exposed copies and set
-   a private directory in **Configure**. For YAML-only setups, update
-   `output_dir` manually. Open ASM from the sidebar after the upgrade.
-   Replace bookmarks to the internal HTML page with the sidebar URL.
-   If your old entry used the default folder, you can choose a different
-   report directory after upgrading without repeating the policy review.
-   With an old custom folder, confirm your review in **Configure** on the
-   ASM entry. Policy writes and composite-light commands stay blocked until
-   you do. For YAML-only setups, after review restore the default report
-   folder or create a configuration entry with the intended settings.
-5. Check automations that set `execute` on `apply_alexa_yaml_plan` or
-   `remove_room_mapping` plans. These changes now require a manual edit.
-   Remove requests for `adopt_ha_entity` and use your existing discovery
-   process. Rebuild affected plans before trying any new actions.
-6. Keep your existing composite-light templates. Each binding without
-   `ha_state_platform` still requires a registered Matter bulb. The controller
-   uses HA state reports for all bulbs. If a command lacks confirmation,
-   check the actual light before sending another one.
-7. Run the [read-only checks](README.md#first-check) and validate the area
-   assignments and policy results before re-enabling your automations.
+   uses `1.41.0`. Both fit. If another version falls outside the range,
+   use separate instances or wait for compatible releases. Let HA manage
+   the dependency.
+3. Review the files and calls below. Move reports out of `www` and its
+   subfolders before starting the candidate. Keep a private backup, remove
+   any exposed copies and change the report directory. ASM rejects public
+   destinations and leaves old files in place.
+
+### Reports and policies
+
+The following paths are relative to the HA configuration directory.
+
+| Item | Location or setting | What to check |
+| --- | --- | --- |
+| Reports | `output_dir`, default `alexa_surface_manager/` | Choose a private folder under the configuration directory. A new location does not move earlier reports. Pruning outside the default folder is preview only. |
+| Audit exclusions | `alexa_surface_manager/ignore.yaml` | Check exclusions and external device rules. |
+| Device rules | `alexa_surface_manager/semantic_devices.yaml` | Verify each composite light, relay, bulb, platform and feature list. |
+
+**Previously used the default directory?** The policies already have their
+expected paths. Changing the report directory later leaves them in place.
+
+**Previously used another directory?** Compare each old policy with the
+fixed destination. Copy only the policies you use. Merge any differences
+by hand and keep the originals. After upgrading, open **Configure**, tick
+**I have checked the ASM policy files** when shown and save. Until then,
+policy writes, changing that old directory and composite-light commands
+are blocked. Recheck your bindings before restoring power to any light.
+
+### Calls and templates to review
+
+| Check your automations for | Replace or verify |
+| --- | --- |
+| `ignore_path`, `semantic_policy_path` | Remove custom overrides and review the fixed files above. |
+| `apply_alexa_yaml_plan` with execution enabled | Request a comparison with execution off. Back up the file and edit the reviewed lines yourself. |
+| A plan containing `remove_room_mapping` | The entire execution is blocked. Edit the mapping manually, check HA configuration and regenerate the remaining plan. |
+| `adopt_ha_entity` | Remove the obsolete operation. Use your existing Smart Home discovery process and read the catalog again. |
+| Composite-light templates | Keep existing templates. Bindings without `ha_state_platform` still require a registered Matter bulb. With an explicit platform the registered bulb must match it. Both paths use HA state reports. |
+
+Discard outdated proposals and generate new source reports after setup.
+A successful HA configuration check verifies syntax and setup. Check actual
+exposure separately after restarting and completing discovery.
+
+### Start the candidate
+
+1. Install the [development build](README.md#development-build) and restart
+   Home Assistant. Verify the loaded version and the existing ASM entry.
+   If AMP is installed, check its status too.
+2. Open ASM from the **HA sidebar**. Replace bookmarks to the internal HTML
+   endpoint. Complete any [policy review](#reports-and-policies) in
+   **Configure** before using the controller.
+3. Existing 0.1.0 entries start in local mode. To read Alexa, choose
+   **Settings → Devices & services → Alexa Surface Manager → Reconfigure**.
+   Follow the [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).
+   Sign in through Amazon. Keep the final address private and paste it
+   only into the ASM form. AMP credentials and cookies stay with AMP.
+4. Run the [read-only checks](README.md#first-check). Compare HA entity IDs,
+   mappings, policy results and a familiar room with your baseline. A
+   device missing on a test instance can still be valid on the publishing
+   instance. Check that system before proposing changes.
+5. Resume automations only after reviewing their targets and current
+   results. If a lamp command times out, check the actual light before
+   sending another one.
+
+**YAML-only setup.** Review the same files, update `output_dir` manually
+and restore its default after review or create an ASM entry with the intended
+settings. YAML alone cannot link Amazon. An enabled entry takes precedence
+over a YAML declaration. Disabling or removing the entry can reactivate
+the local declaration.
 
 ### Rolling back an upgrade
 
@@ -77,6 +113,10 @@ directory; `<workstation>` is any machine with Python 3.12+ where a copy of
 the configuration can be inspected offline.
 
 ---
+
+> **Historical procedure for 0.1.0 only.** The following path overrides
+> refer to the 0.1.0 installer. When moving on to 0.2.0-beta.1, follow the
+> [fixed file locations](#reports-and-policies) above.
 
 ## 0. Choose your installation mode
 

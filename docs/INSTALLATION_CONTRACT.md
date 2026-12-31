@@ -16,6 +16,11 @@ can be missing locally and still be valid in Alexa. See the
 [panel checks](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-assistant-os)
 for the scope of the preview and access tests.
 
+For the changes that require user action, see the
+[candidate release notes](RELEASE_NOTES_0.2.0-beta.1.md). The
+[illustrated manual](MANUALE_UTENTE_IT.md) shows the candidate panel
+using synthetic data.
+
 ### Published 0.1.0
 
 [0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0)
@@ -51,7 +56,7 @@ See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 | Home Assistant with config-entry and custom-panel support. The published release was tested on HAOS 18.4 and Core 2026.12.2. The minimum supported version remains unknown. | Uses `async_forward_entry_setups`, config entries, HTTP views, sidebar panels. | Old HA cores fail at setup with an HA import/attribute error. Not supported. |
 | `alexapy>=1.40.0,<1.43.0` | Core installs the dependency declared by ASM. AMP is optional and uses its own sign-in. | A conflicting requirement can prevent startup. Check [AMP compatibility](../MIGRATION.md#upgrading-from-010) before updating. |
 | **Amazon sign-in for cloud actions** | ASM uses its own registration for one account. | Local setup and saved reports remain available. Link through ASM before querying or changing Alexa. |
-| **Administrator HA account** | Adding the config entry (HA core), sidebar visibility, data and action endpoints require an administrator. The sidebar loads static HTML and a JavaScript module without authentication. Only the sidebar supplies the current HA request method. User service calls require an active administrator. HA internal calls with a context and no user ID remain possible. Review a dry run before applying changes. | Non-admin panel/API requests are rejected with 401 (`test_panel_admin_gate`). |
+| **Administrator HA account** | Adding the config entry (HA core), sidebar visibility, data and action endpoints require an administrator. The sidebar loads static HTML and a JavaScript module without authentication. Only the sidebar supplies the current HA request method. User service calls require an active administrator. HA internal calls with a context and no user ID remain possible. Review a dry run before applying changes. | The sidebar is hidden for standard users. Protected data and actions reject anonymous and non-admin requests (`test_panel_admin_gate`). |
 
 ## 2. Installation
 

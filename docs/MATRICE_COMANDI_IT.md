@@ -1,15 +1,103 @@
 # Matrice dei comandi del pannello
 
-[Metodo, problemi riprodotti e correzioni suggerite](VERIFICA_PANNELLO_IT.md)
+La prima sezione riguarda **0.2.0-beta.1**, versione di prova ancora da pubblicare.
+Per passare dalla **0.1.0** leggi prima la [guida alla migrazione](../MIGRATION.md#upgrading-from-010).
+Per i parametri delle chiamate dirette consulta il [riferimento dei 60 servizi](RIFERIMENTO_SERVIZI_IT.md).
+Per i collaudi precedenti vai alla [fase 24C](#fase-24c) e alle tabelle successive.
 
 ## Fase 26 · Candidato in prova
 
-| Cosa vedi | Cosa fare | Effetto |
+### Primo accesso e aggiornamento dalla 0.1.0
+
+Prima di aggiornare, salva una copia della configurazione, dei report e delle
+regole. Sospendi le automazioni che inviano modifiche finché non hai verificato
+il nuovo funzionamento. Entra in Home Assistant (HA) come amministratore e apri
+**Impostazioni → Dispositivi e servizi**. Se Alexa Surface Manager (ASM) è già
+presente, conserva la voce esistente.
+
+| Situazione | Cosa fare | Risultato da controllare |
 |---|---|---|
-| Amazon da collegare | Scegli **Riconfigura** nella voce ASM. Se usi solo YAML, aggiungi l’integrazione riportando le opzioni esistenti. | Crea un collegamento personale di ASM. Le vecchie credenziali di altre integrazioni restano separate. |
-| Regole da controllare | Confronta i file nella vecchia cartella con quelli sotto `alexa_surface_manager/`, poi apri **Configura** e conferma la verifica. | Riabilita il salvataggio delle regole e i comandi alle luci composte. |
-| Modifiche ad alexa.yaml | Leggi il confronto. Modifica a mano solo le righe necessarie, controlla la configurazione e ripeti la verifica. | Il confronto lascia intatto il file. |
-| Pulizia dei report | Controlla la cartella e le date in anteprima. | Fuori da `alexa_surface_manager/` la cancellazione è bloccata. |
+| Prima configurazione | Scegli **Aggiungi integrazione → Alexa Surface Manager**. Con **Solo locale** puoi iniziare senza account Amazon. | Il pannello si apre dalla barra laterale. Lo storico può essere vuoto. |
+| Configurazione solo YAML | Se vuoi collegare Amazon, aggiungi ASM da HA e riporta cartella dei report e corrispondenze tra stanze in **Avanzate**. Se la voce è disabilitata, riattivala. | La voce attiva ha precedenza sulla configurazione YAML. |
+| Amazon da collegare dopo l’aggiornamento | Scegli **Riconfigura**. ASM usa la propria registrazione, anche se hai già Alexa Media Player. Per un account italiano scegli **amazon.it**. | L’accesso si apre su **www.amazon.com** in italiano. Il catalogo resta su **amazon.it**. |
+| Pagina finale vuota o «Page Not Found» | Verifica che l’indirizzo inizi esattamente con il prefisso mostrato nel modulo. Entro dieci minuti incollalo per intero solo nel campo **Indirizzo finale di Amazon**. | Se il collegamento scade o viene rifiutato, usa il nuovo link. Inserisci password e codici solo su Amazon. Tieni privato l’indirizzo finale. |
+| Vecchia cartella dei report personalizzata | Confronta `ignore.yaml` e `semantic_devices.yaml` con i file sotto `alexa_surface_manager/`. Copia o unisci a mano le regole necessarie. In **Configura**, seleziona **Ho verificato i file delle regole di ASM** se richiesto. | Fino alla conferma restano bloccati il salvataggio delle regole e i comandi alle luci composte. Cambiare `output_dir` lascia le regole nei percorsi fissi. |
+| Report salvati sotto `www/` | Sposta i report in una cartella privata sotto la configurazione di HA. In **Configura → Avanzate** aggiorna **Cartella dei report**. Se usi solo YAML, correggi `output_dir` nel file. | ASM rifiuta `www/` e le sue sottocartelle. L’aggiornamento lascia al loro posto i vecchi file. Verifica anche le copie accessibili pubblicamente. |
+
+### Percorsi nella vista guidata
+
+Apri **Alexa Surface Manager** dalla barra laterale. Sostituisci eventuali
+segnalibri alla pagina HTML interna. In **Strumenti → Indice completo** cerca
+il titolo o il nome del servizio. Le 61 voci coprono 59 servizi, comprese
+le due varianti del piano stanze e i due formati di esportazione. La voce
+informativa indica come proseguire. Il servizio `control_master_light` è
+riservato ai modelli delle luci composte.
+
+| Voglio… | Percorso | Come leggere il risultato |
+|---|---|---|
+| Controllare il catalogo dopo l’accesso | **Casa → Leggi dispositivi e stanze**, poi **Confronta con Home Assistant** | Verifica data, dispositivi e stanze prima di proseguire. Dopo una ricarica di ASM i vecchi report restano nello storico. La lettura non avvia la ricerca di nuovi dispositivi. |
+| Distinguere due nomi simili | **Dispositivi → Nomi o alias in comune** | Apri la scheda e confronta produttore, stanza ed entità collegata. **Torna ai risultati** conserva la ricerca. **Azzera filtri** ripristina l’elenco. |
+| Capire chi potrebbe rispondere | **Stanze → Simula** | La simulazione usa l’elenco caricato. Controlla inclusi, esclusi e dati mancanti. Per verificare la risposta reale serve una prova vocale separata. |
+| Cambiare nome o stanza | **Scheda del dispositivo → Modifica nome o stanza su Alexa** | L’aggiunta conserva le altre appartenenze. La rimozione interessa una sola stanza. Lo spostamento richiede due operazioni. |
+| Rinominare un gruppo | **Stanze → Rinomina un gruppo Alexa** | Verifica il gruppo e il nome di partenza. La rinomina conserva i membri. |
+| Preparare una luce composta | **Dispositivi → Abbina relè e lampadina → Genera anteprima YAML** | Controlla i tre frammenti prima dell’installazione manuale. Un aggiornamento di ASM conserva il vecchio modello. |
+| Controllare una luce composta | **Dispositivi → Stato delle luci composte → Aggiorna stato** | La lettura usa gli stati di HA senza accendere la luce. A relè spento, «accesa» può essere l’ultima informazione ricevuta dalla lampadina. |
+| Rivedere l’esposizione | **Strumenti → Esposizione e YAML** | `apply_alexa_yaml_plan` mostra le differenze. L’esecuzione è bloccata anche da HA. Salva una copia, modifica a mano il file di esposizione, controlla la configurazione e ripeti la verifica. |
+| Confrontare due letture | **Attività → Scegli le versioni** | Scegli una lettura precedente e una successiva. Se il confronto viene saltato, i conteggi a zero non consentono conclusioni. |
+| Recuperare una modifica | **Attività → Vai allo storico → Simula il ripristino** | Seleziona un report eseguito di `apply_repair_plan` o `apply_ha_area_suggestions`. Controlla le operazioni recuperabili. Nel pannello il ripristino è solo simulato. |
+
+### Come interpretare il collegamento a Home Assistant
+
+In **Dispositivi → Collegamento a Home Assistant** usa il filtro e confronta la
+scheda dello stesso dispositivo. Un catalogo Alexa può contenere riferimenti
+ad altre installazioni HA. Prima di rimuovere una voce, identifica quella
+che l’ha esposta.
+
+| Filtro | Cosa verificare |
+|---|---|
+| **Entità trovata** | HA restituisce uno stato. La risposta ai comandi va verificata separatamente. |
+| **Entità non disponibile** | Lo stato è `unavailable` oppure l’entità è nel registro e manca lo stato corrente. Controlla l’integrazione che la gestisce. |
+| **Entità non trovata** | Il riferimento di Alexa manca sia negli stati sia nel registro di questa installazione. Controlla l’origine prima di intervenire. |
+| **Collegamento da verificare** | ASM ha un riferimento ma mancano informazioni affidabili per verificarlo. Controlla l’identificativo e aggiorna l’elenco. |
+| **Nessun riferimento HA** | ASM non riconosce un collegamento a HA per questa voce. Controlla il produttore nella scheda Alexa. |
+
+### Conferma, interruzioni e ripristino
+
+La coda può inviare ad Alexa quattro tipi di modifica. Puoi rinominare
+un dispositivo o un gruppo, aggiungere un membro a una stanza o rimuoverlo.
+Per uno spostamento, ASM verifica l’aggiunta alla destinazione e la presenza
+nella stanza iniziale prima di richiedere la rimozione.
+
+1. Controlla i destinatari e le proposte escluse. Il piano corrente dura al massimo 24 ore.
+2. Verifica l’anteprima monouso. Vale cinque minuti. Dopo una ricarica ripeti l’anteprima.
+3. Digita `EXECUTE`, leggi il riepilogo e conferma solo le operazioni previste. **Annulla** cancella il testo e conserva la bozza. **Scarta proposta** o **Svuota coda** rimuove la selezione locale.
+4. Apri **Attività → Vedi ultimo esito**. Se l’invio si interrompe, usa **Ricontrolla il dispositivo** o **Rileggi le stanze** quando disponibili. Altrimenti aggiorna l’elenco in **Casa**. Controlla nome e appartenenze prima di riprovare.
+
+Se il dispositivo compare in entrambe le stanze e vuoi completare lo
+spostamento, prepara solo la rimozione dalla stanza di partenza. Se compare
+già solo nella destinazione, fermati. Per annullare una modifica già eseguita
+dalla coda, prepara l’azione inversa e confermala separatamente.
+
+| Altre operazioni | Limite del pannello | Chiamata diretta in HA |
+|---|---|---|
+| Sincronizzazione delle stanze e assegnazione delle aree | Simulazione | Ricontrolla le rispettive anteprime. La sincronizzazione ricalcola le appartenenze senza applicare le esclusioni. Modificando l’area di un dispositivo puoi cambiare anche quella delle entità che la ereditano. |
+| Esclusioni e regole delle luci composte | Preparazione e simulazione | `apply_policy` e `apply_semantic_policy` richiedono `execute: true` e `confirm: true`. Un’anteprima incompleta blocca la scrittura. Conserva `backup_path` se ASM sostituisce un file. |
+| Piani di correzione | Simulazione delle proposte aggiornate | Rigenera i vecchi piani. `remove_room_mapping` richiede una modifica manuale. `adopt_ha_entity` è stato rimosso. Usa la procedura di ricerca già configurata. |
+| Eliminazione di un gruppo o dispositivo | Solo anteprima di un gruppo proposto da un piano. Per il dispositivo la scheda è informativa. | Servono nome corrente esatto ed entrambe le conferme. Il gruppo deve essere vuoto. Le eliminazioni sono irreversibili in ASM. |
+| Pulizia dei report | Anteprima dei file eliminabili | Scegli `alexa_surface_manager/` o una sua sottocartella. Vengono considerati solo i report JSON riconosciuti nella cartella scelta. Conserva a parte i report necessari per il ripristino. |
+
+Le chiamate dirette in HA seguono i requisiti del [singolo servizio](RIFERIMENTO_SERVIZI_IT.md)
+e saltano la coda. Per esempio, `rollback_apply_report` esegue le azioni inverse
+con `execute: true` senza accettare `confirm`. Controlla il report sorgente
+e la simulazione prima di procedere.
+
+### Verifiche disponibili
+
+Il [collaudo della barra laterale](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-assistant-os)
+ha verificato una lettura reale, il confronto e l’anteprima di una rinomina
+annullata prima dell’invio. Il [registro dei servizi](MATRICE_SERVIZI_14A_IT.md)
+distingue le prove con dati simulati da quelle sulle luci e sul catalogo Alexa.
+Le sezioni successive conservano i risultati delle versioni precedenti.
 
 ## Fase 24C
 
@@ -37,7 +125,7 @@ Vedi la [prova di aggiornamento](MATRICE_SERVIZI_14A_IT.md#fase-24b).
 
 ## Fase 24A
 
-Nel candidato `0.1.0-beta.3`, **Dispositivi → Stato delle luci composte
+Nella prova della `0.1.0-beta.3`, **Dispositivi → Stato delle luci composte
 → Aggiorna stato** legge soltanto gli stati locali. La scheda della luce
 principale offre lo stesso comando. Il riepilogo richiede un abbinamento
 esplicito. Se il file delle regole è illeggibile, correggilo e riprova.
@@ -57,11 +145,9 @@ luminosità e temperatura consentono di omettere il colore.
 
 ## Fase 22A
 
-Nel ramo di sviluppo **Strumenti → Indice completo** riunisce 61 voci.
-Il [riferimento dei servizi](RIFERIMENTO_SERVIZI_IT.md) usa gli stessi
-titoli e riporta anche i nomi tecnici. Le tabelle storiche più avanti
-conservano le diciture delle versioni provate. La beta.2 pubblicata
-precede la vista guidata.
+La fase 22A ha riunito 61 voci in **Strumenti → Indice completo**.
+Il [riferimento dei servizi](RIFERIMENTO_SERVIZI_IT.md) riporta i titoli
+attuali e i nomi tecnici. La versione `0.1.0-beta.2` precedeva la vista guidata.
 
 | Voglio… | Percorso guidato | Cosa verificare |
 |---|---|---|
@@ -76,9 +162,9 @@ precede la vista guidata.
 
 ### Campi e conferme
 
-Dalla fase 23D i moduli HA presentano 253 campi per 60 servizi, incluso il controller
-interno dei modelli di luce. Gli schemi ne accettano dieci in più per
-compatibilità. Nove sono alternative a `report_path`. Il decimo,
+Dalla fase 23D i moduli HA presentano 253 campi per 60 servizi, incluso
+quello riservato ai modelli di luce. Gli schemi ne accettano
+[dieci in più per compatibilità](#campi-dei-moduli-ha). Nove sono alternative a `report_path`. Il decimo,
 `ignore_path` su `sync_rooms_from_ha_areas`, va omesso. Un percorso
 esplicito non vuoto blocca la chiamata anche in anteprima.
 
@@ -226,10 +312,10 @@ Queste voci aggiornano le tabelle storiche per il codice successivo alla beta.2.
 
 ## Verifiche precedenti
 
-Per le chiamate dirette di Home Assistant consulta la
-[matrice dei 60 servizi aggiornata alla beta 2](MATRICE_SERVIZI_14A_IT.md).
-La [verifica finale](VERIFICA_PANNELLO_IT.md#fase-15) copre entrambe le
-larghezze dello schermo, il wizard e i comandi che richiedono altri dati.
+Per le chiamate dirette di Home Assistant consulta il
+[registro delle prove dei 60 servizi](MATRICE_SERVIZI_14A_IT.md).
+La [verifica della fase 15](VERIFICA_PANNELLO_IT.md#fase-15) copre entrambe le
+larghezze dello schermo, la procedura guidata e i comandi che richiedono altri dati.
 La [prova 14H](VERIFICA_PANNELLO_IT.md#fase-14h) copre **Precedenti**,
 **Successivi**, ricerca per ID, nome, alias, produttore e stanza, filtro
 **Solo nomi duplicati** e ricerca gruppi. I filtri agiscono nel browser.
@@ -265,8 +351,10 @@ verifiche successive consulta la [revisione aggiornata](VERIFICA_PANNELLO_IT.md)
 
 ## Rilievo iniziale prima delle correzioni
 
-Incrocio tra catalogo JavaScript, pulsanti, richieste generate, permessi del
-pannello, schemi registrati e gestori Python in un ambiente simulato.
+Le tabelle da **Diagnostica** a **Controller interno** riportano i risultati
+iniziali in un ambiente simulato. Mantengono anche i problemi risolti nelle
+fasi successive. Per lo stato attuale dei parametri consulta i
+[campi dei moduli HA](#campi-dei-moduli-ha).
 
 - **Invii** conta le richieste generate dalle schede, dai pulsanti dichiarativi
   e dal modulo Discovery. Le prove aggiuntive sono indicate come «indiretto»
@@ -363,7 +451,7 @@ pannello, schemi registrati e gestori Python in un ambiente simulato.
 | `build_native_readiness_report` · Verifica la prontezza dell'integrazione | 2 | Report | Prerequisito | Bloccato con inventario di prova vuoto. |
 | `build_native_directive_plan` · Prova i comandi dell'integrazione | 2 | Report | Prerequisito | Bloccato con inventario di prova vuoto. |
 | `build_native_handler_fixtures` · Dati di test compatibilità | 2 | Report | Prerequisito | — |
-| `build_native_dispatch_dry_run` · Prova l'instradamento dei comandi | 2 | Report | Prerequisito | Il campo state_report_path del modulo è rifiutato dallo schema. |
+| `build_native_dispatch_dry_run` · Prova l'instradamento dei comandi | 2 | Report | Prerequisito | Lo schema iniziale rifiutava `state_report_path`. Il campo è ora supportato. |
 | `build_native_state_report_preview` · Stato dei dispositivi visti da Alexa | 2 | Report | Prerequisito | Bloccato con inventario di prova vuoto. |
 
 ## Report
@@ -387,7 +475,7 @@ pannello, schemi registrati e gestori Python in un ambiente simulato.
 | `delete_group` · Rimuovi la stanza Alexa | indiretto | Prova | Risposta | Si può simulare. L’esecuzione da pannello è vietata. |
 | `add_endpoint_to_group` · Aggiungi il dispositivo alla stanza | indiretto | Coda | Risposta | 14G e 14H, aggiunta diretta e prima parte dello spostamento verificate su Alexa. |
 | `remove_endpoint_from_group` · Togli il dispositivo dalla stanza | indiretto | Coda | Risposta | 14G e 14H, rimozione singola e seconda parte dello spostamento verificate su Alexa. |
-| `delete_endpoint` · Rimuovi il dispositivo da Alexa | rifiutato | Escluso | Rifiuto | La scheda rimanda ai piani. La richiesta diretta del pannello è vietata. Campo accettato ma assente dal modulo HA — `output_dir`. |
+| `delete_endpoint` · Rimuovi il dispositivo da Alexa | rifiutato | Escluso | Rifiuto | La richiesta dal pannello era vietata e lo è ancora. Il campo `output_dir` mancava nel modulo HA ed è stato aggiunto. |
 
 ## Controller interno
 

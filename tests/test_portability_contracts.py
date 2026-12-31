@@ -7,6 +7,7 @@ examples are scoped to the entity-name rule. Review PDF revisions separately.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from pathlib import Path
 import unittest
@@ -145,23 +146,27 @@ class ForbiddenArtifactContracts(unittest.TestCase):
         folder = REPO_ROOT / "docs" / "screenshots"
         reviewed = {
             "activity.png":
-                "c141f9aacb52de430404732799ecae8a221fbff231e8847408d9aff461fb068b",
+                "6830c7d1b55824aa6771af8d47a267133847009464f5057b34feb40256c72db9",
             "composite-wizard.png":
-                "890e59ea917b002078abbc024368350c9a8b0135a402d8b5e1946186ab87acdf",
+                "fc00325c44abbdfc08f435aafb195099ce3dc65b18ce3548cbd3641a3713b74b",
             "device-card.png":
-                "2e068ed33c6e514d4fcdfeeb368903892668a2a4552612b8282435646365a7be",
+                "f9f830b5e5bf515dfdbe98288108b3092c299135275667dc570bdf5b2e803474",
+            "device-filter.png":
+                "5dbd1b1c457173490f3fd71d8cd63a8aafb1e21c7be25782c5ce873580878f33",
             "first-use.png":
-                "a41b560549aa0e8b4244a92287cc07e7a0d554013a5568e5e46957dfc42f1ca1",
+                "723ab61b17721a2163283ee5438c201b7eda46817d65244027f266ccda899412",
             "light-status.png":
-                "be8eb9488417c12ca43258b57364ec4e7f7f416ccbe548089f0dfbf73f022dec",
+                "c66873569db979dd72e603aaf53a1d1769b228dcb7d45a040cd6f064327e5946",
+            "local-mode.png":
+                "778207a5f66af3e8898a1417dbd8e52094f535ca371b70f1c58cd8202b2b81c2",
             "room-move.png":
-                "85c23c20baf270f6060cb68256d5eda4683d26a41ee62f9bc869f162e31836c8",
+                "2f80bd4fb65fbbb8461239266c44281dac241f6597170d753ac2cf99ce1eb2e2",
             "room-review.png":
-                "947e274c361b58400d1a123b06fe0aba8cfffaedca4aa17cae898e50af8d9d8c",
+                "25979add3f36c0342f70f15cc5787408679a4f5534b90945bdd05eb71b01140f",
             "room-simulation.png":
-                "649b8a7c3e191a303a4bea4361b45283ec4e650a7a90e29cd41a80e9e3d582ae",
+                "62375436f37808aada6bcbc14cde607f3a69cbf6e07221a59b4ab5d6d34ffd24",
             "tool-index.png":
-                "ea1a8ad43570dea21d369cf3f00ed33a1a8e4fef9a6db3ed578582d16468fdbe",
+                "d232ff649ee19ab6408a16314185b6197740c20f82571343a68cd305dae703c1",
         }
         self.assertEqual({p.name for p in folder.iterdir()}, set(reviewed))
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
@@ -269,11 +274,29 @@ class RepositoryShapeContracts(unittest.TestCase):
             self.assertRegex(manifest[key], r"^https://github\.com/[\w-]+/[\w-]+(?:/issues)?$")
             self.assertNotIn("github.com/local", manifest[key])
 
+    def test_current_guides_match_the_packaged_version(self) -> None:
+        component = REPO_ROOT / "custom_components" / "alexa_surface_manager"
+        version = json.loads((component / "manifest.json").read_text(encoding="utf-8"))["version"]
+        release_notes = f"docs/RELEASE_NOTES_{version}.md"
+        for path in (
+            "README.md", "MIGRATION.md", release_notes,
+            "docs/MANUALE_UTENTE_IT.md", "docs/RIFERIMENTO_SERVIZI_IT.md",
+            "docs/USO_QUOTIDIANO_IT.md", "docs/INSTALLATION_CONTRACT.md",
+        ):
+            with self.subTest(path=path):
+                text = (REPO_ROOT / path).read_text(encoding="utf-8")
+                self.assertIn(version, text)
+                if path == "README.md":
+                    self.assertIn(f"]({release_notes})", text)
+        for directory in (component, REPO_ROOT):
+            changelog = (directory / "CHANGELOG.md").read_text(encoding="utf-8")
+            self.assertEqual(re.search(r"^## (\S+)", changelog, re.M)[1], version)
+
     def test_reviewed_pdfs_only(self) -> None:
         # A change in the source should prompt a new rendering and a PDF review.
         sources = {
-            "MANUALE_UTENTE_IT.md": "9d887df1e57c2a6a21f341afdf7be93f35f3ec558fcfaf9022f7769bcac856f5",
-            "RIFERIMENTO_SERVIZI_IT.md": "28f75a6f73597c53556e1ec2c481dedb211a560deaaea66d014e4eec79310ef1",
+            "MANUALE_UTENTE_IT.md": "a29b701533aeecfbb389fd1975fde7dc85e4f10821137bcb355e64f71ce076bb",
+            "RIFERIMENTO_SERVIZI_IT.md": "a5e71f90b69e9350e74db4bbd368429e1b327ba97f2f49dbfea2097b5862799c",
         }
         for name, digest in sources.items():
             text = (REPO_ROOT / "docs" / name).read_text(encoding="utf-8")
@@ -283,9 +306,9 @@ class RepositoryShapeContracts(unittest.TestCase):
         # these digests. A reviewed document must never change silently.
         reviewed = {
             "docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf":
-                "c19e42ce2bb0c33f384d4e1df6d48a0009c0e92143f38961ab67361fe951c162",
+                "cef0f254911f6ba4997541e5da1fd8051d27454462a1f6132274eceea53189ef",
             "docs/pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf":
-                "04237f4e281549cbea82a9fed0f03e0a1e23d5fc835ffce86f29712866de6d52",
+                "dc8e36a31fec62c4285e8dff03c7cbd45bfb0f7186a8530b11e6656b6b954f61",
         }
         paths = {_rel(p) for p in REPO_ROOT.rglob("*")
                  if p.is_file() and p.suffix.lower() == ".pdf"

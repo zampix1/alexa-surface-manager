@@ -2,6 +2,8 @@
 
 ## 0.2.0-beta.1 · Unreleased
 
+- Updated the illustrated guide, service reference and panel help for
+  independent sign-in, local device filters and manual YAML changes.
 - ASM signs in to Amazon independently. Existing installations start in
   local mode. Use **Reconfigure** on the existing entry to link Amazon.
   ASM never imports a login or cookies from Alexa Media Player (AMP).
@@ -10,6 +12,16 @@
   5.27.2. AMP remains optional. ASM waits until the first Amazon request
   or sign-in to load the library, so an AMP upgrade can finish installing
   its version first. Diagnostics show the version loaded in memory.
+- Open ASM from the HA sidebar. It uses the current HA session through
+  the frontend API. Switching users discards the old panel. Reloading ASM
+  stops pending light commands and invalidates the old Amazon session.
+- The device filter and detail card now use the same local Home Assistant
+  status. An Alexa reference alone no longer counts as a found entity.
+  Missing, unavailable, unverified and unlinked devices have separate filters.
+- The panel scans the report folder once per load. ASM rejects reports
+  under `www`. Move old public reports yourself and choose a private folder.
+  Incomplete policy previews block writes. Generating a policy again
+  preserves light identifiers and notes.
 - Changing the report directory after an upgrade from the default folder
   keeps existing policy files in use. A previously customized folder still
   requires review. Cloud reads without a linked account now return a

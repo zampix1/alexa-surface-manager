@@ -1,5 +1,22 @@
 # Verifica del pannello di Alexa Surface Manager
 
+## Fase 26O · Schermate del candidato
+
+Le undici immagini del [manuale](MANUALE_UTENTE_IT.md) mostrano il pannello
+di **0.2.0-beta.1** con dati fittizi. Le schermate sono state acquisite in
+Chrome con risposte simulate, senza accedere a un account Amazon.
+
+- **Casa** mostra sia la modalità locale sia il primo accesso dopo il collegamento.
+- **Dispositivi** distingue un riferimento mancante dalla Lampada da lettura
+  presente in HA e in Alexa ma assegnata a stanze diverse.
+- **Stanze** mostra una simulazione. La sequenza successiva illustra proposta,
+  verifica e risultato dello spostamento dallo Studio alla Biblioteca.
+- **Luci composte e Strumenti** mostrano l’abbinamento, la lettura dopo il
+  taglio dell’alimentazione e la ricerca di un comando.
+
+Per distinguere le operazioni simulate dalle letture reali del catalogo
+consulta il collaudo della fase 26N qui sotto.
+
 ## Fase 26N · Pannello su Home Assistant OS
 
 Nella vista **Dispositivi**, scegli **Collegamento a Home Assistant** per
