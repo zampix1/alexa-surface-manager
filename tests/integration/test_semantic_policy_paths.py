@@ -219,6 +219,72 @@ class SemanticPolicyPathTest(unittest.TestCase):
         self.assertFalse(model["semantic_policy_exists"])
         self.assertEqual(model["rows"], [])
 
+    def test_failed_or_partial_model_cannot_remove_a_binding(self):
+        original = self.public_policy.read_bytes()
+        source = self.config_path / "semantic_model.json"
+        for model in (self._model(package_paths=["packages/absent.yaml"]),
+                      {"rows": [], "read_errors": ["failed"]},
+                      {"rows": [None]}, {"rows": [{"name": "Incomplete"}]}):
+            with self.subTest(rows=len(model["rows"])):
+                source.write_text(json.dumps(model), encoding="utf-8")
+                self._run(fa.SERVICE_RENDER_SEMANTIC_POLICY, report_path=str(source))
+                report = self.hass.data[fa.DOMAIN]["last_render_semantic_policy"]
+                self.assertGreater(report["counts"]["blocked"], 0)
+                self.render_path.write_text(json.dumps(report), encoding="utf-8")
+                with self.assertRaisesRegex(fa.HomeAssistantError, "execute failed"):
+                    self._run(fa.SERVICE_APPLY_SEMANTIC_POLICY, report_path=str(self.render_path), execute=True, confirm=True)
+                result = self.hass.data[fa.DOMAIN]["last_apply_semantic_policy"]
+                self.assertEqual(result["status"], "BLOCKED")
+                self.assertIsNone(result["backup_path"])
+                self.assertEqual(self.public_policy.read_bytes(), original)
+        for model in ({}, {"rows": [], "counts": {"semantic_devices": 1}}):
+            with self.subTest(model=model), self.assertRaises(fa.ServiceValidationError):
+                fa._render_semantic_policy_report(model)
+
+    def test_invalid_bindings_block_both_model_render_and_policy_writer(self):
+        for entries in ({"invalid": "bad"}, {"invalid": {"master_entity": "switch.fixture"}},
+                        {"invalid": {"master_entity": "light.fixture", "ha_state_platform": "group"}},
+                        {"first": {"master_entity": "light.fixture"}, "second": {"master_entity": "light.fixture"}}):
+            with self.subTest(entries=entries):
+                body = yaml.safe_dump({"semantic_devices": entries})
+                self.public_policy.write_text(body, encoding="utf-8")
+                model = self._model()
+                self.assertGreater(model["counts"]["source_errors"], 0)
+                self.assertGreater(fa._render_semantic_policy_report(model)["counts"]["blocked"], 0)
+                self.public_policy.write_text("semantic_devices: {}", encoding="utf-8")
+                result = fa._apply_semantic_policy_report(
+                    {"rendered_yaml": body}, self.config_path, None, execute=True, confirm=True,
+                )
+                self.assertEqual(result["status"], "BLOCKED")
+                self.assertIsNone(result["backup_path"])
+                self.assertEqual(self.public_policy.read_text(encoding="utf-8"), "semantic_devices: {}")
+
+    def test_policy_override_retains_note_and_identity_without_blocking_a_valid_render(self):
+        master = "light.fixture_master"
+        package = {"template": [{"light": [{"default_entity_id": master, "unique_id": "fixture_master"}]}]}
+        model = fa.build_semantic_device_model_payload(
+            inventory={}, yaml_payload={}, package_payloads=[("fixture", package)],
+            policy_payload={"semantic_devices": {"example": {"master_entity": master,
+                            "unique_id": "stable_id", "note": "Keep this note"}}},
+            policy_path="fixture", scripts_payload={}, read_errors=[], state_lookup=lambda _: None,
+        )
+        self.assertTrue(model["read_errors"])  # Informational package override.
+        self.assertEqual(model["counts"]["source_errors"], 0)
+        report = fa._render_semantic_policy_report(model)
+        self.assertEqual(report["counts"]["blocked"], 0)
+        result = fa._apply_semantic_policy_report(report, self.config_path, None, execute=True, confirm=True)
+        self.assertEqual(result["status"], "EXECUTED")
+        entry, = yaml.safe_load(self.public_policy.read_text(encoding="utf-8"))["semantic_devices"].values()
+        self.assertEqual(entry["unique_id"], "stable_id")
+        self.assertEqual(entry["note"], "Keep this note")
+
+    def test_non_object_report_rejected_before_writing(self):
+        before = self.public_policy.read_bytes()
+        self.render_path.write_text("[]", encoding="utf-8")
+        with self.assertRaises(fa.ServiceValidationError):
+            self._run(fa.SERVICE_APPLY_SEMANTIC_POLICY, report_path=str(self.render_path), execute=True, confirm=True)
+        self.assertEqual(self.public_policy.read_bytes(), before)
+
     def test_apply_writes_the_same_target_used_by_default_readers(self) -> None:
         legacy_before = self.legacy_policy.read_bytes()
         self._run(fa.SERVICE_APPLY_SEMANTIC_POLICY, report_path=str(self.render_path), execute=True, confirm=True, output_dir="temporary_reports")

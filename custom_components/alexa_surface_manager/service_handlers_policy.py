@@ -84,12 +84,11 @@ def _read_policy_and_triage(
                 }]
             path = matches[0]
         source = str(path)
-        report = _read_json_path(path)
-        if not isinstance(report, dict):
-            raise ValueError("Expected a JSON object in the triage report.")
-        return policy, errors, source, report, []
+        return policy, errors, source, _read_json_path(path), []
     except HomeAssistantError as err:
-        warning = {"status": "triage_report_unavailable", "message": str(err)}
+        # Keep a malformed optional report distinct from a rejected location.
+        status = "triage_report_read_error" if source else "triage_report_unavailable"
+        warning = {"status": status, "message": str(err)}
     except (OSError, ValueError) as err:
         warning = {"status": "triage_report_read_error", "message": str(err)}
     return policy, errors, source, {}, [warning]

@@ -3,6 +3,7 @@
 import asyncio
 import subprocess
 import sys
+import tempfile
 from contextlib import asynccontextmanager
 from http.cookies import SimpleCookie
 from types import SimpleNamespace
@@ -102,11 +103,19 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         library = SimpleNamespace(EnrollmentFlow=_Enrollment, EnrollmentError=ValueError,
                                   AuthTerminalError=_Terminal, TokenManager=Mock, DeviceCredentials=Mock)
         self.library = library
+        self.real_import = auth.async_library
         self.loader = self.enterContext(patch.object(auth, "async_library", return_value=library))
         self.http = self.enterContext(patch.object(auth, "_new_session", side_effect=lambda _: _HTTP()))
         self.enterContext(patch.object(auth, "URL", str))
         self.flow = cf.AlexaSurfaceManagerConfigFlow()
-        self.flow.hass = object()
+        root = self.enterContext(tempfile.TemporaryDirectory())
+        self.flow.hass = SimpleNamespace(
+            config=SimpleNamespace(path=lambda: root),
+            async_add_executor_job=asyncio.to_thread,
+            config_entries=SimpleNamespace(
+                async_get_entry=Mock(side_effect=lambda _: self.flow._target),
+            ),
+        )
         self.flow.async_abort = lambda **kwargs: kwargs
         self.flow.async_update_and_abort = Mock(return_value={"type": "abort"})
         self.redirect = {"redirect_url": "https://www.amazon.com/ap/maplanding?code=synthetic"}
@@ -234,7 +243,7 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
 
     async def test_legacy_reconfiguration_preserves_reports_room_map_and_entry_identity(self):
         saved = {"output_dir": "checks", "room_name_map": {"A": "B"}}
-        entry = SimpleNamespace(data={"account": "old"}, options={**saved, "account": "legacy"})
+        entry = SimpleNamespace(entry_id="fixture", data={"account": "old"}, options={**saved, "account": "legacy"})
         self.flow._get_reconfigure_entry = lambda: entry
         await self.flow.async_step_reconfigure({"marketplace": "amazon_it"})
         await self.flow.async_step_amazon(self.redirect)
@@ -257,6 +266,7 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         for previous in ({}, {"output_dir": cf.DEFAULT_OUTPUT_DIR}, {"output_dir": ""}):
             entry = SimpleNamespace(data={"account": ""}, options=previous)
             flow = cf.AlexaSurfaceManagerOptionsFlow(entry)
+            flow.hass = self.flow.hass
             flow.async_create_entry = lambda **kwargs: kwargs
             flow.async_show_form = lambda **kwargs: kwargs
             self.assertNotIn("fixed_policies", (await flow.async_step_init())["data_schema"].schema)
@@ -269,6 +279,7 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
     async def test_policy_change_needs_separate_explicit_confirmation(self):
         entry = SimpleNamespace(data={"account": ""}, options={"output_dir": "checks"})
         flow = cf.AlexaSurfaceManagerOptionsFlow(entry)
+        flow.hass = self.flow.hass
         flow.async_create_entry = lambda **kwargs: kwargs
         flow.async_show_form = lambda **kwargs: kwargs
         form = await flow.async_step_init()
@@ -294,8 +305,20 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["reason"], "incompatible_library")
         self.http.assert_not_called()
 
+    async def test_failed_shared_import_uses_setup_guidance_without_network(self):
+        helper = SimpleNamespace(async_import_module=AsyncMock(side_effect=ImportError("private path")))
+        with patch.dict(sys.modules, {"homeassistant.helpers.importlib": helper}):
+            self.loader.side_effect = self.real_import
+            result = await self.start()
+            self.assertEqual(result["reason"], "incompatible_library")
+            self.assertNotIn("private path", repr(result))
+            with self.assertRaisesRegex(auth.HomeAssistantError, "version"):
+                await auth.AmazonSessions().open(self.flow.hass, _device(), None)
+            self.assertFalse(await auth.async_revoke(self.flow.hass, _device()))
+        self.http.assert_not_called()
+
     async def test_concurrent_reauth_does_not_overwrite_a_newer_authorization(self):
-        entry = SimpleNamespace(data={"amazon_auth": _device(refresh_token="previous")}, options={})
+        entry = SimpleNamespace(entry_id="fixture", data={"amazon_auth": _device(refresh_token="previous")}, options={})
         self.flow._get_reauth_entry = lambda: entry
         await self.flow.async_step_reauth(entry.data)
         entry.data = {"amazon_auth": _device(refresh_token="newer")}
@@ -304,6 +327,21 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["reason"], "stale_enrollment")
         self.flow.async_update_and_abort.assert_not_called()
         revoke.assert_awaited_once_with(self.flow.hass, _device())
+
+    async def test_removed_or_replaced_entry_cannot_finish_enrollment(self):
+        old = _device(refresh_token="previous")
+        entry = SimpleNamespace(entry_id="fixture", data={auth.AUTH: old}, options={})
+        self.flow._get_reconfigure_entry = lambda: entry
+        for current in (None, SimpleNamespace(**vars(entry))):
+            await self.flow.async_step_reconfigure({"marketplace": "amazon_it"})
+            with patch.object(self.flow.hass.config_entries, "async_get_entry", return_value=current), patch.object(
+                cf, "async_revoke", return_value=True
+            ) as revoke:
+                result = await self.flow.async_step_amazon(self.redirect)
+            self.assertEqual(result["reason"], "stale_enrollment")
+            self.flow.async_update_and_abort.assert_not_called()
+            revoke.assert_awaited_once_with(self.flow.hass, _device())
+            self.assertEqual(entry.data[auth.AUTH], old)
 
     async def test_racing_new_entry_cleans_up_only_uncommitted_registration(self):
         await self.start()
@@ -315,7 +353,7 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
         revoke.assert_awaited_once_with(self.flow.hass, _device())
 
     async def test_reauth_does_not_allow_account_swap(self):
-        entry = SimpleNamespace(data={"amazon_auth": _device(customer_id="other")}, options={})
+        entry = SimpleNamespace(entry_id="fixture", data={"amazon_auth": _device(customer_id="other")}, options={})
         self.flow._get_reauth_entry = lambda: entry
         await self.flow.async_step_reauth(entry.data)
         with patch.object(cf, "async_revoke", new_callable=AsyncMock) as revoke:
@@ -326,7 +364,7 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
 
     async def test_reauth_removes_only_the_displaced_enrollment(self):
         old = _device(refresh_token="previous", serial="b" * 32)
-        entry = SimpleNamespace(data={"amazon_auth": old}, options={})
+        entry = SimpleNamespace(entry_id="fixture", data={"amazon_auth": old}, options={})
         self.flow._get_reauth_entry = lambda: entry
         await self.flow.async_step_reauth(entry.data)
         with patch.object(cf, "async_revoke", new_callable=AsyncMock) as revoke:
@@ -336,7 +374,7 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
 
     async def test_failed_cleanup_warns_without_undoing_a_successful_reconfiguration(self):
         old = _device(refresh_token="private-former", serial="b" * 32)
-        entry = SimpleNamespace(data={"amazon_auth": old}, options={})
+        entry = SimpleNamespace(entry_id="fixture", data={"amazon_auth": old}, options={})
         self.flow._get_reconfigure_entry = lambda: entry
         await self.flow.async_step_reconfigure({"marketplace": "amazon_it"})
         with patch.object(cf, "async_revoke", return_value=False) as revoke:
@@ -352,7 +390,7 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
 
     async def test_failed_cleanup_of_wrong_account_warns_and_preserves_original(self):
         original = _device(customer_id="other")
-        entry = SimpleNamespace(data={"amazon_auth": original}, options={})
+        entry = SimpleNamespace(entry_id="fixture", data={"amazon_auth": original}, options={})
         self.flow._get_reauth_entry = lambda: entry
         await self.flow.async_step_reauth(entry.data)
         with patch.object(cf, "async_revoke", return_value=False) as revoke:
@@ -440,6 +478,57 @@ class IndependentSignIn(unittest.IsolatedAsyncioTestCase):
                     await auth.AmazonSessions().open(self.flow.hass, _device(), entry)
             self.assertNotIn("secret", str(caught.exception))
             self.assertEqual(entry.async_start_reauth.called, isinstance(error, _Terminal))
+
+    async def test_retired_registration_cannot_refresh_cache_or_trigger_reauth(self):
+        for terminal in (False, True):
+            with self.subTest(terminal=terminal):
+                active = True
+                entry = SimpleNamespace(data={auth.AUTH: _device()}, async_start_reauth=Mock())
+                sessions = auth.AmazonSessions(active=lambda: active)
+                manager = AsyncMock()
+
+                async def revoke_during_refresh(transport):
+                    nonlocal active
+                    active = False
+                    if terminal:
+                        raise _Terminal("private response")
+
+                manager.async_refresh_access_token.side_effect = revoke_during_refresh
+                http = [_HTTP(), _HTTP()]
+                self.http.side_effect = http
+                with patch.object(auth, "_manager", return_value=manager):
+                    with self.assertRaisesRegex(auth.HomeAssistantError, "reconfigure"):
+                        await sessions.open(self.flow.hass, _device(), entry)
+                manager.async_exchange_cookies.assert_not_awaited()
+                entry.async_start_reauth.assert_not_called()
+                self.assertEqual(sessions._cookies, {})
+                for session in http:
+                    session.detach.assert_called_once()
+
+    async def test_entry_change_blocks_next_action_in_existing_session(self):
+        from alexa_surface_manager.client import AlexaCloudClient
+
+        for action in ("disable", "replace"):
+            with self.subTest(action=action):
+                entry = SimpleNamespace(entry_id="fixture", data={auth.AUTH: _device()}, disabled_by=None)
+                client = AlexaCloudClient(self.flow.hass, entry=entry)
+                manager = AsyncMock()
+                manager.async_exchange_cookies.return_value = {
+                    ".amazon.it": {"session": "synthetic", "csrf": "test"},
+                }
+                with patch.object(auth, "_manager", return_value=manager):
+                    session = await client._async_login()
+                self.assertTrue(client._sessions._cookies)
+                if action == "disable":
+                    entry.disabled_by = "user"
+                else:
+                    entry.data = {auth.AUTH: _device(refresh_token="changed")}
+                session.http.request = Mock()
+                with self.assertRaisesRegex(auth.HomeAssistantError, "reconfigure"):
+                    await session.request("post", "/nexus/v1/graphql", {})
+                session.http.request.assert_not_called()
+                self.assertEqual(client._sessions._cookies, {})
+                await session.close()
 
     async def test_cancellation_detaches_both_sessions(self):
         manager = AsyncMock()

@@ -53,6 +53,18 @@ class ReportHelpersTest(unittest.TestCase):
         p.write_text(json.dumps({"a": 1}), encoding="utf-8")
         self.assertEqual(rh._read_json_path(p), {"a": 1})
 
+    def test_read_and_apply_require_the_same_json_object(self):
+        path = self.base / "report.json"
+        call = types.SimpleNamespace(data={})
+        for payload in (b"[]", b"false", b"null", b'"private text"', b"{", b"\xff"):
+            with self.subTest(payload=payload):
+                path.write_bytes(payload)
+                for read, args in ((rh._read_json_path, (path,)), (rh._read_apply_source, (path, call))):
+                    with self.assertRaises(rh.ServiceValidationError) as error:
+                        read(*args)
+                    self.assertNotIn(str(path), str(error.exception))
+                    self.assertNotIn("private text", str(error.exception))
+
     def test_latest_report_paths_picks_newest(self):
         d = self.base / "alexa_surface_manager"
         d.mkdir()

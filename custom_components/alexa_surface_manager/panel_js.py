@@ -1175,25 +1175,12 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       }
     }
 
-    function hassAccessToken() {
-      try {
-        const raw = localStorage.getItem("hassTokens");
-        return raw ? JSON.parse(raw).access_token || "" : "";
-      } catch (_) {
-        return "";
-      }
-    }
-
-    function authHeaders(extra = {}) {
-      const token = hassAccessToken();
-      if (!token) {
-        throw new PanelReadError("Accedi di nuovo a Home Assistant con un account amministratore.");
-      }
-      return {...extra, Authorization: "Bearer " + token};
-    }
-
     function authFetch(url, options = {}) {
-      return fetch(url, {...options, headers: authHeaders(options.headers || {})});
+      const frame = window.frameElement;
+      if (typeof frame?.asmFetch !== "function") {
+        throw new PanelReadError("Apri Alexa Surface Manager dalla barra laterale di Home Assistant.");
+      }
+      return frame.asmFetch(url, options);
     }
 
     async function readJson(response) {
@@ -1250,7 +1237,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         const cause = {
           401: "Accedi di nuovo a Home Assistant con un account amministratore.",
           403: "Per questo pannello serve un amministratore di Home Assistant.",
-          404: "ASM non è disponibile. Controlla l’integrazione in Dispositivi e servizi."
+          404: "ASM non è disponibile. Controlla l’integrazione in Dispositivi e servizi.",
+          409: "Controlla la cartella dei report nelle opzioni di ASM. Scegli una cartella privata fuori da www, poi riprova."
         };
         throw new PanelReadError(cause[response.status] || "Home Assistant non riesce a caricare il pannello. Riprova tra poco.");
       }
@@ -9698,4 +9686,81 @@ function groupNameKey(name) {
     loadQueueState();
     document.getElementById("panel-retry").addEventListener("click", openPanel);
     openPanel();
+"""
+
+
+PANEL_MODULE = r"""// Home Assistant supplies the current session to this element. Give the
+// embedded page a function for this integration's data and action routes.
+class AlexaSurfaceManagerPanel extends HTMLElement {
+  set hass(value) {
+    if (this._frame && this._hass?.user?.id !== value?.user?.id) this._clear();
+    this._hass = value;
+    if (this._menu) this._menu.hass = value;
+    this._mount();
+  }
+
+  set narrow(value) {
+    this._narrow = value;
+    if (this._menu) this._menu.narrow = value;
+  }
+
+  connectedCallback() {
+    this._mount();
+  }
+
+  disconnectedCallback() {
+    this._clear();
+  }
+
+  _clear() {
+    this._hass = undefined;
+    this._frame = undefined;
+    this._menu = undefined;
+    this.shadowRoot?.replaceChildren();
+  }
+
+  _mount() {
+    if (!this.isConnected || this._frame || !this._hass) return;
+    const root = this.shadowRoot || this.attachShadow({mode: "open"});
+    const style = document.createElement("style");
+    style.textContent = `
+      :host {display:flex; flex-direction:column; height:100%; min-height:0}
+      header {display:flex; align-items:center; background:var(--app-header-background-color);
+        color:var(--app-header-text-color); min-height:48px; font-size:20px; gap:8px}
+      iframe {display:block; border:0; flex:1; min-height:0; width:100%}
+    `;
+    const header = document.createElement("header");
+    this._menu = document.createElement("ha-menu-button");
+    this._menu.hass = this._hass;
+    this._menu.narrow = this._narrow;
+    header.append(this._menu, "Alexa Surface Manager");
+    const frame = this._frame = document.createElement("iframe");
+    frame.title = "Alexa Surface Manager";
+    frame.asmFetch = (path, options = {}) => {
+      const session = this._hass;
+      if (frame !== this._frame || !this.isConnected || !session?.fetchWithAuth) {
+        throw new Error("Apri Alexa Surface Manager dalla barra laterale di Home Assistant.");
+      }
+      const url = new URL(path, location.origin);
+      if (url.origin !== location.origin || url.username || url.password || url.hash) {
+        throw new Error("Indirizzo non valido.");
+      }
+      const method = options.method || "GET";
+      const init = {method, signal: options.signal, redirect: "error"};
+      if (method === "POST" && url.pathname === "/api/alexa_surface_manager/action" && !url.search) {
+        init.headers = {"Content-Type": "application/json"};
+        init.body = options.body;
+      } else if (method !== "GET" || url.pathname !== "/api/alexa_surface_manager/panel-data") {
+        throw new Error("Richiesta non valida.");
+      }
+      return session.fetchWithAuth(url.pathname + url.search, init);
+    };
+    frame.src = "/api/alexa_surface_manager/panel";
+    root.append(style, header, frame);
+  }
+}
+
+if (!customElements.get("alexa-surface-manager-panel")) {
+  customElements.define("alexa-surface-manager-panel", AlexaSurfaceManagerPanel);
+}
 """

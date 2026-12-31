@@ -289,6 +289,38 @@ class MasterControlHandlerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(hass.data[fa.DOMAIN]["last_master_outcomes"][MASTER]["status"], "off")
         self.assertNotIn("_master_requests", hass.data[fa.DOMAIN])
 
+    async def test_replacement_during_policy_read_stops_previous_light_command(self):
+        hass, first = self.make()
+        task, release, control = await self.delayed_policy(hass, first)
+        # YAML and a config entry can take turns owning the same runtime.
+        hass.data[fa.DOMAIN][fa.DATA_CLIENT] = object()
+        release.set()
+        await task
+        control.assert_not_awaited()
+        self.assertEqual(hass.bus.async_fire.call_args.args[1]["status"], "superseded")
+
+    async def test_unload_during_reconnect_cannot_send_delayed_bulb_action(self):
+        hass, on = self.make()
+        states = {POWER: {"state": "on", "changed": 2}, FEATURE: {"state": "unavailable"}}
+        port = NS(state=states.get, call=AsyncMock(), platform="matter")
+
+        async def reload_while_waiting(delay):
+            fa._invalidate_runtime(runtime)
+            runtime[fa.DATA_CLIENT] = object()
+            states[FEATURE] = {"state": "off", "reported": 3}
+
+        runtime = hass.data[fa.DOMAIN] = {
+            "master_controller": bridge.MasterController(sleep=reload_while_waiting),
+            fa.DATA_CLIENT: object(),
+        }
+        with patch.object(bridge, "_binding_from_policy", new=AsyncMock(return_value={"supported_features": []})), \
+                patch.object(bridge, "HAStatePort", return_value=port):
+            await asyncio.wait_for(bridge.handle_control_master_light(hass, on), 1)
+        port.call.assert_not_awaited()
+        self.assertEqual(hass.bus.async_fire.call_args.args[1]["status"], "superseded")
+        self.assertNotIn("last_master_outcomes", runtime)
+        self.assertNotIn("_master_requests", runtime)
+
     async def test_reloaded_integration_does_not_run_an_old_request(self):
         hass, first = self.make()
         task, release, control = await self.delayed_policy(hass, first)

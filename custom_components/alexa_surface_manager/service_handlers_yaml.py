@@ -141,9 +141,9 @@ def read_yaml_plan_source(path: Path, *, cleanup: bool = False) -> dict[str, Any
     invalid = f"Expected a {expected} JSON report under the configuration directory"
     try:
         report = _read_json_path(path)
-    except (OSError, ValueError):
+    except (OSError, ServiceValidationError):
         raise ServiceValidationError(invalid) from None
-    if not isinstance(report, dict) or (cleanup and not is_alexa_yaml_plan(report)):
+    if cleanup and not is_alexa_yaml_plan(report):
         raise ServiceValidationError(invalid)
     report["path"] = str(path)
     return report

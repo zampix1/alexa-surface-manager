@@ -18,7 +18,7 @@ PANEL_JS_MODULE = REPO_ROOT / "custom_components" / "alexa_surface_manager" / "p
 def main() -> int:
     namespace: dict = {}
     exec(PANEL_JS_MODULE.read_text(encoding="utf-8"), namespace)
-    bundle = namespace["PANEL_JS"]
+    bundle = namespace["PANEL_JS"] + "\n" + namespace["PANEL_MODULE"]
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp) / "panel.js"
         target.write_text(bundle, encoding="utf-8")

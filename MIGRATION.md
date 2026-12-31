@@ -28,6 +28,11 @@ already use `alexa_surface_manager`, **keep the existing configuration entry**.
    compare the files before merging. Keep the originals. Remove custom
    `ignore_path` and `semantic_policy_path` overrides from service calls.
    Changing `output_dir` only affects reports. No automatic copy takes place.
+   ASM rejects the public `www` folder and its subfolders. If older reports
+   are there, move them to private storage, check for exposed copies and set
+   a private directory in **Configure**. For YAML-only setups, update
+   `output_dir` manually. Open ASM from the sidebar after the upgrade.
+   Replace bookmarks to the internal HTML page with the sidebar URL.
    If your old entry used the default folder, you can choose a different
    report directory after upgrading without repeating the policy review.
    With an old custom folder, confirm your review in **Configure** on the

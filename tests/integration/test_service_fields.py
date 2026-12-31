@@ -145,7 +145,7 @@ class ServiceFieldsTest(unittest.IsolatedAsyncioTestCase):
         self.client.async_write_report = AsyncMock()
         source = self.config / "private-source.json"
         source.write_text('{"physical_contract_version": 1}', encoding="utf-8")
-        request = Request(hass_user=type("Admin", (), {"is_admin": True})())
+        request = Request(hass_user=type("Admin", (), {"is_admin": True, "is_active": True})())
         request.app = {"hass": self.hass}
 
         async def route(domain, service, data, blocking):

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 from collections import UserDict
-import json
 import unittest
 from unittest.mock import patch
 
@@ -498,7 +497,7 @@ class HaAreaSuggestionSafetyTest(unittest.TestCase):
         async def no_inventory(*args):
             return None
         with (
-            patch.object(fa.Path, "read_text", return_value=json.dumps(applied)),
+            patch.object(fa, "_read_json_path", return_value=deepcopy(applied)),
             patch.object(fa, "_fetch_inventory_before_execute", side_effect=no_inventory),
             patch.object(fa, "_inventory_change_after_execute", side_effect=no_inventory),
         ):

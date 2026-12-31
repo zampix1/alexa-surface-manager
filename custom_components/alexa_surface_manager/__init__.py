@@ -152,6 +152,7 @@ from .report_helpers import (
     _report_directory,
     _report_mtime,
     _source_report_fingerprint,
+    is_public_report_dir,
 )
 from .export_helpers import (
     _compact_json,
@@ -358,9 +359,20 @@ def _policy_review_required(runtime: Mapping[str, Any]) -> bool:
     return entry.data.get("fixed_policies") is not True and entry.options.get("fixed_policies") is not True
 
 
-def _configure_runtime(hass: HomeAssistant, account: str | None, options: Mapping[str, Any]) -> None:
+def _invalidate_runtime(data: dict[str, Any]) -> None:
+    """Retire outstanding cloud and light commands before changing the active entry."""
+    client = data.pop(DATA_CLIENT, None)
+    if isinstance(client, AlexaCloudClient):
+        client.invalidate()
+    controller = data.pop("master_controller", None)
+    if controller is not None:
+        controller.invalidate()
+
+
+async def _configure_runtime(hass: HomeAssistant, account: str | None, options: Mapping[str, Any]) -> None:
     """Replace account-bound state, retaining registrations owned by active YAML."""
     data = hass.data.setdefault(DOMAIN, {})
+    _invalidate_runtime(data)
     data.pop("_panel_previews", {}).clear()
     data.pop("_light_observations", None)
     for key in list(data):
@@ -369,11 +381,11 @@ def _configure_runtime(hass: HomeAssistant, account: str | None, options: Mappin
     data[CONF_OUTPUT_DIR] = options.get(CONF_OUTPUT_DIR) or DEFAULT_OUTPUT_DIR
     data[CONF_ROOM_NAME_MAP] = dict(options.get(CONF_ROOM_NAME_MAP) or {})
     data[DATA_CLIENT] = AlexaCloudClient(hass, account or None, entry=data.get(_ACTIVE_ENTRY))
-    _async_register_panel(hass)
+    await _async_register_panel(hass)
     _async_register_services(hass)
 
 
-def _maybe_start_yaml(hass: HomeAssistant, removed: ConfigEntry | None = None) -> None:
+async def _maybe_start_yaml(hass: HomeAssistant, removed: ConfigEntry | None = None) -> None:
     """Only explicit YAML without an enabled entry may own diagnostic platforms."""
     if _YAML_CONFIG not in hass.data or DOMAIN in hass.data:
         return
@@ -383,7 +395,7 @@ def _maybe_start_yaml(hass: HomeAssistant, removed: ConfigEntry | None = None) -
     ):
         return
     conf = hass.data[_YAML_CONFIG]
-    _configure_runtime(hass, conf.get(CONF_ACCOUNT), conf)
+    await _configure_runtime(hass, conf.get(CONF_ACCOUNT), conf)
     hass.data[DOMAIN][_YAML_PLATFORMS] = True
     for platform in PLATFORMS:
         hass.async_create_task(discovery.async_load_platform(hass, platform, DOMAIN, {}, {DOMAIN: conf}))
@@ -393,7 +405,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     """Defer explicit YAML to an enabled config entry if one exists."""
     if DOMAIN in config:
         hass.data[_YAML_CONFIG] = dict(config[DOMAIN] or {})
-        _maybe_start_yaml(hass)
+        await _maybe_start_yaml(hass)
     return True
 
 
@@ -423,7 +435,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         account = entry.data.get(CONF_ACCOUNT)
         if not entry.data.get("amazon_auth"):
             account = entry.options.get(CONF_ACCOUNT, account)
-        _configure_runtime(hass, account, entry.options)
+        await _configure_runtime(hass, account, entry.options)
         if data.get(_YAML_PLATFORMS):
             await _async_refresh_yaml_diagnostics(hass)
         else:
@@ -440,10 +452,11 @@ async def _async_release_runtime(hass: HomeAssistant) -> None:
     from .diagnostics_coordinator import async_shutdown_diagnostics_coordinator
 
     data = hass.data[DOMAIN]
+    _invalidate_runtime(data)
     data.pop(_ACTIVE_ENTRY, None)
     if data.get(_YAML_PLATFORMS):
         conf = hass.data[_YAML_CONFIG]
-        _configure_runtime(hass, conf.get(CONF_ACCOUNT), conf)
+        await _configure_runtime(hass, conf.get(CONF_ACCOUNT), conf)
         await _async_refresh_yaml_diagnostics(hass)
         return
     data.pop("_panel_previews", {}).clear()
@@ -464,7 +477,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             return False
     await _async_release_runtime(hass)
     if entry.disabled_by is not None:
-        _maybe_start_yaml(hass)
+        await _maybe_start_yaml(hass)
     return True
 
 
@@ -475,13 +488,13 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
         if not await async_revoke(hass, entry.data["amazon_auth"]):
             _LOGGER.warning("Unable to revoke ASM sign-in. Review registered devices in your Amazon account")
-    _maybe_start_yaml(hass, removed=entry)
+    await _maybe_start_yaml(hass, removed=entry)
 
 
-def _async_register_panel(hass: HomeAssistant) -> None:
+async def _async_register_panel(hass: HomeAssistant) -> None:
     if hass.data[DOMAIN].get(DATA_PANEL_REGISTERED):
         return
-    async_register_panel_views(hass)
+    await async_register_panel_views(hass)
     hass.data[DOMAIN][DATA_PANEL_REGISTERED] = True
 
 
@@ -734,7 +747,9 @@ def _load_ignore_policy(config_path: Path, raw_path: Any = None) -> dict[str, An
     if not path.exists():
         return {"path": str(path), "exists": False}
     try:
-        payload = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if payload is None:
+            payload = {}
     except (OSError, yaml.YAMLError) as err:
         raise HomeAssistantError(f"Cannot read ignore policy {path}: {err}") from err
     if not isinstance(payload, dict):
@@ -764,7 +779,9 @@ def _read_ignore_policy_for_validation(config_path: Path, raw_path: Any = None) 
     if not path.exists():
         return {"path": str(path), "exists": False}, []
     try:
-        payload = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if payload is None:
+            payload = {}
     except OSError as err:
         return {"path": str(path), "exists": True}, [{"status": "read_error", "message": str(err)}]
     except yaml.YAMLError as err:
@@ -1780,14 +1797,23 @@ def _render_semantic_policy_report(semantic_report: dict[str, Any]) -> dict[str,
     used_keys: set[str] = set()
     counts: dict[str, int] = defaultdict(int)
 
-    for source_row in semantic_report.get("rows", []):
-        if not isinstance(source_row, dict):
-            continue
-        master_entity = str(source_row.get("master_entity") or "")
-        if not master_entity:
+    source_counts = semantic_report.get("counts") or {}
+    source_rows = semantic_report.get("rows")
+    if not isinstance(source_rows, list) or not isinstance(source_counts, dict):
+        raise ServiceValidationError("Select a semantic model with a list of devices.")
+    if source_counts.get("semantic_devices", len(source_rows)) != len(source_rows):
+        raise ServiceValidationError("Build a complete semantic model before rendering.")
+    # Older models lack the separate source error count. Do not silently
+    # turn an incomplete model into a valid-looking replacement policy.
+    if source_counts.get("source_errors", source_counts.get("read_errors") or semantic_report.get("read_errors")):
+        rows.append({"status": "blocked", "reason": "source_read_errors"})
+        counts["blocked"] += 1
+    for source_row in source_rows:
+        if not isinstance(source_row, dict) or not source_row.get("master_entity"):
             rows.append({"status": "blocked", "reason": "missing_master_entity"})
             counts["blocked"] += 1
             continue
+        master_entity = str(source_row["master_entity"])
         key = _semantic_policy_key(source_row, used_keys)
         entry: dict[str, Any] = {
             "name": _semantic_policy_display_name(source_row, master_entity),
@@ -1802,6 +1828,10 @@ def _render_semantic_policy_report(semantic_report: dict[str, Any]) -> dict[str,
                 entry[field] = values
         if source_row.get("ha_state_platform"):
             entry["ha_state_platform"] = source_row["ha_state_platform"]
+        if source_row.get("unique_id"):
+            entry["unique_id"] = source_row["unique_id"]
+        if source_row.get("policy_note"):
+            entry["note"] = source_row["policy_note"]
         area = str(source_row.get("area") or "")
         if area:
             entry["area"] = area
@@ -2957,7 +2987,9 @@ def _semantic_policy_validation_report(config_path: Path, raw_path: Any = None) 
         }
 
     try:
-        payload = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if payload is None:
+            payload = {}
     except OSError as err:
         errors = [{"status": "read_error", "message": str(err)}]
         return {
@@ -5206,7 +5238,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
         def read_render_and_apply() -> dict[str, Any]:
             render_path = _report_path_from_call(client, call, SERVICE_RENDER_SEMANTIC_POLICY)
             config_path = client.config_path.resolve()
-            render_report = _read_json_path(render_path)
+            render_report, _ = _read_apply_source(render_path, call)
             render_report["path"] = str(render_path)
             return _apply_semantic_policy_report(
                 render_report,
@@ -6821,7 +6853,7 @@ def _async_register_services(hass: HomeAssistant) -> None:
                 user = await hass.auth.async_get_user(user_id)
                 if user is None or not user.is_active or not user.is_admin:
                     raise Unauthorized()
-            if hass.data.get(DOMAIN) is not runtime or runtime.get(DATA_CLIENT) is not client:
+            if client is None or hass.data.get(DOMAIN) is not runtime or runtime.get(DATA_CLIENT) is not client:
                 raise HomeAssistantError("AlexaSurfaceManager configuration changed")
             if (
                 call.data.get("execute")
@@ -6832,16 +6864,25 @@ def _async_register_services(hass: HomeAssistant) -> None:
                     "Review ignore.yaml and semantic_devices.yaml in alexa_surface_manager/ "
                     "and confirm the policy files in ASM options before continuing."
                 )
+            if service == SERVICE_CONTROL_MASTER_LIGHT:
+                return await handler(call)
+            output = _output_dir(hass, call)
+            if is_public_report_dir(getattr(client, "config_path", None), output):
+                raise ServiceValidationError("Choose a private report directory outside www.")
             # Direct services and both panel views share this event loop. Fail
             # before the first inventory read rather than queuing an old intent.
-            # The light controller already serializes commands per physical pair.
-            if service == SERVICE_CONTROL_MASTER_LIGHT or not call.data.get("execute"):
+            if not call.data.get("execute"):
                 return await handler(call)
             busy = f"{DOMAIN}.write_in_progress"
             if busy in hass.data:
                 raise ServiceValidationError("write_in_progress")
             hass.data[busy] = True
             try:
+                # Reject unsafe destinations before a write to HA or Alexa.
+                # The writer checks again at the actual point of publication.
+                await hass.async_add_executor_job(_report_directory, Path(hass.config.path()), output)
+                if hass.data.get(DOMAIN) is not runtime or runtime.get(DATA_CLIENT) is not client:
+                    raise HomeAssistantError("AlexaSurfaceManager configuration changed")
                 await handler(call)
             finally:
                 hass.data.pop(busy, None)

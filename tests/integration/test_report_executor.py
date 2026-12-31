@@ -62,6 +62,35 @@ class ReportExecutorTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(calls, "The service did not reach the file-backed code")
         self.assertEqual([op for op, thread in calls if thread == loop_thread], [])
 
+    async def test_panel_and_coordinator_run_report_scans_on_workers(self):
+        from alexa_surface_manager import panel
+        from test_s4b1a_config_entry_unload import diag
+
+        for index in range(12):
+            self.write(f"build_attention_report_20260101_0000{index:02d}",
+                       {"status": "warning", "counts": {"warnings": index}}, stamp=100 + index)
+        with self.check_executor():
+            summary = await diag._async_load_diagnostic_summary(self.hass)
+        self.assertEqual(summary["attention_counts"]["warnings"], 11)
+        with self.check_executor():
+            data = await panel._async_report_job(self.hass, panel._load_panel_data, summary)
+        report = data["reports"]["build_attention_report"]
+        self.assertEqual(report["counts"]["warnings"], 11)
+        self.assertEqual(len(report["history"]), 8)
+
+    async def test_public_output_is_never_scanned_by_panel_or_coordinator(self):
+        from alexa_surface_manager import panel
+        from test_s4b1a_config_entry_unload import diag
+
+        folder = self.root / "www" / "reports"
+        folder.mkdir(parents=True)
+        self.state[fa.CONF_OUTPUT_DIR] = str(folder)
+        with patch.object(Path, "glob", side_effect=AssertionError("Public folder scanned")):
+            summary = await diag._async_load_diagnostic_summary(self.hass)
+            self.assertIsNone(summary["output_dir"])
+            with self.assertRaises(fa.ServiceValidationError):
+                await panel._async_report_job(self.hass, panel._load_panel_data, summary)
+
     async def test_registered_readers_offload_lookup_and_io(self):
         self.write("start_discovery_1", {"status": "EXECUTED", "ok": True, "execute": True})
         self.write("diff_inventory_1", {"counts": {}}, stamp=101)

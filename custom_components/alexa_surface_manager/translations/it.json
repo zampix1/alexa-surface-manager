@@ -42,7 +42,7 @@
     "error": {
       "invalid_room_name_map": "Inserisci un oggetto JSON valido per i nomi delle stanze.",
       "mixed_settings": "Usa soltanto i campi in Avanzate. Riapri il modulo e riprova.",
-      "invalid_output_dir": "Inserisci il nome della cartella dei report.",
+      "invalid_output_dir": "Scegli una cartella privata nella cartella di configurazione di Home Assistant, fuori da www.",
       "invalid_room_rows": "Inserisci entrambi i nomi e usa ogni area Home Assistant una volta sola.",
       "conflicting_room_map": "Righe e JSON hanno valori diversi. Modifica un formato alla volta oppure fai coincidere i dati.",
       "invalid_marketplace": "Scegli un sito Amazon dall’elenco.",
@@ -58,7 +58,7 @@
       "reauth_successful": "Accesso ad Amazon rinnovato.",
       "missing_identity": "Amazon non ha restituito un identificativo verificabile. Nessun accesso salvato. Riprova più tardi.",
       "incompatible_library": "La versione installata di alexapy non supporta questo accesso. Controlla le dipendenze delle integrazioni Alexa, poi riavvia Home Assistant.",
-      "stale_enrollment": "Un’altra procedura ha già aggiornato il collegamento. Se necessario, ricomincia da Riconfigura.",
+      "stale_enrollment": "Il collegamento è cambiato o è stato rimosso. Controlla l’integrazione prima di accedere di nuovo.",
       "already_in_progress": "Accesso già in corso."
     }
   },
@@ -94,7 +94,7 @@
     "error": {
       "invalid_room_name_map": "Inserisci un oggetto JSON valido per i nomi delle stanze.",
       "mixed_settings": "Usa soltanto i campi in Avanzate. Riapri il modulo e riprova.",
-      "invalid_output_dir": "Inserisci il nome della cartella dei report.",
+      "invalid_output_dir": "Scegli una cartella privata nella cartella di configurazione di Home Assistant, fuori da www.",
       "invalid_room_rows": "Inserisci entrambi i nomi e usa ogni area Home Assistant una volta sola.",
       "conflicting_room_map": "Righe e JSON hanno valori diversi. Modifica un formato alla volta oppure fai coincidere i dati.",
       "policy_review_required": "Verifica i file delle regole e conferma prima di cambiare cartella."

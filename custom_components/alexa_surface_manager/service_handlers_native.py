@@ -143,10 +143,8 @@ def _read_dispatch_input(path: Path, expected: str) -> dict[str, Any]:
         raise HomeAssistantError(invalid)
     try:
         report = _read_json_path(path)
-    except (OSError, ValueError):
+    except (OSError, HomeAssistantError):
         raise HomeAssistantError(invalid) from None
-    if not isinstance(report, dict):
-        raise HomeAssistantError(invalid)
     if expected == SERVICE_BUILD_NATIVE_HANDLER_FIXTURES:
         if not isinstance(report.get("fixture_rows"), list):
             raise HomeAssistantError(invalid)

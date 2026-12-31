@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import heapq
 import json
+import os
 import re
 import secrets
 import time
@@ -357,19 +358,20 @@ PANEL_EXECUTE_CONFIRMATION = "EXECUTE"
 _HTTP_ROUTES = f"{DOMAIN}.http_routes"
 
 
-def async_register_panel_views(hass: HomeAssistant) -> None:
+async def async_register_panel_views(hass: HomeAssistant) -> None:
     """Keep routes for the HTTP server lifetime, and the sidebar for the active setup."""
     if hass.data.get(_HTTP_ROUTES) is not hass.http:
         hass.http.register_view(AlexaSurfaceManagerSummaryView())
         hass.http.register_view(AlexaSurfaceManagerPanelDataView())
         hass.http.register_view(AlexaSurfaceManagerPanelActionView())
         hass.http.register_view(AlexaSurfaceManagerPanelView())
+        hass.http.register_view(AlexaSurfaceManagerPanelModuleView())
         hass.data[_HTTP_ROUTES] = hass.http
-    _async_register_sidebar_panel(hass)
+    await _async_register_sidebar_panel(hass)
 
 
 def async_unregister_panel(hass: HomeAssistant) -> None:
-    """Disable the four retained HTTP handlers and detach the sidebar."""
+    """Disable the retained HTTP handlers and detach the sidebar."""
     if not hass.data.get(DOMAIN, {}).pop(DATA_PANEL_REGISTERED, False):
         return
     try:
@@ -394,20 +396,17 @@ def _require_same_client(hass: HomeAssistant, client: Any) -> None:
         raise web.HTTPConflict(reason="Integration reloaded")
 
 
-def _async_register_sidebar_panel(hass: HomeAssistant) -> None:
-    """Register a Home Assistant sidebar panel for the diagnostic UI."""
-    try:
-        from homeassistant.components import frontend
-    except ImportError:
-        return
+async def _async_register_sidebar_panel(hass: HomeAssistant) -> None:
+    """Let the HA frontend supply the current authenticated request method."""
+    from homeassistant.components import panel_custom
 
-    frontend.async_register_built_in_panel(
+    await panel_custom.async_register_panel(
         hass,
-        component_name="iframe",
+        webcomponent_name="alexa-surface-manager-panel",
         sidebar_title="Alexa Surface Manager",
         sidebar_icon="mdi:home-automation",
         frontend_url_path="alexa-surface-manager",
-        config={"url": "/api/alexa_surface_manager/panel"},
+        module_url="/api/alexa_surface_manager/panel.js",
         require_admin=True,
     )
 
@@ -581,15 +580,44 @@ def _light_candidates(hass: HomeAssistant) -> dict[str, list[Any]]:
     return result
 
 
+_HISTORY_LIMIT = 8
+
+
+def _panel_report_index(report_dir: Path) -> dict[str, list[tuple[int, int, Path]]]:
+    """Scan once and retain only the newest files for each panel report."""
+    index: dict[str, list[tuple[int, int, Path]]] = {prefix: [] for prefix in PANEL_REPORTS}
+    for order, path in enumerate(report_dir.glob("*.json")):
+        # Match every "<prefix>_*.json" filter, including overlapping prefixes.
+        name = os.path.normcase(path.stem)
+        stamp = None
+        for position, char in enumerate(name):
+            if char != "_" or (entries := index.get(name[:position])) is None:
+                continue
+            if stamp is None:
+                stamp = _report_mtime(path)
+            # As with max() and nlargest(), the first file wins a tie.
+            record = (stamp, -order, path)
+            if len(entries) < _HISTORY_LIMIT:
+                heapq.heappush(entries, record)
+            else:
+                heapq.heappushpop(entries, record)
+    for entries in index.values():
+        entries.sort(reverse=True)
+    return index
+
+
 def _load_panel_data(
     report_dir: Path, summary: dict[str, Any], observations: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     reports: dict[str, Any] = {}
+    index = _panel_report_index(report_dir)
     for prefix, sections in PANEL_REPORTS.items():
-        report_path = _latest_report(report_dir, prefix)
-        if report_path is None:
+        paths = [path for _, _, path in index[prefix]]
+        if not paths:
             reports[prefix] = {"available": False}
             continue
+        report_path = paths[0]
+        _report_mtime(report_path)  # Recheck file safety after scanning the directory.
         payload = _read_json(report_path)
         reports[prefix] = {
             "available": True,
@@ -611,7 +639,7 @@ def _load_panel_data(
                 "ok": payload.get("ok") if isinstance(payload.get("ok"), bool) else None,
                 "has_errors": bool(payload.get("errors") or payload.get("error")),
             },
-            "history": _report_history(report_dir, prefix),
+            "history": _report_history(report_dir, prefix, snapshot=(paths, payload)),
             "truncated_sections": [section for section in sections if _section_is_truncated(payload.get(section))],
             "max_panel_rows": MAX_PANEL_ROWS,
             "data": {section: _limit_section(payload.get(section)) for section in sections},
@@ -676,7 +704,7 @@ def _load_panel_data(
         current = reports.get(key, {})
         if key not in reports or (
             current.get("available")
-            and Path(current["path"]).stat().st_mtime_ns > Path(workflow["path"]).stat().st_mtime_ns
+            and index[key][0][0] > index["run_voice_ready_check"][0][0]
         ):
             continue
         # A recorded session failure is itself valid evidence. Do not mask
@@ -898,11 +926,21 @@ def _check_rollback_path(report_dir: Path, data: dict) -> None:
     raise PanelRejected("rollback_report_unavailable")
 
 
-def _report_history(report_dir: Path, prefix: str, limit: int = 8) -> list[dict[str, Any]]:
-    reports = heapq.nlargest(limit, report_dir.glob(f"{prefix}_*.json"), key=_report_mtime)
+def _report_history(
+    report_dir: Path, prefix: str, limit: int = _HISTORY_LIMIT, *,
+    snapshot: tuple[list[Path], dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    if snapshot is None:
+        reports = heapq.nlargest(limit, report_dir.glob(f"{prefix}_*.json"), key=_report_mtime)
+    else:
+        reports = snapshot[0][:limit]
     history: list[dict[str, Any]] = []
-    for path in reports:
-        payload = _read_json(path)
+    for position, path in enumerate(reports):
+        if snapshot is not None and position == 0:
+            payload = snapshot[1]
+        else:
+            _report_mtime(path)
+            payload = _read_json(path)
         history.append(
             {
                 "path": str(path),
@@ -919,7 +957,7 @@ def _report_history(report_dir: Path, prefix: str, limit: int = 8) -> list[dict[
 def _read_json(path: Path) -> dict[str, Any]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+    except (OSError, ValueError, RecursionError):
         return {}
     return payload if isinstance(payload, dict) else {}
 
@@ -1002,7 +1040,7 @@ def _is_admin_request(request: Any) -> bool:
         user = request["hass_user"]
     except (TypeError, KeyError):
         return False
-    return bool(getattr(user, "is_admin", False) and getattr(user, "is_active", True))
+    return bool(getattr(user, "is_admin", False) and getattr(user, "is_active", False))
 
 
 def _require_admin(request: web.Request) -> None:
@@ -1392,15 +1430,28 @@ class AlexaSurfaceManagerPanelView(HomeAssistantView):
 
     url = "/api/alexa_surface_manager/panel"
     name = "api:alexa_surface_manager:panel"
-    # HA's iframe panel loader does not pass the Authorization header to this
-    # HTML shell. Keep the shell unauthenticated and keep data/actions protected.
+    # The sidebar loads this static shell before making authenticated requests.
+    # Keep all installation data behind the separate admin views.
     requires_auth = False
 
     async def get(self, request: web.Request) -> web.Response:
         """Handle panel requests."""
         _active_client(request.app["hass"])
-        return web.Response(text=PANEL_HTML, content_type="text/html")
+        return web.Response(text=PANEL_HTML, content_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+class AlexaSurfaceManagerPanelModuleView(HomeAssistantView):
+    """Serve only the static sidebar element. It contains no session or data."""
 
+    url = "/api/alexa_surface_manager/panel.js"
+    name = "api:alexa_surface_manager:panel_module"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.Response:
+        """Serve the browser module only while the integration is active."""
+        _active_client(request.app["hass"])
+        return web.Response(text=PANEL_MODULE, content_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
+from .panel_js import PANEL_MODULE  # noqa: E402
 from .panel_template import PANEL_HTML  # noqa: E402  (large HTML split out, N4e)

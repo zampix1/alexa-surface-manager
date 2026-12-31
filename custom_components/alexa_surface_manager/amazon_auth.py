@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 import re
 import time
@@ -50,7 +50,12 @@ async def async_library(hass: Any) -> Any:
     """Load on first cloud use, after Core has resolved other integrations' requirements."""
     from homeassistant.helpers.importlib import async_import_module
 
-    return await async_import_module(hass, "alexapy")
+    try:
+        return await async_import_module(hass, "alexapy")
+    except ImportError:
+        # A conflicting or incomplete shared install must follow the same
+        # setup guidance as a library missing the enrollment API.
+        return None
 
 
 def supported_library(alexapy: Any) -> bool:
@@ -161,6 +166,8 @@ async def async_revoke(hass: Any, auth: Any) -> bool:
         return False
     try:
         alexapy = await async_library(hass)
+        if not supported_library(alexapy):
+            return False
         with _transport(hass, auth["domain"]) as transport:
             async with asyncio.timeout(_TIMEOUT):
                 manager = _manager(alexapy, auth)
@@ -182,6 +189,8 @@ class AmazonSession:
         self.http.detach()
 
     async def request(self, method: str, path: str, data: Any) -> Any:
+        # A batch or retry may outlive the entry that started it.
+        self.source.ensure_active()
         from alexapy.const import PITANGUI_API_USER_AGENT
 
         csrf = self.http.cookie_jar.filter_cookies(URL(self.origin)).get("csrf")
@@ -204,9 +213,16 @@ class AmazonSession:
 class AmazonSessions:
     """Reuse only a short-lived cookie snapshot within one ASM client."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, active: Callable[[], bool] | None = None) -> None:
+        self._active = active
         self._lock = asyncio.Lock()
         self.clear()
+
+    def ensure_active(self) -> None:
+        """Reject a replaced or unloaded registration before using its session."""
+        if self._active is not None and not self._active():
+            self.clear()
+            raise HomeAssistantError("Alexa session unavailable: reconfigure Alexa Surface Manager") from None
 
     def clear(self) -> None:
         self._cookies: dict[str, str] = {}
@@ -219,20 +235,24 @@ class AmazonSessions:
         manager = _manager(alexapy, auth)
         with _transport(hass, domain) as transport:
             await manager.async_refresh_access_token(transport)
+            self.ensure_active()
             if enrollment_domain(domain) != domain:
                 manager = _manager(alexapy, auth, regional=True)
             received = await manager.async_exchange_cookies(transport)
+        self.ensure_active()
         cookies = received.get(f".{domain}", {})
         if not any(k != "csrf" and v for k, v in cookies.items()):
             raise ValueError("Missing session cookies")
         http.cookie_jar.update_cookies(cookies, URL(origin))
         if not cookies.get("csrf"):
             for path in ("/spa/index.html", "/api/language", "/api/strings"):
+                self.ensure_active()
                 async with http.get(origin + path, allow_redirects=False) as response:
                     if response.status in (401, 403, 429) or response.status >= 500:
                         break
                 if http.cookie_jar.filter_cookies(URL(origin)).get("csrf"):
                     break
+        self.ensure_active()
         current = http.cookie_jar.filter_cookies(URL(origin))
         if not current.get("csrf") or not current["csrf"].value:
             raise ValueError("Missing CSRF")
@@ -249,6 +269,7 @@ class AmazonSessions:
         http = _new_session(hass)
         try:
             async with asyncio.timeout(_TIMEOUT), self._lock:
+                self.ensure_active()
                 if time.monotonic() >= self._expires:
                     self.clear()
                     await self._refresh(hass, alexapy, auth, http, origin)
@@ -259,8 +280,9 @@ class AmazonSessions:
             http.detach()
             if not isinstance(exc, Exception):
                 raise
+            self.ensure_active()
             if isinstance(exc, alexapy.AuthTerminalError):
-                if entry.data.get(AUTH) == auth:
+                if entry is not None and entry.data.get(AUTH) == auth:
                     entry.async_start_reauth(hass)
                 raise HomeAssistantError("Alexa session unavailable: reconfigure Alexa Surface Manager") from None
             raise HomeAssistantError("Amazon sign-in temporarily unavailable. Try again later.") from None

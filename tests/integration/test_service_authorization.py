@@ -55,6 +55,21 @@ class ServiceAuthorizationTest(unittest.IsolatedAsyncioTestCase):
         runtime[fa.CONF_OUTPUT_DIR] = fa.DEFAULT_OUTPUT_DIR
         self.assertFalse(fa._policy_review_required(runtime))
 
+    async def test_public_or_unsafe_destination_stops_action_before_any_side_effect(self):
+        runtime = self.hass.data[fa.DOMAIN]
+        for folder in ("www", str(self.client.config_path / "www" / "reports"), "../outside", ".storage"):
+            for via_options in (False, True):
+                call = self.call(None)
+                runtime[fa.CONF_OUTPUT_DIR] = folder if via_options else fa.DEFAULT_OUTPUT_DIR
+                if not via_options:
+                    call.data["output_dir"] = folder
+                with self.subTest(folder=folder, options=via_options), self.assertRaises(fa.ServiceValidationError):
+                    await self.handlers[fa.SERVICE_DELETE_ENDPOINT](call)
+        self.assertEqual(self.hass.bus.events, [])
+        self.assertEqual(self.client.fetch_calls, 0)
+        self.assertEqual(self.client.deleted_endpoints, [])
+        self.assertNotIn(f"{fa.DOMAIN}.write_in_progress", self.hass.data)
+
     async def test_admin_can_execute_and_revocation_takes_effect_on_the_next_call(self):
         delete = self.handlers[fa.SERVICE_DELETE_ENDPOINT]
         self.lookup.return_value = SimpleNamespace(is_admin=True, is_active=True)

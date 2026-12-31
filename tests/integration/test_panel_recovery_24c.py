@@ -23,7 +23,7 @@ class PanelRecovery(unittest.TestCase):
           el("workspace-toggle").focus = ()=>{};
           const before = state.data = {reports:{previous:{}}};
           const cases = [];
-          for (const [status,text] of [[401,""],[403,""],[404,""],[503,"private"],
+          for (const [status,text] of [[401,""],[403,""],[404,""],[409,"private"],[503,"private"],
               [200,"<html>private</html>"],[200,"null"],[200,'{"reports":[]}'],[200,""]]) {
             authFetch = async (path,options) => {
               calls.push([path,options.method || "GET"]);
@@ -39,7 +39,7 @@ class PanelRecovery(unittest.TestCase):
           process.stdout.write(JSON.stringify({cases,calls,ready:el("panel-start").hidden}));
         """)
         self.assertTrue(results["ready"])
-        self.assertEqual(results["calls"], [["/api/alexa_surface_manager/panel-data", "GET"]] * 8 + ["data-starting"])
+        self.assertEqual(results["calls"], [["/api/alexa_surface_manager/panel-data", "GET"]] * 9 + ["data-starting"])
         for hidden, disabled, message, preserved in results["cases"]:
             self.assertFalse(hidden or disabled)
             self.assertTrue(preserved)
@@ -47,6 +47,7 @@ class PanelRecovery(unittest.TestCase):
         self.assertIn("Accedi", results["cases"][0][2])
         self.assertIn("amministratore", results["cases"][1][2])
         self.assertIn("integrazione", results["cases"][2][2])
+        self.assertIn("cartella dei report", results["cases"][3][2])
 
     def test_stalled_open_aborts_and_restores_the_retry_button(self):
         results = self.run_js("""

@@ -41,7 +41,7 @@ See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 | Home Assistant with config-entry and custom-panel support. The published release was tested on HAOS 18.4 and Core 2026.12.2. The minimum supported version remains unknown. | Uses `async_forward_entry_setups`, config entries, HTTP views, sidebar panels. | Old HA cores fail at setup with an HA import/attribute error. Not supported. |
 | `alexapy>=1.40.0,<1.43.0` | Core installs the dependency declared by ASM. AMP is optional and uses its own sign-in. | A conflicting requirement can prevent startup. Check [AMP compatibility](../MIGRATION.md#upgrading-from-010) before updating. |
 | **Amazon sign-in for cloud actions** | ASM uses its own registration for one account. | Local setup and saved reports remain available. Link through ASM before querying or changing Alexa. |
-| **Administrator HA account** | Adding the config entry (HA core), sidebar visibility, data and action endpoints require an administrator. The iframe loads static HTML without authentication. User service calls require an active administrator. HA internal calls with a context and no user ID remain possible. Review a dry run before applying changes. | Non-admin panel/API requests are rejected with 401 (`test_panel_admin_gate`). |
+| **Administrator HA account** | Adding the config entry (HA core), sidebar visibility, data and action endpoints require an administrator. The sidebar loads static HTML and a JavaScript module without authentication. Only the sidebar supplies the current HA request method. User service calls require an active administrator. HA internal calls with a context and no user ID remain possible. Review a dry run before applying changes. | Non-admin panel/API requests are rejected with 401 (`test_panel_admin_gate`). |
 
 ## 2. Installation
 
@@ -226,8 +226,10 @@ a single inventory. The optional change history check `diff_inventory`
 needs two successful reads.
 
 **E. Report paths.** The report directory is created only on the first report
-write, always under `<config>`; parent-traversal and absolute paths outside
-`<config>` are rejected (`test_report_write_containment`,
+write. Choose a private directory under `<config>`. ASM rejects `www` and
+its subfolders, links, parent traversal and paths outside `<config>`.
+Change old public destinations in **Configure** and move old reports
+manually (`test_report_write_containment`,
 `test_r1b_install_lifecycle`).
 
 **F. Throttling / transient Alexa errors.** Read-only calls retry a bounded
@@ -260,8 +262,8 @@ Supply the complete `package_paths` list to scan other wrappers as well.
 | Save changed options | HA reloads the entry automatically. Reports use the new directory, the area map is refreshed and prior previews expire. No manual restart is needed. |
 | Reload / restart | Keep entity unique IDs stable. Reuse HTTP routes for the lifetime of the HA HTTP server. Do not duplicate service handlers or listeners. |
 | Diagnostics | Publish valid status values and nonnegative counts per source. A valid zero remains visible. Missing inputs remain unavailable. Local paths and detailed report fields are restricted to the admin data API. Previously recorded states remain in HA history. |
-| Failed platform unload | Keep the current runtime and registrations intact. |
-| Last configuration removed or disabled | Detach the coordinator, 60 services and sidebar. The retained handlers refuse requests, including the static HTML. An authenticated administrator gets HTTP 404. Re-adding ASM activates the routes without a restart. |
+| Failed platform unload | Keep the current runtime and registrations intact. After a successful unload, outstanding work cannot initiate another cloud or light command. |
+| Last configuration removed or disabled | Detach the coordinator, 60 services and sidebar. The retained handlers refuse requests, including the static HTML and JavaScript module. An authenticated administrator gets HTTP 404. Re-adding ASM activates the routes without a restart. |
 | Explicit legacy YAML still present | Local YAML configuration resumes when the last enabled entry is removed or disabled. |
 | Files and cloud state | Removal preserves reports, policies, `alexa.yaml` and device inventory. ASM requests revocation of its own registration when removing a linked entry. Reloading preserves the registration. See [cleanup warnings](../SUPPORT.md#removing-or-replacing-a-sign-in) if Amazon does not confirm revocation. |
 

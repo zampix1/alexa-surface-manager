@@ -45,6 +45,7 @@ def _load_function(name: str):
 class _FakeUser:
     def __init__(self, is_admin: bool) -> None:
         self.is_admin = is_admin
+        self.is_active = True
 
 
 class _FakeRequest(dict):
@@ -60,6 +61,14 @@ class PanelAdminGateDecisionTest(unittest.TestCase):
     def test_admin_user_passes(self) -> None:
         req = _FakeRequest(hass_user=_FakeUser(is_admin=True))
         self.assertTrue(self.is_admin_request(req))
+
+    def test_only_confirmed_active_admin_is_allowed(self) -> None:
+        user = _FakeUser(is_admin=True)
+        req = _FakeRequest(hass_user=user)
+        user.is_active = False
+        self.assertFalse(self.is_admin_request(req))
+        del user.is_active
+        self.assertFalse(self.is_admin_request(req))
 
     def test_non_admin_user_rejected(self) -> None:
         req = _FakeRequest(hass_user=_FakeUser(is_admin=False))

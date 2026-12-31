@@ -58,6 +58,38 @@ class ConfiguredIgnorePathsTest(unittest.TestCase):
         path.write_text(f"homeless_names:\n  - {value}\n", encoding="utf-8")
         return path.resolve()
 
+    def test_invalid_source_render_cannot_replace_the_ignore_policy(self):
+        hass, client, config_dir, handlers = self.make_handlers()
+        path = self.policy(config_dir, f"{fa.DOMAIN}/ignore.yaml", "Existing")
+        render = config_dir / "render.json"
+        for original in ("unknown_rule: [example]", "homeless_names: [42]", "false", "[]", "broken: ["):
+            with self.subTest(original=original):
+                path.write_text(original, encoding="utf-8")
+                self.run_service(hass, handlers, fa.SERVICE_RENDER_POLICY, {"include_suggestions": False})
+                report = client.reports[fa.SERVICE_RENDER_POLICY][0]
+                self.assertFalse(report["ok"])
+                self.assertEqual(yaml.safe_load(report["rendered_yaml"]), {})
+                render.write_text(json.dumps(report), encoding="utf-8")
+                with self.assertRaisesRegex(fa.HomeAssistantError, "execute failed"):
+                    self.run_service(hass, handlers, fa.SERVICE_APPLY_POLICY, {
+                        "report_path": str(render), "execute": True, "confirm": True,
+                    })
+                applied = client.reports[fa.SERVICE_APPLY_POLICY][0]
+                self.assertEqual(applied["status"], "BLOCKED")
+                self.assertEqual(applied["errors"][0]["status"], "incomplete_render")
+                self.assertEqual(path.read_text(encoding="utf-8"), original)
+                self.assertIsNone(applied["backup_path"])
+
+    def test_ignore_writer_requires_a_yaml_mapping(self):
+        _, _, config_dir, _ = self.make_handlers()
+        for value in ("false", "0", "[]", "null", "# comment", [], {"homeless_names": []}):
+            with self.subTest(value=value):
+                result = fa._apply_ignore_policy_report(
+                    {"rendered_yaml": value}, config_dir, None, execute=True, confirm=True,
+                )
+                self.assertEqual(result["status"], "BLOCKED")
+                self.assertFalse((config_dir / fa.DOMAIN / "ignore.yaml").exists())
+
     def test_policy_builders_use_fixed_location_despite_legacy_data_and_staging(self):
         hass, client, config_dir, handlers = self.make_handlers("legacy_data")
         existing = self.policy(config_dir, "alexa_surface_manager/ignore.yaml", "Existing Device")

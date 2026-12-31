@@ -14,7 +14,7 @@ import json
 import sys
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from test_s4b1a_config_entry_unload import fa  # noqa: F401 - installs stubs + package
 
@@ -67,6 +67,25 @@ _SUMMARY = {
 class DiagnosticsExportTest(unittest.TestCase):
     def test_module_exports_function(self):
         self.assertTrue(callable(getattr(diagmod, "async_get_config_entry_diagnostics", None)))
+
+    def test_diagnostics_use_loaded_version_without_reading_manifest(self):
+        hass = _Hass()
+        loaded = Mock(return_value=SimpleNamespace(name="Alexa Surface Manager", version="8.0.0"))
+        loader = SimpleNamespace(async_get_loaded_integration=loaded, IntegrationNotLoaded=LookupError)
+        with patch.dict(sys.modules, {"homeassistant.loader": loader}), \
+                patch("pathlib.Path.read_text", side_effect=AssertionError("Unexpected manifest read")) as read:
+            importlib.reload(diagmod)
+            metadata = _run(hass, _Entry())["integration"]
+            loaded.assert_called_once_with(hass, fa.DOMAIN)
+            self.assertEqual(metadata["version"], "8.0.0")
+            loaded.side_effect = LookupError("not loaded")
+            self.assertIsNone(_run(hass, _Entry())["integration"]["version"])
+            read.assert_not_called()
+
+    def test_windows_path_in_diagnostics_is_redacted_on_any_host(self):
+        coord = _Coordinator({"output_dir": r"C:\private\config\reports"})
+        result = _run(_Hass({diagmod.DATA_DIAGNOSTICS_COORDINATOR: coord}), _Entry())
+        self.assertEqual(result["coordinator"]["summary"]["output_dir"], "reports")
 
     def test_returns_dict_without_coordinator(self):
         result = _run(_Hass(), _Entry())

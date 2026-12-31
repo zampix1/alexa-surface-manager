@@ -53,7 +53,7 @@ class PanelSelectorBoundaryTest(unittest.TestCase):
             async def json(self):
                 return payload
 
-        return Request(hass_user=SimpleNamespace(is_admin=True, id="reviewer"))
+        return Request(hass_user=SimpleNamespace(is_admin=True, is_active=True, id="reviewer"))
 
     def test_bad_provided_selector_rejected_before_dispatch_even_with_valid_name(self):
         for execute in (False, True):

@@ -23,7 +23,7 @@ import tempfile
 import types
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from asm_test_paths import COMPONENT as ROOT
 
@@ -80,6 +80,7 @@ def _install_stubs() -> None:
 
     _install("homeassistant")
     _install("homeassistant.components")
+    _install("homeassistant.components.panel_custom", async_register_panel=AsyncMock())
     _install("homeassistant.components.http", HomeAssistantView=type("HomeAssistantView", (), {}))
     _install("homeassistant.config_entries", ConfigEntry=type("ConfigEntry", (), {}))
 
@@ -204,6 +205,32 @@ class ConfigEntryUnloadTest(unittest.IsolatedAsyncioTestCase):
         entry.data = {"amazon_auth": registration}
         with patch("alexa_surface_manager.amazon_auth.async_revoke", return_value=True) as revoke:
             self.assertTrue(await fa.async_unload_entry(hass, entry))
+            revoke.assert_not_awaited()
+            await fa.async_remove_entry(hass, entry)
+            revoke.assert_awaited_once_with(hass, registration)
+
+    async def test_successful_unload_invalidates_retained_client_before_removal(self) -> None:
+        hass = self._make_hass(unload_result=False)
+        entry = hass.entry
+        entry.entry_id = "fixture"
+        registration = {"refresh_token": "fixture", "domain": "amazon.it",
+                        "customer_id": "test", "serial": "a" * 32}
+        entry.data = {"amazon_auth": registration}
+        client = hass.data[fa.DOMAIN][fa.DATA_CLIENT] = fa.AlexaCloudClient(hass, entry=entry)
+        client._sessions._cookies = {"session": "fixture"}
+        with patch("alexa_surface_manager.amazon_auth.async_revoke", return_value=True) as revoke:
+            self.assertFalse(await fa.async_unload_entry(hass, entry))
+            self.assertTrue(client.has_amazon_auth)
+            self.assertTrue(client._sessions._cookies)
+            hass.config_entries.unload_result = True
+            self.assertTrue(await fa.async_unload_entry(hass, entry))
+            self.assertFalse(client.has_amazon_auth)
+            self.assertFalse(client._sessions._cookies)
+            self.assertIsNone(client._auth)
+            self.assertIsNone(client._entry)
+            with self.assertRaisesRegex(fa.HomeAssistantError, "reconfigure"):
+                await client._async_login()
+            self.assertTrue(fa.AlexaCloudClient(hass, entry=entry).has_amazon_auth)
             revoke.assert_not_awaited()
             await fa.async_remove_entry(hass, entry)
             revoke.assert_awaited_once_with(hass, registration)

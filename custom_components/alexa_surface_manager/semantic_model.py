@@ -420,6 +420,12 @@ def build_semantic_device_model_report(
         )
         models.extend(policy_models)
         read_errors.extend(policy_errors)
+        read_errors.extend(issue["status"] for issue in semantic_policy_shape_errors(policy_payload))
+        if len({item["master_entity"] for item in policy_models}) != len(policy_models):
+            read_errors.append("duplicate_master_entity")
+    # Explicit policy rows may legitimately override package defaults.
+    # Preserve the historical notes but distinguish actual input failures.
+    source_errors = len(read_errors)
     models, duplicate_notes = dedupe_semantic_models(models)
     read_errors.extend(duplicate_notes)
 
@@ -673,6 +679,7 @@ def build_semantic_device_model_report(
             "actions_by_service": dict(sorted(action_counts.items())),
             "rules_by_status": dict(sorted(rule_counts.items())),
             "read_errors": len(read_errors),
+            "source_errors": source_errors,
         },
         "rows": rows,
         "suggested_actions": suggested_actions,

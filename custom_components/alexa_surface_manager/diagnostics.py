@@ -14,7 +14,6 @@ read here and therefore never exposed.
 
 from __future__ import annotations
 
-import json
 import re
 import sys
 from collections.abc import Mapping
@@ -34,16 +33,19 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 
-def _manifest() -> dict[str, Any]:
+def _loaded_metadata(hass: "HomeAssistant") -> tuple[str, str | None]:
+    """Use Core's in-memory integration metadata, even after an on-disk update."""
+    fallback = ("Alexa Surface Manager", None)
     try:
-        return json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001 - diagnostics must never raise on metadata
-        return {}
+        from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
+    except ImportError:
+        return fallback
+    try:
+        loaded = async_get_loaded_integration(hass, DOMAIN)
+    except IntegrationNotLoaded:
+        return fallback
+    return loaded.name, str(loaded.version) if loaded.version is not None else None
 
-
-_MANIFEST = _manifest()
-_NAME = str(_MANIFEST.get("name") or "AlexaSurfaceManager")
-_VERSION = _MANIFEST.get("version")
 
 # Summary keys whose values are filesystem paths and must be reduced to a
 # basename so no absolute/local path leaks.
@@ -67,7 +69,7 @@ def _basename(value: Any) -> Any:
     if value is None or value == "":
         return None
     try:
-        return Path(str(value)).name or "<redacted_path>"
+        return Path(str(value).replace("\\", "/")).name or "<redacted_path>"
     except Exception:  # noqa: BLE001
         return "<redacted_path>"
 
@@ -114,6 +116,7 @@ async def async_get_config_entry_diagnostics(hass: "HomeAssistant", entry: "Conf
     coordinator_present = coordinator is not None
     summary = _redact_summary(getattr(coordinator, "data", None)) if coordinator_present else None
 
+    name, version = _loaded_metadata(hass)
     options = _mapping(entry, "options")
     entry_data = _mapping(entry, "data")
 
@@ -122,7 +125,7 @@ async def async_get_config_entry_diagnostics(hass: "HomeAssistant", entry: "Conf
 
     return {
         "integration": {
-            "domain": DOMAIN, "name": _NAME, "version": _VERSION,
+            "domain": DOMAIN, "name": name, "version": version,
             "alexapy_loaded_version": _loaded_alexapy_version(),
         },
         "entry": {

@@ -20,6 +20,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import SERVICE_APPLY_POLICY, SERVICE_APPLY_SEMANTIC_POLICY
 from .policy_paths import fixed_policy_path
+from .semantic_model import semantic_models_from_policy_payload, semantic_policy_shape_errors
 from .write_helpers import _atomic_write_text, _backup_before_write, _read_original
 
 
@@ -95,6 +96,19 @@ def _policy_values_for_validation(raw: Any) -> tuple[list[str], list[dict[str, A
     return normalized, warnings, invalid
 
 
+def _render_input(render_report: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
+    """A failed render can still contain a syntactically valid, partial mapping."""
+    text = render_report.get("rendered_yaml")
+    counts = render_report.get("counts", {})
+    errors = []
+    if (render_report.get("ok", True) is not True
+            or not isinstance(counts, dict)
+            or any(counts.get(key) for key in ("errors", "blocked", "read_errors", "invalid_values", "unknown_keys"))
+            or any(render_report.get(key) for key in ("errors", "read_errors", "invalid_values", "unknown_keys"))):
+        errors.append({"status": "incomplete_render", "message": "Correct the source errors and render the policy again."})
+    return text if isinstance(text, str) else "", errors
+
+
 def _apply_semantic_policy_report(
     render_report: dict[str, Any],
     config_path: Path,
@@ -103,18 +117,25 @@ def _apply_semantic_policy_report(
     execute: bool,
     confirm: bool,
 ) -> dict[str, Any]:
-    rendered_yaml = str(render_report.get("rendered_yaml") or "")
-    errors = []
+    rendered_yaml, errors = _render_input(render_report)
     if not rendered_yaml.strip():
         errors.append({"status": "missing_rendered_yaml", "message": "render_semantic_policy report has no rendered_yaml"})
     else:
         try:
-            payload = yaml.safe_load(rendered_yaml) or {}
+            payload = yaml.safe_load(rendered_yaml)
         except yaml.YAMLError as err:
             errors.append({"status": "yaml_error", "message": str(err)})
             payload = {}
-        if not isinstance(payload, dict) or not isinstance(payload.get("semantic_devices"), dict):
-            errors.append({"status": "invalid_rendered_yaml", "message": "rendered_yaml must contain semantic_devices mapping"})
+        if (not isinstance(payload, dict) or set(payload) != {"semantic_devices"}
+                or not isinstance(payload["semantic_devices"], dict)):
+            errors.append({"status": "invalid_rendered_yaml", "message": "Expected a semantic_devices mapping."})
+        else:
+            errors.extend(semantic_policy_shape_errors(payload))
+            models, invalid = semantic_models_from_policy_payload(payload, source_path="rendered policy")
+            if invalid:
+                errors.append({"status": "invalid_entry", "message": "Check the master lights and their platforms."})
+            if len({model["master_entity"] for model in models}) != len(models):
+                errors.append({"status": "duplicate_master_entity", "message": "Declare each master light once."})
 
     policy_path = fixed_policy_path(config_path, raw_policy_path, "semantic_devices.yaml")
     original_bytes, original_text = _read_original(policy_path) if policy_path.exists() else (None, "")
@@ -185,13 +206,12 @@ def _apply_ignore_policy_report(
     execute: bool,
     confirm: bool,
 ) -> dict[str, Any]:
-    rendered_yaml = str(render_report.get("rendered_yaml") or "")
-    errors = []
+    rendered_yaml, errors = _render_input(render_report)
     if not rendered_yaml.strip():
         errors.append({"status": "missing_rendered_yaml", "message": "render_policy report has no rendered_yaml"})
     else:
         try:
-            parsed = yaml.safe_load(rendered_yaml) or {}
+            parsed = yaml.safe_load(rendered_yaml)
         except yaml.YAMLError as err:
             errors.append({"status": "yaml_error", "message": str(err)})
             parsed = {}

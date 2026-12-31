@@ -52,9 +52,17 @@ before sharing. Provide a minimal synthetic example whenever possible.
 - Restrict access to trusted Home Assistant administrators. Public exposure
   of the API or integration panel is unsupported.
 - The sidebar, HTTP data, actions and user-initiated service calls require
-  an administrator. The iframe loads its static HTML without authentication.
+  an active administrator. The HTML and JavaScript for the sidebar are
+  public static resources while ASM is loaded. They contain no account or
+  report data. The sidebar delegates requests to HA's `fetchWithAuth`.
+  It allows only panel reads and JSON action requests on the same origin.
+  The server independently checks access on each protected route.
   Removing the last active configuration hides the sidebar and disables the
   handlers. Check for an explicit YAML declaration if ASM remains active.
+- Store reports in a private folder. ASM rejects the web-served `www`
+  directory. An upgrade leaves existing files in place. Review old exports,
+  public links and backups separately. A failed or partial policy preview
+  cannot replace an ASM policy. Configuration edits remain manual.
 - HA users with entity access can still read status and aggregate counts.
   The current integration omits file paths and detailed report attributes
   from all 19 diagnostic entities. Existing recorder data, backups and exports

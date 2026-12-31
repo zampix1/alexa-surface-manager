@@ -1,5 +1,28 @@
 # Verifica del pannello di Alexa Surface Manager
 
+## Fase 26M · Apertura dalla barra laterale
+
+Il pannello usa la sessione corrente tramite `hass.fetchWithAuth`. Chi apre
+direttamente la pagina HTML riceve l’indicazione di usare la barra laterale.
+Il modulo accetta soltanto la lettura dei dati e l’invio delle azioni di ASM
+sullo stesso sito. Il server controlla i permessi a ogni richiesta.
+
+- **Chrome isolato** con risposte simulate a 380 e 1280 pixel. Dopo gli
+  errori 401 e 403, **Riprova** ha riaperto il pannello con una lettura.
+  Il cambio utente ha sostituito la pagina. La pagina precedente ha perso
+  la possibilità di inviare richieste. Verificato anche un invio JSON.
+- **Home Assistant Core isolato** con accesso anonimo, utente standard e
+  amministratore. Solo l’amministratore ha letto riepilogo e dati. Con
+  un’azione inesistente ha ricevuto un errore di validazione. Dopo la
+  rimozione di ASM anche le due risorse statiche hanno restituito 404.
+- **Report** con prefissi sovrapposti, orari identici e percorsi non validi.
+  Una scansione raccoglie fino a otto file recenti per tipo. In caso di
+  cartella non accessibile, il pannello indica dove correggerla.
+
+Il test del browser usa una pagina di prova che riproduce il collegamento
+al frontend di HA. La verifica su Core controlla separatamente registrazione,
+permessi e risposte HTTP. Nessuna modifica alle installazioni in uso.
+
 ## Fase 24F
 
 **26 dicembre 2026 · Pannello della beta.3 pubblicata.** Dopo

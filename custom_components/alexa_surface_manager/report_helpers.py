@@ -25,8 +25,19 @@ class ServiceValidationError(_HAValidationError):
     """ASM input rejection with a fixed, public-safe message for the panel."""
 
 
+def _parse_json_report(content: bytes) -> dict[str, Any]:
+    """Every ASM report is a JSON object, including previews and apply sources."""
+    try:
+        report = json.loads(content.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise ServiceValidationError("Select a valid JSON source report.") from None
+    if not isinstance(report, dict):
+        raise ServiceValidationError("Select a JSON source report containing an object.")
+    return report
+
+
 def _read_json_path(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return _parse_json_report(path.read_bytes())
 
 
 def _missing_optional_file(path: Path) -> bool:
@@ -79,9 +90,21 @@ def _checked_location(config_path: Path, raw_path: Any, label: str) -> Path:
     return candidate
 
 
+def is_public_report_dir(config_path: Path | None, raw_dir: Any) -> bool:
+    """Reject the web-served directory without doing I/O on HA's event loop."""
+    path = Path(str(raw_dir).replace("\\", "/"))
+    if path.is_absolute():
+        if config_path is None or not path.is_relative_to(config_path):
+            return False  # The worker separately enforces config containment.
+        path = path.relative_to(config_path)
+    return bool(path.parts and path.parts[0].casefold() == "www")
+
+
 def _report_directory(config_path: Path, raw_dir: Any) -> Path:
     """Resolve report locations in an executor before listing or publishing files."""
     directory = _checked_location(config_path, raw_dir, "report directory")
+    if is_public_report_dir(config_path.resolve(), directory):
+        raise ServiceValidationError("Choose a private report directory outside www.")
     if directory.exists() and not directory.is_dir():
         raise ServiceValidationError("Expected a report directory.")
     # Keep HA's configured spelling for paths displayed by the panel.
@@ -131,10 +154,4 @@ def _read_apply_source(path: Path, call: ServiceCall) -> tuple[dict[str, Any], d
     """Parse exactly the bytes checked against the caller's optional pin."""
     content = path.read_bytes()
     source = _source_report_fingerprint(path, call, content=content)
-    try:
-        report = json.loads(content.decode("utf-8"))
-    except ValueError:
-        raise ServiceValidationError("Select a valid JSON source report.") from None
-    if not isinstance(report, dict):
-        raise ServiceValidationError("Select a JSON source report containing an object.")
-    return report, source
+    return _parse_json_report(content), source

@@ -10,7 +10,7 @@ import yaml
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import DOMAIN
+from .const import DATA_CLIENT, DOMAIN
 from .master_control import MasterController, MasterControlError
 from .policy_paths import fixed_policy_path
 from .report_helpers import ServiceValidationError
@@ -233,6 +233,7 @@ async def handle_control_master_light(hass: Any, call: Any) -> None:
             # Policy reads can finish out of order. An older request must
             # never switch a light back on after a newer validated shutdown.
             state = hass.data.setdefault(DOMAIN, {})
+            client = state.get(DATA_CLIENT)
             pair = (data["power_entity"], data["feature_entity"])
             pending = state.setdefault("_master_requests", {})
             order = pending.setdefault(pair, _PairRequests())
@@ -259,7 +260,8 @@ async def handle_control_master_light(hass: Any, call: Any) -> None:
         if order is None:
             hass.bus.async_fire(EVENT_MASTER_CONTROL, {**summary, "status": "preview", "binding_verified": True})
             return
-        if hass.data.get(DOMAIN) is not state or sequence < order.accepted:
+        if (hass.data.get(DOMAIN) is not state or state.get(DATA_CLIENT) is not client
+                or sequence < order.accepted):
             hass.bus.async_fire(EVENT_MASTER_CONTROL, {**summary, "status": "superseded",
                                                        "refreshed": False, "readiness_verified": False, "warnings": []})
             return
@@ -268,7 +270,8 @@ async def handle_control_master_light(hass: Any, call: Any) -> None:
         order.accepted = sequence
         controller = state.setdefault("master_controller", MasterController())
         outcome = await controller.control(master, data["power_entity"], data["feature_entity"], data["operation"], payload, port)
-        if order.accepted == sequence:
+        if (hass.data.get(DOMAIN) is state and state.get(DATA_CLIENT) is client
+                and order.accepted == sequence):
             state.setdefault("last_master_outcomes", {})[master] = outcome
         hass.bus.async_fire(EVENT_MASTER_CONTROL, {**summary, **outcome})
     except Exception as exc:

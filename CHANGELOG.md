@@ -10,6 +10,13 @@
   5.27.2. AMP remains optional. ASM waits until the first Amazon request
   or sign-in to load the library, so an AMP upgrade can finish installing
   its version first. Diagnostics show the version loaded in memory.
+- Open ASM from the HA sidebar. It uses the current HA session through
+  the frontend API. Switching users discards the old panel. Reloading ASM
+  stops pending light commands and invalidates the old Amazon session.
+- The panel scans the report folder once per load. ASM rejects reports
+  under `www`. Move old public reports yourself and choose a private folder.
+  Incomplete policy previews block writes. Generating a policy again
+  preserves light identifiers and notes.
 - Changing the report directory after an upgrade from the default folder
   keeps existing policy files in use. A previously customized folder still
   requires review. Cloud reads without a linked account now return a

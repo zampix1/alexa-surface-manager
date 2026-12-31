@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from test_c3_confirm_gating import fa  # Install the existing HA import stubs.
 
@@ -61,6 +62,43 @@ class PanelReportAdapterQualityTest(unittest.TestCase):
         result = panel._load_panel_data(self.report_dir, {"synthetic_summary": True})
         self.assertEqual(result["summary"], {"synthetic_summary": True})
         return result["reports"][prefix]
+
+    def test_excessive_json_depth_cannot_break_the_whole_overview(self):
+        path = self.write("inventory", {})
+        path.write_text("[" * 3000 + "]" * 3000, encoding="utf-8")
+        self.write("build_attention_report", {"counts": {"warnings": 2}})
+        reports = panel._load_panel_data(self.report_dir, {})["reports"]
+        self.assertEqual(reports["build_attention_report"]["counts"], {"warnings": 2})
+        self.assertEqual(reports["inventory"]["counts"], {})
+
+    def test_single_directory_scan_preserves_latest_and_history_order(self):
+        for index in range(12):
+            self.write("inventory", {"counts": {"item": index}}, stamp=f"{index}_extra", mtime=100 + index % 2)
+        self.write("build_attention_report", {"counts": {"warnings": 2}}, mtime=130)
+        self.write("inventoryx", {}, mtime=150)
+        (self.report_dir / "unrelated_1.json").mkdir()
+        latest = panel._latest_report(self.report_dir, "inventory")
+        history = panel._report_history(self.report_dir, "inventory")
+        with (
+            patch.object(Path, "glob", autospec=True, side_effect=Path.glob) as scan,
+            patch.object(panel, "_read_json", wraps=panel._read_json) as read,
+        ):
+            reports = panel._load_panel_data(self.report_dir, {})["reports"]
+        scan.assert_called_once_with(self.report_dir, "*.json")
+        self.assertEqual(read.call_count, 9)
+        self.assertEqual(reports["inventory"]["path"], str(latest))
+        self.assertEqual(reports["inventory"]["history"], history)
+        self.assertEqual(reports["build_attention_report"]["counts"], {"warnings": 2})
+
+    def test_panel_index_preserves_overlapping_prefixes_and_rejects_unsafe_files(self):
+        path = self.write("inventory_extra", {})
+        with patch.dict(panel.PANEL_REPORTS, {"inventory_extra": ()}):
+            reports = panel._load_panel_data(self.report_dir, {})["reports"]
+        for prefix in ("inventory", "inventory_extra"):
+            self.assertEqual(reports[prefix]["path"], str(path))
+        (self.report_dir / "inventory_duplicate.json").mkdir()
+        with self.assertRaises(fa.ServiceValidationError):
+            panel._load_panel_data(self.report_dir, {})
 
     def test_top_level_clipping_preserves_authoritative_counts_and_complete(self):
         prefix = "build_attention_report"

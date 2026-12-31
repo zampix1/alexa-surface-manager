@@ -2,7 +2,7 @@
 
 ## Phase 26
 
-**2026-12-30 · 0.2.0-beta.1 · local candidate.** The
+**2026-12-31 · 0.2.0-beta.1 · local candidate.** The
 [HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
 requires changes before another submission. The 0.1.0 release and its tag
 remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).
@@ -249,13 +249,41 @@ both sign-ins throughout the exercise.
   action and generated brightness template in Core. The legacy script
   template retains its original digest. Reviewed both updated Italian PDFs.
 
+### Phase 26M · Review against the five HACS findings
+
+Reviewed the 45 Python modules, the browser code, service declarations
+and manifest. The candidate remains local. The published tag is unchanged.
+
+| Finding | Additional checks and fixes |
+| --- | --- |
+| Credentials | A replaced or unloaded registration cannot refresh the cookie cache or start another request. A late browser flow checks the current entry and attempts to revoke an unused registration. The sidebar delegates requests through [HA's frontend API](https://contributors.home-assistant.io/frontend/reference/hass-object/#fetchwithauth) without reading browser credentials. |
+| Integration boundaries | No targeted adoption or access to Matter or Alexa internals. Replacing the runtime also interrupts pending light steps during a policy read or reconnect. Previously dispatched actions cannot be recalled. |
+| Configuration ownership | Only the two fixed policies can be written as YAML. Incomplete previews and malformed source reports stop application. Regenerating a valid policy preserves identifiers and notes. Public report destinations under `www` are rejected. [Upgrade instructions](../MIGRATION.md#upgrading-from-010) cover existing files. |
+| Dependencies | The manifest declares `alexapy` and the built-in `panel_custom` dependency. An unavailable library gives sign-in guidance. Tested 1.40.0 through 1.40.3, 1.41.0 and 1.42.0 with no AMP installed. |
+| Event loop | Diagnostic metadata comes from the loaded integration. Path checks run in workers, including the check before a service executes. A panel load scans the report directory once and retains at most eight files per prefix. |
+
+- Windows and Linux each passed 1,206 integration tests and 69 repository
+  tests. Each system skipped one platform-specific test covered by the other.
+  Compilation, browser syntax and whitespace checks passed.
+- The six isolated Core 2026.12.2 runs covered registration, reconfiguration,
+  removal, diagnostic version, anonymous and authenticated HTTP access, manual
+  YAML comparison and virtual lights. Amazon responses were simulated.
+  See [service evidence](MATRICE_SERVIZI_14A_IT.md#fase-26m--controlli-prima-delle-modifiche)
+  and [browser checks](VERIFICA_PANNELLO_IT.md#fase-26m--apertura-dalla-barra-laterale).
+- A separate two-process upgrade from 0.1.0 to the candidate ZIP kept the
+  entry, 19 entity IDs, 60 services, area map and custom directory. The old
+  installation used an empty AMP dependency stub. The new one required
+  review of the fixed policy locations. No household installation was changed.
+
 ### Before requesting review
 
-1. Check the final diff and package. Keep visual confirmation separate
-   from HA state and power readings.
-2. After review and authorization, publish the changes, run Tests, Hassfest
-   and HACS on GitHub, verify the new release download and request review
-   on the existing PR. Default catalog testing remains conditional on inclusion.
+1. Check sidebar access and a read-only refresh on the intended HA OS
+   installation before publishing. Keep the candidate separate from the
+   0.1.0 tag.
+2. After authorization, push the reviewed changes and check Tests, Hassfest
+   and HACS on that revision. Verify the release archive and its public
+   download before requesting review on the existing PR. Default catalog
+   testing remains conditional on inclusion.
 
 ## Phase 25E · HACS submission
 

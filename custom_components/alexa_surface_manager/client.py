@@ -650,7 +650,13 @@ class AlexaCloudClient:
         self._account_key = uuid.uuid4().bytes
         self._entry = entry
         self._auth = self._entry_auth()
-        self._sessions = AmazonSessions()
+        self._sessions = AmazonSessions(active=lambda: self.has_amazon_auth)
+
+    def invalidate(self) -> None:
+        """End local use on unload, even if a workflow still holds the client."""
+        self._entry = None
+        self._auth = None
+        self._sessions.clear()
 
     def _entry_auth(self) -> dict[str, Any] | None:
         data = getattr(self._entry, "data", None)

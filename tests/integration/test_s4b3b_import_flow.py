@@ -7,6 +7,7 @@ import importlib
 import sys
 import types
 import unittest
+from unittest.mock import AsyncMock
 
 from test_s4b1a_config_entry_unload import _install, fa  # installs stubs + package
 
@@ -140,7 +141,7 @@ class _GuardHass:
 class DuplicateGuardTest(unittest.TestCase):
     def setUp(self):
         self._panel = fa.async_register_panel_views
-        fa.async_register_panel_views = lambda hass: None
+        fa.async_register_panel_views = AsyncMock()
 
     def tearDown(self):
         fa.async_register_panel_views = self._panel

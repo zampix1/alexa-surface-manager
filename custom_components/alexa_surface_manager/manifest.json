@@ -4,7 +4,7 @@
   "categories": ["other_ecosystems"],
   "codeowners": ["@zampix1"],
   "config_flow": true,
-  "dependencies": ["frontend", "http"],
+  "dependencies": ["frontend", "http", "panel_custom"],
   "documentation": "https://github.com/zampix1/alexa-surface-manager",
   "integration_type": "service",
   "iot_class": "cloud_polling",

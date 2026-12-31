@@ -193,7 +193,11 @@ successful execution report. A stale assignment is skipped.
   Private Amazon interfaces may change without warning.
   Review the terms applicable to your account before testing.
 - **Access control.** Data, actions and user-initiated services require an
-  active administrator. The iframe can load its static HTML anonymously.
+  active administrator. Open ASM from the **Home Assistant sidebar**.
+  The panel sends requests through Home Assistant without reading browser
+  credentials. The public HTML and JavaScript contain no installation data.
+  Choose a private report folder outside `www`. If you used that folder
+  before, [review existing reports](MIGRATION.md#upgrading-from-010).
   Trusted internal HA contexts can still run automations. Users with access
   to diagnostic entities can see their counts and status. Detailed report
   attributes and file paths are excluded from those states. See the

@@ -6,6 +6,7 @@ import json
 import logging
 import time
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
@@ -20,6 +21,7 @@ from .amazon_auth import (
     login_url, supported_library, valid_auth,
 )
 from .const import CONF_ACCOUNT, CONF_OUTPUT_DIR, CONF_ROOM_NAME_MAP, DEFAULT_OUTPUT_DIR, DOMAIN
+from .report_helpers import ServiceValidationError, _report_directory, is_public_report_dir
 
 _ADVANCED = "advanced"
 _ROWS = "room_rows"
@@ -111,7 +113,8 @@ def _form_schema(
     return vol.Schema(fields, extra=vol.ALLOW_EXTRA)
 
 
-def _settings(
+async def _settings(
+    hass: Any,
     values: dict[str, Any], previous: Mapping[str, Any], errors: dict[str, str],
 ) -> dict[str, Any]:
     """Normalize native sections and legacy flat input into the same storage contract."""
@@ -122,9 +125,17 @@ def _settings(
         errors["base"] = "mixed_settings"
         return {}
     output = advanced.get(CONF_OUTPUT_DIR, previous.get(CONF_OUTPUT_DIR, DEFAULT_OUTPUT_DIR))
-    if not isinstance(output, str):
+    if not isinstance(output, str) or (output and not output.strip()) or is_public_report_dir(None, output):
         errors["base"] = "invalid_output_dir"
         return {}
+    # Use the same path rules as the writer, including link checks. Leave
+    # the default folder lazy so setup never needs to create it.
+    if output and output != DEFAULT_OUTPUT_DIR:
+        try:
+            await hass.async_add_executor_job(_report_directory, Path(hass.config.path()), output)
+        except (ServiceValidationError, OSError, RuntimeError, ValueError):
+            errors["base"] = "invalid_output_dir"
+            return {}
     original = previous.get(CONF_ROOM_NAME_MAP) or {}
     mapping = original
     if CONF_ROOM_NAME_MAP in advanced:
@@ -175,7 +186,7 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             market = _market_domain(values.pop(_MARKET, _LOCAL))
             if market not in (*MARKETPLACES, _LOCAL):
                 errors[_MARKET] = "invalid_marketplace"
-            self._options = _settings(values, {}, errors)
+            self._options = await _settings(self.hass, values, {}, errors)
             if not errors:
                 await self.async_set_unique_id(DOMAIN)
                 self._abort_if_unique_id_configured()
@@ -276,8 +287,9 @@ class AlexaSurfaceManagerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
         entry = self._target
         old = entry.data.get(AUTH)
-        if old != self._initial_auth:
-            # Another reauth/reconfigure completed with a newer enrollment.
+        # A browser sign-in can finish after the entry was removed, replaced
+        # or reconfigured. Never attach credentials to an obsolete entry.
+        if self.hass.config_entries.async_get_entry(entry.entry_id) is not entry or old != self._initial_auth:
             await _revoke_unused(self.hass, auth)
             return self.async_abort(reason="stale_enrollment")
         if valid_auth(old) and (
@@ -341,7 +353,7 @@ class AlexaSurfaceManagerOptionsFlow(config_entries.OptionsFlow):
             values = dict(user_input)
             if needs_review:
                 approved = values.pop(_FIXED_POLICIES, False) is True
-            settings = _settings(values, previous, errors)
+            settings = await _settings(self.hass, values, previous, errors)
             if not errors and needs_review and not approved and settings[CONF_OUTPUT_DIR] != directory:
                 errors[_FIXED_POLICIES] = "policy_review_required"
             if not errors:

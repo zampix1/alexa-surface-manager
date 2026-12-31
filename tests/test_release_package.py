@@ -167,7 +167,7 @@ class ReleasePackageTest(unittest.TestCase):
         self.assertEqual(manifest["name"], "Alexa Surface Manager")
         self.assertNotIn("after_dependencies", manifest)
         self.assertEqual(manifest["categories"], ["other_ecosystems"])
-        self.assertEqual(manifest["dependencies"], ["frontend", "http"])
+        self.assertEqual(manifest["dependencies"], ["frontend", "http", "panel_custom"])
         self.assertEqual(manifest["requirements"], ["alexapy>=1.40.0,<1.43.0"])
         self.assertIn("custom_components/alexa_surface_manager/amazon_auth.py", self.names)
         self.assertNotIn("custom_components/alexa_surface_manager/physical_adoption.py", self.names)

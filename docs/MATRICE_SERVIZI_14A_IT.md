@@ -15,6 +15,20 @@ tentativo di esecuzione ha lasciato il file intatto. Il controller ha
 pilotato una luce virtuale tramite Home Assistant. Il riepilogo storico
 delle 60 chiamate resta riferito alle versioni che le avevano eseguite.
 
+### Fase 26M · Controlli prima delle modifiche
+
+| Prova | Risultato atteso e osservato |
+| --- | --- |
+| Chiamate ai 60 servizi con utente standard simulato | Rifiuto prima di entrare nel servizio |
+| Destinazione pubblica o esterna alla configurazione | Nessuna cancellazione del dispositivo di prova, nessuna lettura del catalogo |
+| Regole incomplete o report di origine danneggiato | I file delle regole restano invariati |
+| Ricaricamento mentre una luce attende la riconnessione | Nessun comando successivo alla lampadina, nessun esito scritto nella nuova sessione |
+| Nuova registrazione Amazon conclusa dopo la rimozione della voce | ASM tenta di revocare la registrazione inutilizzata |
+
+Le prove usano dati sintetici. Il controllo dei permessi copre tutti i
+servizi. Le prove di esecuzione riguardano i casi indicati nella tabella.
+Le interazioni con le lampadine reali restano quelle della fase 26L.
+
 ### Fase 26L · Luci composte
 
 Il controller candidato ha usato le azioni standard e gli stati di HA

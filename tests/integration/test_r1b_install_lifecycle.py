@@ -205,7 +205,7 @@ class CleanEntrySetupTest(_TempConfigCase):
         self.assertCountEqual(hass.services.registered, hass.services.removed)
         self.assertFalse(entry.listeners)
         # Panel views + services registered exactly once.
-        self.assertEqual(len(hass.http.views), 4)
+        self.assertEqual(len(hass.http.views), 5)
         self.assertEqual(len(hass.services.registered), EXPECTED_SERVICE_COUNT)
         self.assertEqual(len(set(hass.services.registered)), EXPECTED_SERVICE_COUNT)
         # Both entity platforms forwarded.
@@ -240,7 +240,7 @@ class ReloadIdempotencyTest(_TempConfigCase):
 
         with self.assertRaisesRegex(HAError, "configuration changed"):
             await stale(types.SimpleNamespace(context=types.SimpleNamespace(user_id=None)))
-        self.assertEqual(len(hass.http.views), 4)
+        self.assertEqual(len(hass.http.views), 5)
         self.assertEqual(len(hass.services.active), EXPECTED_SERVICE_COUNT)
         self.assertEqual(len(hass.services.removed), EXPECTED_SERVICE_COUNT)
         self.assertEqual(len(entry.listeners), 1)
@@ -273,7 +273,7 @@ class ReloadIdempotencyTest(_TempConfigCase):
         self.assertEqual(len(entry.listeners), 1)
         self.assertEqual(len(hass.config_entries.forwarded), 3)
         self.assertEqual(len(hass.services.active), EXPECTED_SERVICE_COUNT)
-        self.assertEqual(len(hass.http.views), 4)
+        self.assertEqual(len(hass.http.views), 5)
         await hass.config_entries.async_unload(entry)
         self.assertFalse(entry.listeners)
 
@@ -319,9 +319,9 @@ class ReloadIdempotencyTest(_TempConfigCase):
     async def test_panel_registration_guard_is_idempotent(self) -> None:
         hass = FakeHass(str(self.config_dir))
         hass.data[DOMAIN] = {}
-        fa._async_register_panel(hass)
-        fa._async_register_panel(hass)
-        self.assertEqual(len(hass.http.views), 4)
+        await fa._async_register_panel(hass)
+        await fa._async_register_panel(hass)
+        self.assertEqual(len(hass.http.views), 5)
 
 
 class YamlSetupTest(_TempConfigCase):
@@ -356,7 +356,7 @@ class YamlSetupTest(_TempConfigCase):
         self.assertEqual(hass.data[DOMAIN][fa.CONF_OUTPUT_DIR], "legacy")
         self.assertEqual(len(hass.tasks), 2)
         self.assertEqual(len(hass.services.active), EXPECTED_SERVICE_COUNT)
-        self.assertEqual(len(hass.http.views), 4)
+        self.assertEqual(len(hass.http.views), 5)
 
     async def test_disabling_last_entry_activates_only_explicit_yaml(self) -> None:
         entry = FakeEntry(options={"output_dir": "entry"})
@@ -523,10 +523,25 @@ class UninstallPreservationTest(_TempConfigCase):
 class ConfigFlowValidationTest(unittest.TestCase):
     """Invalid options are rejected in-form with no partial entry state."""
 
+    def setUp(self):
+        self.home = self.enterContext(tempfile.TemporaryDirectory())
+        self.hass = FakeHass(self.home)
+
     def _flow(self):
         flow = cf.AlexaSurfaceManagerConfigFlow()
+        flow.hass = self.hass
         flow._existing = False
         return flow
+
+    def test_public_report_directory_is_rejected_on_setup_and_options(self):
+        flow = self._flow()
+        options = cf.AlexaSurfaceManagerOptionsFlow(FakeEntry(options={}))
+        options.hass = self.hass
+        options.async_show_form = lambda **kw: kw
+        for directory in ("www", "WWW/subdir", r"www\subdir", "   ", "../escape", str(Path(self.home) / "www")):
+            for step in (flow.async_step_user, options.async_step_init):
+                result = asyncio.run(step({"advanced": {"output_dir": directory}}))
+                self.assertEqual(result["errors"], {"base": "invalid_output_dir"})
 
     def test_no_external_account_selector_or_unsigned_host(self):
         flow = self._flow()
@@ -538,6 +553,7 @@ class ConfigFlowValidationTest(unittest.TestCase):
     def test_options_cannot_override_a_linked_account(self):
         options = {"output_dir": "reports", "room_name_map": {"A": "B"}}
         flow = cf.AlexaSurfaceManagerOptionsFlow(FakeEntry(options=options))
+        flow.hass = self.hass
         flow.async_show_form = lambda **kw: kw
         flow.async_create_entry = lambda **kw: kw
         for changes in ({"account": "example"}, {"clear_account": True}, {"amazon_auth": {}}):
@@ -574,7 +590,7 @@ class ConfigFlowValidationTest(unittest.TestCase):
     def test_options_edit_rows_or_json_and_report_conflicts(self):
         original = {"output_dir": "checks", "room_name_map": {"A": "B"}}
         flow = cf.AlexaSurfaceManagerOptionsFlow(FakeEntry(options=original))
-        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(async_entries=lambda _: []))
+        flow.hass = self.hass
         flow.async_show_form = lambda **kw: kw
         flow.async_create_entry = lambda **kw: kw
         schema = asyncio.run(flow.async_step_init())["data_schema"]
@@ -601,7 +617,7 @@ class ConfigFlowValidationTest(unittest.TestCase):
         # Older JSON maps can contain distinct literal names that differ only by whitespace.
         original = {"output_dir": "checks", "room_name_map": {" A ": " B ", "A": "C"}}
         flow = cf.AlexaSurfaceManagerOptionsFlow(FakeEntry(options=original))
-        flow.hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(async_entries=lambda _: []))
+        flow.hass = self.hass
         flow.async_show_form = lambda **kw: kw
         flow.async_create_entry = lambda **kw: kw
         schema = asyncio.run(flow.async_step_init())["data_schema"]

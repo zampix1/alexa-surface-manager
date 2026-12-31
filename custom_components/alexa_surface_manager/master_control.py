@@ -53,6 +53,11 @@ class MasterController:
         self._locks: dict[tuple[str, str], asyncio.Lock] = {}
         self._generations: dict[tuple[str, str], int] = {}
 
+    def invalidate(self) -> None:
+        """Stop pending steps on configuration changes without resending actions."""
+        for pair in self._generations:
+            self._generations[pair] += 1
+
     async def control(self, master_entity: str, power_entity: str, feature_entity: str,
                       operation: str, payload: dict[str, Any], port: MasterControlPort) -> dict[str, Any]:
         outcome = {"status": "pending", "refreshed": False, "feedback": "ha_state",

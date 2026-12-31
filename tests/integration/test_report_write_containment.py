@@ -101,6 +101,20 @@ class ReportWriteContainmentTest(unittest.TestCase):
                 self._write(output)
         self.assertFalse((self.config_dir / ".storage").exists())
 
+    def test_public_web_root_and_subdirectories_never_receive_reports(self) -> None:
+        for output in ("www", "./www/reports", "WWW", "WwW/archive", r"www\nested",
+                       str(self.config_dir / "www"), str(self.config_dir / "WWW" / "reports")):
+            with self.subTest(output=output), self.assertRaises(self.error_type):
+                self._write(output)
+        self.assertEqual(list(self.config_dir.iterdir()), [])
+
+    def test_private_nested_and_similarly_named_directories_are_allowed(self) -> None:
+        for output in ("archive/www", "www-backup", "reports/monthly"):
+            with self.subTest(output=output):
+                result = Path(self._write(output))
+                self.assertEqual(result.parent, self.config_dir / output)
+                self.assertTrue(result.is_file())
+
     def test_rejects_absolute_output_dir(self) -> None:
         outside = Path(self._tmp.name) / "outside"
         with self.assertRaises(self.error_type):
