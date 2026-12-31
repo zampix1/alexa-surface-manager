@@ -13,6 +13,9 @@
 - Open ASM from the HA sidebar. It uses the current HA session through
   the frontend API. Switching users discards the old panel. Reloading ASM
   stops pending light commands and invalidates the old Amazon session.
+- The device filter and detail card now use the same local Home Assistant
+  status. An Alexa reference alone no longer counts as a found entity.
+  Missing, unavailable, unverified and unlinked devices have separate filters.
 - The panel scans the report folder once per load. ASM rejects reports
   under `www`. Move old public reports yourself and choose a private folder.
   Incomplete policy previews block writes. Generating a policy again

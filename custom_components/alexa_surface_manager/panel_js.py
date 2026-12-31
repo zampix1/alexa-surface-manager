@@ -3807,6 +3807,14 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         && (!device.manufacturer || device.manufacturer === "Home Assistant");
     }
 
+    // A reference in the Alexa catalog can point at a different HA installation.
+    function deviceLinkStatus(device) {
+      if (!hasHomeEntity(device)) return "other";
+      const status = device.ha?.status;
+      if (status === "found") return "ha";
+      return status === "missing" || status === "unavailable" ? status : "unknown";
+    }
+
     function renderDeviceCard(detail, inventory) {
       const panel = document.getElementById("device-card");
       const opened = state.homeDevice;
@@ -3846,12 +3854,13 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       column("Alexa", [["Nome", device.name], ["Tipo", type], ["Stanze e gruppi", rooms.map(g => g.name).join(", ") || "Nessuna assegnazione"],
         ["Echo e altri assistenti nello stesso gruppo", voices.join(" · ") || "Nessuno identificato"],
         ["Altri nomi nel catalogo", aliases.join(", ")], ["Produttore", device.manufacturer]]);
-      const status = {missing:"Entità non trovata",unavailable:"Non disponibile",unlinked:"Nessun collegamento identificato",unknown:"Dati non disponibili"};
-      const haState = hasHomeEntity(device) ? ha.status || "unknown" : "unlinked";
+      const status = {ha:"Entità trovata",missing:"Entità non trovata",unavailable:"Entità non disponibile",
+        other:"Nessun riferimento HA",unknown:"Collegamento da verificare"};
+      const haState = deviceLinkStatus(device);
       column("Home Assistant", [["Nome", ha.name], ["Tipo", homeAssistantType(ha)],
-        ["Area", ha.area || (haState === "found" ? "Non assegnata" : "")],
+        ["Area", ha.area || (haState === "ha" ? "Non assegnata" : "")],
         ["Piano", device.ha_floor], ["Stanza Alexa prevista", ha.desired_room !== ha.area ? ha.desired_room : ""],
-        ["Entità", hasHomeEntity(device) ? device.entity_id : ""], ["Collegamento", Object.hasOwn(status, haState) ? status[haState] : "Entità trovata"]]);
+        ["Entità", hasHomeEntity(device) ? device.entity_id : ""], ["Collegamento", status[haState]]]);
       panel.appendChild(comparison);
       if (hasHomeEntity(device) && device.manufacturer === "Home Assistant") {
         const light = guidedText("div", "");
@@ -3942,11 +3951,11 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const count = document.getElementById("device-review-count");
       if (count) count.textContent = "(" + flagged.length + ")";
       const clear = document.getElementById("device-clear-filters");
-      if (clear) clear.disabled = !query && !state.deviceReviewOnly
-        && !(workspace.enabled && workspace.devices && (workspace.source || workspace.type || workspace.duplicates));
+      const narrowed = query || (workspace.enabled && workspace.devices && (workspace.source || workspace.type || workspace.duplicates));
+      if (clear) clear.disabled = !narrowed && !state.deviceReviewOnly;
       const size = 10;
       const offset = Math.min(state.deviceSearchOffset || 0, Math.max(0, Math.ceil(filtered.length / size) - 1) * size);
-      const summary = guidedText("h2", (state.deviceReviewOnly ? "Da esaminare" : query ? "Risultati" : inventory ? "Tutti i dispositivi" : "Dati disponibili")
+      const summary = guidedText("h2", (state.deviceReviewOnly ? "Da esaminare" : narrowed ? "Risultati" : inventory ? "Tutti i dispositivi" : "Dati disponibili")
         + " · " + filtered.length);
       summary.setAttribute("role", "status");
       box.appendChild(summary);
@@ -3955,6 +3964,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         : "Inventario non letto. Aggiorna l’elenco per cercare i dispositivi."), "muted"));
       if (!filtered.length && inventory) box.appendChild(guidedText("p", !inventory.devices.length ? "Nessun dispositivo in catalogo."
         : state.deviceReviewOnly ? "Nessun dispositivo da esaminare con questi filtri. Usa «Azzera filtri» per vedere anche gli altri."
+        : !query && narrowed ? "Nessun dispositivo con questi filtri. Usa «Azzera filtri» per vedere tutti i dispositivi."
         : "Nessun dispositivo corrisponde alla ricerca. Prova con una parte del nome o azzera i filtri."));
       for (const [index, detail] of filtered.slice(offset,offset+size).entries()) {
         const {device, rooms, warnings, type} = detail;
@@ -4049,7 +4059,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       document.getElementById("workspace-source").value = workspace.source;
       document.getElementById("workspace-duplicates").checked = workspace.duplicates;
       return results.filter(({device, type}) => (!workspace.type || type === workspace.type)
-        && (!workspace.source || (workspace.source === "ha") === hasHomeEntity(device))
+        && (!workspace.source || workspace.source === deviceLinkStatus(device))
         && (!workspace.duplicates || device.duplicate));
     }
 

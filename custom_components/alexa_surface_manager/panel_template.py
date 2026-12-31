@@ -64,7 +64,16 @@ _MID = """  </style>
           <label for="guided-search" id="guided-search-label">Cerca un dispositivo o un problema</label>
           <input id="guided-search" class="guided-search" type="search" placeholder="Nome, alias, stanza, tipo o entità" autocomplete="off">
           <div class="workspace-filters" id="workspace-filters" hidden>
-            <label>Collegamento a Home Assistant<select id="workspace-source"><option value="">Tutti</option><option value="ha">Con entità collegata</option><option value="other">Senza entità collegata</option></select></label>
+            <label>Collegamento a Home Assistant
+              <select id="workspace-source">
+                <option value="">Tutti</option>
+                <option value="ha">Entità trovata</option>
+                <option value="unavailable">Entità non disponibile</option>
+                <option value="missing">Entità non trovata</option>
+                <option value="unknown">Collegamento da verificare</option>
+                <option value="other">Nessun riferimento HA</option>
+              </select>
+            </label>
             <label>Tipo Alexa<select id="workspace-type"><option value="">Tutti i tipi</option></select></label>
             <label class="device-filter"><input type="checkbox" id="workspace-duplicates"> Nomi o alias in comune</label>
           </div>

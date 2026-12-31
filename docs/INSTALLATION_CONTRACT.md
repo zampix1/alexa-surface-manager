@@ -6,6 +6,16 @@ unless a release is named. See [migration from 0.1.0](../MIGRATION.md#upgrading-
 before upgrading. The earlier live checks below do not validate the new
 sign-in, the revised light controller or manual YAML editing.
 
+### Candidate sidebar check
+
+On HA OS with Core 2026.12.2, an administrator opened the sidebar after
+a Core restart, checked an existing ASM Amazon registration and read a
+fresh catalog with AMP 5.27.2 also loaded. The device filter checks the
+current HA installation. An entity published by a different installation
+can be missing locally and still be valid in Alexa. See the
+[panel checks](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-assistant-os)
+for the scope of the preview and access tests.
+
 ### Published 0.1.0
 
 [0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0)

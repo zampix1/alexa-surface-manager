@@ -82,6 +82,29 @@ class WorkspaceTests(unittest.TestCase):
         """)
         self.assertEqual(result, [1, True, 4, 4])
 
+    def test_entity_filters_require_evidence_from_this_home_assistant(self):
+        result = self.run_js("""
+          globalThis.Option = function(label, value) {this.value = value;};
+          const ref = {entity_id:"light.reading",manufacturer:"Home Assistant"};
+          const devices = [
+            ...["found","unavailable","missing","unknown","unlinked","unexpected"]
+              .map(status => ({...ref,ha:{status}})),
+            ref, {}, {...ref,manufacturer:"Example",ha:{status:"found"}}
+          ];
+          const rows = devices.map((device,i) => ({device,i}));
+          Object.assign(workspace, {enabled:true,devices:true});
+          const groups = {};
+          for (const key of ["ha","unavailable","missing","unknown","other",""]) {
+            workspace.source = key;
+            groups[key] = workspaceFilter(rows).map(row => row.i);
+          }
+          process.stdout.write(JSON.stringify(groups));
+        """)
+        self.assertEqual(result, {
+            "ha": [0], "unavailable": [1], "missing": [2], "unknown": [3, 5, 6],
+            "other": [4, 7, 8], "": list(range(9)),
+        })
+
     def test_navigation_keeps_classic_secondary_views(self):
         result = self.run_js("""
           const pages = {};

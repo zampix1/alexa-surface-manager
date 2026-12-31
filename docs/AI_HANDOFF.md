@@ -275,11 +275,38 @@ and manifest. The candidate remains local. The published tag is unchanged.
   installation used an empty AMP dependency stub. The new one required
   review of the fixed policy locations. No household installation was changed.
 
+### Phase 26N · Sidebar and guided actions on HA OS
+
+Installed `446c3ac` on a separate HA OS installation running Core
+2026.12.2. The device filter treated a reference from Alexa as proof of
+an entity in the local HA instance. Reproduced the contradiction between
+list and detail, added a regression test and installed the panel fix.
+The filter and card now share five states. A filtered list shows the
+result count and explains how to clear empty results.
+
+- Verified a backup, the 54 package files and the HA configuration for
+  both installations. The entry, 19 ASM entity IDs, 60 services with
+  253 fields, user YAML and AMP installation survived each Core restart.
+  AMP 5.27.2 and ASM loaded together with alexapy 1.41.0.
+- The real sidebar loaded after a page refresh and after returning from
+  HA settings. The existing Amazon registration passed the session check.
+  A fresh inventory, room audit and rename preview succeeded. Cancelled
+  the final dialog and cleared the queue. A second read confirmed unchanged
+  names, membership and group structure, allowing for child group order.
+  No physical controls or Alexa writes were exercised.
+- Anonymous data, summary and action requests returned 401. The standard
+  lab user was disabled. Active standard-user coverage came from the six
+  isolated Core runs with simulated Amazon responses.
+- Windows and Linux each passed 1,207 integration tests and 69 repository
+  tests. Each skipped one platform-specific test covered by the other.
+  See [browser coverage](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-assistant-os)
+  and [service coverage](MATRICE_SERVIZI_14A_IT.md#fase-26n--operazioni-guidate-su-home-assistant-os).
+
 ### Before requesting review
 
-1. Check sidebar access and a read-only refresh on the intended HA OS
-   installation before publishing. Keep the candidate separate from the
-   0.1.0 tag.
+1. Keep the candidate separate from the published 0.1.0 tag. Recheck
+   installation instructions, release notes and the archive against the
+   exact revision selected for distribution.
 2. After authorization, push the reviewed changes and check Tests, Hassfest
    and HACS on that revision. Verify the release archive and its public
    download before requesting review on the existing PR. Default catalog

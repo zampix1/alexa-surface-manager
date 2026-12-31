@@ -1,5 +1,54 @@
 # Verifica del pannello di Alexa Surface Manager
 
+## Fase 26N · Pannello su Home Assistant OS
+
+Nella vista **Dispositivi**, scegli **Collegamento a Home Assistant** per
+controllare i riferimenti di Alexa rispetto all’installazione aperta.
+Un catalogo condiviso tra due installazioni può contenere riferimenti
+che esistono solo sull’altra. Prima di rimuovere una voce, verifica quale
+installazione l’ha esposta.
+
+| Filtro | Significato |
+| --- | --- |
+| Entità trovata | Home Assistant restituisce lo stato dell’entità. Questo da solo non conferma che il dispositivo risponda ai comandi. |
+| Entità non disponibile | Home Assistant la segnala come indisponibile oppure la conosce nel registro ma manca uno stato corrente. |
+| Entità non trovata | Alexa indica un’entità di Home Assistant che qui manca sia negli stati sia nel registro. |
+| Collegamento da verificare | ASM ha un riferimento ma mancano dati affidabili per verificarlo. |
+| Nessun riferimento HA | ASM non identifica un riferimento a Home Assistant per questa voce. |
+
+In precedenza la sola presenza di un identificativo bastava a includere
+la voce tra quelle collegate. Ora la scheda e il filtro usano lo stesso
+criterio. **Azzera filtri** ripristina l’elenco. Il conteggio delle entità
+mancanti nelle stanze considera le appartenenze ai gruppi. Può differire
+dal conteggio dei dispositivi nell’intero catalogo.
+
+### Prove nel frontend HA
+
+- Installato `446c3ac`, riprodotta la discrepanza e ripetute le prove con
+  la correzione. Chrome ha caricato il pannello dalla barra laterale con
+  un amministratore. Dopo il ricaricamento e il ritorno dalle impostazioni
+  di HA era visibile un solo pannello. **Casa** ha verificato la sessione Amazon esistente,
+  letto il catalogo e confrontato le assegnazioni.
+- Provati ricerca, filtri, scheda, modifica, ritorno ai risultati e apertura
+  della procedura per le luci composte. Verificati anche stanze, attività,
+  strumenti e passaggio tra le due viste. Le cinque simulazioni per ogni
+  gruppo non hanno inviato richieste ai servizi di ASM.
+- Provata una rinomina fino all’ultima finestra di conferma. **Annulla**
+  cancella il testo di conferma e disabilita l’esecuzione. Dopo aver
+  svuotato la coda, una nuova lettura e il confronto degli inventari
+  hanno confermato nomi e appartenenze invariati.
+- Le richieste anonime a dati, riepilogo e azioni hanno ricevuto HTTP 401.
+  L’utente standard del laboratorio era disabilitato. La prova con un
+  utente standard attivo è stata eseguita separatamente su Core isolato.
+
+### Prove con dati sintetici
+
+Chrome ha verificato tutti e cinque i filtri su schermi da 320, 380 e
+1.366 pixel, compresi ritorno alla lista, filtri combinati e azzeramento.
+Superate anche le prove su 18 schermate a ogni larghezza, 61 collegamenti
+a due larghezze, cataloghi su più pagine, 20 simulazioni vocali, 29 scenari
+di coda, 3 esiti incerti e 30 casi di recupero dagli errori.
+
 ## Fase 26M · Apertura dalla barra laterale
 
 Il pannello usa la sessione corrente tramite `hass.fetchWithAuth`. Chi apre

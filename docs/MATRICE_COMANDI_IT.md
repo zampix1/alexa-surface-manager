@@ -197,6 +197,7 @@ Per ripetere il collaudo vedi [verifica del pannello](VERIFICA_PANNELLO_IT.md#fa
 | Panoramica | Carica i report locali | Un inventario precedente al riavvio è segnalato come storico. |
 | Leggi dispositivi e stanze | Se serve verifica la sessione, poi richiede l'inventario | Un controllo dell'accesso fallito o privo di riscontro ferma la lettura guidata. |
 | Confronta con Home Assistant | Rilegge Alexa e produce il report delle assegnazioni | Il risultato deve corrispondere al file e alla revisione della richiesta. |
+| Dispositivi → Collegamento a Home Assistant | Filtra nel browser | Distingue entità trovate, non disponibili, mancanti, riferimenti da verificare e voci senza riferimento HA. [Significato dei filtri](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-assistant-os). |
 | Tutti i dispositivi → Solo da esaminare | Filtra nel browser | Mostra il numero di risultati e permette di azzerare i filtri. |
 | Apri dispositivo | Mostra i dati Alexa e HA dello stesso dispositivo | Un nome ambiguo lascia la scheda consultabile. La modifica resta bloccata. |
 | Modifica nome o stanza su Alexa | Apre l'editor con il dispositivo già selezionato | La selezione richiede un inventario corrente. Per applicare serve la conferma in coda. |

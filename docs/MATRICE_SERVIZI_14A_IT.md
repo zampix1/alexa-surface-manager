@@ -15,6 +15,20 @@ tentativo di esecuzione ha lasciato il file intatto. Il controller ha
 pilotato una luce virtuale tramite Home Assistant. Il riepilogo storico
 delle 60 chiamate resta riferito alle versioni che le avevano eseguite.
 
+### Fase 26N · Operazioni guidate su Home Assistant OS
+
+| Controllo | Esito osservato |
+| --- | --- |
+| Registrazione | Conservati i 60 servizi con 253 campi e gli stessi campi obbligatori. Controllo degli schemi per tutti i servizi. |
+| `check_alexa_session` e `refresh_inventory` | Sessione verificata dopo il riavvio, inventario completo e corrente. |
+| `audit_alexa_to_ha` | Risultato aggiornato per le appartenenze alle stanze. Il filtro dei dispositivi considera anche chi è senza stanza. |
+| `build_rename_advisor` e `rename_endpoint` | Preparazione e anteprima riuscite. Conferma annullata e coda svuotata. Nessuna esecuzione. |
+| `diff_inventory` | Nessuna aggiunta, eliminazione, rinomina o modifica alle assegnazioni dopo la prova. |
+
+Il [collaudo del pannello](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-assistant-os)
+distingue le letture sul catalogo reale dalle prove con dati sintetici.
+Nessun comando fisico o aggiornamento dei dispositivi Alexa.
+
 ### Fase 26M · Controlli prima delle modifiche
 
 | Prova | Risultato atteso e osservato |
