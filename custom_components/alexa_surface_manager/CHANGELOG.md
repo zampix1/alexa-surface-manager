@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0-beta.1 · Unreleased
+## 0.2.0-beta.1 · 2027-01-01 · Pre-release
 
 - Updated the illustrated guide, service reference and panel help for
   independent sign-in, local device filters and manual YAML changes.

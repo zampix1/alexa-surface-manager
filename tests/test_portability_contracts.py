@@ -295,8 +295,8 @@ class RepositoryShapeContracts(unittest.TestCase):
     def test_reviewed_pdfs_only(self) -> None:
         # A change in the source should prompt a new rendering and a PDF review.
         sources = {
-            "MANUALE_UTENTE_IT.md": "a29b701533aeecfbb389fd1975fde7dc85e4f10821137bcb355e64f71ce076bb",
-            "RIFERIMENTO_SERVIZI_IT.md": "a5e71f90b69e9350e74db4bbd368429e1b327ba97f2f49dbfea2097b5862799c",
+            "MANUALE_UTENTE_IT.md": "2c2f225d81da57e7b5d93309c597b2f4c2c367826895db31b6ed7d1182f816ac",
+            "RIFERIMENTO_SERVIZI_IT.md": "323e9990966e2f8bb79ae5b6fe980682e0d03dece64608745b13c704ffa60e78",
         }
         for name, digest in sources.items():
             text = (REPO_ROOT / "docs" / name).read_text(encoding="utf-8")
@@ -306,9 +306,9 @@ class RepositoryShapeContracts(unittest.TestCase):
         # these digests. A reviewed document must never change silently.
         reviewed = {
             "docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf":
-                "cef0f254911f6ba4997541e5da1fd8051d27454462a1f6132274eceea53189ef",
+                "26c681f1274f29e8d8bf0e7076cd2b541dcafd0b476d1f343ba6373065402b64",
             "docs/pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf":
-                "dc8e36a31fec62c4285e8dff03c7cbd45bfb0f7186a8530b11e6656b6b954f61",
+                "b34deecb4f2cdc0cd89d5746293eb7f2ca4dd494d58027ee70de29de3d96e75a",
         }
         paths = {_rel(p) for p in REPO_ROOT.rglob("*")
                  if p.is_file() and p.suffix.lower() == ".pdf"

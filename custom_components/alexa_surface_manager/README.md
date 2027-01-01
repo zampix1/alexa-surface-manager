@@ -1,8 +1,8 @@
 # Alexa Surface Manager
 
-This 0.2.0-beta.1 candidate compares the Alexa catalog with Home Assistant.
+This 0.2.0-beta.1 pre-release compares the Alexa catalog with Home Assistant.
 Keep the existing `alexa_surface_manager` entry when upgrading from 0.1.0.
-Back up HA first. Follow the migration checklist in the repository before
+Back up HA first. Follow the [migration checklist](https://github.com/zampix1/alexa-surface-manager/blob/0.2.0-beta.1/MIGRATION.md#upgrading-from-010) before
 enabling writes or resuming automations.
 
 The integration can work with an existing AASKA/HAASKA Smart Home skill and

@@ -2,7 +2,7 @@
 
 ## Upgrading from 0.1.0
 
-This section covers **0.2.0-beta.1**, an unpublished development candidate.
+This section covers the [0.2.0-beta.1 pre-release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).
 For a legacy domain rename, follow the separate instructions below. If you
 already use `alexa_surface_manager`, **keep the existing configuration entry**.
 
@@ -21,7 +21,7 @@ already use `alexa_surface_manager`, **keep the existing configuration entry**.
    use separate instances or wait for compatible releases. Let HA manage
    the dependency.
 3. Review the files and calls below. Move reports out of `www` and its
-   subfolders before starting the candidate. Keep a private backup, remove
+   subfolders before starting the beta. Keep a private backup, remove
    any exposed copies and change the report directory. ASM rejects public
    destinations and leaves old files in place.
 
@@ -59,9 +59,9 @@ Discard outdated proposals and generate new source reports after setup.
 A successful HA configuration check verifies syntax and setup. Check actual
 exposure separately after restarting and completing discovery.
 
-### Start the candidate
+### Start the beta
 
-1. Install the [development build](README.md#development-build) and restart
+1. Install the [beta](README.md#beta-installation) and restart
    Home Assistant. Verify the loaded version and the existing ASM entry.
    If AMP is installed, check its status too.
 2. Open ASM from the **HA sidebar**. Replace bookmarks to the internal HTML
@@ -100,7 +100,7 @@ the local declaration.
    compare the current Alexa inventory before resuming automations.
 
 A local restore cannot reverse remote actions or revoke a registration
-with Amazon. Review your Amazon account if you stop using the candidate.
+with Amazon. Review your Amazon account if you stop using the beta.
 
 ## Migrating from the legacy `fuck_alexa` domain
 

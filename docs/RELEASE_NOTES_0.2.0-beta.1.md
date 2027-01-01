@@ -1,14 +1,26 @@
 # Alexa Surface Manager 0.2.0-beta.1
 
-**Draft pre-release notes · Unpublished.** The published
-[0.1.0 release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0)
-uses the previous integration model. Read the [upgrade checklist](../MIGRATION.md#upgrading-from-010)
-before installing this build.
+**Public pre-release · 1 January 2027.** You can now use ASM without
+Alexa Media Player. [0.1.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0)
+remains the stable release.
+
+**Upgrading from 0.1.0?** Back up Home Assistant and keep your integration
+entry. The beta starts in local mode. Open **Reconfigure** to reconnect
+Amazon, then review any automations that expect ASM to write YAML.
+Read the [upgrade checklist](../MIGRATION.md#upgrading-from-010) before installing.
+
+## Install the beta
+
+Download the [installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0-beta.1/alexa_surface_manager-0.2.0-beta.1.zip)
+and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0-beta.1/SHA256SUMS.txt).
+Verify the ZIP, then follow the [installation steps](../README.md#beta-installation).
+The automatically generated source archives include the entire repository.
+
+ZIP SHA-256 `78bf50f234a6bde3aa664612b6dc6d1777b65dac7054c5b19b5ecb217149ead4`
 
 ## What changes for you
 
-**Link Amazon once in ASM.** An upgraded entry starts in local mode. Keep
-the entry, open **Reconfigure** and sign in using the same Amazon site and
+**Link Amazon directly in ASM.** Sign in using the same Amazon site and
 account as Alexa. You can also stay local and read saved reports. ASM has
 its own registration, stores its own refresh token and keeps session
 cookies in memory. Alexa Media Player (AMP) is optional.
@@ -57,10 +69,10 @@ The [HA OS sidebar checks](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-as
 covered an existing Amazon registration, inventory, navigation and a
 cancelled rename. Separate [installation and rollback tests](AI_HANDOFF.md#phase-26j--fresh-installation-migration-and-rollback)
 used a lab instance. These tests predate the final documentation package.
-Marketplace distribution and public download checks for this candidate
-are pending. Amazon interfaces are unofficial and may change.
+The Marketplace upgrade from 0.1.0 is a separate test. Amazon interfaces
+are unofficial and may change. Even a test installation can change your
+Alexa account, so start with read-only checks.
 
-For a new test installation, follow the [source instructions](../README.md#development-build).
 For a failed upgrade, follow the [restore procedure](../MIGRATION.md#rolling-back-an-upgrade).
 Never attach Amazon URLs, tokens or unredacted reports to issues.
 

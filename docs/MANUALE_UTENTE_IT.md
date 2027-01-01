@@ -1,6 +1,6 @@
 # Manuale utente di Alexa Surface Manager
 
-**Versione 0.2.0-beta.1 · Beta in prova, ancora da pubblicare**
+**Versione 0.2.0-beta.1 · Pre-release del 1° gennaio 2027**
 
 Hai spostato una lampada in Biblioteca e Alexa continua a spegnerla insieme alle luci dello Studio? Con Alexa Surface Manager (ASM) puoi vedere in quale stanza la trova Alexa, confrontarla con Home Assistant (HA) e simulare la frase che usi di solito.
 
@@ -18,12 +18,14 @@ Accedi a Home Assistant come amministratore e apri **Alexa Surface Manager** dal
 
 ## 2. Installazione e aggiornamento
 
-La versione **0.1.0** disponibile tramite Marketplace (HACS) richiede Alexa Media Player (AMP). Per provare la **0.2.0-beta.1**, ancora da pubblicare, usa una copia separata di HA e la cartella del componente dal codice sorgente della beta. Prima di cominciare salva un backup di HA, dei report e delle regole. Sospendi le automazioni che inviano modifiche.
+La versione stabile **0.1.0** è disponibile tramite Marketplace (HACS) e richiede Alexa Media Player (AMP). Nella **0.2.0-beta.1** AMP è facoltativo. L’installazione e l’aggiornamento della beta tramite Marketplace sono ancora da verificare.
 
-### Installare la beta
+### Installare la beta dallo ZIP
 
-1. Apri la cartella `custom_components/alexa_surface_manager` nel codice sorgente e verifica che `manifest.json` riporti `0.2.0-beta.1`. Se usi AMP, controlla la compatibilità. In questa beta AMP è facoltativo. HA installa la libreria `alexapy` richiesta da ASM, dalla 1.40.0 alla 1.43.0 esclusa. Le prove con AMP 5.24.1 e 5.27.2 sono riuscite.
-2. Copia la cartella completa `alexa_surface_manager` dentro `custom_components` nella cartella di configurazione di HA. Il file deve trovarsi in `custom_components/alexa_surface_manager/manifest.json`. Controlla la configurazione e riavvia HA.
+Usa una copia separata di HA. Salva un backup di HA, dei report e delle regole. Sospendi le automazioni che inviano modifiche. Se usi AMP, controlla la compatibilità con `alexapy`. HA installa una versione dalla 1.40.0 alla 1.43.0 esclusa. Le prove con AMP 5.24.1 e 5.27.2 sono riuscite.
+
+1. Dalla [pagina della pre-release su GitHub](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1) scarica `alexa_surface_manager-0.2.0-beta.1.zip` e `SHA256SUMS.txt`. Confronta l’impronta SHA-256 dello ZIP con quella nel file di testo. Se non coincidono, fermati.
+2. Estrai lo ZIP e copia l’intera cartella `alexa_surface_manager` dentro `custom_components` nella configurazione di HA. Verifica che `custom_components/alexa_surface_manager/manifest.json` riporti `0.2.0-beta.1`. Controlla la configurazione e riavvia HA.
 3. Per la prima installazione apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cerca **Alexa Surface Manager**. In **Sito Amazon** scegli **Solo locale** per esplorare il pannello oppure prosegui al capitolo 3.
 
 ### Se provieni dalla 0.1.0

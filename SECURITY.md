@@ -1,11 +1,11 @@
 # Security policy
 
 The published **0.1.0** uses Alexa Media Player (AMP) session material
-and supports direct changes to user YAML. The **0.2.0-beta.1** development
-candidate changes those behaviors. See the [migration checklist](MIGRATION.md#upgrading-from-010)
+and supports direct changes to user YAML. The **0.2.0-beta.1** pre-release
+uses separate sign-in and manual edits. See the [migration checklist](MIGRATION.md#upgrading-from-010)
 before testing it.
 
-## Amazon access in the development candidate
+## Amazon access in 0.2.0-beta.1
 
 - Link one Amazon account through ASM or stay local. Enter passwords
   and verification codes only on Amazon. Never share the sign-in link
@@ -85,7 +85,7 @@ before sharing. Provide a minimal synthetic example whenever possible.
   use `execute: true` alone. Other actions, including deletion, require
   `confirm: true` as well. The panel requires `EXECUTE` for execution.
   These flags record intent. They do not authenticate the caller.
-- The candidate presents manual changes for user YAML. Review the diff
+- The beta presents manual changes for user YAML. Review the diff
   and back up your files before editing. ASM writes its own policies only
   to `<config>/alexa_surface_manager/ignore.yaml` and
   `<config>/alexa_surface_manager/semantic_devices.yaml`. The report

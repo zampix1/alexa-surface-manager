@@ -3,9 +3,9 @@
 Support is best-effort, with no guaranteed response time. Include the
 installed ASM version and whether you used Marketplace or the manual ZIP.
 
-## Development candidate 0.2.0-beta.1
+## Public pre-release 0.2.0-beta.1
 
-This candidate is unpublished. Test it on an isolated Home Assistant
+Test the [beta](README.md#beta-installation) on an isolated Home Assistant
 instance. For Amazon access, open **Alexa Surface Manager → Reconfigure**
 and follow the [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).
 Alexa Media Player (AMP) is optional. If both are installed, include
@@ -38,7 +38,7 @@ Adding ASM again in local mode starts without a linked account.
 ## Published releases and earlier test scope
 
 Published **0.1.0** requires Alexa Media Player (AMP). The following
-observations predate the candidate and do not establish that its new
+observations predate the beta and do not establish that its new
 sign-in or light control have passed live tests.
 
 The manual installation and a representative set of access checks passed

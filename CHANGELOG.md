@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0-beta.1 · Unreleased
+## 0.2.0-beta.1 · 2027-01-01 · Pre-release
 
 [Release notes](docs/RELEASE_NOTES_0.2.0-beta.1.md) · [Upgrade checklist](MIGRATION.md#upgrading-from-010)
 

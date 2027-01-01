@@ -1,6 +1,6 @@
 # Matrice dei comandi del pannello
 
-La prima sezione riguarda **0.2.0-beta.1**, versione di prova ancora da pubblicare.
+La prima sezione riguarda la [beta pubblica 0.2.0-beta.1](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).
 Per passare dalla **0.1.0** leggi prima la [guida alla migrazione](../MIGRATION.md#upgrading-from-010).
 Per i parametri delle chiamate dirette consulta il [riferimento dei 60 servizi](RIFERIMENTO_SERVIZI_IT.md).
 Per i collaudi precedenti vai alla [fase 24C](#fase-24c) e alle tabelle successive.

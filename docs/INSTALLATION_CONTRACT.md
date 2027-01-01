@@ -1,7 +1,7 @@
 # Installation contract
 
-This checkout is an **unreleased 0.2.0-beta.1 build**. It links Amazon
-directly from ASM. Sections 1–4 and 6–7 describe the development build
+The [0.2.0-beta.1 pre-release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1)
+links Amazon directly from ASM. Sections 1–4 and 6–7 describe the beta
 unless a release is named. See [migration from 0.1.0](../MIGRATION.md#upgrading-from-010)
 before upgrading. The earlier live checks below do not validate the new
 sign-in, the revised light controller or manual YAML editing.
@@ -17,8 +17,8 @@ can be missing locally and still be valid in Alexa. See the
 for the scope of the preview and access tests.
 
 For the changes that require user action, see the
-[candidate release notes](RELEASE_NOTES_0.2.0-beta.1.md). The
-[illustrated manual](MANUALE_UTENTE_IT.md) shows the candidate panel
+[release notes](RELEASE_NOTES_0.2.0-beta.1.md). The
+[illustrated manual](MANUALE_UTENTE_IT.md) shows the beta panel
 using synthetic data.
 
 ### Published 0.1.0
@@ -60,11 +60,12 @@ See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 ## 2. Installation
 
-Use a separate Home Assistant instance when testing this branch.
+Use a separate Home Assistant instance when testing this beta.
 
-1. Back up your configuration. Copy the complete
-   `custom_components/alexa_surface_manager/` directory from the checkout
-   to `<config>/custom_components/`. Restart Home Assistant.
+1. Back up your configuration. For a manual installation, [download and
+   verify the beta ZIP](../README.md#beta-installation). Copy the complete
+   `custom_components/alexa_surface_manager/` directory from the ZIP into
+   `<config>/custom_components/`. Restart Home Assistant.
 2. Select **Settings → Devices & services → Add integration → Alexa Surface
    Manager**. Only one entry is supported. If an entry already exists,
    keep it and use **Reconfigure**.
@@ -130,8 +131,8 @@ The [lab record](MATRICE_SERVIZI_14A_IT.md#fase-18a) covers a repository
 revision installed into an empty component directory, an update to the
 first published prerelease and preservation of an existing ASM entry.
 The Marketplace extracts the component directory from the source archive.
-The beta.1 tag therefore includes synthetic tests absent from the manual ZIP.
-From beta.2 onward the source archive keeps tests outside the component
+The original `0.1.0-beta.1` tag includes synthetic tests absent from the manual ZIP.
+From `0.1.0-beta.2` onward the source archive keeps tests outside the component
 directory. Both installation methods use the same set of runtime files.
 
 ### Identifying an upgrade
@@ -217,7 +218,7 @@ another integration's packages, credentials or session files.
 **B. Local use or expired sign-in.** In **Settings → Devices & services**,
 open **Alexa Surface Manager → Reconfigure**. Sign in to the intended
 Amazon account and run `check_alexa_session` again. Renewing a session
-in AMP does not authorize the development build. An existing account
+in AMP does not authorize the beta. An existing account
 selector or a successful sign-in on an earlier version does not transfer
 authorization. Keep the return URL and any logs containing it private.
 

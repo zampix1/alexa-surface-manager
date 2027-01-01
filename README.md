@@ -12,11 +12,11 @@ ASM began on **4 July 2026**. The first public beta followed on **15 December 20
 | Which version are you using? | Amazon access | Start here |
 | --- | --- | --- |
 | [0.1.0, published release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0) | Requires Alexa Media Player (AMP). This version can edit user YAML. | [Marketplace](#marketplace-hacs) or [manual ZIP](#published-010-zip) |
-| **0.2.0-beta.1, unreleased candidate** | Sign in directly through ASM or stay local. AMP is optional. You edit HA configuration files yourself. | [Release notes](docs/RELEASE_NOTES_0.2.0-beta.1.md) · [New installation](#development-build) · [Upgrade checklist](MIGRATION.md#upgrading-from-010) |
+| [0.2.0-beta.1, public pre-release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1) | Sign in directly through ASM or stay local. AMP is optional. You edit HA configuration files yourself. | [Release notes](docs/RELEASE_NOTES_0.2.0-beta.1.md) · [Beta installation](#beta-installation) · [Upgrade checklist](MIGRATION.md#upgrading-from-010) |
 
-This page describes the candidate unless a version is specified. The
+This page describes the beta unless a version is specified. The
 [0.1.0 documentation](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/README.md)
-matches the published package. The panel labels below are in Italian.
+matches the stable package. The panel labels below are in Italian.
 
 ## First visit
 
@@ -54,17 +54,23 @@ HA session to ASM. Keep reports outside `www` and treat backups and login
 links as private. Read the [security policy](SECURITY.md) before sharing
 logs or screenshots.
 
-### Development build
+### Beta installation
 
-This candidate is available from the source checkout. Test it on a separate
-Home Assistant instance. Upgrading from 0.1.0? **Keep the existing entry**
+Test **0.2.0-beta.1** on a separate Home Assistant instance.
+Upgrading from 0.1.0? **Keep the existing entry**
 and follow the [migration guide](MIGRATION.md#upgrading-from-010) first.
 
-1. Copy the complete `custom_components/alexa_surface_manager/` directory
-   into `<config>/custom_components/`. Restart Home Assistant.
-2. Open **Settings → Devices & services → Add integration → Alexa Surface
-   Manager**. Choose **Local only** to work with saved reports, or choose
-   the Amazon site used by your Alexa account.
+1. For a manual install, download the [beta ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0-beta.1/alexa_surface_manager-0.2.0-beta.1.zip)
+   and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0-beta.1/SHA256SUMS.txt).
+   Compare the ZIP's SHA-256 with its entry. Extract the archive and copy
+   the complete `custom_components/alexa_surface_manager/` directory into
+   `<config>/custom_components/`, replacing the previous component folder.
+   If you use Marketplace, enable **Pre-releases included** for ASM instead
+   and check that the offered version is exactly `0.2.0-beta.1` before installing.
+   Marketplace testing of this tag is pending.
+2. Restart Home Assistant. For a new installation, open **Settings → Devices
+   & services → Add integration → Alexa Surface Manager**. Choose **Local only**
+   to work with saved reports, or choose the Amazon site used by your account.
 3. For an existing entry, select **Reconfigure** to link Amazon. Sign in
    on Amazon using the link in ASM. Enter your password and verification
    codes only on Amazon.
@@ -246,7 +252,7 @@ ones include `sensor.alexa_surface_manager_session_status`,
   and region. Amazon can change these interfaces. Review the terms for
   your account. The minimum HA version is unverified.
 - Publishing HA entities requires a separate Smart Home connection.
-  Discovery can fail. The candidate removes targeted adoption through HA.
+  Discovery can fail. The beta removes targeted adoption through HA.
   Native bridge previews are simulations.
 - A state report can arrive before a bulb responds physically. Check the
   light before retrying. Existing scripts and templates stay in place.
