@@ -357,10 +357,31 @@ or catalog submission changed in this phase.
 
 ### Phase 26Q · Public pre-release
 
-The [release notes](RELEASE_NOTES_0.2.0-beta.1.md) include the installation
-ZIP digest and the upgrade checklist. Only the component README and
-changelog changed inside the 54-file ZIP since `903c86b`. The two Italian
-manuals are separate downloads. The stable channel remains on `0.1.0`.
+GitHub published [0.2.0-beta.1](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1)
+as a pre-release on 1 January 2027 at 02:28 UTC. The tag points to
+[`bd5129d`](https://github.com/zampix1/alexa-surface-manager/commit/bd5129d3d2d4eee61ca2f12c24aaa198cbfec19c).
+The latest regular release remained `0.1.0`. The [release notes](RELEASE_NOTES_0.2.0-beta.1.md)
+explain how to retain the configuration entry and link Amazon after upgrading.
+
+- [Tests](https://github.com/zampix1/alexa-surface-manager/actions/runs/53075781221),
+  [Hassfest](https://github.com/zampix1/alexa-surface-manager/actions/runs/53075781207)
+  and [HACS](https://github.com/zampix1/alexa-surface-manager/actions/runs/53075781264)
+  passed without warnings or annotations on the tagged commit. Windows and
+  Linux each passed 1,207 integration tests and 70 repository tests, with
+  one platform-specific skip covered on the other system.
+- Anonymous downloads of the release page, installation ZIP, both Italian
+  PDFs and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0-beta.1/SHA256SUMS.txt)
+  returned HTTP 200. All four assets matched the local files and GitHub's
+  digests. All three checksums in the public file matched. The ZIP is
+  425,133 bytes with SHA-256
+  `78bf50f234a6bde3aa664612b6dc6d1777b65dac7054c5b19b5ecb217149ead4`.
+- All 233 files in the [public tag archive](https://github.com/zampix1/alexa-surface-manager/archive/refs/tags/0.2.0-beta.1.zip)
+  matched the tested commit. All 54 component files matched the installation
+  ZIP. Only the component README and changelog changed inside the ZIP since
+  `903c86b`. The two attached PDFs matched the copies in the tag.
+
+These checks covered distribution. Marketplace detection, installation
+and upgrade of this tag remain open for phase 26R.
 
 ### Before requesting review
 
