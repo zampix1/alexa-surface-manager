@@ -1,6 +1,6 @@
 # Security policy
 
-The **0.2.0 candidate** and **0.2.0-beta.1** use separate Amazon sign-in
+Both **0.2.0** and **0.2.0-beta.1** use separate Amazon sign-in
 and manual configuration edits. Published **0.1.0** uses Alexa Media Player
 (AMP) session material and supports direct changes to user YAML.
 Review the [migration checklist](MIGRATION.md) before upgrading.

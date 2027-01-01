@@ -5,8 +5,7 @@ installed ASM version and whether you used Marketplace or the manual ZIP.
 
 ## Installing or upgrading to 0.2.0
 
-The [0.2.0 candidate](README.md#installing-020) is awaiting publication.
-After publication, turn **Pre-releases included** off and check for `0.2.0`
+For [0.2.0](README.md#installing-020), turn **Pre-releases included** off and check for `0.2.0`
 in Marketplace. After restarting HA, verify the loaded version and
 keep the existing ASM entry. Include your previous version in reports.
 

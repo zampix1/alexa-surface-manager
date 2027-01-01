@@ -1,8 +1,8 @@
 # Installation contract
 
-Sections 1–4 and 6–7 describe the **0.2.0 candidate** unless a version
-is named. Publication and Marketplace tests of the stable package are
-pending. Read the [release notes](RELEASE_NOTES_0.2.0.md) and follow
+Sections 1–4 and 6–7 describe **[0.2.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0)** unless a version
+is named. The Marketplace results below cover the earlier versions
+identified in each test. Read the [release notes](RELEASE_NOTES_0.2.0.md) and follow
 the [migration guide](../MIGRATION.md) for your starting version.
 
 ### Published 0.2.0-beta.1
@@ -23,7 +23,7 @@ can be missing locally and still be valid in Alexa. See the
 [panel checks](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-assistant-os)
 for the scope of the preview and access tests.
 
-The [illustrated manual](MANUALE_UTENTE_IT.md) shows the 0.2.0 candidate
+The [illustrated manual](MANUALE_UTENTE_IT.md) shows the 0.2.0 panel
 with synthetic data.
 
 ### Published 0.1.0
@@ -65,8 +65,8 @@ See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 ## 2. Installation
 
-1. Back up your configuration, reports and policies. Once 0.2.0 is
-   published, use [Marketplace](#marketplace) or the
+1. Back up your configuration, reports and policies.
+   Use [Marketplace](#marketplace) or the
    [manual ZIP procedure](../README.md#installing-020). Restart HA and
    verify the running version.
 2. For a new installation, select **Settings → Devices & services →
@@ -114,7 +114,7 @@ write to the same directory. Use one method for future updates.
    the [Home Assistant device flow](https://www.home-assistant.io/integrations/marketplace/#connecting-github).
    Paste `https://github.com/zampix1/alexa-surface-manager`.
    The detected category should be **Integration**.
-2. After publication, turn **Pre-releases included** off for ASM. Select
+2. Turn **Pre-releases included** off for ASM. Select
    `0.2.0` for a new installation. Use **Menu → Install another version**
    if needed. For an upgrade from `0.1.0` or `0.2.0-beta.1`, open
    **Settings → Updates**. Proceed only if the target is `0.2.0`.

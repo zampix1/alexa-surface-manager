@@ -1,6 +1,6 @@
 # Usare Alexa Surface Manager
 
-**[0.2.0 · Candidata al rilascio](RELEASE_NOTES_0.2.0.md).** Se hai installato
+**[0.2.0 · Versione stabile](RELEASE_NOTES_0.2.0.md).** Se hai installato
 la [versione 0.1.0](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/docs/USO_QUOTIDIANO_IT.md),
 segui la guida di quella versione. Per passare alla 0.2.0 leggi prima
 [installazione e aggiornamento](MANUALE_UTENTE_IT.md#2-installazione-e-aggiornamento).

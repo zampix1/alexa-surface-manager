@@ -1,8 +1,22 @@
 # Alexa Surface Manager 0.2.0
 
-**Candidate for the next regular release.** These notes describe the
-frozen build. See the [installation guide](../README.md#installing-020)
-for availability and package verification.
+**Stable release · 1 January 2027.** ASM now signs in to Amazon independently.
+You can also use local mode without an Amazon account. If you are moving
+from 0.1.0, review the [migration guide](../MIGRATION.md#upgrading-from-010)
+before enabling any automations that submit changes.
+
+## Install 0.2.0
+
+In Marketplace, use the [custom repository](INSTALLATION_CONTRACT.md#marketplace)
+with pre-releases disabled. Check that the selected version is **0.2.0**.
+For manual installation, download the [installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/alexa_surface_manager-0.2.0.zip)
+and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/SHA256SUMS.txt).
+Verify the archive and follow the [installation steps](../README.md#installing-020).
+GitHub's source archives contain the entire repository.
+
+ZIP SHA-256 `be6a249f47d80c325c6b04de6e3df44e034603eb47c06d91c3c524b3025674e1`
+
+[Italian manual (PDF)](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/Manuale_Utente_Alexa_Surface_Manager_IT.pdf) · [Service reference (PDF)](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf)
 
 ## What changes for you
 

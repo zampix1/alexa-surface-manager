@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 · Release candidate
+## 0.2.0 · 2027-01-01 · Stable
 
 - **Upgrading from 0.1.0** — Keep the configuration entry. ASM starts in
   local mode. Use Reconfigure to link Amazon separately. Alexa Media

@@ -1,6 +1,6 @@
 # Riferimento dei servizi — Alexa Surface Manager
 
-> **Versione 0.2.0.** Candidata al rilascio stabile. Attendi la pubblicazione. Le prove Marketplace su Core 2026.12.2 riguardano la **0.2.0-beta.1**. Dalla 0.1.0 o dalla beta segui la [guida alla migrazione](../MIGRATION.md) con le pre-release disattivate. La [pagina prevista per la 0.2.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0) ospiterà `alexa_surface_manager-0.2.0.zip` e `SHA256SUMS.txt`.
+> **Versione 0.2.0.** Le prove Marketplace su Core 2026.12.2 riguardano la **0.2.0-beta.1**. Al rilascio della stabile restano da verificare installazione e aggiornamento. Dalla 0.1.0 o dalla beta segui la [guida alla migrazione](../MIGRATION.md) con le pre-release disattivate. Per l’installazione manuale scarica `alexa_surface_manager-0.2.0.zip` e `SHA256SUMS.txt` dalla [pagina della versione stabile 0.2.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0).
 
 > Per iniziare consulta il [manuale utente](MANUALE_UTENTE_IT.md) e i [requisiti di installazione](INSTALLATION_CONTRACT.md). La [matrice dei comandi](MATRICE_COMANDI_IT.md) indica dove trovare ogni funzione. Le [prove del pannello](VERIFICA_PANNELLO_IT.md) descrivono le verifiche effettuate.
 

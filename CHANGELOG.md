@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 · Release candidate
+## 0.2.0 · 2027-01-01 · Stable
 
 [Release notes](docs/RELEASE_NOTES_0.2.0.md) · [Upgrade checklist](MIGRATION.md)
 

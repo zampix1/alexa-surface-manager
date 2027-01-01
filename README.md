@@ -9,13 +9,15 @@ ASM began on **4 July 2026**. The first public beta followed on **15 December 20
 
 **[Italian quick start](docs/USO_QUOTIDIANO_IT.md)** · [Illustrated manual (PDF)](docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf) · [Service reference (PDF)](docs/pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf) · [Project history](HISTORY.md)
 
-**0.2.0 is a candidate for the next stable release.** It has not been
-published. This page describes the candidate unless a version is specified.
-Panel labels are in Italian.
+**[0.2.0 stable](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0)** · [Install or upgrade](#installing-020)
+
+This page describes 0.2.0 unless a version is specified. Panel labels are
+in Italian. **Upgrading from 0.1.0?** Keep the existing entry and follow
+the [migration checklist](MIGRATION.md#upgrading-from-010) before restarting.
 
 | Version | Amazon access | Start here |
 | --- | --- | --- |
-| 0.2.0 candidate | Sign in through ASM or stay local. Alexa Media Player (AMP) is optional. You edit HA configuration files yourself. | [Release notes](docs/RELEASE_NOTES_0.2.0.md) · [Installation](#installing-020) |
+| 0.2.0 stable | Sign in through ASM or stay local. Alexa Media Player (AMP) is optional. You edit HA configuration files yourself. | [Release notes](docs/RELEASE_NOTES_0.2.0.md) · [Installation](#installing-020) |
 | [0.2.0-beta.1, public pre-release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1) | Uses its own Amazon registration. | [Beta installation](#beta-installation) · [Upgrade from beta](MIGRATION.md#upgrading-from-020-beta1) |
 | [0.1.0, published release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0) | Requires AMP. This version can edit user YAML. | [Marketplace](#marketplace-hacs) · [Manual ZIP](#published-010-zip) · [Upgrade from 0.1.0](MIGRATION.md#upgrading-from-010) |
 
@@ -57,15 +59,15 @@ logs or screenshots.
 
 ### Installing 0.2.0
 
-**Wait for publication.** If upgrading, keep the existing ASM entry and
+If upgrading, keep the existing ASM entry and
 review the [migration guide](MIGRATION.md) before replacing any files.
 
 - In **[Marketplace](docs/INSTALLATION_CONTRACT.md#marketplace)**, add the
   repository by link if needed. Turn **Pre-releases included** off.
   Select `0.2.0` for a new installation. For an upgrade, open **Settings →
   Updates** and proceed only if the target is `0.2.0`.
-- For a **manual installation**, download `alexa_surface_manager-0.2.0.zip`
-  and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/zampix1/alexa-surface-manager/releases).
+- For a **manual installation**, download the [0.2.0 installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/alexa_surface_manager-0.2.0.zip)
+  and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/SHA256SUMS.txt).
   Verify the ZIP's SHA-256 against its entry. Extract and copy the entire
   `custom_components/alexa_surface_manager/` folder into
   `<config>/custom_components/`, replacing the previous component folder.

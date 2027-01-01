@@ -1,6 +1,6 @@
 # Manuale utente di Alexa Surface Manager
 
-**Versione 0.2.0 · Candidata al rilascio stabile, non ancora pubblicata**
+**Versione 0.2.0 · Edizione stabile**
 
 Hai spostato una lampada in Biblioteca e Alexa continua a spegnerla insieme alle luci dello Studio? Con Alexa Surface Manager (ASM) puoi vedere in quale stanza la trova Alexa, confrontarla con Home Assistant (HA) e simulare la frase che usi di solito.
 
@@ -20,13 +20,13 @@ Il pannello segue automaticamente la modalità chiara o scura di HA. Su uno sche
 
 ## 2. Installazione e aggiornamento
 
-**Attendi la pubblicazione della 0.2.0.** Alexa Media Player (AMP) è obbligatorio per la 0.1.0 e facoltativo dalla 0.2.0-beta.1. HA installa `alexapy` dalla 1.40.0 alla 1.43.0 esclusa. AMP 5.24.1 richiede la 1.40.0 e AMP 5.27.2 la 1.41.0.
+**Con la 0.2.0 puoi usare ASM senza Alexa Media Player (AMP).** AMP era obbligatorio nella 0.1.0. HA installa `alexapy` dalla 1.40.0 alla 1.43.0 esclusa. AMP 5.24.1 richiede la 1.40.0 e AMP 5.27.2 la 1.41.0.
 
 Fai una prova su una copia di HA. Salva un backup di HA, report e regole. Sospendi le automazioni che inviano modifiche. Usa un solo metodo di installazione.
 
 ### Marketplace (HACS)
 
-Su Core 2026.12.2 abbiamo verificato l’installazione della **0.2.0-beta.1** senza AMP e l’aggiornamento dalla 0.1.0 alla beta. Senza una versione esplicita, l’API di installazione ha scelto la 0.1.0. Le prove sulla 0.2.0 stabile sono ancora da fare.
+Su Core 2026.12.2 abbiamo verificato l’installazione della **0.2.0-beta.1** senza AMP e l’aggiornamento dalla 0.1.0 alla beta. Senza una versione esplicita, l’API di installazione ha scelto la 0.1.0. Alla data di questa guida restano da ripetere le due prove sulla **0.2.0 stabile**.
 
 Se manca il repository personalizzato, apri **Impostazioni → Marketplace → Aggiungi da link** e incolla `https://github.com/zampix1/alexa-surface-manager`.
 
@@ -34,7 +34,7 @@ Apri **Alexa Surface Manager** e disattiva le pre-release. Alla prima installazi
 
 ### Installazione manuale dallo ZIP
 
-1. Dopo la pubblicazione scarica `alexa_surface_manager-0.2.0.zip` e `SHA256SUMS.txt` dalla [pagina prevista per la 0.2.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0). Confronta l’impronta SHA-256 dello ZIP con quella nel file di testo. Se non coincidono, fermati.
+1. Dalla [pagina della versione 0.2.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0) scarica `alexa_surface_manager-0.2.0.zip` e `SHA256SUMS.txt`. Confronta l’impronta SHA-256 dello ZIP con quella nel file di testo. Se non coincidono, fermati.
 2. Estrai lo ZIP e copia l’intera cartella `alexa_surface_manager` dentro `custom_components` nella configurazione di HA. Verifica che `custom_components/alexa_surface_manager/manifest.json` riporti `0.2.0`. Controlla la configurazione e riavvia HA.
 
 ### Dopo il riavvio

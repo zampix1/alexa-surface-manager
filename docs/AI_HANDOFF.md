@@ -2,7 +2,7 @@
 
 ## Phase 26
 
-**[0.2.0 candidate](RELEASE_NOTES_0.2.0.md)** · [Freeze and checks](#phase-26s--020). The
+**[0.2.0](RELEASE_NOTES_0.2.0.md)** · [Freeze and checks](#phase-26s--020). The
 [HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
 requires changes before another submission. The 0.1.0 release and its tag
 remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).

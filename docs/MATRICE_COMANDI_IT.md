@@ -1,11 +1,11 @@
 # Matrice dei comandi del pannello
 
-La prima sezione riguarda la [candidata 0.2.0](RELEASE_NOTES_0.2.0.md).
+La prima sezione riguarda la [versione stabile 0.2.0](RELEASE_NOTES_0.2.0.md).
 Per passare dalla **0.1.0** leggi prima la [guida alla migrazione](../MIGRATION.md#upgrading-from-010).
 Per i parametri delle chiamate dirette consulta il [riferimento dei 60 servizi](RIFERIMENTO_SERVIZI_IT.md).
 Per i collaudi precedenti vai alla [fase 24C](#fase-24c) e alle tabelle successive.
 
-## Fase 26 · Candidato in prova
+## Fase 26 · Versione 0.2.0
 
 ### Controlli del pannello nella fase 26S
 

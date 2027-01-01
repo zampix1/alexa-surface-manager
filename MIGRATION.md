@@ -1,6 +1,6 @@
 # Migrating Alexa Surface Manager
 
-**0.2.0 is a candidate for the next stable release. Wait for publication.** Keep
+**Upgrading to [0.2.0](README.md#installing-020)?** Keep
 the existing `alexa_surface_manager` entry. Removing a linked entry
 requests deregistration from Amazon.
 
@@ -75,7 +75,7 @@ exposure separately after restarting and completing discovery.
 
 ### Start 0.2.0
 
-1. After publication, open ASM in Marketplace, turn **Pre-releases included**
+1. Open ASM in Marketplace, turn **Pre-releases included**
    off and confirm **0.2.0** in **Settings → Updates**. For a manual
    installation, use the [verified ZIP procedure](README.md#installing-020).
    Restart Home Assistant. Check the loaded version, existing ASM entry
