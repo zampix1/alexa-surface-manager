@@ -18,19 +18,28 @@ Accedi a Home Assistant come amministratore e apri **Alexa Surface Manager** dal
 
 ## 2. Installazione e aggiornamento
 
-La versione stabile **0.1.0** è disponibile tramite Marketplace (HACS) e richiede Alexa Media Player (AMP). Nella **0.2.0-beta.1** AMP è facoltativo. L’installazione e l’aggiornamento della beta tramite Marketplace sono ancora da verificare.
+La versione stabile **0.1.0** richiede Alexa Media Player (AMP). Nella **0.2.0-beta.1** AMP è facoltativo. HA installa `alexapy` dalla 1.40.0 alla 1.43.0 esclusa. Le prove con AMP 5.24.1 e 5.27.2 sono riuscite.
 
-### Installare la beta dallo ZIP
+Prova la beta su una copia separata di HA. Salva un backup di HA, dei report e delle regole. Sospendi le automazioni che inviano modifiche. Scegli un solo metodo di installazione.
 
-Usa una copia separata di HA. Salva un backup di HA, dei report e delle regole. Sospendi le automazioni che inviano modifiche. Se usi AMP, controlla la compatibilità con `alexapy`. HA installa una versione dalla 1.40.0 alla 1.43.0 esclusa. Le prove con AMP 5.24.1 e 5.27.2 sono riuscite.
+### Marketplace (HACS)
+
+Su Core 2026.12.2 abbiamo verificato l’installazione senza AMP e l’aggiornamento dalla 0.1.0 con il repository personalizzato. Se manca, apri **Impostazioni → Marketplace → Aggiungi da link** e incolla `https://github.com/zampix1/alexa-surface-manager`.
+
+Apri **Alexa Surface Manager** e abilita le pre-release. **Alla prima installazione scegli esplicitamente 0.2.0-beta.1.** Nella prova via API, senza indicare la versione, Marketplace ha installato la 0.1.0 anche con le pre-release attive.
+
+Se aggiorni dalla 0.1.0, apri **Impostazioni → Aggiornamenti** e conferma **0.2.0-beta.1**. In entrambi i casi riavvia HA.
+
+### Installazione manuale dallo ZIP
 
 1. Dalla [pagina della pre-release su GitHub](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1) scarica `alexa_surface_manager-0.2.0-beta.1.zip` e `SHA256SUMS.txt`. Confronta l’impronta SHA-256 dello ZIP con quella nel file di testo. Se non coincidono, fermati.
 2. Estrai lo ZIP e copia l’intera cartella `alexa_surface_manager` dentro `custom_components` nella configurazione di HA. Verifica che `custom_components/alexa_surface_manager/manifest.json` riporti `0.2.0-beta.1`. Controlla la configurazione e riavvia HA.
-3. Per la prima installazione apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cerca **Alexa Surface Manager**. In **Sito Amazon** scegli **Solo locale** per esplorare il pannello oppure prosegui al capitolo 3.
 
-### Se provieni dalla 0.1.0
+### Dopo il riavvio
 
-**Conserva la voce esistente.** ASM riparte in modalità locale. Per leggere il catalogo dovrai collegare Amazon direttamente da ASM, anche se AMP è già collegato.
+**Prima installazione.** Apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cerca **Alexa Surface Manager**. In **Sito Amazon** scegli **Solo locale** per esplorare il pannello oppure prosegui al capitolo 3.
+
+**Dalla 0.1.0, conserva la voce esistente.** ASM riparte in modalità locale. Usa **Riconfigura** per collegare Amazon direttamente da ASM, anche se AMP è già collegato.
 
 - Se usavi una cartella personalizzata, confronta `ignore.yaml` e `semantic_devices.yaml` con quelli in `alexa_surface_manager/` nella configurazione di HA. Copia lì le regole che vuoi conservare, integrandole con quelle presenti. Tieni gli originali.
 - In **Configura**, se richiesto, spunta **Ho verificato i file delle regole di ASM** dopo il confronto. Fino alla conferma restano bloccati il salvataggio delle regole e i comandi alle luci composte.

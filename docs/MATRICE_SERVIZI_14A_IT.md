@@ -1,6 +1,6 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–26
 
-## Fase 26 · Candidato 0.2.0-beta.1
+## Fase 26 · Pre-release 0.2.0-beta.1
 
 Le prove fino alla 25E descrivono le versioni precedenti. In particolare,
 la scrittura di file YAML utente e l’adozione diretta non sono più disponibili.
@@ -14,6 +14,29 @@ risposte Amazon simulate. L’anteprima YAML ha mostrato le righe e il
 tentativo di esecuzione ha lasciato il file intatto. Il controller ha
 pilotato una luce virtuale tramite Home Assistant. Il riepilogo storico
 delle 60 chiamate resta riferito alle versioni che le avevano eseguite.
+
+### Fase 26R
+
+**1° gennaio 2027 · Marketplace, Core 2026.12.2.** Prove con il repository
+personalizzato aggiunto tramite link. Per l’installazione iniziale
+**seleziona espressamente la versione `0.2.0-beta.1`**. Per aggiornare
+la 0.1.0 mantieni la voce esistente e segui la [guida alla migrazione](../MIGRATION.md#upgrading-from-010).
+
+| Prova | Risultato osservato |
+| --- | --- |
+| Prima installazione senza AMP | Selezionando la beta, HA ha installato `alexapy` 1.42.0. Configurazione locale, secondo avvio e ricarica riusciti. |
+| Versione omessa alla prima installazione | Con le pre-release attive il repository indicava la beta. In due prove la richiesta senza versione ha scaricato la 0.1.0. Selezionando la beta prima di riavviare, Marketplace ha sostituito i file e ASM è partito senza AMP. |
+| Aggiornamento dalla 0.1.0 | Con la stabile in esecuzione, abilitare le pre-release ha attivato l’entità di aggiornamento di ASM. `update.install` senza versione ha installato la beta. Fino al riavvio Core eseguiva ancora la stabile. |
+| Dopo il riavvio | Conservati la voce di configurazione, i 19 identificativi delle entità e i relativi ID univoci, la mappa di prova, le regole, il report e i file YAML utente. Avvio in modalità locale. Per collegare Amazon serve **Riconfigura**. |
+| Istanza già collegata | Installazione della beta pubblica su una versione di sviluppo. Verificati pannello, protezioni, registrazione di 60 servizi con 253 campi e convivenza con AMP 5.27.2. `check_alexa_session`, `refresh_inventory` e `diff_inventory` riusciti. Nessuna variazione strutturale. |
+
+Il [registro delle prove](AI_HANDOFF.md#phase-26r--marketplace) distingue
+i Core temporanei dall’istanza collegata. Per i primi, dopo il limite
+anonimo di GitHub, le risposte pubbliche sui metadati sono state salvate
+in cache. L’istanza collegata ha interrogato GitHub direttamente. In tutti
+i casi Marketplace ha scaricato il codice da GitHub e le 54 impronte
+corrispondevano allo ZIP della rispettiva release. Le prove hanno usato
+le API di Marketplace. L’inclusione nel catalogo predefinito resta da verificare.
 
 ### Fase 26N · Operazioni guidate su Home Assistant OS
 

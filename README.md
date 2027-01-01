@@ -65,9 +65,12 @@ and follow the [migration guide](MIGRATION.md#upgrading-from-010) first.
    Compare the ZIP's SHA-256 with its entry. Extract the archive and copy
    the complete `custom_components/alexa_surface_manager/` directory into
    `<config>/custom_components/`, replacing the previous component folder.
-   If you use Marketplace, enable **Pre-releases included** for ASM instead
-   and check that the offered version is exactly `0.2.0-beta.1` before installing.
-   Marketplace testing of this tag is pending.
+   For [Marketplace](docs/INSTALLATION_CONTRACT.md#marketplace), add the
+   repository by link once. Enable **Pre-releases included** for ASM.
+   **Select `0.2.0-beta.1` explicitly** for a new installation. An install
+   request without a version can still fetch the stable release.
+   To upgrade from `0.1.0`, confirm the beta in **Settings → Updates**.
+   [Both paths were tested on Core 2026.12.2](docs/AI_HANDOFF.md#phase-26r--marketplace).
 2. Restart Home Assistant. For a new installation, open **Settings → Devices
    & services → Add integration → Alexa Surface Manager**. Choose **Local only**
    to work with saved reports, or choose the Amazon site used by your account.

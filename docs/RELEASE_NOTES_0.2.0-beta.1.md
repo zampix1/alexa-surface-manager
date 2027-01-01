@@ -69,7 +69,9 @@ The [HA OS sidebar checks](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-as
 covered an existing Amazon registration, inventory, navigation and a
 cancelled rename. Separate [installation and rollback tests](AI_HANDOFF.md#phase-26j--fresh-installation-migration-and-rollback)
 used a lab instance. These tests predate the final documentation package.
-The Marketplace upgrade from 0.1.0 is a separate test. Amazon interfaces
+After publication, [Marketplace checks on Core 2026.12.2](AI_HANDOFF.md#phase-26r--marketplace)
+verified both a fresh installation without AMP and an upgrade from
+0.1.0 using the custom repository. Amazon interfaces
 are unofficial and may change. Even a test installation can change your
 Alexa account, so start with read-only checks.
 

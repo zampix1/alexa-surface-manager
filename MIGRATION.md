@@ -61,8 +61,13 @@ exposure separately after restarting and completing discovery.
 
 ### Start the beta
 
-1. Install the [beta](README.md#beta-installation) and restart
-   Home Assistant. Verify the loaded version and the existing ASM entry.
+1. Choose one installation method. For Marketplace, open the existing
+   ASM repository, enable **Pre-releases included** and confirm
+   **0.1.0 → 0.2.0-beta.1** in **Settings → Updates**. For a manual
+   installation, use the [beta ZIP](README.md#beta-installation).
+   Restart Home Assistant even if the update has disappeared.
+   [Until restart, Core can still run 0.1.0](docs/AI_HANDOFF.md#phase-26r--marketplace).
+   Verify the loaded version and the existing ASM entry.
    If AMP is installed, check its status too.
 2. Open ASM from the **HA sidebar**. Replace bookmarks to the internal HTML
    endpoint. Complete any [policy review](#reports-and-policies) in

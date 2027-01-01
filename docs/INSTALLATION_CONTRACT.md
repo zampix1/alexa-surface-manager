@@ -100,26 +100,30 @@ not create a fallback configuration.
 ### Marketplace
 
 On Core 2026.11 and later, use the [built-in successor to HACS](https://www.hacs.xyz/docs/marketplace/).
-These steps install **published 0.1.0**, which requires AMP. Back up Home
-Assistant first. The Marketplace and the manual installer
+Back up Home Assistant first. Marketplace and the manual installer
 write to the same directory. Use one method for future updates.
 
-1. Select **Settings → Marketplace → Add from link**. Connect GitHub using
+1. If ASM already appears in Marketplace, open its repository. Otherwise
+   select **Settings → Marketplace → Add from link**. Connect GitHub using
    the [Home Assistant device flow](https://www.home-assistant.io/integrations/marketplace/#connecting-github).
    Paste `https://github.com/zampix1/alexa-surface-manager`.
    The detected category should be **Integration**.
-2. Select **Alexa Surface Manager**. Leave **Pre-releases included**
-   off for regular releases. Look for `0.1.0`. If a short commit ID
-   appears, use **Menu → Install another version** and confirm only
-   the desired release tag.
-3. After installation, restart when requested. Add the configuration entry
-   only if it does not exist. Open **Settings → Updates** or the repository page
-   to update. The update dialog shows the current and target versions.
-4. Restart Home Assistant after the update. In the beta.3 upgrade,
-   Marketplace already showed 0.1.0 as installed while Core was still
-   running beta.3. Both versions have the same panel. After restart,
-   check the installed version, reopen ASM and refresh the inventory in
-   **Casa**.
+2. Choose a version for **Alexa Surface Manager**.
+   - **Regular release** — Keep **Pre-releases included** off.
+     Version `0.1.0` requires AMP.
+   - **Fresh beta installation** — Enable **Pre-releases included** and
+     select `0.2.0-beta.1` explicitly. Use **Menu → Install another version**
+     if needed. In the [Core 2026.12.2 test](AI_HANDOFF.md#phase-26r--marketplace),
+     an install request without a version downloaded `0.1.0` even though
+     the repository offered the beta. AMP is optional for the beta.
+   - **Upgrade from 0.1.0** — Review the [migration guide](../MIGRATION.md#upgrading-from-010).
+     Enable **Pre-releases included** and open **Settings → Updates**.
+     Confirm the target is `0.2.0-beta.1`.
+3. Restart Home Assistant. Marketplace can show the new version while
+   Core still runs the previous one. Check the version after restart.
+4. Add ASM only for a new installation. An upgraded 0.1.0 entry starts
+   in local mode. To use Alexa, choose **Reconfigure** on that entry,
+   link Amazon and refresh the inventory in **Casa**.
 
 If the update is missing, check the published versions and refresh the
 existing repository's information. Search for **Alexa Surface Manager**

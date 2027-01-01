@@ -6,7 +6,8 @@
 [HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
 requires changes before another submission. The 0.1.0 release and its tag
 remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).
-The breaking changes warrant a minor version bump during 0.x.
+The [Marketplace checks](#phase-26r--marketplace) passed with the custom
+repository. For a fresh install, select the beta tag explicitly.
 
 | Review topic | Change and regression coverage |
 | --- | --- |
@@ -380,16 +381,59 @@ explain how to retain the configuration entry and link Amazon after upgrading.
   ZIP. Only the component README and changelog changed inside the ZIP since
   `903c86b`. The two attached PDFs matched the copies in the tag.
 
-These checks covered distribution. Marketplace detection, installation
-and upgrade of this tag remain open for phase 26R.
+### Phase 26R · Marketplace
+
+**2027-01-01 · HA OS 18.4, Core 2026.12.2.** A verified disk snapshot
+preceded the tests. The built-in Marketplace used the custom repository.
+The [test matrix](MATRICE_SERVIZI_14A_IT.md#fase-26r) records the version
+choices and recovery steps. The test used the Marketplace manager and
+administrator WebSocket calls. Browser controls were outside its scope.
+
+- **Fresh install.** A temporary Core started with empty storage, normal
+  dependency installation and no AMP or `alexapy`. Selecting
+  `0.2.0-beta.1` installed the published component. Local setup loaded
+  `alexapy` 1.42.0 and survived another start and an entry reload.
+  In two separate trials, enabling pre-releases and omitting the install
+  version fetched `0.1.0` despite the beta offer. Explicitly selecting
+  the beta before the first restart recovered the installation.
+- **Upgrade.** A second isolated Core installed and loaded the published
+  `0.1.0` with AMP code present and no Amazon account. Enabling
+  pre-releases raised the update. Calling `update.install` on ASM without
+  a version installed the beta. Marketplace reported `pending-restart`
+  while the running manifest still showed `0.1.0`. After restart the
+  beta opened in local mode. The configuration entry, 19 entity IDs
+  and unique IDs, room mapping, sample policies, report and user YAML
+  survived. [Link Amazon through ASM](../MIGRATION.md#start-the-beta)
+  to use cloud features.
+- **Connected lab.** The Marketplace record tracked `0.1.0` while a
+  development build already ran locally. This separate check used
+  Marketplace's existing GitHub connection. Toggling pre-releases
+  changed the offer from stable to beta. The release notes and checksum
+  matched. Installation, configuration check and restart succeeded.
+  The loaded panel and all 54 files matched the public ZIP. The existing
+  ASM sign-in, AMP 5.27.2, `alexapy` 1.41.0, entity identities and report
+  history survived. Session, inventory and comparison succeeded with no
+  structural changes. No device or Alexa configuration was changed.
+
+The temporary instances used cached public GitHub API responses after
+the anonymous request limit was reached. Marketplace downloaded the
+component archives directly from GitHub. All 54 files matched the
+corresponding public ZIP at each version. The connected lab used live
+metadata throughout. No credentials were shared with the temporary
+instances.
+
+Windows and Linux each passed 1,207 integration tests and 70 repository
+tests. Each platform ran the test skipped on the other. Compilation,
+panel JavaScript checks and two byte-identical ZIP builds passed. The
+repository guides and PDFs now describe the version choice. The tag and
+published release assets remain unchanged.
 
 ### Before requesting review
 
-1. Verify a fresh Marketplace installation and an upgrade from 0.1.0
-   with pre-releases enabled. Check the loaded version after restart and
-   compare the files with the public ZIP.
-2. Verify the regular release and its distribution before requesting review
-   on the existing PR. Default catalog testing remains conditional on inclusion.
+Verify the next regular release and its distribution before requesting
+review on the existing PR. Repeat both Marketplace paths with pre-releases
+disabled for that release. Default catalog testing remains conditional on
+inclusion.
 
 ## Phase 25E · HACS submission
 

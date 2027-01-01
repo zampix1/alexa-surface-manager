@@ -1,6 +1,6 @@
 # Riferimento dei servizi — Alexa Surface Manager
 
-> **Versione 0.2.0-beta.1.** Dalla [pre-release del 1° gennaio 2027](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1) scarica `alexa_surface_manager-0.2.0-beta.1.zip` e `SHA256SUMS.txt`. La verifica della beta tramite Marketplace è ancora in programma. Se usi la versione stabile **0.1.0**, leggi prima la [guida alla migrazione](../MIGRATION.md).
+> **Versione 0.2.0-beta.1.** Su Core 2026.12.2 abbiamo verificato l’installazione senza Alexa Media Player e l’aggiornamento dalla **0.1.0** con il repository aggiunto tramite link in Marketplace. Prima di aggiornare leggi la [guida alla migrazione](../MIGRATION.md). Per l’installazione manuale scarica `alexa_surface_manager-0.2.0-beta.1.zip` e `SHA256SUMS.txt` dalla [pre-release del 1° gennaio 2027](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).
 
 > Per iniziare consulta il [manuale utente](MANUALE_UTENTE_IT.md) e i [requisiti di installazione](INSTALLATION_CONTRACT.md). La [matrice dei comandi](MATRICE_COMANDI_IT.md) indica dove trovare ogni funzione. Le [prove del pannello](VERIFICA_PANNELLO_IT.md) descrivono le verifiche effettuate.
 
