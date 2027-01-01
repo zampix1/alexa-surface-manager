@@ -2,7 +2,7 @@
 
 ## Phase 26
 
-**2026-12-31 · 0.2.0-beta.1 · local candidate.** The
+**2027-01-01 · 0.2.0-beta.1 · unreleased candidate on main.** The
 [HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
 requires changes before another submission. The 0.1.0 release and its tag
 remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).
@@ -326,15 +326,42 @@ result count and explains how to clear empty results.
   tests. Each skipped one test covered by the other platform. The repository
   checks now compare the guide and release-note versions with the manifest.
 
+### Phase 26P · GitHub validation
+
+The public `main` branch advanced from `391ddd8` to
+[`1cc9feb`](https://github.com/zampix1/alexa-surface-manager/commit/1cc9feb30b4f3e029b21521fb4e4e2f799c5ee55).
+The first [Tests](https://github.com/zampix1/alexa-surface-manager/actions/runs/53074272948),
+[Hassfest](https://github.com/zampix1/alexa-surface-manager/actions/runs/53074272983)
+and [HACS](https://github.com/zampix1/alexa-surface-manager/actions/runs/53074272859)
+runs passed, including all ten HACS checks. Windows and Linux each passed
+1,207 integration tests and 70 repository tests, with one complementary
+platform skip. Rebuilding the 26O ZIP reproduced its digest.
+
+The logs also exposed two issues addressed in the follow-up commit.
+
+- Hassfest reported six repeated labels. The translation source now
+  references the shared Amazon site label and five configuration errors.
+  The English and Italian language files still provide complete text.
+  Isolated Home Assistant Core runs loaded all six strings in both languages
+  with each of the six tested alexapy versions and simulated cloud responses.
+- Integration tests left 27 temporary directories to implicit cleanup.
+  The affected tests now release them explicitly, including on failure.
+  Repeating the 44 targeted tests with resource warnings enabled produced
+  zero such warnings.
+
+The translation source changes the package digest. Rebuild the ZIP and
+check all 54 files against the exact release revision. No release, tag,
+live installation or catalog submission changed in this phase.
+
 ### Before requesting review
 
 1. Keep the candidate separate from the published 0.1.0 tag. At release
    time update the distribution instructions and draft status, then verify
    the archive against the exact revision selected for distribution.
-2. After authorization, push the reviewed changes and check Tests, Hassfest
-   and HACS on that revision. Verify the release archive and its public
-   download before requesting review on the existing PR. Default catalog
-   testing remains conditional on inclusion.
+2. Check Tests, Hassfest and HACS on the exact revision selected for
+   distribution. Verify the public download and the Marketplace upgrade.
+   Request review on the existing PR after publishing a regular release.
+   Default catalog testing remains conditional on inclusion.
 
 ## Phase 25E · HACS submission
 

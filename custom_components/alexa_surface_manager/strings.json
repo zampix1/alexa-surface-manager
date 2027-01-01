@@ -28,7 +28,7 @@
         "title": "Link Amazon",
         "description": "Confirm the site you use for Alexa. If you have already linked an account, sign in with that same account.",
         "data": {
-          "marketplace": "Amazon site"
+          "marketplace": "[%key:component::alexa_surface_manager::config::step::user::data::marketplace%]"
         }
       },
       "amazon": {
@@ -92,11 +92,11 @@
       }
     },
     "error": {
-      "invalid_room_name_map": "Enter a valid JSON object for the room assignments.",
-      "mixed_settings": "Use only the settings in Advanced. Reopen this form and try again.",
-      "invalid_output_dir": "Choose a private folder inside the Home Assistant configuration directory, outside www.",
-      "invalid_room_rows": "Enter both names and use each Home Assistant area only once.",
-      "conflicting_room_map": "The rows and JSON disagree. Edit one representation at a time or make both match.",
+      "invalid_room_name_map": "[%key:component::alexa_surface_manager::config::error::invalid_room_name_map%]",
+      "mixed_settings": "[%key:component::alexa_surface_manager::config::error::mixed_settings%]",
+      "invalid_output_dir": "[%key:component::alexa_surface_manager::config::error::invalid_output_dir%]",
+      "invalid_room_rows": "[%key:component::alexa_surface_manager::config::error::invalid_room_rows%]",
+      "conflicting_room_map": "[%key:component::alexa_surface_manager::config::error::conflicting_room_map%]",
       "policy_review_required": "Check and confirm the policy files before changing the folder."
     }
   },

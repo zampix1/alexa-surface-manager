@@ -25,7 +25,8 @@ class MasterControlServiceSchemaTest(unittest.TestCase):
         }
 
     def test_registration_binds_only_hass(self):
-        hass, _client, _config, _keep = _make()
+        hass, _client, _config, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         fa._async_register_services(hass)
         handler = hass.services.handlers[fa.SERVICE_CONTROL_MASTER_LIGHT].__wrapped__
         self.assertIsInstance(handler, functools.partial)

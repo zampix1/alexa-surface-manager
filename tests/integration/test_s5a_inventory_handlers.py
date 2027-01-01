@@ -59,6 +59,7 @@ class S5AInventoryHandlerTest(unittest.TestCase):
 
     def test_registration_binds_partials_to_module_handlers(self) -> None:
         hass, _client, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         handlers = _register(hass)
         self.assertEqual(len(handlers), 60)
         for name, fn in (
@@ -72,6 +73,7 @@ class S5AInventoryHandlerTest(unittest.TestCase):
 
     def test_refresh_inventory_output_preserved_no_mutation(self) -> None:
         hass, _c, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         client = SessionClient(hass)
         hass.data[fa.DOMAIN][fa.DATA_CLIENT] = client
         handler = _register(hass)[fa.SERVICE_REFRESH_INVENTORY]
@@ -85,6 +87,7 @@ class S5AInventoryHandlerTest(unittest.TestCase):
 
     def test_check_session_success_and_failure(self) -> None:
         hass, _c, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         ok = SessionClient(hass)
         hass.data[fa.DOMAIN][fa.DATA_CLIENT] = ok
         h = _register(hass)[fa.SERVICE_CHECK_ALEXA_SESSION]
@@ -93,6 +96,7 @@ class S5AInventoryHandlerTest(unittest.TestCase):
         self.assertEqual(hass.data[fa.DOMAIN]["last_check_alexa_session"]["ok"], True)
 
         hass2, _c2, _cfg2, keep2 = _make()
+        self.addCleanup(keep2["_tmp"].cleanup)
         bad = SessionClient(hass2, fail=True)
         hass2.data[fa.DOMAIN][fa.DATA_CLIENT] = bad
         hb = _register(hass2)[fa.SERVICE_CHECK_ALEXA_SESSION]

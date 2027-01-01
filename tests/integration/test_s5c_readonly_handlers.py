@@ -78,6 +78,7 @@ class S5CHandlerTest(unittest.TestCase):
 
     def test_registration_partials_and_count(self) -> None:
         hass, _c, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         h = _register(hass)
         self.assertEqual(len(h), 60)
         for name, (fn, _ctx) in VOICE.items():
@@ -93,6 +94,7 @@ class S5CHandlerTest(unittest.TestCase):
 
     def test_diff_inventory_skip_no_mutation(self) -> None:
         hass, _c, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         client = WrClient(hass)
         hass.data[fa.DOMAIN][fa.DATA_CLIENT] = client
         asyncio.run(_register(hass)[fa.SERVICE_DIFF_INVENTORY](FakeCall({})))
@@ -117,6 +119,7 @@ class S5CHandlerTest(unittest.TestCase):
 
     def test_voice_ready_output_no_mutation(self) -> None:
         hass, _c, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         client = WrClient(hass)
         hass.data[fa.DOMAIN][fa.DATA_CLIENT] = client
         asyncio.run(_register(hass)[fa.SERVICE_BUILD_VOICE_READY_REPORT](FakeCall({})))

@@ -149,14 +149,6 @@ class FakeCall:
         self.context = types.SimpleNamespace(user_id=None)
 
 
-def _make():
-    tmp = tempfile.TemporaryDirectory()
-    config_dir = Path(tmp.name) / "config"
-    config_dir.mkdir()
-    hass = FakeHass(str(config_dir))
-    return hass, config_dir, tmp
-
-
 def _handlers(hass):
     fa._async_register_services(hass)
     return hass.services.handlers
@@ -175,9 +167,10 @@ def _repair_plan(config_dir, n_actions: int) -> str:
 
 
 class RepairPlanObservabilityTest(unittest.TestCase):
-    def _run(self, delete_ok, call_data, keep):
-        hass, config_dir, tmp = _make()
-        keep.append(tmp)
+    def _run(self, delete_ok, call_data):
+        config_dir = Path(self.enterContext(tempfile.TemporaryDirectory())) / "config"
+        config_dir.mkdir()
+        hass = FakeHass(str(config_dir))
         client = FakeClient(hass, delete_ok=delete_ok)
         hass.data[fa.DOMAIN][fa.DATA_CLIENT] = client
         plan_path = _repair_plan(config_dir, n_actions=len(delete_ok))
@@ -186,8 +179,7 @@ class RepairPlanObservabilityTest(unittest.TestCase):
         return hass, client, lambda: asyncio.run(handler(call))
 
     def test_total_failure_raises_and_logs(self):
-        keep: list = []
-        hass, client, run = self._run([False], {"execute": True, "confirm": True}, keep)
+        hass, client, run = self._run([False], {"execute": True, "confirm": True})
         with self.assertLogs(LOGGER_NAME, level="ERROR") as cm:
             with self.assertRaises(HAError):
                 run()
@@ -198,24 +190,21 @@ class RepairPlanObservabilityTest(unittest.TestCase):
             self.assertNotIn(leak, joined, f"log leaked sensitive fragment: {leak!r}")
 
     def test_partial_failure_does_not_raise(self):
-        keep: list = []
-        hass, client, run = self._run([True, False], {"execute": True, "confirm": True}, keep)
+        hass, client, run = self._run([True, False], {"execute": True, "confirm": True})
         run()  # must not raise: one action applied, one failed
         report = hass.data[fa.DOMAIN]["last_apply_repair_plan"]
         self.assertEqual(report["counts"]["applied"], 1)
         self.assertEqual(report["counts"]["failed"], 1)
 
     def test_full_success_does_not_raise(self):
-        keep: list = []
-        hass, client, run = self._run([True], {"execute": True, "confirm": True}, keep)
+        hass, client, run = self._run([True], {"execute": True, "confirm": True})
         run()
         report = hass.data[fa.DOMAIN]["last_apply_repair_plan"]
         self.assertEqual(report["counts"]["applied"], 1)
         self.assertEqual(report["counts"]["failed"], 0)
 
     def test_dry_run_does_not_raise(self):
-        keep: list = []
-        hass, client, run = self._run([False], {"execute": False}, keep)
+        hass, client, run = self._run([False], {"execute": False})
         run()  # dry-run never executes, so never raises
         report = hass.data[fa.DOMAIN]["last_apply_repair_plan"]
         self.assertEqual(report["counts"]["applied"], 0)

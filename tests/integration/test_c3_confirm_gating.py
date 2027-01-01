@@ -208,6 +208,7 @@ class RepairPlanConfirmTest(unittest.TestCase):
 
     def test_execute_without_confirm_does_not_delete(self):
         hass, client, config_dir, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         plan_path = self._plan(config_dir)
         handler = _handlers(hass)[fa.SERVICE_APPLY_REPAIR_PLAN]
         with self.assertRaises(HAError):
@@ -216,6 +217,7 @@ class RepairPlanConfirmTest(unittest.TestCase):
 
     def test_execute_with_confirm_deletes(self):
         hass, client, config_dir, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         plan_path = self._plan(config_dir)
         handler = _handlers(hass)[fa.SERVICE_APPLY_REPAIR_PLAN]
         asyncio.run(handler(FakeCall({"execute": True, "allow_delete": True, "confirm": True, "plan_path": plan_path})))
@@ -224,6 +226,7 @@ class RepairPlanConfirmTest(unittest.TestCase):
 
     def test_dry_run_does_not_delete(self):
         hass, client, config_dir, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         plan_path = self._plan(config_dir)
         handler = _handlers(hass)[fa.SERVICE_APPLY_REPAIR_PLAN]
         asyncio.run(handler(FakeCall({"execute": False, "allow_delete": True, "plan_path": plan_path})))
@@ -241,6 +244,7 @@ class AutofixPlanConfirmTest(unittest.TestCase):
 
     def test_plan_file_confirm_does_not_authorize(self):
         hass, client, config_dir, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         plan_path = self._plan(config_dir, plan_confirm=True)
         handler = _handlers(hass)[fa.SERVICE_APPLY_AUTOFIX_PLAN]
         with self.assertRaises(HAError):
@@ -249,6 +253,7 @@ class AutofixPlanConfirmTest(unittest.TestCase):
 
     def test_execute_with_caller_confirm_deletes(self):
         hass, client, config_dir, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         plan_path = self._plan(config_dir, plan_confirm=False)
         handler = _handlers(hass)[fa.SERVICE_APPLY_AUTOFIX_PLAN]
         asyncio.run(handler(FakeCall({"execute": True, "allow_delete_groups": True, "confirm": True, "plan_path": plan_path})))
@@ -257,6 +262,7 @@ class AutofixPlanConfirmTest(unittest.TestCase):
 
     def test_dry_run_does_not_delete(self):
         hass, client, config_dir, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         plan_path = self._plan(config_dir, plan_confirm=True)
         handler = _handlers(hass)[fa.SERVICE_APPLY_AUTOFIX_PLAN]
         asyncio.run(handler(FakeCall({"execute": False, "allow_delete_groups": True, "plan_path": plan_path})))
@@ -288,6 +294,7 @@ class SyncRoomsConfirmTest(unittest.TestCase):
 
     def test_execute_without_confirm_no_mutation(self):
         hass, client, config_dir, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         self._setup_inventory(hass, client)
         handler = _handlers(hass)[fa.SERVICE_SYNC_ROOMS_FROM_HA_AREAS]
         with self.assertRaises(HAError):
@@ -297,6 +304,7 @@ class SyncRoomsConfirmTest(unittest.TestCase):
 
     def test_max_actions_bounds_mutations(self):
         hass, client, config_dir, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         self._setup_inventory(hass, client)
         handler = _handlers(hass)[fa.SERVICE_SYNC_ROOMS_FROM_HA_AREAS]
         asyncio.run(handler(FakeCall({"execute": True, "confirm": True, "max_actions": 1})))
@@ -304,6 +312,7 @@ class SyncRoomsConfirmTest(unittest.TestCase):
 
     def test_dry_run_plans_but_no_mutation(self):
         hass, client, config_dir, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         self._setup_inventory(hass, client)
         handler = _handlers(hass)[fa.SERVICE_SYNC_ROOMS_FROM_HA_AREAS]
         asyncio.run(handler(FakeCall({"execute": False})))

@@ -73,6 +73,7 @@ class S6AHandlerTest(unittest.TestCase):
 
     def test_registration_partials_and_count(self) -> None:
         hass, _c, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         h = _register(hass)
         self.assertEqual(len(h), 60)
         for name, (fn, ctxtype) in BIND.items():
@@ -84,6 +85,7 @@ class S6AHandlerTest(unittest.TestCase):
 
     def test_validate_semantic_policy_success_no_mutation(self) -> None:
         hass, _c, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         client = WrClient(hass)
         hass.data[fa.DOMAIN][fa.DATA_CLIENT] = client
         asyncio.run(_register(hass)[fa.SERVICE_VALIDATE_SEMANTIC_POLICY](FakeCall({})))
@@ -95,6 +97,7 @@ class S6AHandlerTest(unittest.TestCase):
 
     def test_master_feature_wizard_failure_preserves_haerror(self) -> None:
         hass, _c, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         hass.data[fa.DOMAIN][fa.DATA_CLIENT] = WrClient(hass)
         h = _register(hass)[fa.SERVICE_BUILD_MASTER_FEATURE_WIZARD]
         with self.assertRaises(fa.HomeAssistantError):

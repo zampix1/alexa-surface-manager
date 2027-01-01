@@ -206,12 +206,39 @@ class AlexaSurfaceManagerStaticContractTest(unittest.TestCase):
         self.assertIn("init", strings["options"]["step"])
         self.assertIn("invalid_room_name_map", strings["config"]["error"])
 
-    def test_english_translation_mirrors_strings(self) -> None:
-        # HA renders custom-integration dialogs from translations/en.json; a
-        # missing or drifted en.json shows raw translation keys in the UI.
-        strings = yaml.safe_load((ROOT / "strings.json").read_text(encoding="utf-8"))
-        english = yaml.safe_load((ROOT / "translations" / "en.json").read_text(encoding="utf-8"))
-        self.assertEqual(strings, english)
+    def test_translations_ship_resolved_dialog_text(self) -> None:
+        # Hassfest expects shared keys in strings.json. HA loads the custom
+        # integration's language files directly, so they need resolved text.
+        def flatten(tree, prefix=""):
+            for key, value in tree.items():
+                path = prefix + key
+                if isinstance(value, dict):
+                    yield from flatten(value, path + "::")
+                else:
+                    yield path, value
+
+        def read(path):
+            return dict(flatten(json.loads(path.read_text(encoding="utf-8"))))
+
+        source = read(ROOT / "strings.json")
+        prefix = "[%key:component::alexa_surface_manager::"
+        shared = {
+            key: text[len(prefix):-2]
+            for key, text in source.items()
+            if text.startswith(prefix) and text.endswith("%]")
+        }
+        for language in ("en", "it"):
+            with self.subTest(language=language):
+                labels = read(ROOT / "translations" / f"{language}.json")
+                self.assertEqual(labels.keys(), source.keys())
+                for key, label in labels.items():
+                    self.assertTrue(label.strip(), key)
+                    self.assertNotIn("[%key:", label, key)
+                    target = shared.get(key, key)
+                    if language == "en":
+                        self.assertEqual(label, source[target], key)
+                    if key in shared:
+                        self.assertEqual(label, labels[target], key)
 
     def test_panel_does_not_accept_execute_from_user_payload(self) -> None:
         module = ast.parse((ROOT / "panel.py").read_text(encoding="utf-8"))

@@ -66,6 +66,7 @@ class S5BNativeHandlerTest(unittest.TestCase):
 
     def test_registration_binds_partials_with_context(self) -> None:
         hass, _c, _cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         handlers = _register(hass)
         self.assertEqual(len(handlers), 60)
         for name, fn in NATIVE_SERVICES:
@@ -77,6 +78,7 @@ class S5BNativeHandlerTest(unittest.TestCase):
 
     def test_discovery_preview_output_preserved_no_mutation(self) -> None:
         hass, _c, cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         client = NativeClient(hass)
         hass.data[fa.DOMAIN][fa.DATA_CLIENT] = client
         hass.states = types.SimpleNamespace(get=lambda *a, **k: None, async_all=lambda *a, **k: [])
@@ -94,6 +96,7 @@ class S5BNativeHandlerTest(unittest.TestCase):
 
     def test_readiness_failure_preserves_error(self) -> None:
         hass, _c, cfg, keep = _make()
+        self.addCleanup(keep["_tmp"].cleanup)
         client = NativeClient(hass)
         hass.data[fa.DOMAIN][fa.DATA_CLIENT] = client
         handler = _register(hass)[fa.SERVICE_BUILD_NATIVE_READINESS_REPORT]
