@@ -1,53 +1,51 @@
 """AlexaSurfaceManager panel styles."""
 
 PANEL_CSS = """    :root {
-      color-scheme: light dark;
-      --bg: #101010;
-      --panel: #1b1b1b;
-      --panel-2: #242424;
-      --line: #3a3a3a;
-      --text: #f1f1f1;
-      --muted: #a8a8a8;
-      --accent: #16c7b7;
-      --warn: #f0b429;
-      --bad: #ff6b6b;
-      --ok: #7bd88f;
+      color-scheme: dark;
+      --bg: #0e1821;
+      --panel: #162430;
+      --panel-2: #203443;
+      --line: #354c5c;
+      --field: #7993a5;
+      --text: #f1f6fc;
+      --muted: #b6c8d6;
+      --accent: #60e2cf;
+      --accent-soft: #173a40;
+      --on-accent: #092824;
+      --warn: #ffca78;
+      --bad: #ff9a9f;
+      --on-bad: #3e0a14;
+      --ok: #80e6a8;
     }
-    /* Light theme: system preference + explicit HA data-theme override. */
-    @media (prefers-color-scheme: light) {
-      :root {
-        --bg: #f5f6f7;
-        --panel: #ffffff;
-        --panel-2: #eceef0;
-        --line: #d3d7dc;
-        --text: #16191d;
-        --muted: #5c636b;
-        --accent: #0f766e;
-        --warn: #a15c00;
-        --bad: #b42318;
-        --ok: #1a7f37;
-      }
-    }
-    :root[data-theme="light"] {
-      --bg: #f5f6f7; --panel: #ffffff; --panel-2: #eceef0; --line: #d3d7dc;
-      --text: #16191d; --muted: #5c636b; --accent: #0f766e;
-      --warn: #a15c00; --bad: #b42318; --ok: #1a7f37;
-    }
-    :root[data-theme="dark"] {
-      --bg: #101010; --panel: #1b1b1b; --panel-2: #242424; --line: #3a3a3a;
-      --text: #f1f1f1; --muted: #a8a8a8; --accent: #16c7b7;
-      --warn: #f0b429; --bad: #ff6b6b; --ok: #7bd88f;
+    /* A profile setting outranks the OS, including on native form controls. */
+    :root[data-theme="light"], :root:not([data-theme])[data-system-light] {
+      color-scheme: light;
+      --bg: #f3f6fa;
+      --panel: #ffffff;
+      --panel-2: #eaf0f6;
+      --line: #ccd9e3;
+      --field: #718392;
+      --text: #142b40;
+      --muted: #495f71;
+      --accent: #006a62;
+      --accent-soft: #dff4ef;
+      --on-accent: #ffffff;
+      --warn: #8a4800;
+      --bad: #b22435;
+      --on-bad: #ffffff;
+      --ok: #156737;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       background: var(--bg);
       color: var(--text);
+      accent-color: var(--accent);
       font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     header {
       position: static;
-      background: var(--bg);
+      background: var(--panel);
       border-bottom: 1px solid var(--line);
       padding: 14px 18px;
     }
@@ -62,10 +60,17 @@ PANEL_CSS = """    :root {
       font: inherit;
     }
     button { cursor: pointer; }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: #0f766e; border-color: #0f766e; color: #fff; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); font-weight: 650;
+    }
+    button.primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--accent) 84%, var(--text));
+    }
     button.danger { border-color: var(--bad); color: var(--bad); }
-    button.danger:hover { background: var(--bad); color: #fff; border-color: var(--bad); }
+    button.danger:hover:not(:disabled), #queue-execute-confirm { background: var(--bad); color: var(--on-bad); border-color: var(--bad); }
+    #queue-execute-confirm { font-weight: 650; }
+    input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
     a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible,
     [tabindex]:focus-visible {
       outline: 2px solid var(--accent);
@@ -106,7 +111,7 @@ PANEL_CSS = """    :root {
     .risk-badge { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .03em; padding: 3px 9px; border-radius: 6px; text-transform: uppercase; }
     .risk-ro, .overview-badge.ok { background: var(--panel); color: var(--ok); }
     .risk-dry, .overview-badge.attenzione { background: var(--panel); color: var(--warn); }
-    .risk-mut { background: #3a2410; color: #ffb27a; }
+    .risk-mut { background: var(--panel-2); color: var(--warn); }
     .risk-del, .overview-badge.critico { background: var(--panel); color: var(--bad); }
     .safe-apply-guide { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 16px; margin: 0 0 18px; }
     .safe-apply-guide h2 { margin: 0 0 4px; font-size: 16px; }
@@ -115,7 +120,7 @@ PANEL_CSS = """    :root {
     .guide-step { border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
     .guide-step p { margin: 0; color: var(--muted); font-size: 12px; flex: 1; }
     .guide-step .gnum { color: var(--accent); font-weight: 700; font-size: 13px; }
-    .guide-step.guide-exec { border-color: #7f1d1d; }
+    .guide-step.guide-exec { border-color: var(--bad); }
     .guide-step button { align-self: flex-start; }
     .hash-block { font-family: ui-monospace, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 11px; user-select: all; word-break: break-all; }
     .muted-note { color: var(--muted); font-size: 11px; }
@@ -293,7 +298,7 @@ PANEL_CSS = """    :root {
       border-radius: 8px;
       background: var(--panel);
     }
-    .priority-item[open] { border-color: #5b5b5b; }
+    .priority-item[open] { border-color: var(--field); }
     .priority-item > summary {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
@@ -511,9 +516,9 @@ PANEL_CSS = """    :root {
     tr:last-child td { border-bottom: 0; }
     code { color: var(--accent); word-break: break-word; }
     .tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 2px 7px; color: var(--muted); }
-    .tag.ok { color: var(--ok); border-color: #275b35; }
-    .tag.warn { color: var(--warn); border-color: #6b4e16; }
-    .tag.bad { color: var(--bad); border-color: #6b2525; }
+    .tag.ok { color: var(--ok); border-color: currentColor; }
+    .tag.warn { color: var(--warn); border-color: currentColor; }
+    .tag.bad { color: var(--bad); border-color: currentColor; }
     .muted { color: var(--muted); }
     .file { color: var(--muted); margin: 8px 0 0; word-break: break-all; }
     input[type="text"], textarea {
@@ -854,11 +859,11 @@ PANEL_CSS = """    :root {
     .overview-hero.critico { border-left-color: var(--bad); }
     .overview-hero.stale { border-left-color: var(--muted); }
     .overview-badge { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .05em; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }
-    .overview-badge, .risk-badge { border: 1px solid currentColor; }
+    .overview-badge, .risk-badge { border: 1px solid currentColor; background: color-mix(in srgb, currentColor 7%, var(--panel)); }
     .overview-badge.stale { background: var(--panel-2); color: var(--muted); }
     .overview-title { margin: 4px 0 6px; font-size: 22px; }
     .overview-sentence { margin: 0 0 10px; color: var(--text); font-size: 15px; line-height: 1.45; }
-    .overview-meta { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+    .overview-meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
     .overview-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .link-button { border: none; background: none; color: var(--accent); font: inherit; font-size: 14px; cursor: pointer; padding: 6px 2px; }
     .link-button:hover { text-decoration: underline; }
@@ -1084,11 +1089,12 @@ PANEL_CSS = """    :root {
     /* Home Assistant light and dark palette, one reading path and a shared comparison grid. */
     #home-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
     #guided-start, #device-card { overflow-wrap: anywhere; min-width: 0; scroll-margin-top: 68px; }
-    #guided-start { display: grid; gap: 13px 22px; background: var(--panel); padding: 22px;
+    #guided-start { display: grid; gap: 10px 22px; background: var(--panel); padding: 20px 22px;
       border: 1px solid var(--line); border-radius: 12px; }
+    #guided-start.home-ready { background: linear-gradient(110deg, var(--accent-soft), var(--panel) 70%); }
     #guided-start.home-ready { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
     #guided-start > p, #guided-start > details { grid-column: 1 / -1; margin: 0; }
-    #guided-start h2, #device-card h2 { font-size: 22px; margin: 0; line-height: 1.25; }
+    #guided-start h2, #device-card h2 { font-size: clamp(20px, 2vw, 25px); margin: 0; line-height: 1.25; letter-spacing: -.02em; }
     #device-card h2 { margin-top: 16px; }
     #guided-start p, #device-card p { margin: 5px 0; max-width: 75ch; }
     .start-track { display: flex; grid-column: 1 / -1; padding: 0; list-style: none; gap: 16px; margin: 0 0 6px; counter-reset: step; }
@@ -1102,8 +1108,17 @@ PANEL_CSS = """    :root {
     .home-actions button, .home-actions a, #device-back { min-height: 40px; }
     .home-actions a { display: inline-flex; align-items: center; color: var(--accent); font-weight: 600; margin-right: 6px; }
     #device-browser .device-tools { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 8px 18px; margin-top: 8px; }
-    #device-browser .device-tools label:first-child { grid-column: 1 / -1; font-weight: 650; font-size: 16px; }
+    #device-browser .device-tools > label:first-child { grid-column: 1 / -1; font-weight: 650; font-size: 16px; }
     #device-browser .guided-search { width: 100%; }
+    #guided-search, #tool-search, #room-studio select, #workspace-filters select {
+      border-color: var(--field); border-radius: 8px; background-color: var(--panel);
+    }
+    #guided-search, #tool-search {
+      min-height: 44px; padding-inline-start: 39px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23758996' stroke-width='2'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-size: 19px; background-position: 12px center;
+    }
+    #device-clear-filters:disabled { opacity: 1; color: var(--muted); }
     #device-browser .device-filter { display: flex; gap: 6px; align-items: center; cursor: pointer; min-height: 40px; }
     #device-browser .device-filter input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
     #workspace-filters { grid-column: 1 / -1; grid-row: 3; }
@@ -1152,9 +1167,38 @@ PANEL_CSS = """    :root {
     }
     .workspace-title { justify-content:space-between; margin-bottom:8px; }
     .workspace-title h1, .workspace-links h2 { margin:0; }
-    #workspace-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; max-width:860px; }
-    #workspace-nav button { padding:9px 3px; border:0; border-bottom:3px solid transparent; background:transparent; min-width:0; font-weight:600; }
-    #workspace-nav button[aria-current] { border-color:var(--accent); color:var(--accent); background:var(--panel-2); }
+    /* The HA sidebar already displays the application name above the frame. */
+    :root[data-sidebar] body:not([data-starting]) .workspace-title h1 {
+      position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+    }
+    #workspace-nav { display:grid; grid-template-columns:repeat(5,auto); gap:4px; max-width:760px; }
+    #workspace-nav button {
+      display:flex; align-items:center; justify-content:center; gap:7px; color:var(--muted);
+      padding:10px 7px; border:0; border-radius:8px; background:transparent; min-width:0; min-height:44px; font-weight:600;
+    }
+    #workspace-nav svg { width:19px; height:19px; flex:none; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linejoin:round; stroke-linecap:round; }
+    #workspace-nav button:hover { color:var(--text); background:var(--panel-2); }
+    #workspace-nav button[aria-current] { color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 -3px currentColor; }
+    @media (min-width: 961px) {
+      :root[data-sidebar] body[data-space]:not([data-space=""]) header {
+        display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 12px; align-items:center;
+        padding:10px max(18px, (100% - 1180px)/2);
+      }
+      :root[data-sidebar] #workspace-nav { grid-row:1; grid-column:1; }
+      :root[data-sidebar] .workspace-title { grid-row:1; grid-column:2; justify-content:flex-end; margin-bottom:0; }
+      header > :is(#attention-banner,#status) { grid-column:1 / -1; }
+    }
+    body[data-space]:not([data-space=""]) main { max-width:1216px; margin-inline:auto; }
+    #room-studio > h2, #activity-studio h2, #workspace-device-tools h2 { font-size:20px; margin-top:0; }
+    #room-studio .studio-controls { padding:16px; border:1px solid var(--line); background:var(--panel); border-radius:12px; }
+    #room-studio .studio-controls label { font-weight:600; }
+    #room-studio .studio-controls select { font-weight:400; }
+    #room-studio .studio-line strong { font-size:15px; }
+    .workspace-links button, .overview-hero-actions button { min-height:40px; }
+    @media (max-width: 960px) {
+      :root[data-sidebar] .workspace-title { justify-content:flex-end; margin:0 12px; }
+      #workspace-toggle { min-height:36px; }
+    }
     body[data-space]:not([data-space=""]) .section-nav,
     body[data-space="home"] #guided-start[data-first="true"] ~ :is(.path-help,.evidence-help,.overview-count-details),
     body[data-space="home"] #device-browser:not([data-searching]) #guided-devices,
@@ -1185,10 +1229,22 @@ PANEL_CSS = """    :root {
       .workspace-title { gap:3px; margin:10px 12px 4px; }
       .workspace-title h1 { font-size:16px; margin:0; }
       #workspace-toggle { padding:8px 0; font-size:13px; }
-      #workspace-nav { grid-template-columns:repeat(5,auto); gap:0; position:sticky; top:0; background:var(--bg); z-index:12; }
-      #workspace-nav button { font-size:clamp(12px,3.5vw,14px); padding:10px 0; min-height:44px; }
+      #workspace-nav { gap:0; position:sticky; top:0; background:var(--panel); z-index:12; border-block:1px solid var(--line); }
+      #workspace-nav button { flex-direction:column; gap:3px; border-radius:0; font-size:clamp(12px,3.5vw,14px); padding:8px 0; }
+      #room-studio .studio-controls { padding:12px; }
       .workspace-filters label { flex:1 0 100%; }
       .workspace-links h2 { width:100%; }
+    }
+    @media (max-width: 760px), (pointer: coarse) {
+      body :is(input:not([type=checkbox],[type=radio]),select,textarea) { font-size:16px; min-width:0; max-width:100%; }
+      #guided-search, #tool-search, #room-studio select, #workspace-filters select { font-size:16px; }
+      .workspace-links button, .overview-hero-actions button, .home-actions a { min-height:44px; }
+    }
+    @media (max-width: 480px) {
+      #guided-start .home-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      #guided-start .home-actions > :is(.primary, a, :only-child, :nth-last-child(1):nth-child(2)) { grid-column:1/-1; }
+      #guided-start .home-actions button { padding-inline:5px; white-space:normal; }
+      #guided-start .home-actions a { justify-content:center; }
     }
 
     #room-studio { min-width:0; overflow-wrap:anywhere; }
@@ -1306,8 +1362,6 @@ PANEL_CSS = """    :root {
     #queue-excluded {color:var(--muted);font-size:13px}
     .execute-dialog {width:min(550px,calc(100vw - 28px));padding:clamp(16px,3vw,24px);max-height:90dvh}
     .execute-dialog h2 {font-size:20px;line-height:1.3}
-    #queue-execute-confirm {background:#0f766e;color:white;border:1px solid #0f766e}
-    #queue-execute-confirm:hover {background:#115e59}
     #device-find {margin:0 0 8px;padding-inline:0}
     #queue-resume {margin-inline-start:auto;border-color:var(--accent)}
     #group-rename-review {margin:12px 0;padding:14px;background:var(--panel-2);border-inline-start:3px solid var(--accent)}

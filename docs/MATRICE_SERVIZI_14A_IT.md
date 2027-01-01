@@ -1,5 +1,13 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–26
 
+## Fase 26S · Candidata 0.2.0
+
+Restano **60 servizi e 253 campi**. Le [prove locali](AI_HANDOFF.md#phase-26s--020)
+coprono anche il primo piano di correzione fisica e la pulizia dopo un
+errore di avvio. Il pannello evita una seconda richiesta durante l’analisi
+e segnala quando i report appartengono alla sessione precedente. Le prove
+Marketplace della [26R](AI_HANDOFF.md#phase-26r--marketplace) riguardano la beta.
+
 ## Fase 26 · Pre-release 0.2.0-beta.1
 
 Le prove fino alla 25E descrivono le versioni precedenti. In particolare,

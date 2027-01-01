@@ -1,8 +1,8 @@
 # Usare Alexa Surface Manager
 
-**[0.2.0-beta.1 · Beta pubblica](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).** Se hai installato
+**[0.2.0 · Candidata al rilascio](RELEASE_NOTES_0.2.0.md).** Se hai installato
 la [versione 0.1.0](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/docs/USO_QUOTIDIANO_IT.md),
-segui la guida di quella versione. Per passare alla beta leggi prima
+segui la guida di quella versione. Per passare alla 0.2.0 leggi prima
 [installazione e aggiornamento](MANUALE_UTENTE_IT.md#2-installazione-e-aggiornamento).
 
 | Che cosa vuoi fare? | Da dove partire |
@@ -20,6 +20,12 @@ segui la guida di quella versione. Per passare alla beta leggi prima
 Accedi come amministratore di Home Assistant (HA) e apri **Alexa Surface
 Manager** (ASM) dalla barra laterale. Se usavi un preferito alla pagina
 HTML interna, sostituiscilo con l’indirizzo del pannello aperto da HA.
+
+Il pannello segue il tema chiaro o scuro di HA e, se manca la preferenza,
+quello del dispositivo. In **Casa**, se leggi «Analisi della sessione
+precedente», scegli **Leggi dispositivi e stanze** prima di usare i dati.
+«Solo da esaminare» comprende anche possibili omonimi. Il conteggio può
+quindi superare il numero di differenze tra stanze e aree.
 
 ### Se vedi «Controlla il collegamento ad Alexa»
 

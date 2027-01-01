@@ -1,12 +1,19 @@
 # Installation contract
 
-The [0.2.0-beta.1 pre-release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1)
-links Amazon directly from ASM. Sections 1–4 and 6–7 describe the beta
-unless a release is named. See [migration from 0.1.0](../MIGRATION.md#upgrading-from-010)
-before upgrading. The earlier live checks below do not validate the new
-sign-in, the revised light controller or manual YAML editing.
+Sections 1–4 and 6–7 describe the **0.2.0 candidate** unless a version
+is named. Publication and Marketplace tests of the stable package are
+pending. Read the [release notes](RELEASE_NOTES_0.2.0.md) and follow
+the [migration guide](../MIGRATION.md) for your starting version.
 
-### Candidate sidebar check
+### Published 0.2.0-beta.1
+
+The [Marketplace checks](AI_HANDOFF.md#phase-26r--marketplace) on HA OS
+18.4 and Core 2026.12.2 covered a fresh [beta installation](../README.md#beta-installation)
+without Alexa Media Player (AMP) and an upgrade from 0.1.0. In a separate
+test, upgrading a linked development build to the beta preserved its ASM
+registration.
+
+### Earlier sidebar check
 
 On HA OS with Core 2026.12.2, an administrator opened the sidebar after
 a Core restart, checked an existing ASM Amazon registration and read a
@@ -16,10 +23,8 @@ can be missing locally and still be valid in Alexa. See the
 [panel checks](VERIFICA_PANNELLO_IT.md#fase-26n--pannello-su-home-assistant-os)
 for the scope of the preview and access tests.
 
-For the changes that require user action, see the
-[release notes](RELEASE_NOTES_0.2.0-beta.1.md). The
-[illustrated manual](MANUALE_UTENTE_IT.md) shows the beta panel
-using synthetic data.
+The [illustrated manual](MANUALE_UTENTE_IT.md) shows the 0.2.0 candidate
+with synthetic data.
 
 ### Published 0.1.0
 
@@ -53,25 +58,26 @@ See the [domain decision](DOMAIN_MIGRATION_DECISION.md) for upgrade context.
 
 | Requirement | Why | Failure behavior if missing |
 |---|---|---|
-| Home Assistant with config-entry and custom-panel support. The published release was tested on HAOS 18.4 and Core 2026.12.2. The minimum supported version remains unknown. | Uses `async_forward_entry_setups`, config entries, HTTP views, sidebar panels. | Old HA cores fail at setup with an HA import/attribute error. Not supported. |
+| Home Assistant with config-entry and custom-panel support. The minimum supported version remains unknown. | Uses `async_forward_entry_setups`, config entries, HTTP views, sidebar panels. | Old HA cores fail at setup with an HA import/attribute error. Not supported. |
 | `alexapy>=1.40.0,<1.43.0` | Core installs the dependency declared by ASM. AMP is optional and uses its own sign-in. | A conflicting requirement can prevent startup. Check [AMP compatibility](../MIGRATION.md#upgrading-from-010) before updating. |
 | **Amazon sign-in for cloud actions** | ASM uses its own registration for one account. | Local setup and saved reports remain available. Link through ASM before querying or changing Alexa. |
 | **Administrator HA account** | Adding the config entry (HA core), sidebar visibility, data and action endpoints require an administrator. The sidebar loads static HTML and a JavaScript module without authentication. Only the sidebar supplies the current HA request method. User service calls require an active administrator. HA internal calls with a context and no user ID remain possible. Review a dry run before applying changes. | The sidebar is hidden for standard users. Protected data and actions reject anonymous and non-admin requests (`test_panel_admin_gate`). |
 
 ## 2. Installation
 
-Use a separate Home Assistant instance when testing this beta.
-
-1. Back up your configuration. For a manual installation, [download and
-   verify the beta ZIP](../README.md#beta-installation). Copy the complete
-   `custom_components/alexa_surface_manager/` directory from the ZIP into
-   `<config>/custom_components/`. Restart Home Assistant.
-2. Select **Settings → Devices & services → Add integration → Alexa Surface
-   Manager**. Only one entry is supported. If an entry already exists,
-   keep it and use **Reconfigure**.
-3. At first setup, choose **Local only** to review saved reports. For
-   Alexa access, select the Amazon site for your account and open the
-   sign-in link in a new tab. Enter passwords and codes only on Amazon.
+1. Back up your configuration, reports and policies. Once 0.2.0 is
+   published, use [Marketplace](#marketplace) or the
+   [manual ZIP procedure](../README.md#installing-020). Restart HA and
+   verify the running version.
+2. For a new installation, select **Settings → Devices & services →
+   Add integration → Alexa Surface Manager**. Only one entry is supported.
+   For an [upgrade](../MIGRATION.md#start-020), keep the existing entry.
+   A 0.1.0 entry starts in local mode. If the beta was linked, skip to
+   step 5 and check the household before considering a new sign-in.
+3. For local use, select **Local only** at setup and skip to step 5.
+   To link Amazon on an existing entry, choose **Reconfigure**. Select the
+   Amazon site for your account and open the sign-in link in a new tab.
+   Enter passwords and codes only on Amazon.
    For an Italian Alexa account, select **amazon.it**. The browser sign-in
    and return address use **www.amazon.com** in Italian. The Alexa catalog
    stays on **amazon.it**. Keep the same marketplace and account on renewal.
@@ -84,8 +90,8 @@ Use a separate Home Assistant instance when testing this beta.
    an intermediate step. Never share the address in a chat or screenshot.
    After a failed attempt or ten-minute timeout, use the new link in ASM.
 5. Under **Configure → Advanced**, review your report folder and room
-   mappings. Test `check_alexa_session`, then `refresh_inventory`. Confirm
-   that the devices belong to the intended household before making changes.
+   mappings. If linked, run `check_alexa_session`, then `refresh_inventory`.
+   Confirm the devices belong to the intended household before making changes.
 
 Local setup registers the panel, HTTP views, 60 services and two diagnostic
 platforms. Signing in registers ASM as a device with Amazon. Initial setup
@@ -108,22 +114,19 @@ write to the same directory. Use one method for future updates.
    the [Home Assistant device flow](https://www.home-assistant.io/integrations/marketplace/#connecting-github).
    Paste `https://github.com/zampix1/alexa-surface-manager`.
    The detected category should be **Integration**.
-2. Choose a version for **Alexa Surface Manager**.
-   - **Regular release** — Keep **Pre-releases included** off.
-     Version `0.1.0` requires AMP.
-   - **Fresh beta installation** — Enable **Pre-releases included** and
-     select `0.2.0-beta.1` explicitly. Use **Menu → Install another version**
-     if needed. In the [Core 2026.12.2 test](AI_HANDOFF.md#phase-26r--marketplace),
-     an install request without a version downloaded `0.1.0` even though
-     the repository offered the beta. AMP is optional for the beta.
-   - **Upgrade from 0.1.0** — Review the [migration guide](../MIGRATION.md#upgrading-from-010).
-     Enable **Pre-releases included** and open **Settings → Updates**.
-     Confirm the target is `0.2.0-beta.1`.
+2. After publication, turn **Pre-releases included** off for ASM. Select
+   `0.2.0` for a new installation. Use **Menu → Install another version**
+   if needed. For an upgrade from `0.1.0` or `0.2.0-beta.1`, open
+   **Settings → Updates**. Proceed only if the target is `0.2.0`.
 3. Restart Home Assistant. Marketplace can show the new version while
    Core still runs the previous one. Check the version after restart.
-4. Add ASM only for a new installation. An upgraded 0.1.0 entry starts
-   in local mode. To use Alexa, choose **Reconfigure** on that entry,
-   link Amazon and refresh the inventory in **Casa**.
+4. Continue from [installation step 2](#2-installation). Add ASM only
+   for a new installation.
+
+For earlier versions, see [0.1.0 with AMP](../README.md#marketplace-hacs)
+or [0.2.0-beta.1](../README.md#beta-installation). In the
+[beta test](AI_HANDOFF.md#phase-26r--marketplace), a fresh install without
+an explicit version downloaded 0.1.0 despite the beta offer.
 
 If the update is missing, check the published versions and refresh the
 existing repository's information. Search for **Alexa Surface Manager**
@@ -219,12 +222,12 @@ component directory. Check Home Assistant's dependency errors, especially
 incompatible library versions when AMP is also installed. Do not copy
 another integration's packages, credentials or session files.
 
-**B. Local use or expired sign-in.** In **Settings → Devices & services**,
-open **Alexa Surface Manager → Reconfigure**. Sign in to the intended
-Amazon account and run `check_alexa_session` again. Renewing a session
-in AMP does not authorize the beta. An existing account
-selector or a successful sign-in on an earlier version does not transfer
-authorization. Keep the return URL and any logs containing it private.
+**B. Local use or expired sign-in.** To link Amazon or renew an expired
+registration, open **Settings → Devices & services → Alexa Surface Manager →
+Reconfigure**. For renewal, use the same Amazon site and account.
+Sign in and run `check_alexa_session` again. AMP sign-in and the old
+0.1.0 account selector cannot authorize ASM. Keep the return URL and
+any logs containing it private.
 
 **C. After linking.** Use one account. Check the session status in the
 panel and request a fresh inventory. Old reports can still refer to a

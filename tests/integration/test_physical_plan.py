@@ -1,10 +1,13 @@
 """Explicit physical plans cannot acquire writes through default repair calls."""
 from datetime import datetime, timedelta, timezone
 import importlib
+import subprocess
+import sys
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 
+from asm_test_paths import TEST_DIR
 from test_c3_confirm_gating import fa, FakeCall, _make, _handlers, _write_plan
 from test_mutation_selectors import complete
 
@@ -12,6 +15,20 @@ p = importlib.import_module("alexa_surface_manager.physical_plan")
 
 
 class PhysicalPlanTest(unittest.TestCase):
+    def test_physical_helpers_load_before_the_first_service_call(self):
+        # A previous test may have imported the helpers. In a clean process,
+        # loading ASM must make both repair handlers ready without disk imports.
+        result = subprocess.run(
+            [sys.executable, "-B", "-c", """
+import sys
+from test_c3_confirm_gating import fa
+for module in ("physical_plan", "physical_ha", "physical_mapping"):
+    assert f"{fa.__name__}.{module}" in sys.modules, module
+"""],
+            cwd=TEST_DIR, capture_output=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def make(self):
         calls = []
         async def create(name, *, execute):

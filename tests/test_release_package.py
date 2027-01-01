@@ -40,7 +40,7 @@ EXPECTED_SERVICE_COUNT = 60
 
 # Target release. manifest.json is the single
 # authoritative version source; everything else must agree with it.
-INTENDED_VERSION = "0.2.0-beta.1"
+INTENDED_VERSION = "0.2.0"
 
 # R2-B1: the pre-rename integration domain. Only its profanity prefix is
 # scanned for, so every case/separator variant is caught in one pass.

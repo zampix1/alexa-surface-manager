@@ -9,14 +9,15 @@ ASM began on **4 July 2026**. The first public beta followed on **15 December 20
 
 **[Italian quick start](docs/USO_QUOTIDIANO_IT.md)** · [Illustrated manual (PDF)](docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf) · [Service reference (PDF)](docs/pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf) · [Project history](HISTORY.md)
 
-| Which version are you using? | Amazon access | Start here |
-| --- | --- | --- |
-| [0.1.0, published release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0) | Requires Alexa Media Player (AMP). This version can edit user YAML. | [Marketplace](#marketplace-hacs) or [manual ZIP](#published-010-zip) |
-| [0.2.0-beta.1, public pre-release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1) | Sign in directly through ASM or stay local. AMP is optional. You edit HA configuration files yourself. | [Release notes](docs/RELEASE_NOTES_0.2.0-beta.1.md) · [Beta installation](#beta-installation) · [Upgrade checklist](MIGRATION.md#upgrading-from-010) |
+**0.2.0 is a candidate for the next stable release.** It has not been
+published. This page describes the candidate unless a version is specified.
+Panel labels are in Italian.
 
-This page describes the beta unless a version is specified. The
-[0.1.0 documentation](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/README.md)
-matches the stable package. The panel labels below are in Italian.
+| Version | Amazon access | Start here |
+| --- | --- | --- |
+| 0.2.0 candidate | Sign in through ASM or stay local. Alexa Media Player (AMP) is optional. You edit HA configuration files yourself. | [Release notes](docs/RELEASE_NOTES_0.2.0.md) · [Installation](#installing-020) |
+| [0.2.0-beta.1, public pre-release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1) | Uses its own Amazon registration. | [Beta installation](#beta-installation) · [Upgrade from beta](MIGRATION.md#upgrading-from-020-beta1) |
+| [0.1.0, published release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.1.0) | Requires AMP. This version can edit user YAML. | [Marketplace](#marketplace-hacs) · [Manual ZIP](#published-010-zip) · [Upgrade from 0.1.0](MIGRATION.md#upgrading-from-010) |
 
 ## First visit
 
@@ -54,35 +55,37 @@ HA session to ASM. Keep reports outside `www` and treat backups and login
 links as private. Read the [security policy](SECURITY.md) before sharing
 logs or screenshots.
 
-### Beta installation
+### Installing 0.2.0
 
-Test **0.2.0-beta.1** on a separate Home Assistant instance.
-Upgrading from 0.1.0? **Keep the existing entry**
-and follow the [migration guide](MIGRATION.md#upgrading-from-010) first.
+**Wait for publication.** If upgrading, keep the existing ASM entry and
+review the [migration guide](MIGRATION.md) before replacing any files.
 
-1. For a manual install, download the [beta ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0-beta.1/alexa_surface_manager-0.2.0-beta.1.zip)
-   and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0-beta.1/SHA256SUMS.txt).
-   Compare the ZIP's SHA-256 with its entry. Extract the archive and copy
-   the complete `custom_components/alexa_surface_manager/` directory into
-   `<config>/custom_components/`, replacing the previous component folder.
-   For [Marketplace](docs/INSTALLATION_CONTRACT.md#marketplace), add the
-   repository by link once. Enable **Pre-releases included** for ASM.
-   **Select `0.2.0-beta.1` explicitly** for a new installation. An install
-   request without a version can still fetch the stable release.
-   To upgrade from `0.1.0`, confirm the beta in **Settings → Updates**.
-   [Both paths were tested on Core 2026.12.2](docs/AI_HANDOFF.md#phase-26r--marketplace).
-2. Restart Home Assistant. For a new installation, open **Settings → Devices
-   & services → Add integration → Alexa Surface Manager**. Choose **Local only**
-   to work with saved reports, or choose the Amazon site used by your account.
-3. For an existing entry, select **Reconfigure** to link Amazon. Sign in
-   on Amazon using the link in ASM. Enter your password and verification
-   codes only on Amazon.
-4. Check the address bar after sign-in. If the **start** of the address
-   exactly matches the return prefix displayed by ASM, paste the full
-   address into ASM's masked field within ten minutes. A blank page or
-   Amazon's “Page Not Found” can still be the final page. An `/ap/register`
-   page is an intermediate step. Keep all sign-in and return URLs private.
-5. Open ASM from the sidebar and run the [first check](#first-check).
+- In **[Marketplace](docs/INSTALLATION_CONTRACT.md#marketplace)**, add the
+  repository by link if needed. Turn **Pre-releases included** off.
+  Select `0.2.0` for a new installation. For an upgrade, open **Settings →
+  Updates** and proceed only if the target is `0.2.0`.
+- For a **manual installation**, download `alexa_surface_manager-0.2.0.zip`
+  and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/zampix1/alexa-surface-manager/releases).
+  Verify the ZIP's SHA-256 against its entry. Extract and copy the entire
+  `custom_components/alexa_surface_manager/` folder into
+  `<config>/custom_components/`, replacing the previous component folder.
+
+Restart Home Assistant and check the loaded version.
+
+| Starting point | Next step |
+| --- | --- |
+| New installation | Open **Settings → Devices & services → Add integration → Alexa Surface Manager**. Choose **Local only** or select your Amazon site. |
+| 0.2.0-beta.1 | If linked, [check the session and read a fresh catalog](#first-check) to verify the household. Renew only if prompted, with the same Amazon site and account. You can keep using local mode. |
+| 0.1.0 | The existing entry starts in local mode. [Review your policies](MIGRATION.md#reports-and-policies). To use Alexa, choose **Reconfigure** on that entry and link Amazon through ASM. |
+
+### Linking Amazon
+
+Open the link in ASM. Enter passwords and verification codes only on Amazon.
+If the **start** of the final address exactly matches the return prefix
+displayed by ASM, paste the full address into ASM's masked field within
+ten minutes. A blank page or “Page Not Found” can still be the final page.
+An `/ap/register` page is an intermediate step. Keep all sign-in and return
+URLs private. Open the sidebar and run the [first check](#first-check).
 
 For an Italian Alexa account the sign-in page can use `www.amazon.com`
 while the catalog stays on `amazon.it`. See the [installation contract](docs/INSTALLATION_CONTRACT.md#2-installation)
@@ -100,9 +103,21 @@ report directory and room mappings.
 
 </details>
 
+### Beta installation
+
+For **0.2.0-beta.1** on a separate HA instance, enable **Pre-releases
+included** and select `0.2.0-beta.1` explicitly. The [Marketplace tests](docs/AI_HANDOFF.md#phase-26r--marketplace)
+covered this beta and the upgrade from 0.1.0. With no version specified,
+a fresh install fetched 0.1.0.
+
+For manual installation, verify the [beta ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0-beta.1/alexa_surface_manager-0.2.0-beta.1.zip)
+against [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0-beta.1/SHA256SUMS.txt).
+Follow the [tagged instructions](https://github.com/zampix1/alexa-surface-manager/blob/0.2.0-beta.1/README.md#beta-installation)
+and [beta release notes](docs/RELEASE_NOTES_0.2.0-beta.1.md).
+
 ### Marketplace (HACS)
 
-These steps install **published 0.1.0**. Set up and sign in to AMP first.
+These steps apply only to **0.1.0**. Set up and sign in to AMP first.
 The [installation tests](docs/MATRICE_SERVIZI_14A_IT.md#fase-25d) used
 the custom repository on Core 2026.12.2.
 
@@ -110,8 +125,8 @@ the custom repository on Core 2026.12.2.
    `https://github.com/zampix1/alexa-surface-manager`. Connect GitHub if
    prompted and choose **Integration** if asked.
 2. Open **Alexa Surface Manager**. Leave **Pre-releases included** off
-   and check that the offered version is `0.1.0`. If a commit ID is shown,
-   use **Install another version** to select the release tag.
+   and select `0.1.0`. If another version or commit ID is shown,
+   use **Install another version** to select the `0.1.0` tag.
 3. Install and restart Home Assistant. For a new installation, add ASM
    under **Devices & services**. On upgrade, keep the existing entry.
    Follow the [0.1.0 instructions](https://github.com/zampix1/alexa-surface-manager/blob/0.1.0/README.md#installation).
@@ -255,7 +270,7 @@ ones include `sensor.alexa_surface_manager_session_status`,
   and region. Amazon can change these interfaces. Review the terms for
   your account. The minimum HA version is unverified.
 - Publishing HA entities requires a separate Smart Home connection.
-  Discovery can fail. The beta removes targeted adoption through HA.
+  Discovery can fail. ASM 0.2.0 removes targeted adoption through HA.
   Native bridge previews are simulations.
 - A state report can arrive before a bulb responds physically. Check the
   light before retrying. Existing scripts and templates stay in place.

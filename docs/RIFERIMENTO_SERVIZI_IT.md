@@ -1,6 +1,6 @@
 # Riferimento dei servizi — Alexa Surface Manager
 
-> **Versione 0.2.0-beta.1.** Su Core 2026.12.2 abbiamo verificato l’installazione senza Alexa Media Player e l’aggiornamento dalla **0.1.0** con il repository aggiunto tramite link in Marketplace. Prima di aggiornare leggi la [guida alla migrazione](../MIGRATION.md). Per l’installazione manuale scarica `alexa_surface_manager-0.2.0-beta.1.zip` e `SHA256SUMS.txt` dalla [pre-release del 1° gennaio 2027](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).
+> **Versione 0.2.0.** Candidata al rilascio stabile. Attendi la pubblicazione. Le prove Marketplace su Core 2026.12.2 riguardano la **0.2.0-beta.1**. Dalla 0.1.0 o dalla beta segui la [guida alla migrazione](../MIGRATION.md) con le pre-release disattivate. La [pagina prevista per la 0.2.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0) ospiterà `alexa_surface_manager-0.2.0.zip` e `SHA256SUMS.txt`.
 
 > Per iniziare consulta il [manuale utente](MANUALE_UTENTE_IT.md) e i [requisiti di installazione](INSTALLATION_CONTRACT.md). La [matrice dei comandi](MATRICE_COMANDI_IT.md) indica dove trovare ogni funzione. Le [prove del pannello](VERIFICA_PANNELLO_IT.md) descrivono le verifiche effettuate.
 
@@ -169,6 +169,7 @@ service: alexa_surface_manager.build_rename_advisor
 
 - **Classe:** LW · lettura Alexa · report.
 - Esegue 35 passaggi per controllare nomi, assegnazioni, esposizione e possibili destinatari dei comandi senza azionare dispositivi. Se mancano file facoltativi come `alexa.yaml` la copertura è parziale. Un file presente ma malformato produce un errore.
+- **In Casa.** Durante l’analisi il pannello blocca i doppi clic e le nuove letture. Se vedi **Analisi della sessione precedente**, rileggi dispositivi e stanze con l’account attuale.
 - `counts.completed` conta i passaggi terminati. Per distinguere successi, errori, passaggi saltati, blocchi e requisiti facoltativi mancanti leggi `ok`, `errors`, `skipped`, `blocked` e `optional_unavailable`. `legacy_counts` conserva il conteggio precedente per compatibilità.
 
 ```yaml
@@ -872,4 +873,4 @@ data:
 
 ---
 
-*Consulta il [manuale utente](MANUALE_UTENTE_IT.md) per i casi pratici, i [requisiti](INSTALLATION_CONTRACT.md) per l’installazione e la [guida alla migrazione](../MIGRATION.md) per passare dalla 0.1.0.*
+*Consulta il [manuale utente](MANUALE_UTENTE_IT.md) per i casi pratici, i [requisiti](INSTALLATION_CONTRACT.md) per l’installazione e la [guida alla migrazione](../MIGRATION.md) per aggiornare dalla 0.1.0 o dalla 0.2.0-beta.1.*

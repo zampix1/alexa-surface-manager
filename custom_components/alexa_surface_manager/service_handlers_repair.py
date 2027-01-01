@@ -20,6 +20,7 @@ from typing import Any, Callable
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
 
+from . import physical_plan
 from .client import normalize_group_name, public_endpoint, public_group, public_member
 from .service_handlers_rooms import (
     areas_by_room_name,
@@ -96,8 +97,7 @@ async def build_repair_plan(hass: HomeAssistant, ctx: RepairHandlerContext, call
     _public_area = ctx.public_area
     client = _client(hass)
     if call.data.get("physical_changes") is not None:
-        from .physical_plan import build_physical_plan
-        report = await build_physical_plan(hass, client, call.data["physical_changes"])
+        report = await physical_plan.build_physical_plan(hass, client, call.data["physical_changes"])
         await _publish_repair_report(hass, client, report, _output_dir(hass, call))
         return
     inventory = await client.async_fetch_inventory()

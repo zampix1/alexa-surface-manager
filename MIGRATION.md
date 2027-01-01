@@ -1,10 +1,22 @@
 # Migrating Alexa Surface Manager
 
+**0.2.0 is a candidate for the next stable release. Wait for publication.** Keep
+the existing `alexa_surface_manager` entry. Removing a linked entry
+requests deregistration from Amazon.
+
+## Upgrading from 0.2.0-beta.1
+
+Pause automations that submit changes and back up Home Assistant, reports
+and policies. Note the current entry, Amazon site, room map and report
+folder. Follow [Start 0.2.0](#start-020). If Amazon was linked, check
+the session and a fresh inventory before considering a new sign-in.
+Local-only installations can stay local.
+
 ## Upgrading from 0.1.0
 
-This section covers the [0.2.0-beta.1 pre-release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).
-For a legacy domain rename, follow the separate instructions below. If you
-already use `alexa_surface_manager`, **keep the existing configuration entry**.
+The [public beta](README.md#beta-installation) and 0.2.0 use a separate
+Amazon sign-in. Review policies, templates and automation calls before
+either upgrade. A legacy domain rename has a separate procedure below.
 
 ### Before replacing any files
 
@@ -21,7 +33,7 @@ already use `alexa_surface_manager`, **keep the existing configuration entry**.
    use separate instances or wait for compatible releases. Let HA manage
    the dependency.
 3. Review the files and calls below. Move reports out of `www` and its
-   subfolders before starting the beta. Keep a private backup, remove
+   subfolders before upgrading. Keep a private backup, remove
    any exposed copies and change the report directory. ASM rejects public
    destinations and leaves old files in place.
 
@@ -59,27 +71,29 @@ Discard outdated proposals and generate new source reports after setup.
 A successful HA configuration check verifies syntax and setup. Check actual
 exposure separately after restarting and completing discovery.
 
-### Start the beta
+## Completing the upgrade
 
-1. Choose one installation method. For Marketplace, open the existing
-   ASM repository, enable **Pre-releases included** and confirm
-   **0.1.0 → 0.2.0-beta.1** in **Settings → Updates**. For a manual
-   installation, use the [beta ZIP](README.md#beta-installation).
-   Restart Home Assistant even if the update has disappeared.
-   [Until restart, Core can still run 0.1.0](docs/AI_HANDOFF.md#phase-26r--marketplace).
-   Verify the loaded version and the existing ASM entry.
-   If AMP is installed, check its status too.
+### Start 0.2.0
+
+1. After publication, open ASM in Marketplace, turn **Pre-releases included**
+   off and confirm **0.2.0** in **Settings → Updates**. For a manual
+   installation, use the [verified ZIP procedure](README.md#installing-020).
+   Restart Home Assistant. Check the loaded version, existing ASM entry
+   and AMP status if installed.
 2. Open ASM from the **HA sidebar**. Replace bookmarks to the internal HTML
    endpoint. Complete any [policy review](#reports-and-policies) in
    **Configure** before using the controller.
-3. Existing 0.1.0 entries start in local mode. To read Alexa, choose
-   **Settings → Devices & services → Alexa Surface Manager → Reconfigure**.
-   Follow the [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).
-   Sign in through Amazon. Keep the final address private and paste it
-   only into the ASM form. AMP credentials and cookies stay with AMP.
-4. Run the [read-only checks](README.md#first-check). Compare HA entity IDs,
-   mappings, policy results and a familiar room with your baseline. A
-   device missing on a test instance can still be valid on the publishing
+3. Check Amazon access for your starting version.
+   - If **0.2.0-beta.1** was linked, run `check_alexa_session` and
+     `refresh_inventory`. Verify the household. If ASM requests renewal,
+     use **Reconfigure** with the same Amazon site and account.
+   - An entry from **0.1.0** starts in local mode. To read Alexa, choose
+     **Settings → Devices & services → Alexa Surface Manager → Reconfigure**
+     and [link Amazon through ASM](docs/INSTALLATION_CONTRACT.md#2-installation).
+     AMP credentials and cookies stay with AMP.
+4. Compare HA entity IDs, mappings and policies with your baseline.
+   If linked, check a familiar room in the [fresh inventory](README.md#first-check).
+   A device missing on a test instance can still be valid on the publishing
    instance. Check that system before proposing changes.
 5. Resume automations only after reviewing their targets and current
    results. If a lamp command times out, check the actual light before
@@ -90,6 +104,14 @@ and restore its default after review or create an ASM entry with the intended
 settings. YAML alone cannot link Amazon. An enabled entry takes precedence
 over a YAML declaration. Disabling or removing the entry can reactivate
 the local declaration.
+
+### Start the beta
+
+For the historical **0.1.0 → 0.2.0-beta.1** upgrade, enable **Pre-releases
+included** and confirm the exact beta in **Settings → Updates**, or use
+the [beta ZIP](README.md#beta-installation). [Restart Home Assistant](docs/AI_HANDOFF.md#phase-26r--marketplace).
+Keep the existing entry and follow the 0.1.0 sign-in and review steps
+above. Verify that the loaded version is `0.2.0-beta.1`.
 
 ### Rolling back an upgrade
 
@@ -105,7 +127,7 @@ the local declaration.
    compare the current Alexa inventory before resuming automations.
 
 A local restore cannot reverse remote actions or revoke a registration
-with Amazon. Review your Amazon account if you stop using the beta.
+with Amazon. Review your Amazon registrations if you stop using ASM.
 
 ## Migrating from the legacy `fuck_alexa` domain
 
@@ -120,7 +142,7 @@ the configuration can be inspected offline.
 ---
 
 > **Historical procedure for 0.1.0 only.** The following path overrides
-> refer to the 0.1.0 installer. When moving on to 0.2.0-beta.1, follow the
+> refer to the 0.1.0 installer. When moving on to 0.2.0 or its beta, follow the
 > [fixed file locations](#reports-and-policies) above.
 
 ## 0. Choose your installation mode

@@ -2,12 +2,12 @@
 
 ## Phase 26
 
-**2027-01-01 · [0.2.0-beta.1 pre-release](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).** The
+**[0.2.0 candidate](RELEASE_NOTES_0.2.0.md)** · [Freeze and checks](#phase-26s--020). The
 [HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
 requires changes before another submission. The 0.1.0 release and its tag
 remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).
-The [Marketplace checks](#phase-26r--marketplace) passed with the custom
-repository. For a fresh install, select the beta tag explicitly.
+The [Marketplace checks](#phase-26r--marketplace) used the custom
+repository and the [public beta](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).
 
 | Review topic | Change and regression coverage |
 | --- | --- |
@@ -312,7 +312,7 @@ result count and explains how to clear empty results.
   [pre-release notes](RELEASE_NOTES_0.2.0-beta.1.md) are a draft.
 - Refreshed all nine examples and added local mode and the HA entity
   filter. Chrome rendered the panel with synthetic data. The example
-  move and verification were simulated. See the [panel record](VERIFICA_PANNELLO_IT.md#fase-26o--schermate-del-candidato).
+  move and verification were simulated. See the [updated panel record](VERIFICA_PANNELLO_IT.md).
 - Reviewed the [user manual](pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf)
   (21 pages) and [service reference](pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf)
   (25 pages), including rendered pages, indexes, text, navigation, external
@@ -403,7 +403,7 @@ administrator WebSocket calls. Browser controls were outside its scope.
   while the running manifest still showed `0.1.0`. After restart the
   beta opened in local mode. The configuration entry, 19 entity IDs
   and unique IDs, room mapping, sample policies, report and user YAML
-  survived. [Link Amazon through ASM](../MIGRATION.md#start-the-beta)
+  survived. [Link Amazon through ASM](../MIGRATION.md#start-020)
   to use cloud features.
 - **Connected lab.** The Marketplace record tracked `0.1.0` while a
   development build already ran locally. This separate check used
@@ -428,12 +428,59 @@ panel JavaScript checks and two byte-identical ZIP builds passed. The
 repository guides and PDFs now describe the version choice. The tag and
 published release assets remain unchanged.
 
+### Phase 26S · 0.2.0
+
+The manifest, Python metadata, both changelogs and guides target the
+same regular version. This is a local freeze. No tag or published asset
+was changed. The five review items above were checked again.
+
+- **Sign-in.** The configuration flow owns its Amazon
+  registration. The client does not read AMP entries or cookie files.
+- **HA integration boundaries.** Light commands use public services and
+  state reports. There is no Matter cache mutation or secondary Alexa
+  configuration for adoption. Old adoption plans cannot run.
+- **Configuration writes.** The user reviews YAML changes. Only the two
+  policy files in ASM's own folder accept policy updates. Tests exercise
+  explicit execution attempts, alternate paths and links.
+- **Dependency declaration.** The manifest requires
+  `alexapy>=1.40.0,<1.43.0` independently of AMP.
+- **Event loop.** Report selection and file operations use executor jobs.
+  The first physical plan no longer imports the repair modules inside an
+  async handler. Early setup failure skips an unnecessary import of the
+  diagnostics coordinator. Both regressions failed before the fixes.
+
+The [panel checks](VERIFICA_PANNELLO_IT.md) used synthetic data. Three
+viewport sizes covered 18 screens each and 10 recovery cases each.
+All 29 stress cases and three uncertain responses passed. Separate
+browser checks covered HA theme changes and system fallback at four
+widths. The 11 manual screenshots were regenerated. The two PDFs cover
+21 and 25 pages, including all 60 service entries.
+
+An initial run caught a regression in the activity label for earlier
+sessions. The final panel keeps **Lettura precedente** for successful
+historical reads and gives failures and incomplete inventories priority.
+On Windows and Linux, all 1,214 integration tests passed. Each system
+also passed 70 of 71 repository tests. The skipped Windows path and
+Linux permission checks each passed on the other platform. Compilation,
+panel syntax and the manifest and service checks passed.
+
+An isolated Home Assistant Core 2026.12.2 on Python 3.14.4 ran without AMP
+with alexapy 1.40.0, 1.40.1, 1.40.2, 1.40.3, 1.41.0 and 1.42.0 in turn.
+All six runs loaded 60 services and 19 diagnostic entities and exercised
+setup, access checks, the sidebar, reconfiguration, virtual lights, reload
+and removal. Amazon responses were simulated. No blocking-call warnings
+were observed in the six runs.
+
 ### Before requesting review
 
-Verify the next regular release and its distribution before requesting
-review on the existing PR. Repeat both Marketplace paths with pre-releases
-disabled for that release. Default catalog testing remains conditional on
-inclusion.
+1. Verify Tests, Hassfest and HACS on the frozen commit. Publish the
+   regular tag only after those checks pass. Compare the public download
+   and checksum with the verified build.
+2. With pre-releases disabled, repeat a clean Marketplace installation
+   and upgrades from 0.1.0 and 0.2.0-beta.1 in the lab. Verify the loaded
+   files and sign-in state after restarting.
+3. Update the existing submission and request review with those results.
+   Default catalog testing remains conditional on inclusion.
 
 ## Phase 25E · HACS submission
 

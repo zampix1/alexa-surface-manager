@@ -25,11 +25,21 @@ _MID = """  </style>
       <button type="button" id="queue-resume" hidden>Rivedi la coda</button>
     </div>
     <nav id="workspace-nav" aria-label="Navigazione principale" hidden>
-      <button type="button" data-space="home">Casa</button>
-      <button type="button" data-space="devices">Dispositivi</button>
-      <button type="button" data-space="rooms">Stanze</button>
-      <button type="button" data-space="history">Attività</button>
-      <button type="button" data-space="tools">Strumenti</button>
+      <button type="button" data-space="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/></svg>Casa
+      </button>
+      <button type="button" data-space="devices">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9H9Zm1 4h4"/></svg>Dispositivi
+      </button>
+      <button type="button" data-space="rooms">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V3h18v18H3Zm8-18v6m0 7v5m4-10h6M3 12h4"/></svg>Stanze
+      </button>
+      <button type="button" data-space="history">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5m-5 0a9 9 0 1 1 1 7m8-10v5l4 2"/></svg>Attività
+      </button>
+      <button type="button" data-space="tools">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m5 0h10M3 18h10m5 0h3"/><circle cx="8.5" cy="6" r="2.5"/><circle cx="15.5" cy="18" r="2.5"/></svg>Strumenti
+      </button>
     </nav>
     <nav id="mode-bar" class="mode-bar" role="tablist" aria-label="Modalità"></nav>
     <div id="attention-banner" class="attention-banner" role="status" aria-live="polite"></div>

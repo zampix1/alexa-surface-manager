@@ -1,9 +1,9 @@
 # Verifica del pannello di Alexa Surface Manager
 
-## Fase 26O · Schermate del candidato
+## Fase 26S · Pannello e schermate della 0.2.0
 
 Le undici immagini del [manuale](MANUALE_UTENTE_IT.md) mostrano il pannello
-di **0.2.0-beta.1** con dati fittizi. Le schermate sono state acquisite in
+di **0.2.0** con dati fittizi. Le schermate sono state acquisite in
 Chrome con risposte simulate, senza accedere a un account Amazon.
 
 - **Casa** mostra sia la modalità locale sia il primo accesso dopo il collegamento.
@@ -14,8 +14,18 @@ Chrome con risposte simulate, senza accedere a un account Amazon.
 - **Luci composte e Strumenti** mostrano l’abbinamento, la lettura dopo il
   taglio dell’alimentazione e la ricerca di un comando.
 
-Per distinguere le operazioni simulate dalle letture reali del catalogo
-consulta il collaudo della fase 26N qui sotto.
+Il collaudo locale ha aperto 18 schermate a 320, 380 e 1.366 pixel.
+Non sono emersi pulsanti senza nome, testi dei controlli tagliati o
+scorrimento orizzontale della pagina nei casi esaminati. A 320, 390, 850
+e 1.210 pixel il tema di HA ha prevalso sul tema del dispositivo.
+Rimuovendo la preferenza è tornato il tema di sistema.
+
+I test calcolano il contrasto tra i colori principali del testo e gli sfondi
+in entrambi i temi e verificano il bordo dei campi di ricerca. Le prove di
+recupero includono la lettura fallita, un confronto scaduto, il doppio tocco
+su **Avvia analisi completa** e una risposta incerta dopo una modifica simulata.
+La [matrice dei comandi](MATRICE_COMANDI_IT.md) descrive i risultati attesi.
+Per le letture reali del catalogo vedi la fase 26N.
 
 ## Fase 26N · Pannello su Home Assistant OS
 

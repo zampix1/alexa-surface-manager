@@ -3,15 +3,26 @@
 Support is best-effort, with no guaranteed response time. Include the
 installed ASM version and whether you used Marketplace or the manual ZIP.
 
-## Public pre-release 0.2.0-beta.1
+## Installing or upgrading to 0.2.0
 
-Test the [beta](README.md#beta-installation) on an isolated Home Assistant
-instance. For Amazon access, open **Alexa Surface Manager → Reconfigure**
-and follow the [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).
+The [0.2.0 candidate](README.md#installing-020) is awaiting publication.
+After publication, turn **Pre-releases included** off and check for `0.2.0`
+in Marketplace. After restarting HA, verify the loaded version and
+keep the existing ASM entry. Include your previous version in reports.
+
+- If **0.2.0-beta.1** was linked, [check the session and inventory](README.md#first-check)
+  before signing in again. Confirm the household from a fresh read.
+  Renew only if prompted, with the same Amazon site and account.
+- After an upgrade from **0.1.0**, ASM starts in local mode. To link Amazon, open
+  **Alexa Surface Manager → Reconfigure** and follow the
+  [sign-in steps](docs/INSTALLATION_CONTRACT.md#2-installation).
+
+### Amazon access
+
 Alexa Media Player (AMP) is optional. If both are installed, include
 the AMP version and the value of `integration.alexapy_loaded_version`
 from ASM diagnostics after a session check. A blank value before the
-first Amazon request can be normal. On this build, AMP 5.24.1 should
+first Amazon request can be normal. AMP 5.24.1 should
 load `1.40.0` and AMP 5.27.2 should load `1.41.0`. If the value differs
 after an upgrade, restart Home Assistant and check again. Leave package
 installation to Home Assistant. Never attach a sign-in URL or an Amazon
@@ -37,9 +48,10 @@ Adding ASM again in local mode starts without a linked account.
 
 ## Published releases and earlier test scope
 
-Published **0.1.0** requires Alexa Media Player (AMP). The following
-observations predate the beta and do not establish that its new
-sign-in or light control have passed live tests.
+The [Marketplace checks](docs/AI_HANDOFF.md#phase-26r--marketplace)
+covered [0.2.0-beta.1](README.md#beta-installation). Marketplace tests
+of the stable 0.2.0 package are pending. Published **0.1.0** requires AMP.
+The following observations predate the 0.2.0 beta.
 
 The manual installation and a representative set of access checks passed
 on Home Assistant OS 18.4 with Core 2026.12.2 and AMP 5.24.1. The checks

@@ -144,9 +144,18 @@ class PanelSessionTests(unittest.TestCase):
         const action = "/api/alexa_surface_manager/action";
         const frame = app.shadowRoot.frame;
         assert.equal(frame.src, "/api/alexa_surface_manager/panel");
+        const dataset = {};
+        frame.contentDocument = {documentElement: {dataset}};
+        app.hass = {...session("first", 1), themes:{darkMode:true}};
+        frame.onload();
+        assert.deepEqual(dataset, {sidebar:"true",theme:"dark"});
+        app.hass = {...session("first", 1), themes:{darkMode:false}};
+        assert.equal(dataset.theme, "light");
+        assert.equal(app.shadowRoot.frame, frame);
         const signal = new AbortController().signal;
         frame.asmFetch(data + "?inventory_page=2", {signal, headers: {extra: "no"}});
         app.hass = session("first", 2);
+        assert.deepEqual(dataset, {sidebar:"true"});
         frame.asmFetch(action, {method: "POST", body: "{}", redirect: "follow"});
         assert.deepEqual(calls, [
           [1, data + "?inventory_page=2", {method:"GET", signal, redirect:"error"}],
@@ -162,6 +171,9 @@ class PanelSessionTests(unittest.TestCase):
         assert.throws(() => frame.asmFetch(data));
         const active = app.shadowRoot.frame;
         assert.notEqual(active, frame);
+        app.hass = {...session("second", 3), themes:{darkMode:true}};
+        frame.onload();
+        assert.deepEqual(dataset, {sidebar:"true"});
         active.asmFetch(data);
         assert.equal(calls.at(-1)[0], 3);
         app.isConnected = false;

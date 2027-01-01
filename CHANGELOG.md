@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0 · Release candidate
+
+[Release notes](docs/RELEASE_NOTES_0.2.0.md) · [Upgrade checklist](MIGRATION.md)
+
+- **Upgrading from 0.1.0** — Keep the configuration entry. ASM starts in
+  local mode. Use Reconfigure to link Amazon separately. Alexa Media
+  Player is optional. ASM declares `alexapy>=1.40.0,<1.43.0` directly.
+- Apply proposed HA configuration changes by hand. ASM no longer rewrites
+  user YAML or requests targeted adoption. Policy writes are limited to
+  `ignore.yaml` and `semantic_devices.yaml` under `alexa_surface_manager/`.
+- Composite lights use standard Home Assistant actions and reported states.
+  Report lookup and file operations run in executor jobs.
+- **Since 0.2.0-beta.1** — Casa identifies previous-session readings,
+  prevents duplicate analyses and shows the outcome by the button. Report
+  navigation, touch search and recovery after a failed read are improved.
+  The panel follows the HA light or dark setting and keeps text labels
+  beside the new navigation icons.
+- Avoid loading modules from disk on the event loop during the first
+  physical repair plan and cleanup after an early setup failure.
+
 ## 0.2.0-beta.1 · 2027-01-01 · Pre-release
 
 [Release notes](docs/RELEASE_NOTES_0.2.0-beta.1.md) · [Upgrade checklist](MIGRATION.md#upgrading-from-010)

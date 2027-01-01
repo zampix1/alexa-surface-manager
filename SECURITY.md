@@ -1,11 +1,11 @@
 # Security policy
 
-The published **0.1.0** uses Alexa Media Player (AMP) session material
-and supports direct changes to user YAML. The **0.2.0-beta.1** pre-release
-uses separate sign-in and manual edits. See the [migration checklist](MIGRATION.md#upgrading-from-010)
-before testing it.
+The **0.2.0 candidate** and **0.2.0-beta.1** use separate Amazon sign-in
+and manual configuration edits. Published **0.1.0** uses Alexa Media Player
+(AMP) session material and supports direct changes to user YAML.
+Review the [migration checklist](MIGRATION.md) before upgrading.
 
-## Amazon access in 0.2.0-beta.1
+## Amazon access in 0.2.0 and its beta
 
 - Link one Amazon account through ASM or stay local. Enter passwords
   and verification codes only on Amazon. Never share the sign-in link
@@ -13,6 +13,9 @@ before testing it.
 - Treat the ASM config entry and Home Assistant backups as credentials.
   ASM stores its own Amazon refresh token and registration identifiers.
   It does not import credentials, two-step secrets or cookies from AMP.
+- Keep the existing entry when upgrading. If the beta was linked, verify
+  the session and household with a fresh inventory before signing in again.
+  Use the same Amazon site and account for renewal.
 - Reloading an entry preserves its registration. Removing a linked entry
   requests deregistration from Amazon. Replacing a sign-in also attempts
   to revoke the displaced registration. If cleanup fails, Home Assistant
@@ -85,7 +88,7 @@ before sharing. Provide a minimal synthetic example whenever possible.
   use `execute: true` alone. Other actions, including deletion, require
   `confirm: true` as well. The panel requires `EXECUTE` for execution.
   These flags record intent. They do not authenticate the caller.
-- The beta presents manual changes for user YAML. Review the diff
+- ASM proposes manual changes to user YAML. Review the diff
   and back up your files before editing. ASM writes its own policies only
   to `<config>/alexa_surface_manager/ignore.yaml` and
   `<config>/alexa_surface_manager/semantic_devices.yaml`. The report

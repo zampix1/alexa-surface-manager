@@ -146,27 +146,27 @@ class ForbiddenArtifactContracts(unittest.TestCase):
         folder = REPO_ROOT / "docs" / "screenshots"
         reviewed = {
             "activity.png":
-                "6830c7d1b55824aa6771af8d47a267133847009464f5057b34feb40256c72db9",
+                "43b5b4cbe220b5b350366768dcf875a68ac2a064837598ccf6b26dd26a8bc0e2",
             "composite-wizard.png":
-                "fc00325c44abbdfc08f435aafb195099ce3dc65b18ce3548cbd3641a3713b74b",
+                "60836c50108768c0301172fb4902dcb21c5451f3b049c7868a660e7694495ae6",
             "device-card.png":
-                "f9f830b5e5bf515dfdbe98288108b3092c299135275667dc570bdf5b2e803474",
+                "e780092654d91a93b166e78af76725a274d4016e2b1344e14c139f9405deef39",
             "device-filter.png":
-                "5dbd1b1c457173490f3fd71d8cd63a8aafb1e21c7be25782c5ce873580878f33",
+                "e32a61a7aaf9b14da3d7a622d79599d2a187a7dc77f62e244eaff36d31b5d01b",
             "first-use.png":
-                "723ab61b17721a2163283ee5438c201b7eda46817d65244027f266ccda899412",
+                "5ca104c2f2d94282e62071ea2307e880eb1c6dcec8e5c5a712d9d5f48c6f6233",
             "light-status.png":
-                "c66873569db979dd72e603aaf53a1d1769b228dcb7d45a040cd6f064327e5946",
+                "69f60e88d8f51f4b25156aeac2da5d89280808deb25d5395eff593c64bd97316",
             "local-mode.png":
-                "778207a5f66af3e8898a1417dbd8e52094f535ca371b70f1c58cd8202b2b81c2",
+                "12858fd6e70228208bbe71cb67350d4431689864498737311421859cbea1ab1d",
             "room-move.png":
-                "2f80bd4fb65fbbb8461239266c44281dac241f6597170d753ac2cf99ce1eb2e2",
+                "6ea1ea4eaafa57e9f06d338f8fcbcfcf8bc03168a5f5fff9fd4654b7e76efd99",
             "room-review.png":
-                "25979add3f36c0342f70f15cc5787408679a4f5534b90945bdd05eb71b01140f",
+                "9865cdcd56d3d3f3d869cbfbd463fdb129adebaeddf0a495c3368b437b518df2",
             "room-simulation.png":
-                "62375436f37808aada6bcbc14cde607f3a69cbf6e07221a59b4ab5d6d34ffd24",
+                "9596eb44076b7b96b2f189976e128dbb97af4b547758f0e7bfc42b081f12a464",
             "tool-index.png":
-                "d232ff649ee19ab6408a16314185b6197740c20f82571343a68cd305dae703c1",
+                "064306f75816b732c594b3a13545f8ff3d7a835a8f1189fab10077f091c3b588",
         }
         self.assertEqual({p.name for p in folder.iterdir()}, set(reviewed))
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
@@ -295,8 +295,8 @@ class RepositoryShapeContracts(unittest.TestCase):
     def test_reviewed_pdfs_only(self) -> None:
         # A change in the source should prompt a new rendering and a PDF review.
         sources = {
-            "MANUALE_UTENTE_IT.md": "a3170ff914a4e438ab6d785150ec903df5f49f0207caeb058e91c2c62b1e06fa",
-            "RIFERIMENTO_SERVIZI_IT.md": "01feba406a7c742b6438d9af81008dd001fa7f98bf04a67a8766612bfad2197b",
+            "MANUALE_UTENTE_IT.md": "3090a12ce76ef3ba6fe667d57aa498561f4d0d696781e4b9d3e79786c1c28bf8",
+            "RIFERIMENTO_SERVIZI_IT.md": "97692ebca7816a4a634cee955d02504d418abc5d188dd8171e9acbbc141dc628",
         }
         for name, digest in sources.items():
             text = (REPO_ROOT / "docs" / name).read_text(encoding="utf-8")
@@ -306,9 +306,9 @@ class RepositoryShapeContracts(unittest.TestCase):
         # these digests. A reviewed document must never change silently.
         reviewed = {
             "docs/pdf/Manuale_Utente_Alexa_Surface_Manager_IT.pdf":
-                "ad229de24b8aba89e9a9653a1c4511caf8c1aa0f3316307bca32e08b3267085e",
+                "689c746ec3fc118b3c0d0487a7ac175e99eba34b31d69a8567ee9e0ef73c12c0",
             "docs/pdf/Riferimento_Servizi_Alexa_Surface_Manager_IT.pdf":
-                "a4286b6d09a321b7a0dd35e819ffc88f530bdcaf05427e6c1fb5e29964377973",
+                "3504bc1fd3162894ecac9197945c594c90aaa8eaae92d94e77fe41a76bd31dc7",
         }
         paths = {_rel(p) for p in REPO_ROOT.rglob("*")
                  if p.is_file() and p.suffix.lower() == ".pdf"

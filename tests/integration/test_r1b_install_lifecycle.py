@@ -32,7 +32,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 from test_s4b1a_config_entry_unload import diag, fa  # coordinator and HA stubs
 import test_s4b3b_import_flow as b3b  # augments config_entries stub, exposes cf
@@ -310,7 +310,9 @@ class ReloadIdempotencyTest(_TempConfigCase):
         hass = FakeHass(str(self.config_dir))
         entry = FakeEntry()
         hass.config_entries.async_forward_entry_setups = AsyncMock(side_effect=RuntimeError("setup failed"))
-        with self.assertRaisesRegex(RuntimeError, "setup failed"):
+        # A first setup can fail before either platform imports the coordinator.
+        # Cleanup must not load it on the event loop or mask the setup error.
+        with patch.dict(sys.modules, {diag.__name__: None}), self.assertRaisesRegex(RuntimeError, "setup failed"):
             await fa.async_setup_entry(hass, entry)
         self.assertFalse(entry.listeners)
         self.assertFalse(hass.services.active)

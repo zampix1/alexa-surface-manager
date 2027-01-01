@@ -29,6 +29,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import discovery
 from homeassistant.helpers import entity_registry as er
 
+from . import physical_plan
 from .client import (
     AlexaCloudClient, _publish_report, check_group_rename, normalize_group_name,
     public_endpoint, public_group, public_member,
@@ -449,8 +450,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def _async_release_runtime(hass: HomeAssistant) -> None:
     """Restore active YAML or tear down all resources owned by the entry."""
-    from .diagnostics_coordinator import async_shutdown_diagnostics_coordinator
-
     data = hass.data[DOMAIN]
     _invalidate_runtime(data)
     data.pop(_ACTIVE_ENTRY, None)
@@ -463,7 +462,12 @@ async def _async_release_runtime(hass: HomeAssistant) -> None:
     for service in data.get(_REGISTERED_SERVICES, ()):
         hass.services.async_remove(DOMAIN, service)
     async_unregister_panel(hass)
-    await async_shutdown_diagnostics_coordinator(hass)
+    if DATA_DIAGNOSTICS_COORDINATOR in data:
+        # Only a loaded platform creates this coordinator. A failed setup
+        # before platform loading must not import its module on the event loop.
+        from .diagnostics_coordinator import async_shutdown_diagnostics_coordinator
+
+        await async_shutdown_diagnostics_coordinator(hass)
     hass.data.pop(DOMAIN).clear()
 
 
@@ -5367,12 +5371,13 @@ def _async_register_services(hass: HomeAssistant) -> None:
 
         path, plan, source = await hass.async_add_executor_job(read_repair_source)
         if "physical_contract_version" in plan:
-            from .physical_plan import apply_physical_plan
             if sections != {"physical_changes"}:
                 raise HomeAssistantError("Physical corrections require sections=['physical_changes'] explicitly")
             if execute and not call.data.get("expected_source_hash"):
                 raise HomeAssistantError("Physical corrections require the reviewed expected_source_hash")
-            report = await apply_physical_plan(hass, client, plan, execute=execute, max_actions=max_actions)
+            report = await physical_plan.apply_physical_plan(
+                hass, client, plan, execute=execute, max_actions=max_actions,
+            )
             report.update(plan_path=str(path), source_report=source, sections=["physical_changes"])
             report_path = await client.async_write_report(SERVICE_APPLY_REPAIR_PLAN, report, _output_dir(hass, call))
             hass.data[DOMAIN]["last_apply_repair_plan"] = report

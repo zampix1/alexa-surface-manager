@@ -1,11 +1,20 @@
 # Matrice dei comandi del pannello
 
-La prima sezione riguarda la [beta pubblica 0.2.0-beta.1](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).
+La prima sezione riguarda la [candidata 0.2.0](RELEASE_NOTES_0.2.0.md).
 Per passare dalla **0.1.0** leggi prima la [guida alla migrazione](../MIGRATION.md#upgrading-from-010).
 Per i parametri delle chiamate dirette consulta il [riferimento dei 60 servizi](RIFERIMENTO_SERVIZI_IT.md).
 Per i collaudi precedenti vai alla [fase 24C](#fase-24c) e alle tabelle successive.
 
 ## Fase 26 · Candidato in prova
+
+### Controlli del pannello nella fase 26S
+
+| Comando | Comportamento atteso |
+|---|---|
+| Casa → Avvia analisi completa | Il pulsante indica che l’analisi è in corso. Un secondo tocco non invia una nuova richiesta. L’esito appare accanto al comando. |
+| Casa → Ripeti confronto | Se la lettura è scaduta mentre la pagina era aperta, ASM chiede di rileggere il catalogo. |
+| Casa → Apri i report e le proposte | La vista si apre dall’inizio e il focus torna alla navigazione. |
+| Dispositivi → Azzera filtri | I filtri vengono rimossi. Sul telefono puoi scorrere i risultati senza aprire la tastiera. |
 
 ### Primo accesso e aggiornamento dalla 0.1.0
 

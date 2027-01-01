@@ -1,6 +1,6 @@
 # Manuale utente di Alexa Surface Manager
 
-**Versione 0.2.0-beta.1 · Pre-release del 1° gennaio 2027**
+**Versione 0.2.0 · Candidata al rilascio stabile, non ancora pubblicata**
 
 Hai spostato una lampada in Biblioteca e Alexa continua a spegnerla insieme alle luci dello Studio? Con Alexa Surface Manager (ASM) puoi vedere in quale stanza la trova Alexa, confrontarla con Home Assistant (HA) e simulare la frase che usi di solito.
 
@@ -12,34 +12,38 @@ Hai spostato una lampada in Biblioteca e Alexa continua a spegnerla insieme alle
 
 Accedi a Home Assistant come amministratore e apri **Alexa Surface Manager** dalla barra laterale. Se vedi **Panoramica**, premi **Vista guidata** per tornare a **Casa**. Il browser può ricordare la scelta.
 
-- **Prima installazione o aggiornamento dalla 0.1.0**. Segui il capitolo 2.
+Il pannello segue automaticamente la modalità chiara o scura di HA. Su uno schermo touch puoi sfogliare **Dispositivi** senza aprire la tastiera. Tocca il campo di ricerca quando vuoi scrivere.
+
+- **Prima installazione o aggiornamento dalla 0.1.0 o dalla 0.2.0-beta.1**. Segui il capitolo 2.
 - **Controlla il collegamento ad Alexa**. Se hai scelto **Solo locale**, puoi già consultare i report salvati in **Attività** e preparare una luce composta in **Dispositivi**. Per leggere Alexa segui il capitolo 3.
 - **Cosa vede Alexa in casa?** Puoi iniziare la lettura al capitolo 4.
 
 ## 2. Installazione e aggiornamento
 
-La versione stabile **0.1.0** richiede Alexa Media Player (AMP). Nella **0.2.0-beta.1** AMP è facoltativo. HA installa `alexapy` dalla 1.40.0 alla 1.43.0 esclusa. Le prove con AMP 5.24.1 e 5.27.2 sono riuscite.
+**Attendi la pubblicazione della 0.2.0.** Alexa Media Player (AMP) è obbligatorio per la 0.1.0 e facoltativo dalla 0.2.0-beta.1. HA installa `alexapy` dalla 1.40.0 alla 1.43.0 esclusa. AMP 5.24.1 richiede la 1.40.0 e AMP 5.27.2 la 1.41.0.
 
-Prova la beta su una copia separata di HA. Salva un backup di HA, dei report e delle regole. Sospendi le automazioni che inviano modifiche. Scegli un solo metodo di installazione.
+Fai una prova su una copia di HA. Salva un backup di HA, report e regole. Sospendi le automazioni che inviano modifiche. Usa un solo metodo di installazione.
 
 ### Marketplace (HACS)
 
-Su Core 2026.12.2 abbiamo verificato l’installazione senza AMP e l’aggiornamento dalla 0.1.0 con il repository personalizzato. Se manca, apri **Impostazioni → Marketplace → Aggiungi da link** e incolla `https://github.com/zampix1/alexa-surface-manager`.
+Su Core 2026.12.2 abbiamo verificato l’installazione della **0.2.0-beta.1** senza AMP e l’aggiornamento dalla 0.1.0 alla beta. Senza una versione esplicita, l’API di installazione ha scelto la 0.1.0. Le prove sulla 0.2.0 stabile sono ancora da fare.
 
-Apri **Alexa Surface Manager** e abilita le pre-release. **Alla prima installazione scegli esplicitamente 0.2.0-beta.1.** Nella prova via API, senza indicare la versione, Marketplace ha installato la 0.1.0 anche con le pre-release attive.
+Se manca il repository personalizzato, apri **Impostazioni → Marketplace → Aggiungi da link** e incolla `https://github.com/zampix1/alexa-surface-manager`.
 
-Se aggiorni dalla 0.1.0, apri **Impostazioni → Aggiornamenti** e conferma **0.2.0-beta.1**. In entrambi i casi riavvia HA.
+Apri **Alexa Surface Manager** e disattiva le pre-release. Alla prima installazione scegli **0.2.0**. Se aggiorni dalla 0.1.0 o dalla beta, apri **Impostazioni → Aggiornamenti**. Conferma solo se la versione proposta è **0.2.0**, poi riavvia HA.
 
 ### Installazione manuale dallo ZIP
 
-1. Dalla [pagina della pre-release su GitHub](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1) scarica `alexa_surface_manager-0.2.0-beta.1.zip` e `SHA256SUMS.txt`. Confronta l’impronta SHA-256 dello ZIP con quella nel file di testo. Se non coincidono, fermati.
-2. Estrai lo ZIP e copia l’intera cartella `alexa_surface_manager` dentro `custom_components` nella configurazione di HA. Verifica che `custom_components/alexa_surface_manager/manifest.json` riporti `0.2.0-beta.1`. Controlla la configurazione e riavvia HA.
+1. Dopo la pubblicazione scarica `alexa_surface_manager-0.2.0.zip` e `SHA256SUMS.txt` dalla [pagina prevista per la 0.2.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0). Confronta l’impronta SHA-256 dello ZIP con quella nel file di testo. Se non coincidono, fermati.
+2. Estrai lo ZIP e copia l’intera cartella `alexa_surface_manager` dentro `custom_components` nella configurazione di HA. Verifica che `custom_components/alexa_surface_manager/manifest.json` riporti `0.2.0`. Controlla la configurazione e riavvia HA.
 
 ### Dopo il riavvio
 
-**Prima installazione.** Apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cerca **Alexa Surface Manager**. In **Sito Amazon** scegli **Solo locale** per esplorare il pannello oppure prosegui al capitolo 3.
+**Prima installazione.** Apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** e cerca **Alexa Surface Manager**. In **Sito Amazon** scegli **Solo locale** oppure segui il capitolo 3.
 
-**Dalla 0.1.0, conserva la voce esistente.** ASM riparte in modalità locale. Usa **Riconfigura** per collegare Amazon direttamente da ASM, anche se AMP è già collegato.
+**Dalla 0.2.0-beta.1.** Conserva la voce ASM. Se Amazon era collegato, verifica la sessione e rileggi il catalogo. Se usavi **Solo locale**, puoi continuare senza collegare Amazon.
+
+**Dalla 0.1.0.** Conserva la voce esistente. ASM riparte in modalità locale. Usa **Riconfigura** per collegare Amazon da ASM, anche se AMP è già collegato.
 
 - Se usavi una cartella personalizzata, confronta `ignore.yaml` e `semantic_devices.yaml` con quelli in `alexa_surface_manager/` nella configurazione di HA. Copia lì le regole che vuoi conservare, integrandole con quelle presenti. Tieni gli originali.
 - In **Configura**, se richiesto, spunta **Ho verificato i file delle regole di ASM** dopo il confronto. Fino alla conferma restano bloccati il salvataggio delle regole e i comandi alle luci composte.
@@ -71,7 +75,9 @@ Tieni privati il link di accesso, l’indirizzo finale e i backup. Amazon regist
 2. Controlla la data dell’ultima lettura e il numero di dispositivi e gruppi. Cerca un nome che conosci. Se riconosci una casa diversa, fermati e controlla l’account.
 3. Premi **Confronta con Home Assistant**. ASM rilegge Alexa e salva il confronto tra stanze e aree. Una differenza può essere voluta.
 
-Per aggiornare i dati troverai **Aggiorna elenco** e **Ripeti confronto**. Dopo un riavvio ripeti la lettura. Se compare **Inventario incompleto**, controlla la connessione e leggi di nuovo l’elenco prima di decidere quali voci mancano.
+Per aggiornare i dati usa **Aggiorna elenco** e **Ripeti confronto**. Se vedi **Analisi della sessione precedente**, i report sono storici anche se risalgono a pochi minuti fa. Dopo un riavvio rileggi dispositivi e stanze con l’account attuale. Se compare **Inventario incompleto**, controlla la connessione e ripeti la lettura.
+
+Per un controllo più ampio premi **Avvia analisi completa** o **Aggiorna analisi**. Mentre i 35 passaggi sono in corso, un doppio clic non avvia una seconda analisi. Attendi l’esito prima di chiedere un’altra lettura in **Casa**.
 
 ## 5. Verificare il collegamento a Home Assistant
 

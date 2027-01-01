@@ -1250,6 +1250,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       }
       const previous = overviewReport(state.data, "inventory");
       state.data = data;
+      state.analysisNotice = "";
       if (state.catalogRequested || state.deviceBusy || state.renameBusy || queueBusy) await ensureInventoryPages(previous);
       if (read !== panelRead) return;
       buildRows();
@@ -3004,6 +3005,9 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
 
     function overviewReport(data, key) { return (data && data.reports && data.reports[key]) || {}; }
     function overviewCounts(data, key) { return overviewReport(data, key).counts || {}; }
+    function previousInventory(data) {
+      return data?.setup?.inventory_current === false && overviewReport(data, "inventory").available;
+    }
     function overviewHasData(data) {
       if (!data || !data.reports) return false;
       return Object.keys(data.reports).some(k => data.reports[k] && data.reports[k].available);
@@ -3043,7 +3047,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const failedSession = reportHasFailure(session) || ["ERROR", "FAILED"].includes(session.reason)
         || String(data?.summary?.alexa_session_status || "").toLowerCase() === "error";
       const sinceFailure = Date.parse(reportTimestamp(report)) - Date.parse(reportTimestamp(session));
-      if (reportFreshness(report, now).kind !== "fresh" || (failedSession && !(sinceFailure > 0))) {
+      if (previousInventory(data) || reportFreshness(report, now).kind !== "fresh" || (failedSession && !(sinceFailure > 0))) {
         return {label: "Inventario precedente · da aggiornare", value: count, tone: "warn"};
       }
       return {label: "Dispositivi nell’inventario", value: count, tone: "ok"};
@@ -3063,6 +3067,12 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     }
 
     function deriveOverviewStatus(data, now = Date.now()) {
+      const inv = overviewReport(data, "inventory");
+      if (previousInventory(data)) {
+        return {level:"stale", title:"Analisi della sessione precedente",
+          sentence:"Rileggi dispositivi e stanze con l’account attuale prima di usare i risultati.",
+          timestamp:reportTimestamp(overviewReport(data, "build_attention_report")) || overviewTimestamp(data)};
+      }
       const canonical = canonicalAttention(data, now);
       if (canonical) {
         const timestamp = reportTimestamp(canonical.report);
@@ -3080,7 +3090,6 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const session = functionalEvidence(data, "check_alexa_session", now);
       if (session.kind === "failed") return {level: "critico", title: "Ultimo controllo della sessione fallito", sentence: "Controlla l'esito e la data sotto. L'errore della sessione non identifica dispositivi guasti.", timestamp: ts};
       const audit = overviewReport(data, "audit_alexa_to_ha");
-      const inv = overviewReport(data, "inventory");
       if (inv.endpoints_complete === false || inv.groups_complete === false || reportHasFailure(inv))
         return {level: "stale", title: "Inventario incompleto", sentence: "Ripeti la lettura prima di modificare i dispositivi.", timestamp: ts};
       if ([audit, inv].some(report => reportFreshness(report, now).kind !== "fresh")) return {level: "stale", title: "Aggiorna i dati prima di scegliere una modifica", sentence: "Inventario o analisi assenti, vecchi o senza data. Le proposte restano consultabili; occorre rigenerarle prima di procedere.", timestamp: ts};
@@ -3112,8 +3121,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     }
     function buildOverviewMetrics(data) {
       const canonical = canonicalAttention(data);
+      const historical = previousInventory(data);
       if (canonical) return [
-        {label: "Problemi attuali distinti", value: canonical.totals.current, tone: canonical.totals.critical ? "bad" : canonical.totals.current || !canonical.complete ? "warn" : "ok"},
+        {label: historical ? "Problemi nell’ultimo report" : "Problemi attuali distinti",
+          value: canonical.totals.current, tone: canonical.totals.critical ? "bad" : canonical.totals.current || !canonical.complete || historical ? "warn" : "ok"},
         {label: "Esiti nello storico", value: canonical.totals.history, tone: ""},
         {label: "Esterni senza stanza · informazione", value: canonical.totals.externalRoomless, tone: ""},
         inventoryMetric(data)
@@ -3260,6 +3271,11 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const outcome = reportOutcome(report, key);
       const notice = outcomeNotice(report, outcome);
       if (notice && outcome !== "unknown") return {...base, ...notice};
+      if ((key === "check_alexa_session" && data?.setup?.session_current === false)
+          || (["inventory","audit_alexa_to_ha"].includes(key) && previousInventory(data))) {
+        return {...base, kind:"stale", freshness:"Sessione precedente", label:"Lettura precedente",
+          detail:"Ripeti la lettura per verificare l’account attuale."};
+      }
       if (age.kind !== "fresh") return {...base, label: "Da verificare di nuovo", detail: "Il report non è abbastanza recente per descrivere lo stato attuale."};
       if (key === "start_discovery") {
         return {...base, label: "Adozione non verificata", detail: outcome === "executed"
@@ -3526,7 +3542,13 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
     async function readHome(compare) {
       const connection = homeConnection();
       if (state.homeBusy || queueBusy || state.deviceBusy || state.renameBusy || connection.instruction) return;
-      if (compare && (connection.problem || connection.historical || !deviceInventory())) return;
+      state.analysisNotice = "";
+      if (compare && (connection.problem || connection.historical || !deviceInventory())) {
+        state.homeNotice = "Rileggi dispositivi e stanze prima di ripetere il confronto.";
+        renderHomeStart();
+        renderGuidedWorklist();
+        return;
+      }
       const progress = message => {
         state.homeBusy = message;
         renderHomeStart();
@@ -3655,7 +3677,11 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const section = document.getElementById("device-browser");
       if (section) section.hidden = !available;
       const hero = document.getElementById("overview-hero");
-      if (hero) hero.hidden = first && !overviewHasData(state.data);
+      if (hero) {
+        hero.hidden = first && !overviewHasData(state.data);
+        if (hero.hidden) hero.replaceChildren();
+        else renderOverviewHero(hero, blocked);
+      }
     }
 
 
@@ -3920,7 +3946,7 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const input = document.getElementById("guided-search");
       input.value = "";
       renderGuidedWorklist();
-      input.focus?.();
+      if (!globalThis.matchMedia?.("(pointer: coarse)")?.matches) input.focus?.();
     }
 
     function renderGuidedDevices(items = []) {
@@ -4031,7 +4057,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       workspace.devices = view === "devices";
       setView(workspace.devices || view === "home" ? "dashboard" : view);
       window.scrollTo({top:0});
-      const focus = workspace.devices && !document.getElementById("device-browser").hidden
+      const touch = globalThis.matchMedia?.("(pointer: coarse)")?.matches;
+      const focus = workspace.devices && !touch && !document.getElementById("device-browser").hidden
         ? document.getElementById("guided-search") : document.querySelector('#workspace-nav [aria-current="page"]');
       if (workspace.enabled) focus?.focus({preventScroll:true});
     }
@@ -4524,11 +4551,6 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         }
         if (!report.available || outcomeNotice(report, outcome) || evidence.kind !== "fresh") {
           event.category = "review";
-        } else if ((key === "inventory" && state.data.setup?.inventory_current === false)
-            || (key === "check_alexa_session" && state.data.setup?.session_current === false)) {
-          event.category = "review";
-          event.label = "Lettura precedente";
-          event.detail = "Ripeti la lettura per verificare l’account attuale.";
         } else if (outcome === "preview" || key.startsWith("build_native_")) {
           event.category = "preview";
         } else if (outcome === "executed" && key !== "start_discovery") {
@@ -4704,7 +4726,8 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       const wrap = document.getElementById("overview-recs");
       if (!wrap) return;
       wrap.replaceChildren();
-      const search = String(state.guidedSearch || "").trim().toLocaleLowerCase("it");
+      const search = document.getElementById("device-browser")?.hidden ? ""
+        : String(state.guidedSearch || "").trim().toLocaleLowerCase("it");
       const items = allItems.filter(item => item.id === state.guidedSelection || !search || [item.object, item.entity, ...item.causes].join(" ").toLocaleLowerCase("it").includes(search));
       wrap.hidden = !items.length && !search;
       wrap.appendChild(guidedText("h2", "Cosa controllare"));
@@ -4867,13 +4890,27 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       return !seen(audit) && status.level === "stale" && !status.timestamp ? "read" : "";
     }
 
-    function renderOverview() {
-      const heroEl = document.getElementById("overview-hero");
-      const recsEl = document.getElementById("overview-recs");
-      const metEl = document.getElementById("overview-metrics");
-      if (!heroEl || !recsEl || !metEl) return;
-      heroEl.replaceChildren(); recsEl.replaceChildren(); metEl.replaceChildren();
-      renderHomeStart();
+    async function runHomeAnalysis() {
+      if (state.homeBusy || queueBusy || state.deviceBusy || state.renameBusy) return;
+      state.homeBusy = "Analisi completa in corso…";
+      state.homeNotice = state.analysisNotice = "";
+      try {
+        renderHomeStart();
+        const result = await runAction("run_voice_ready_check");
+        state.analysisNotice = result.message;
+      } catch (error) {
+        state.analysisNotice = error instanceof PanelReadError ? error.message
+          : "Analisi interrotta. Verifica la connessione a Home Assistant e riprova.";
+        setStatus(state.analysisNotice, "bad");
+      } finally {
+        state.homeBusy = "";
+        renderHomeStart();
+        renderGuidedWorklist();
+      }
+    }
+
+    function renderOverviewHero(heroEl, blocked) {
+      heroEl.replaceChildren();
       const st = deriveOverviewStatus(state.data);
       const hero = document.createElement("div");
       hero.className = "overview-hero " + st.level;
@@ -4886,9 +4923,10 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
       meta.textContent = st.timestamp ? ("Ultima analisi: " + formatShortDate(st.timestamp)) : "Nessuna analisi recente";
       const actions = document.createElement("div"); actions.className = "overview-hero-actions";
       const refresh = document.createElement("button"); refresh.className = "primary"; refresh.textContent = "Aggiorna analisi · 35 passaggi";
-      refresh.addEventListener("click", () => runAction("run_voice_ready_check").catch(err => setStatus(String(err), "bad")));
+      refresh.disabled = blocked;
+      refresh.addEventListener("click", runHomeAnalysis);
       const seeAll = document.createElement("button"); seeAll.className = "link-button"; seeAll.textContent = "Apri i report e le proposte";
-      seeAll.addEventListener("click", () => setMode("risolvi"));
+      seeAll.addEventListener("click", () => openWorkspaceView("actions"));
       const stage = homeReadingStage(state.data, st);
       if (stage === "read") {
         hero.className = "overview-help";
@@ -4915,7 +4953,16 @@ PANEL_JS = r"""    const MASTER_DETAIL_LIMIT = 5;
         actions.append(refresh, seeAll);
         hero.append(badge, h, p, meta, actions);
       }
+      if (state.homeBusy) refresh.textContent = state.homeBusy;
+      if (state.analysisNotice) hero.appendChild(guidedText("p", state.analysisNotice));
       heroEl.appendChild(hero);
+    }
+
+    function renderOverview() {
+      const metEl = document.getElementById("overview-metrics");
+      if (!metEl) return;
+      metEl.replaceChildren();
+      renderHomeStart();
       renderGuidedWorklist();
       renderFunctionalEvidence();
       for (const mt of buildOverviewMetrics(state.data)) {
@@ -9554,6 +9601,13 @@ function groupNameKey(name) {
       finally { button.disabled = false; }
     }
 
+    const systemLight = window.matchMedia("(prefers-color-scheme: light)");
+    function syncSystemTheme() {
+      document.documentElement.toggleAttribute("data-system-light", systemLight.matches);
+    }
+    syncSystemTheme();
+    systemLight.addEventListener("change", syncSystemTheme);
+
     document.querySelectorAll("button[data-service]").forEach(button => {
       button.addEventListener("click", () => runQuickAction(button, () => {
         const service = button.dataset.service;
@@ -9707,6 +9761,18 @@ class AlexaSurfaceManagerPanel extends HTMLElement {
     this._hass = value;
     if (this._menu) this._menu.hass = value;
     this._mount();
+    this._syncTheme();
+  }
+
+  _syncTheme() {
+    // The HA profile may override the OS theme. Only copy the mode into
+    // the same-origin frame, never the session or the whole theme object.
+    const root = this._frame?.contentDocument?.documentElement;
+    if (!root) return;
+    const dark = this._hass?.themes?.darkMode;
+    const mode = typeof dark === "boolean" ? (dark ? "dark" : "light") : "";
+    if (mode && root.dataset.theme !== mode) root.dataset.theme = mode;
+    if (!mode && root.dataset.theme) delete root.dataset.theme;
   }
 
   set narrow(value) {
@@ -9734,9 +9800,10 @@ class AlexaSurfaceManagerPanel extends HTMLElement {
     const root = this.shadowRoot || this.attachShadow({mode: "open"});
     const style = document.createElement("style");
     style.textContent = `
-      :host {display:flex; flex-direction:column; height:100%; min-height:0}
-      header {display:flex; align-items:center; background:var(--app-header-background-color);
-        color:var(--app-header-text-color); min-height:48px; font-size:20px; gap:8px}
+      :host {display:flex; flex-direction:column; height:100%; min-height:0; color-scheme:light dark}
+      header {display:flex; align-items:center; background:var(--app-header-background-color, var(--primary-background-color, Canvas));
+        color:var(--app-header-text-color, var(--primary-text-color, CanvasText)); min-height:48px;
+        font:500 20px/1.3 var(--ha-font-family-body, system-ui, sans-serif); gap:8px; padding-inline:8px}
       iframe {display:block; border:0; flex:1; min-height:0; width:100%}
     `;
     const header = document.createElement("header");
@@ -9746,6 +9813,12 @@ class AlexaSurfaceManagerPanel extends HTMLElement {
     header.append(this._menu, "Alexa Surface Manager");
     const frame = this._frame = document.createElement("iframe");
     frame.title = "Alexa Surface Manager";
+    frame.onload = () => {
+      if (frame !== this._frame) return;
+      const root = frame.contentDocument?.documentElement;
+      if (root) root.dataset.sidebar = "true";
+      this._syncTheme();
+    };
     frame.asmFetch = (path, options = {}) => {
       const session = this._hass;
       if (frame !== this._frame || !this.isConnected || !session?.fetchWithAuth) {
