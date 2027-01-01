@@ -2,7 +2,7 @@
 
 ## Phase 26
 
-**[0.2.0](RELEASE_NOTES_0.2.0.md)** · [Freeze and checks](#phase-26s--020). The
+**[0.2.0 stable](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0)** · [Release verification](#phase-26t--public-release) · [Upgrade notes](RELEASE_NOTES_0.2.0.md). The
 [HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
 requires changes before another submission. The 0.1.0 release and its tag
 remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).
@@ -471,15 +471,40 @@ setup, access checks, the sidebar, reconfiguration, virtual lights, reload
 and removal. Amazon responses were simulated. No blocking-call warnings
 were observed in the six runs.
 
+### Phase 26T · Public release
+
+GitHub published [0.2.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0)
+on 1 January 2027 at 22:29 UTC as a regular release. The public latest
+release endpoint returned the same release ID. The tag resolves to
+[`b4aeabc`](https://github.com/zampix1/alexa-surface-manager/commit/b4aeabc51bdaa0a704cf999c5acd6850675e1bf5).
+Compared with the 26S ZIP, only the component README and changelog
+changed. This accounts for the new checksum. The executable files and
+manifest match the frozen build.
+
+| Workflow on the tagged commit | Result |
+| --- | --- |
+| [Tests](https://github.com/zampix1/alexa-surface-manager/actions/runs/53209381434) | 1,214 integration tests passed. 70 repository tests passed on Linux. The Windows path check passed locally on Windows, where the Linux permissions check was skipped. All 54 installation files matched the repository archive. |
+| [Hassfest](https://github.com/zampix1/alexa-surface-manager/actions/runs/53209381257) | One integration checked, zero invalid. |
+| [HACS](https://github.com/zampix1/alexa-surface-manager/actions/runs/53209381366) | All ten automated validations passed. Catalog inclusion still requires review. |
+
+Two local builds produced the same 427,725-byte
+[installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/alexa_surface_manager-0.2.0.zip).
+Its SHA-256 is `be6a249f47d80c325c6b04de6e3df44e034603eb47c06d91c3c524b3025674e1`.
+
+Anonymous HTTPS requests returned 200 for the release page, metadata,
+all four attachments and the source ZIP. The installation ZIP, both
+Italian PDFs and [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/SHA256SUMS.txt)
+matched the local files and GitHub asset digests. All three checksums
+in the downloaded list matched. All 235 files in the public source
+archive matched the tagged commit. The published notes matched the
+prepared notes with tag-specific links.
+
 ### Before requesting review
 
-1. Verify Tests, Hassfest and HACS on the frozen commit. Publish the
-   regular tag only after those checks pass. Compare the public download
-   and checksum with the verified build.
-2. With pre-releases disabled, repeat a clean Marketplace installation
+1. **26U.** With pre-releases disabled, repeat a clean Marketplace installation
    and upgrades from 0.1.0 and 0.2.0-beta.1 in the lab. Verify the loaded
    files and sign-in state after restarting.
-3. Update the existing submission and request review with those results.
+2. **26V.** Update the existing submission and request review with those results.
    Default catalog testing remains conditional on inclusion.
 
 ## Phase 25E · HACS submission

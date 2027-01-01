@@ -1,5 +1,14 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–26
 
+## Fase 26T · Pubblicazione 0.2.0
+
+Il [pacchetto stabile](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0)
+conserva i 60 servizi e i 253 campi della 26S. Rispetto allo ZIP
+candidato cambiano soltanto il README e il changelog dell’integrazione.
+La [verifica pubblica](AI_HANDOFF.md#phase-26t--public-release) ha confrontato
+tutti i 54 file di installazione con il tag. Le prove sulla stabile
+tramite Marketplace con le pre-release disattivate sono previste nella 26U.
+
 ## Fase 26S · Candidata 0.2.0
 
 Restano **60 servizi e 253 campi**. Le [prove locali](AI_HANDOFF.md#phase-26s--020)
