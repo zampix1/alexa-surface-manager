@@ -78,8 +78,10 @@ exposure separately after restarting and completing discovery.
 1. Open ASM in Marketplace, turn **Pre-releases included**
    off and confirm **0.2.0** in **Settings → Updates**. For a manual
    installation, use the [verified ZIP procedure](README.md#installing-020).
-   Restart Home Assistant. Check the loaded version, existing ASM entry
-   and AMP status if installed.
+   Restart Home Assistant. Marketplace can already show 0.2.0 and clear
+   the update while Core still runs the previous version. Wait for HA
+   to return, then check the loaded version, existing ASM entry and AMP
+   status if installed. See the [verified upgrade paths](docs/AI_HANDOFF.md#phase-26u--stable-marketplace).
 2. Open ASM from the **HA sidebar**. Replace bookmarks to the internal HTML
    endpoint. Complete any [policy review](#reports-and-policies) in
    **Configure** before using the controller.

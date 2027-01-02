@@ -6,8 +6,9 @@
 [HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
 requires changes before another submission. The 0.1.0 release and its tag
 remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).
-The [Marketplace checks](#phase-26r--marketplace) used the custom
-repository and the [public beta](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0-beta.1).
+The [stable Marketplace checks](#phase-26u--stable-marketplace) used
+the custom repository with pre-releases disabled. The earlier
+[beta tests](#phase-26r--marketplace) are recorded separately.
 
 | Review topic | Change and regression coverage |
 | --- | --- |
@@ -499,13 +500,50 @@ in the downloaded list matched. All 235 files in the public source
 archive matched the tagged commit. The published notes matched the
 prepared notes with tag-specific links.
 
-### Before requesting review
+### Phase 26U · Stable Marketplace
 
-1. **26U.** With pre-releases disabled, repeat a clean Marketplace installation
-   and upgrades from 0.1.0 and 0.2.0-beta.1 in the lab. Verify the loaded
-   files and sign-in state after restarting.
-2. **26V.** Update the existing submission and request review with those results.
-   Default catalog testing remains conditional on inclusion.
+**2 January 2027 · Core 2026.12.2.** A verified disk snapshot preceded
+the [three installation paths](MATRICE_SERVIZI_14A_IT.md#fase-26u--marketplace-e-versione-stabile).
+The built-in Marketplace used the custom repository, live GitHub metadata
+and public archives. Pre-releases were off during every installation.
+No call specified the destination version. Tests exercised the Marketplace
+manager and administrator WebSocket API. Browser controls and discovery
+in the default catalog were outside the test.
+
+| Starting point | Result |
+| --- | --- |
+| Empty temporary Core | No AMP, alexapy or prior storage. Marketplace chose 0.2.0. Normal dependency installation selected alexapy 1.42.0. Local setup, another startup and an entry reload passed. |
+| Published 0.1.0 | A separate temporary Core installed the old tag explicitly with AMP code and no Amazon account. The update entity offered 0.2.0 automatically. After `update.install` and restart, ASM opened in local mode with its existing entry, diagnostic IDs, room mapping, sample policies, report and user YAML intact. Entry reload also passed. |
+| Published 0.2.0-beta.1 | The connected installation retained the 0.2.0 offer after disabling pre-releases. Notes and checksum matched. The update, configuration check and restart succeeded. AMP 5.27.2 and alexapy 1.41.0 remained loaded. The ASM registration, entry and entity identities, configuration and saved reports matched the pre-update checks. |
+
+Both upgrades reached `pending-restart` with 0.2.0 on disk while the
+running manifest still identified the prior version. After restart all
+three paths loaded 0.2.0 and its panel, with 54 of 54 files matching the
+public ZIP, 19 diagnostic entities and 60 services. On the connected
+installation all 253 fields and required flags matched. The sidebar
+module matched the release. The existing sign-in passed a fresh session
+check, a complete inventory read and a comparison with no structural
+changes. No Alexa configuration or device was changed.
+
+The connected system finished with pre-releases off, no pending upgrade,
+no related repairs and no temporary test containers. The reviewed log
+contained no related errors or blocking-call warnings. Two custom
+integration notices and two rejected anonymous API checks were expected.
+
+**Local regression checks.** Windows and Linux each passed 1,214 integration
+tests. One Windows timing warning did not recur on a repeat of all seven
+tests in that module. A rebuild exposed a packaging difference of one
+creator-system byte per ZIP entry. The builder now sets that field to
+the published value on both platforms. A new test failed on Linux before
+the fix. Afterwards, both platforms reproduced the exact published ZIP
+and passed 71 of 72 repository tests. Each platform-specific skip passed
+on the other system. The tag and published attachments remain unchanged.
+
+### Next review step
+
+**26V.** Update the existing submission and request review with the
+release and Marketplace results. Default catalog testing remains
+conditional on inclusion.
 
 ## Phase 25E · HACS submission
 

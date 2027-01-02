@@ -26,11 +26,11 @@ Fai una prova su una copia di HA. Salva un backup di HA, report e regole. Sospen
 
 ### Marketplace (HACS)
 
-Su Core 2026.12.2 abbiamo verificato l’installazione della **0.2.0-beta.1** senza AMP e l’aggiornamento dalla 0.1.0 alla beta. Senza una versione esplicita, l’API di installazione ha scelto la 0.1.0. Alla data di questa guida restano da ripetere le due prove sulla **0.2.0 stabile**.
-
 Se manca il repository personalizzato, apri **Impostazioni → Marketplace → Aggiungi da link** e incolla `https://github.com/zampix1/alexa-surface-manager`.
 
-Apri **Alexa Surface Manager** e disattiva le pre-release. Alla prima installazione scegli **0.2.0**. Se aggiorni dalla 0.1.0 o dalla beta, apri **Impostazioni → Aggiornamenti**. Conferma solo se la versione proposta è **0.2.0**, poi riavvia HA.
+Apri **Alexa Surface Manager** e disattiva le pre-release. Per aggiornare dalla 0.1.0 o dalla 0.2.0-beta.1 apri **Impostazioni → Aggiornamenti**. Sia alla prima installazione sia per l’aggiornamento verifica che la versione proposta sia **0.2.0**, conferma e riavvia HA.
+
+Su Core 2026.12.2, con il repository personalizzato e le pre-release disattivate, Marketplace ha selezionato automaticamente la **0.2.0** in tre prove. Dopo la prima installazione senza AMP e dopo l’aggiornamento dalla 0.1.0, ASM è ripartito in modalità locale. Dalla 0.2.0-beta.1 con AMP e Amazon già collegato, ASM ha conservato la registrazione e gli identificativi delle entità.
 
 ### Installazione manuale dallo ZIP
 

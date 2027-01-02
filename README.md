@@ -72,7 +72,11 @@ review the [migration guide](MIGRATION.md) before replacing any files.
   `custom_components/alexa_surface_manager/` folder into
   `<config>/custom_components/`, replacing the previous component folder.
 
-Restart Home Assistant and check the loaded version.
+Restart Home Assistant and check the loaded version. Marketplace can show
+0.2.0 while Core is still running the previous version. The
+[Marketplace checks](docs/AI_HANDOFF.md#phase-26u--stable-marketplace)
+covered a clean installation and both upgrade paths below, using the
+custom repository with pre-releases disabled.
 
 | Starting point | Next step |
 | --- | --- |

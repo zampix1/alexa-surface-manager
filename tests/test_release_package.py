@@ -273,6 +273,10 @@ class ReleasePackageTest(unittest.TestCase):
         for name in self.names:
             self.assertNotIn("migration", name.lower())
 
+    def test_zip_creator_system_matches_published_archives(self) -> None:
+        with zipfile.ZipFile(self.zip_path) as archive:
+            self.assertEqual({entry.create_system for entry in archive.infolist()}, {0})
+
     def test_rebuild_is_byte_identical(self) -> None:
         second = Path(self.tempdir.name) / "release-rebuild.zip"
         build_release_zip.build_zip(second)

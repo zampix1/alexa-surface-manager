@@ -1,8 +1,8 @@
 # Installation contract
 
 Sections 1–4 and 6–7 describe **[0.2.0](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0)** unless a version
-is named. The Marketplace results below cover the earlier versions
-identified in each test. Read the [release notes](RELEASE_NOTES_0.2.0.md) and follow
+is named. The Marketplace results below identify the version tested
+in each run. Read the [release notes](RELEASE_NOTES_0.2.0.md) and follow
 the [migration guide](../MIGRATION.md) for your starting version.
 
 ### Published 0.2.0
@@ -10,7 +10,12 @@ the [migration guide](../MIGRATION.md) for your starting version.
 The [public download checks](AI_HANDOFF.md#phase-26t--public-release)
 matched all 54 files in the installation ZIP to the 0.2.0 tag.
 Check the download against [SHA256SUMS.txt](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/SHA256SUMS.txt).
-Marketplace installation and restart on this version still need a lab run.
+The [stable Marketplace tests](AI_HANDOFF.md#phase-26u--stable-marketplace)
+on Core 2026.12.2 used the custom repository with pre-releases off.
+Marketplace selected 0.2.0 by default on a clean installation and
+offered it to both 0.1.0 and 0.2.0-beta.1. All three installations
+matched the public package after restart. Default catalog discovery
+was outside the test.
 
 ### Published 0.2.0-beta.1
 

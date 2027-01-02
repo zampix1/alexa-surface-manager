@@ -6,10 +6,9 @@ manual ZIP must install the same files. The test suite lives in tests/integratio
 Docs, repository tests, fixtures, caches, scratchpad, policy/report files and
 development tooling are never included.
 
-Deterministic: file list comes from ``git ls-files`` (sorted), every ZIP entry
-uses a fixed timestamp and fixed permissions, so the same tree always produces
-byte-identical output. Nothing is published; the ZIP is written locally under
-``dist/`` (gitignored) or a caller-supplied path.
+The builder sorts the output of ``git ls-files`` and fixes the timestamp,
+creator system and permissions of each ZIP entry. It writes the ZIP locally
+under ``dist/`` (gitignored) or a caller-supplied path.
 
 Usage (from the repository root, with the repo virtualenv):
     .venv\\Scripts\\python.exe scripts/build_release_zip.py [output.zip]
@@ -43,6 +42,7 @@ EXCLUDED_SEGMENTS = (
 
 # Fixed metadata so rebuilding an unchanged tree is byte-identical.
 FIXED_DATE_TIME = (1980, 1, 1, 0, 0, 0)
+FIXED_CREATE_SYSTEM = 0  # Match published ZIPs regardless of the build host.
 FIXED_EXTERNAL_ATTR = 0o644 << 16
 
 
@@ -74,6 +74,7 @@ def build_zip(output: Path) -> list[str]:
         for name in names:
             data = (REPO_ROOT / name).read_bytes()
             info = zipfile.ZipInfo(name, date_time=FIXED_DATE_TIME)
+            info.create_system = FIXED_CREATE_SYSTEM
             info.external_attr = FIXED_EXTERNAL_ATTR
             info.compress_type = zipfile.ZIP_DEFLATED
             zf.writestr(info, data)

@@ -1,13 +1,35 @@
 # Collaudo dei 60 servizi su Home Assistant · Fasi 14A–26
 
+## Fase 26U · Marketplace e versione stabile
+
+**2 gennaio 2027 · Core 2026.12.2.** Dopo lo snapshot abbiamo usato il
+repository personalizzato con le pre-release disattivate. Il Marketplace
+ha letto i metadati da GitHub e scaricato gli archivi pubblici. In tutti
+e tre i casi ha scelto la 0.2.0 senza indicare la versione di destinazione.
+
+| Percorso | Risultato dopo il riavvio |
+|---|---|
+| Installazione pulita senza AMP | Core temporaneo senza dati precedenti. Configurazione locale, `alexapy` 1.42.0, pannello, 19 entità diagnostiche e 60 servizi disponibili. |
+| 0.1.0 → 0.2.0 | Secondo Core temporaneo con il codice di AMP, senza account. Conservati voce, ID, mappa di prova, regole, report e YAML. ASM si apre in modalità locale. |
+| 0.2.0-beta.1 → 0.2.0 | Installazione di laboratorio già collegata. Accesso Amazon mantenuto. Sessione, lettura completa e confronto riusciti senza variazioni strutturali. AMP 5.27.2 e `alexapy` 1.41.0 caricati. |
+
+Tutti i 54 file di ogni installazione coincidono con lo ZIP della
+release. In entrambi gli aggiornamenti il Marketplace mostrava già
+0.2.0 prima del riavvio, mentre Core eseguiva ancora la versione precedente.
+Abbiamo controllato la versione caricata dopo il riavvio e, sul sistema
+collegato, anche i 253 campi dei servizi e i vincoli di obbligatorietà.
+I controlli tramite API amministrative non coprono i clic nel browser
+o la ricerca nel catalogo predefinito. Il [registro tecnico](AI_HANDOFF.md#phase-26u--stable-marketplace)
+riporta le verifiche di integrità e i limiti delle prove.
+
 ## Fase 26T · Pubblicazione 0.2.0
 
 Il [pacchetto stabile](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0)
 conserva i 60 servizi e i 253 campi della 26S. Rispetto allo ZIP
 candidato cambiano soltanto il README e il changelog dell’integrazione.
 La [verifica pubblica](AI_HANDOFF.md#phase-26t--public-release) ha confrontato
-tutti i 54 file di installazione con il tag. Le prove sulla stabile
-tramite Marketplace con le pre-release disattivate sono previste nella 26U.
+tutti i 54 file di installazione con il tag. Per il collaudo tramite
+Marketplace vedi la fase 26U.
 
 ## Fase 26S · Candidata 0.2.0
 
