@@ -63,7 +63,9 @@ If upgrading, keep the existing ASM entry and
 review the [migration guide](MIGRATION.md) before replacing any files.
 
 - In **[Marketplace](docs/INSTALLATION_CONTRACT.md#marketplace)**, add the
-  repository by link if needed. Turn **Pre-releases included** off.
+  repository by link for a new installation while the
+  [default catalog submission](https://github.com/hacs/default/pull/16458)
+  is under review. Turn **Pre-releases included** off.
   Select `0.2.0` for a new installation. For an upgrade, open **Settings →
   Updates** and proceed only if the target is `0.2.0`.
 - For a **manual installation**, download the [0.2.0 installation ZIP](https://github.com/zampix1/alexa-surface-manager/releases/download/0.2.0/alexa_surface_manager-0.2.0.zip)

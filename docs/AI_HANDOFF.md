@@ -3,9 +3,9 @@
 ## Phase 26
 
 **[0.2.0 stable](https://github.com/zampix1/alexa-surface-manager/releases/tag/0.2.0)** · [Release verification](#phase-26t--public-release) · [Upgrade notes](RELEASE_NOTES_0.2.0.md). The
-[HACS review](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
-requires changes before another submission. The 0.1.0 release and its tag
-remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).
+[existing HACS submission](https://github.com/hacs/default/pull/16458) is
+[back in the review queue](#phase-26v--hacs-review). The 0.1.0 release
+and its tag remain unchanged. Follow the [upgrade instructions](../MIGRATION.md#upgrading-from-010).
 The [stable Marketplace checks](#phase-26u--stable-marketplace) used
 the custom repository with pre-releases disabled. The earlier
 [beta tests](#phase-26r--marketplace) are recorded separately.
@@ -539,11 +539,31 @@ the fix. Afterwards, both platforms reproduced the exact published ZIP
 and passed 71 of 72 repository tests. Each platform-specific skip passed
 on the other system. The tag and published attachments remain unchanged.
 
-### Next review step
+### Phase 26V · HACS review
 
-**26V.** Update the existing submission and request review with the
-release and Marketplace results. Default catalog testing remains
-conditional on inclusion.
+**2 January 2027.** Pushed [`2004ed9`](https://github.com/zampix1/alexa-surface-manager/commit/2004ed943b1c86a6867b09d3475dc528e9ccc5ef).
+All 54 integration files matched the 0.2.0 release.
+[Tests](https://github.com/zampix1/alexa-surface-manager/actions/runs/53224913737)
+passed all 1,214 integration tests and 71 repository tests on Linux.
+The Windows path test was skipped on Linux and passed on Windows in
+[26U](#phase-26u--stable-marketplace).
+[Hassfest](https://github.com/zampix1/alexa-surface-manager/actions/runs/53224913748)
+reported zero invalid integrations and
+[HACS](https://github.com/zampix1/alexa-surface-manager/actions/runs/53224913775)
+passed all ten checks.
+
+Updated [hacs/default#16458](https://github.com/hacs/default/pull/16458)
+with the stable release, checks on the tagged commit and results for all
+three Marketplace installation paths. The
+[reply](https://github.com/hacs/default/pull/16458#issuecomment-8295077074)
+links each of the [five findings](https://github.com/hacs/default/pull/16458#pullrequestreview-6538465951)
+to the relevant code or tests and asks for another review. GitHub recorded
+the switch from draft to ready for review at 00:50 UTC. The earlier
+request for changes was still the latest reviewer decision.
+
+**Next step.** After catalog inclusion, verify search and installation
+on a clean instance without adding the custom repository. Until then,
+use the [Marketplace instructions](INSTALLATION_CONTRACT.md#marketplace).
 
 ## Phase 25E · HACS submission
 

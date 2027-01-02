@@ -14,8 +14,11 @@ The [stable Marketplace tests](AI_HANDOFF.md#phase-26u--stable-marketplace)
 on Core 2026.12.2 used the custom repository with pre-releases off.
 Marketplace selected 0.2.0 by default on a clean installation and
 offered it to both 0.1.0 and 0.2.0-beta.1. All three installations
-matched the public package after restart. Default catalog discovery
-was outside the test.
+matched the public package after restart. The
+[default catalog submission](https://github.com/hacs/default/pull/16458)
+is under review. For a first installation, follow the
+[custom repository steps](#marketplace). Existing users can update
+without adding the repository again.
 
 ### Published 0.2.0-beta.1
 
